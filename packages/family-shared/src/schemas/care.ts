@@ -10,6 +10,7 @@ export interface VoiceSlotMeta {
   defaultTitle: string;
   hint: string;
   samplePhrase: string;
+  samplePhrases: readonly string[];
 }
 
 export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
@@ -20,6 +21,11 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     defaultTitle: "01. Chào buổi sáng",
     hint: "Lời chào ấm áp khi ba mẹ bấm nút điểm danh buổi sáng.",
     samplePhrase: "Chúc ba mẹ ngày mới khỏe mạnh, nhớ ăn sáng đầy đủ nhé!",
+    samplePhrases: [
+      "Chúc ba mẹ ngày mới khỏe mạnh, nhớ ăn sáng đầy đủ nhé!",
+      "Sáng nay trời mát, ba mẹ nhớ mặc thêm áo ấm khi ra sân nha.",
+      "Con đi làm đây, chúc ba mẹ một ngày thật vui và bình an!",
+    ],
   },
   {
     slot_key: "health",
@@ -28,14 +34,24 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     defaultTitle: "02. Hỏi thăm sức khỏe",
     hint: "Nhắc ba mẹ đo huyết áp, uống đủ nước hoặc vận động nhẹ.",
     samplePhrase: "Hôm nay ba mẹ thấy trong người thế nào, nhớ uống đủ nước nha.",
+    samplePhrases: [
+      "Hôm nay ba mẹ thấy trong người thế nào, nhớ uống đủ nước nha.",
+      "Ba mẹ nhớ ngồi nghỉ một chút rồi đo huyết áp giúp con nhé.",
+      "Trời trở gió rồi, ba mẹ giữ ấm cổ và đi đứng cẩn thận nha.",
+    ],
   },
   {
     slot_key: "checkin",
     order: "03",
     label: "Nhắc điểm danh",
     defaultTitle: "03. Nhắc điểm danh",
-    hint: "Lời nhắc dịu nhẹ mời ba mẹ bấm nút giữa để cả nhà yên tâm.",
-    samplePhrase: "Ba mẹ nhớ bấm nút giữa trên loa để cả nhà yên tâm nha!",
+    hint: "Lời nhắc dịu nhẹ mời ba mẹ bấm nút giữa trên Hub để cả nhà yên tâm.",
+    samplePhrase: "Ba mẹ nhớ bấm nút giữa trên Hub để cả nhà yên tâm nha!",
+    samplePhrases: [
+      "Ba mẹ nhớ bấm nút giữa trên Hub để cả nhà yên tâm nha!",
+      "Ba mẹ ơi, chạm nhẹ nút tròn giữa Hub để báo tin cho con nhé.",
+      "Đến giờ điểm danh rồi, ba mẹ bấm nút trên Hub giúp con nha.",
+    ],
   },
   {
     slot_key: "medicine",
@@ -44,6 +60,11 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     defaultTitle: "04. Nhắc uống thuốc",
     hint: "Lời dặn uống thuốc đúng giờ bằng giọng nói quen thuộc.",
     samplePhrase: "Đến giờ uống thuốc rồi, ba mẹ nhớ uống kèm nước ấm nhé!",
+    samplePhrases: [
+      "Đến giờ uống thuốc rồi, ba mẹ nhớ uống kèm nước ấm nhé!",
+      "Ba mẹ ăn xong nhớ uống cữ thuốc hôm nay cho đều đặn nha.",
+      "Con nhắc ba mẹ uống thuốc đúng giờ, tối con gọi điện về hỏi thăm.",
+    ],
   },
 ] as const;
 

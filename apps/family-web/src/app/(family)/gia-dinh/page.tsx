@@ -1,18 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MoonStar, QrCode, Users } from "lucide-react";
+import { QrCode, Users } from "lucide-react";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { SettingsGroup, SettingsRow } from "@/components/ui/SettingsGroup";
+import { TouchButton } from "@/components/ui/TouchButton";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { EldersSheetContent } from "@/app/(family)/thiet-bi/_components/EldersSheetContent";
 import { QuietHoursSheetContent } from "@/app/(family)/thiet-bi/_components/QuietHoursSheetContent";
 import { InviteShareSheetContent } from "@/app/(family)/thiet-bi/_components/InviteShareSheetContent";
 import { WebPushCard } from "@/app/(family)/thiet-bi/_components/WebPushCard";
+import { FamilyHeroSummary } from "@/app/(family)/gia-dinh/_components/FamilyHeroSummary";
+import { EldersRosterCard } from "@/app/(family)/gia-dinh/_components/EldersRosterCard";
 import { EmergencyContactsCard } from "@/app/(family)/gia-dinh/_components/EmergencyContactsCard";
 import { SafetyIncidentTimelineCard } from "@/app/(family)/gia-dinh/_components/SafetyIncidentTimelineCard";
 
@@ -40,14 +42,6 @@ export default function GiaDinhPage() {
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const currentHousehold = households.find((h) => h.id === activeHouseholdId);
 
-  const eldersSubtitle = useMemo(
-    () =>
-      elders.length > 0
-        ? elders.map((e) => (e.phone ? `${e.display_name} (${e.phone})` : e.display_name)).join(" · ")
-        : "Chưa lưu tên và số điện thoại ba mẹ",
-    [elders]
-  );
-
   if (loadingBootstrap) return <SkeletonList rows={3} />;
   if (errorMessage && households.length === 0) {
     return <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />;
@@ -74,40 +68,21 @@ export default function GiaDinhPage() {
   const tz = overview?.household.timezone ?? "Asia/Ho_Chi_Minh";
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-[22px] font-bold text-ink leading-snug text-balance">
-          Gia đình & Quy tắc nhà
-        </h1>
-        <p className="text-xs sm:text-sm text-ink-secondary">
-          Quản lý hồ sơ ba mẹ, mời người thân, thông tin hỗ trợ khẩn cấp và nhật ký của{" "}
-          {overview?.household.name ?? "ngôi nhà"}.
-        </p>
-      </div>
+    <div className="space-y-4 sm:space-y-5">
+      <FamilyHeroSummary
+        household={currentHousehold}
+        householdName={overview?.household.name ?? currentHousehold?.name ?? "Ngôi nhà"}
+        eldersCount={elders.length}
+        onOpenInvite={() => setActiveSheet("invite")}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-7">
-          <SettingsGroup title="Thành viên & Quy tắc ngôi nhà">
-            <SettingsRow
-              icon={<Users aria-hidden="true" className="h-4 w-4" />}
-              title={`Hồ sơ Ba Mẹ (${elders.length})`}
-              subtitle={eldersSubtitle}
-              onClick={() => setActiveSheet("elders")}
-            />
-            <SettingsRow
-              icon={<QrCode aria-hidden="true" className="h-4 w-4" />}
-              title="Mời anh chị em & Tham gia nhà"
-              subtitle="Tạo mã mời 6 số / QR hoặc nhập mã để vào nhà khác"
-              onClick={() => setActiveSheet("invite")}
-            />
-            <SettingsRow
-              icon={<MoonStar aria-hidden="true" className="h-4 w-4" />}
-              title="Giờ yên tĩnh, Địa chỉ & Hàng xóm"
-              subtitle="Khung giờ nghỉ ban đêm, cảnh báo im lặng & SĐT hàng xóm"
-              onClick={() => setActiveSheet("quiet")}
-            />
-          </SettingsGroup>
-
+          <EldersRosterCard
+            elders={elders}
+            bands={overview?.bands ?? []}
+            onManageElders={() => setActiveSheet("elders")}
+          />
           <SafetyIncidentTimelineCard incidents={incidents} timezone={tz} />
         </div>
 
@@ -117,12 +92,24 @@ export default function GiaDinhPage() {
             onOpenRulesSheet={() => setActiveSheet("quiet")}
           />
 
-          <section className="space-y-2">
-            <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-              Thông báo trên trình duyệt
-            </h2>
-            <WebPushCard />
+          <section className="lumo-card p-4 space-y-3">
+            <div className="flex items-start gap-2.5">
+              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
+                <QrCode aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-ink">Mời anh chị em cùng theo dõi</h2>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Tạo mã 6 số hoặc quét QR để người thân vào cùng ngôi nhà (hoặc tham gia nhà khác).
+                </p>
+              </div>
+            </div>
+            <TouchButton variant="secondary" size="sm" fullWidth onClick={() => setActiveSheet("invite")}>
+              Mở mã mời &amp; Tham gia nhà
+            </TouchButton>
           </section>
+
+          <WebPushCard />
         </div>
       </div>
 

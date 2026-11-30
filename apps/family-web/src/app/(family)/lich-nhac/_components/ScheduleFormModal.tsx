@@ -227,7 +227,7 @@ export function ScheduleFormModal({
                     onClick={() => toggleDay(d.bit)}
                     className={
                       selected
-                        ? "min-h-[44px] rounded-btn border border-accent bg-accent-soft text-sm font-bold text-accent"
+                        ? "min-h-[44px] rounded-btn border border-accent bg-accent-soft text-sm font-bold text-accent-ink"
                         : "min-h-[44px] rounded-btn border border-border bg-surface text-sm font-semibold text-ink-muted"
                     }
                   >
@@ -239,12 +239,12 @@ export function ScheduleFormModal({
           </div>
 
           <div className="space-y-2">
-            <span className="block text-sm font-semibold text-ink">Kiểu phát loa</span>
+            <span className="block text-sm font-semibold text-ink">Kiểu phát trên Hub</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setAudioSource("tts")}
-                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold ${audioSource === "tts" ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-ink-secondary"}`}
+                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold ${audioSource === "tts" ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-ink-secondary"}`}
               >
                 Giọng đọc LUMO
               </button>
@@ -255,13 +255,13 @@ export function ScheduleFormModal({
                   setAudioSource("voice");
                   if (voiceId === "" && voices[0]) setVoiceId(voices[0].id);
                 }}
-                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold disabled:opacity-50 ${audioSource === "voice" ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-ink-secondary"}`}
+                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold disabled:opacity-50 ${audioSource === "voice" ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-ink-secondary"}`}
               >
                 Giọng gia đình đã thu
               </button>
             </div>
             {audioSource === "tts" ? (
-              <textarea id="sch-tts" aria-label="Câu nhắc phát ra loa" rows={2} maxLength={300} value={ttsText} onChange={(e) => setTtsText(e.target.value)} className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2 text-base text-ink" />
+              <textarea id="sch-tts" aria-label="Câu nhắc phát lên Hub" rows={2} maxLength={300} value={ttsText} onChange={(e) => setTtsText(e.target.value)} className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2 text-base text-ink" />
             ) : (
               <select id="sch-voice" aria-label="Chọn bản ghi âm" value={voiceId} onChange={(e) => setVoiceId(Number(e.target.value))} className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink">
                 {voices.map((v) => <option key={v.id} value={v.id}>{v.title}</option>)}
@@ -269,7 +269,7 @@ export function ScheduleFormModal({
             )}
           </div>
 
-          {errorMsg ? <p role="alert" className="text-sm font-medium text-danger">{errorMsg}</p> : null}
+          {errorMsg ? <p role="alert" className="text-sm font-medium text-danger-ink">{errorMsg}</p> : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             {editingSchedule ? (
@@ -280,8 +280,8 @@ export function ScheduleFormModal({
                 </div>
               ) : (
                 <TouchButton variant="ghost" disabled={submitting} onClick={() => setConfirmDelete(true)}>
-                  <Trash2 aria-hidden="true" className="h-4 w-4 text-danger" />
-                  <span className="text-danger">Xóa lịch</span>
+                  <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
+                  <span className="text-danger-ink">Xóa lịch</span>
                 </TouchButton>
               )
             ) : <span />}

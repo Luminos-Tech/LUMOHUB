@@ -56,7 +56,7 @@ export function PasswordFormCard() {
   return (
     <section className="lumo-card p-4 sm:p-5 space-y-4">
       <div className="flex items-center gap-2.5">
-        <KeyRound aria-hidden="true" className="h-4 w-4 text-accent shrink-0" />
+        <KeyRound aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
         <div>
           <h2 className="text-[15px] sm:text-base font-bold text-ink">Đổi mật khẩu</h2>
           <p className="text-xs sm:text-sm text-ink-secondary">
@@ -84,7 +84,7 @@ export function PasswordFormCard() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="pw-new" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-              Mật khẩu mới (ít nhất 8 ký tự)
+              Mật khẩu mới (từ 8 ký tự)
             </label>
             <input
               id="pw-new"
@@ -125,7 +125,7 @@ export function PasswordFormCard() {
         </label>
 
         {feedback ? (
-          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
             {feedback.msg}
           </p>
         ) : null}

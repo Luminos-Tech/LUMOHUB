@@ -161,7 +161,7 @@ export default function BinhAnScreen() {
                 icon={<MessageSquareHeart size={20} color={colors.onAccent} />}
                 onPress={() => setSpeakOpen(true)}
               >
-                Gửi lời hỏi thăm về Loa Hub
+                Gửi lời hỏi thăm về Hub
               </TouchButton>
 
               {callableElders.length > 0 ? (

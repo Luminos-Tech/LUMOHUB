@@ -41,7 +41,7 @@ export function BandCompanionCard({
     band.wear_mode === "chest_pendant"
       ? require("../../../assets/images/band-pendant.webp")
       : require("../../../assets/images/band-wrist.webp");
-  const nextLabel = band.wear_mode === "chest_pendant" ? "Đổi sang Vòng tay" : "Đổi sang Đeo cổ";
+  const nextLabel = band.wear_mode === "chest_pendant" ? "Đổi sang Band đeo tay" : "Đổi sang Band đeo cổ";
 
   return (
     <SurfaceCard elevated style={{ gap: 10 }}>

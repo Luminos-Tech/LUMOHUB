@@ -7,7 +7,7 @@ import { LUMO_RADIUS, type SessionItem, type ThemeMode } from "@lumohub/family-s
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { useLumoTheme } from "@/context/ThemeContext";
+import { THEME_SWATCH_PREVIEWS, useLumoTheme } from "@/context/ThemeContext";
 import { PasswordCard } from "@/features/tai-khoan/PasswordCard";
 import { ProfileCard } from "@/features/tai-khoan/ProfileCard";
 import { apiClient } from "@/lib/api-client";
@@ -81,7 +81,7 @@ export default function TaiKhoanScreen() {
                   onPress={() => setMode(opt.value)}
                   style={{
                     flex: 1,
-                    minHeight: 54,
+                    minHeight: 86,
                     borderRadius: LUMO_RADIUS.subcard,
                     borderWidth: 1,
                     borderColor: active ? colors.accent : colors.border,
@@ -92,7 +92,15 @@ export default function TaiKhoanScreen() {
                     padding: 6,
                   }}
                 >
-                  <Icon size={16} color={iconColor} />
+                  <View style={{ flexDirection: "row", width: 44, height: 22, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
+                    <View style={{ flex: 1, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].bg, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].accent }} />
+                    </View>
+                    <View style={{ flex: 1, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].bg2, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].accent2 }} />
+                    </View>
+                  </View>
+                  <Icon size={14} color={iconColor} />
                   <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary} style={{ fontFamily: "BeVietnamPro_600SemiBold", textAlign: "center" }}>
                     {opt.label}
                   </AppText>

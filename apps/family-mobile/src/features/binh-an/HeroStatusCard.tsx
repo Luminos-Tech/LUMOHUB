@@ -35,7 +35,7 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
   const hubStale = Boolean(hub && !hubOnline);
 
   let tone: BadgeTone = "offline";
-  let badgeLabel = "Chưa kết nối loa nhà";
+  let badgeLabel = "Chưa kết nối Hub";
   let headline = "Kết nối LUMO Hub để theo dõi bình an cùng ba mẹ";
   let subline = "Chạm Ghép nối LUMO Hub để quét tem QR dưới đáy thiết bị.";
 
@@ -48,26 +48,26 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
     tone = "offline";
   } else if (hubStale) {
     tone = "offline";
-    badgeLabel = "Loa ngoại tuyến";
+    badgeLabel = "Hub ngoại tuyến";
     headline = hub.last_heartbeat_at
       ? `Mất kết nối từ ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
       : "LUMO Hub chưa gửi tín hiệu kết nối";
-    subline = "Không hiển thị trạng thái bình an khi loa mất liên lạc quá 5 phút.";
+    subline = "Không hiển thị trạng thái bình an khi Hub mất liên lạc quá 5 phút.";
   } else if (checkin) {
     tone = "safe";
     badgeLabel = "Hôm nay bình an";
     headline = `Nhà ba mẹ vừa điểm danh lúc ${formatTimeHHMM(checkin.first_checkin_at, tz)}`;
     subline =
       checkin.source === "hub_button"
-        ? "Ba mẹ đã bấm nút trung tâm trên loa LUMO Hub."
+        ? "Ba mẹ đã bấm nút trung tâm trên LUMO Hub."
         : "Ba mẹ vừa trò chuyện bằng giọng nói với LUMO.";
   } else {
     tone = "warn";
     badgeLabel = "Chờ điểm danh hôm nay";
     headline = "Chưa thấy ba mẹ điểm danh trong ngày hôm nay";
     subline = hub.last_heartbeat_at
-      ? `Loa nhà đang trực tuyến · Cập nhật lúc ${formatTimeHHMM(hub.last_heartbeat_at, tz)}.`
-      : "Loa nhà đang trực tuyến.";
+      ? `Hub đang trực tuyến · Cập nhật lúc ${formatTimeHHMM(hub.last_heartbeat_at, tz)}.`
+      : "Hub đang trực tuyến.";
   }
 
   const weekDots = checkin?.week_dots ?? [];
@@ -126,10 +126,10 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
           subtitle={bands.length > 0 ? `${totalActiveMin} phút` : "Chưa ghép"}
           progressPct={movementDialPct}
           tone={movementDialTone}
-          ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép vòng đeo"}
+          ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
         />
         <TelemetryDial
-          title="Pin & Loa"
+          title="Pin & Hub"
           valueText={powerPct !== null ? `${powerPct}%` : "--"}
           subtitle={
             !hub ? "Chưa ghép" : !hubOnline ? "Ngoại tuyến" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"
@@ -184,7 +184,7 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
             >
               <MicOff size={18} color={colors.textSecondary} />
               <AppText variant="label" style={{ flex: 1 }}>
-                Mic trên loa đang tắt bằng nút gạt
+                Mic trên Hub đang tắt bằng nút gạt
               </AppText>
             </View>
           ) : null}

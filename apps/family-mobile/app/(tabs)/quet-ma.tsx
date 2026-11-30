@@ -107,7 +107,7 @@ export default function QuetMaScreen() {
       await refreshHardware();
       setBleSerial(serial);
       setScanned(null);
-      setFeedback({ type: "ok", msg: `Đã ghép loa LUMO Hub (${serial}). Bạn có thể cài Wi-Fi nếu cần.` });
+      setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub (${serial}). Bạn có thể cài Wi-Fi nếu cần.` });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Hub." });
     } finally {
@@ -118,13 +118,13 @@ export default function QuetMaScreen() {
   const handlePairBand = async (rawMac: string) => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Cần ghép loa LUMO Hub trước khi thêm vòng đeo Band." });
+      setFeedback({ type: "err", msg: "Cần ghép LUMO Hub trước khi thêm Band." });
       return;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
     const parsed = BandPairRequestSchema.safeParse({ slot_index: slotIndex, ble_mac: cleanMac, wear_mode: wearMode, elder_profile_id: elderId });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã vòng đeo chưa hợp lệ." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã Band chưa hợp lệ." });
       return;
     }
     setBusy(true);
@@ -134,9 +134,9 @@ export default function QuetMaScreen() {
       await refreshHardware();
       setScanned(null);
       setElderId(null);
-      setFeedback({ type: "ok", msg: `Đã ghép vòng đeo LUMO Band vào vị trí ${slotIndex}.` });
+      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí ${slotIndex}.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được Band." });
     } finally {
       setBusy(false);
     }
@@ -148,7 +148,7 @@ export default function QuetMaScreen() {
       const qr = parseHubQrPayload(rawInput);
       const parsed = HubClaimRequestSchema.safeParse({ household_id: activeHouseholdId, serial_code: qr?.serial_code ?? "", claim_pin: qr?.claim_pin ?? "" });
       if (!parsed.success) {
-        setFeedback({ type: "err", msg: "Hãy nhập đúng mã định danh dán dưới đáy loa." });
+        setFeedback({ type: "err", msg: "Hãy nhập đúng mã định danh dán dưới đáy Hub." });
         return;
       }
       await claimHubPayload(parsed.data.serial_code, parsed.data.claim_pin);
@@ -162,7 +162,7 @@ export default function QuetMaScreen() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
-        <MobileTopBar title="Quét mã thiết bị" subtitle="Đưa camera vào tem QR dưới đáy loa hoặc hộp vòng đeo" />
+        <MobileTopBar title="Quét mã thiết bị" subtitle="Đưa camera vào tem QR dưới đáy Hub hoặc hộp Band" />
         <OfflineDegradedBanner />
 
         {loadingBootstrap ? (
@@ -188,7 +188,7 @@ export default function QuetMaScreen() {
                 <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
                 {feedback.type === "ok" && bleSerial ? (
                   <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
-                    Cài đặt Wi-Fi cho loa ({bleSerial})
+                    Cài đặt Wi-Fi cho Hub ({bleSerial})
                   </TouchButton>
                 ) : null}
               </SurfaceCard>

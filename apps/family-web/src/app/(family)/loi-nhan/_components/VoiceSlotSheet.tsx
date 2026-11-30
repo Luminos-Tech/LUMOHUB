@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { Mic, Square, Trash2, Upload, Volume2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, RotateCcw, Trash2, Upload, Volume2 } from "lucide-react";
 import type { AudioCodec, VoiceRead, VoiceSlotMeta } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
@@ -9,6 +9,7 @@ import { formatDurationSec } from "@/lib/format";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { VoiceRecorderPanel } from "@/app/(family)/loi-nhan/_components/VoiceRecorderPanel";
 import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
 
 interface VoiceSlotSheetProps {
@@ -22,8 +23,6 @@ interface VoiceSlotSheetProps {
   onClose: () => void;
   onChanged: () => Promise<void>;
 }
-
-const WAVE_DELAYS = ["0ms", "140ms", "280ms", "120ms", "240ms"] as const;
 
 export function VoiceSlotSheet({
   open,
@@ -39,37 +38,61 @@ export function VoiceSlotSheet({
   const maxSeconds = codec === "pcm_16k" ? 15 : 30;
   const targetRate = codec === "pcm_16k" ? 16000 : 24000;
 
+  const [draft, setDraft] = useState<{ blob: Blob; previewUrl: string } | null>(null);
+  const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
   const [busy, setBusy] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const draftUrlRef = useRef<string | null>(null);
 
-  const uploadBlob = async (rawBlob: Blob) => {
-    if (!slot) return;
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const wavBlob = await convertBlobToPcmWav(rawBlob, targetRate);
-      await apiClient.uploadVoice(householdId, slot.slot_key, slot.label, wavBlob, codec);
-      await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu lời nhắn và đồng bộ về loa LUMO Hub." });
-    } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể tải lên bản ghi âm." });
-    } finally {
-      setBusy(false);
+  const clearDraft = () => {
+    if (draftUrlRef.current) {
+      URL.revokeObjectURL(draftUrlRef.current);
+      draftUrlRef.current = null;
     }
+    setDraft(null);
+  };
+
+  useEffect(() => () => {
+    if (draftUrlRef.current) URL.revokeObjectURL(draftUrlRef.current);
+  }, []);
+
+  const stageDraftBlob = async (rawBlob: Blob): Promise<void> => {
+    clearDraft();
+    const previewUrl = URL.createObjectURL(rawBlob);
+    draftUrlRef.current = previewUrl;
+    setDraft({ blob: rawBlob, previewUrl });
+    setFeedback({ type: "ok", msg: "Đã thu xong. Hãy nghe thử rồi bấm Lưu & Đồng bộ lên Hub." });
   };
 
   const recorder = useVoiceRecorder({
     maxSeconds,
-    onRecorded: uploadBlob,
+    onRecorded: stageDraftBlob,
     onError: (msg) => setFeedback({ type: "err", msg }),
   });
 
   if (!slot) return null;
 
-  const progressPct = Math.min(100, Math.round((recorder.elapsedMs / (maxSeconds * 1000)) * 100));
+  const scripts = slot.samplePhrases.length > 0 ? slot.samplePhrases : [slot.samplePhrase];
+
+  const handleSaveDraft = async () => {
+    if (!draft) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const wavBlob = await convertBlobToPcmWav(draft.blob, targetRate);
+      await apiClient.uploadVoice(householdId, slot.slot_key, slot.label, wavBlob, codec);
+      clearDraft();
+      await onChanged();
+      setFeedback({ type: "ok", msg: "Đã lưu và đồng bộ lời nhắn lên LUMO Hub." });
+    } catch (err) {
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể lưu bản thu." });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handlePlayOnHub = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
@@ -83,12 +106,12 @@ export function VoiceSlotSheet({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn ra loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn lên LUMO Hub." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể phát thử xuống Hub." });
+        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể phát thử lên Hub." });
       }
     } finally {
       setBusy(false);
@@ -114,10 +137,11 @@ export function VoiceSlotSheet({
   return (
     <SettingsSheet
       open={open}
-      title={slot.label}
+      title={`${slot.order}. ${slot.label}`}
       subtitle={slot.hint}
       onClose={() => {
         if (recorder.recording) recorder.stop();
+        clearDraft();
         setQuietConfirm(false);
         setDeleteConfirm(false);
         setFeedback(null);
@@ -125,70 +149,57 @@ export function VoiceSlotSheet({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-ink-secondary">Trạng thái trên loa</span>
+        <span className="text-sm font-semibold text-ink-secondary">Trạng thái đồng bộ trên Hub</span>
         <StatusBadge
           tone={!voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn"}
-          label={!voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã sẵn sàng trên loa" : "Đang đồng bộ"}
+          label={!voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã lưu trên Hub" : "Đang chờ đồng bộ"}
         />
       </div>
 
-      {recorder.recording ? (
-        <div className="lumo-subcard p-4 space-y-3 border-accent/40">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 h-7" aria-hidden="true">
-              {WAVE_DELAYS.map((delay, idx) => (
-                <span
-                  key={idx}
-                  style={{ animationDelay: delay }}
-                  className="lumo-wave-bar w-1.5 h-6 rounded-full bg-danger-ink"
-                />
-              ))}
-            </div>
-            <span className="text-sm font-bold text-danger-ink tabular-nums">
-              Đang thu {formatDurationSec(recorder.elapsedMs)} / {maxSeconds} giây
-            </span>
-          </div>
-          <div className="h-2 w-full rounded-full bg-bg-muted overflow-hidden">
-            <div className="h-full bg-danger-ink transition-all duration-150" style={{ width: `${progressPct}%` }} />
+      <VoiceRecorderPanel
+        recording={recorder.recording}
+        elapsedMs={recorder.elapsedMs}
+        maxSeconds={maxSeconds}
+        disabled={busy || isOffline}
+        scripts={scripts}
+        selectedScriptIdx={selectedScriptIdx}
+        onSelectScript={setSelectedScriptIdx}
+        onToggle={() => {
+          if (recorder.recording) {
+            recorder.stop();
+          } else {
+            setFeedback(null);
+            void recorder.start();
+          }
+        }}
+      />
+
+      {draft ? (
+        <div className="rounded-subcard border border-accent/40 bg-accent-soft/35 p-4 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-accent-ink">Bản thu mới (chưa lưu lên Hub)</p>
+          <audio controls src={draft.previewUrl} className="w-full" />
+          <div className="grid grid-cols-2 gap-2">
+            <TouchButton loading={busy} onClick={() => void handleSaveDraft()}>
+              <Check aria-hidden="true" className="h-4 w-4" />
+              <span>Lưu & Đồng bộ</span>
+            </TouchButton>
+            <TouchButton variant="secondary" disabled={busy} onClick={clearDraft}>
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              <span>Bỏ nháp</span>
+            </TouchButton>
           </div>
         </div>
-      ) : null}
-
-      {voice ? (
+      ) : voice ? (
         <div className="lumo-subcard p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary tabular-nums">
-            <span>Thời lượng: {formatDurationSec(voice.duration_ms)}</span>
-            <span>Sẵn sàng phát qua loa</span>
+            <span>Bản hiện tại · {formatDurationSec(voice.duration_ms)}</span>
+            <span>Sẵn sàng trên Hub</span>
           </div>
           <audio controls preload="none" src={`/api/v2/voice-messages/${voice.id}/stream`} className="w-full" />
         </div>
-      ) : !recorder.recording ? (
-        <div className="lumo-subcard p-4 space-y-1.5 text-sm text-ink-secondary">
-          <p>Bấm nút bên dưới để thu giọng trực tiếp hoặc tải tệp âm thanh lên (tối đa {maxSeconds} giây).</p>
-          <p className="text-xs italic text-ink-muted">Gợi ý: &ldquo;{slot.samplePhrase}&rdquo;</p>
-        </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2.5">
-        {!recorder.recording ? (
-          <TouchButton
-            variant="primary"
-            disabled={busy || isOffline}
-            onClick={() => {
-              setFeedback(null);
-              void recorder.start();
-            }}
-          >
-            <Mic aria-hidden="true" className="h-4 w-4" />
-            <span>{voice ? "Thu âm lại" : "Bắt đầu thu âm"}</span>
-          </TouchButton>
-        ) : (
-          <TouchButton variant="danger" onClick={recorder.stop}>
-            <Square aria-hidden="true" className="h-4 w-4" />
-            <span>Dừng và Lưu</span>
-          </TouchButton>
-        )}
-
+      <div className="flex flex-wrap gap-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -198,31 +209,25 @@ export function VoiceSlotSheet({
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void uploadBlob(file);
+            if (file) void stageDraftBlob(file);
           }}
         />
-        <TouchButton
-          variant="secondary"
-          disabled={busy || recorder.recording || isOffline}
-          onClick={() => fileInputRef.current?.click()}
-        >
+        <TouchButton variant="secondary" disabled={busy || recorder.recording || isOffline} onClick={() => fileInputRef.current?.click()}>
           <Upload aria-hidden="true" className="h-4 w-4" />
-          <span>Chọn tệp âm thanh</span>
+          <span>Chọn tệp có sẵn</span>
         </TouchButton>
 
         {voice ? (
-          <TouchButton variant="secondary" disabled={busy || !hubId || isOffline} onClick={() => void handlePlayOnHub(false)}>
-            <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-            <span>Phát ra Loa Hub</span>
+          <TouchButton variant="primary" disabled={busy || !hubId || isOffline} onClick={() => void handlePlayOnHub(false)}>
+            <Volume2 aria-hidden="true" className="h-4 w-4" />
+            <span>Phát lên Hub</span>
           </TouchButton>
         ) : null}
       </div>
 
       {quietConfirm ? (
         <div className="rounded-subcard border border-warn/40 bg-warn-soft p-3.5 space-y-2.5">
-          <p className="text-sm font-semibold text-ink">
-            Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát bản thu này ngay không?
-          </p>
+          <p className="text-sm font-semibold text-ink">Đang trong Giờ yên tĩnh ban đêm. Vẫn phát lên Hub ngay?</p>
           <div className="flex flex-wrap gap-2">
             <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>Vẫn phát ngay</TouchButton>
             <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
@@ -250,14 +255,7 @@ export function VoiceSlotSheet({
       ) : null}
 
       {feedback ? (
-        <p
-          role="status"
-          className={
-            feedback.type === "ok"
-              ? "rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe-ink"
-              : "rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"
-          }
-        >
+        <p role="status" className={feedback.type === "ok" ? "rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe-ink" : "rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

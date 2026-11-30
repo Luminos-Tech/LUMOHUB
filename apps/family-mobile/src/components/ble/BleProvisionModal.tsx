@@ -112,7 +112,7 @@ export function BleProvisionModal({
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
               <Bluetooth size={22} color={colors.accentInk} />
-              <AppText variant="h1">Cài đặt Wi-Fi cho loa Hub</AppText>
+              <AppText variant="h1">Cài đặt Wi-Fi cho Hub</AppText>
             </View>
             <TouchButton variant="ghost" accessibilityLabel="Đóng cài đặt BLE" icon={<X size={20} color={colors.text} />} onPress={onClose}>
               Đóng
@@ -122,10 +122,10 @@ export function BleProvisionModal({
           <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 }}>
             <StatusBadge tone={adapter.isNativeBleAvailable() ? "safe" : "warn"} label={adapter.isNativeBleAvailable() ? "Bluetooth sẵn sàng" : "Cần bản cài đặt hỗ trợ Bluetooth"} />
             <AppText variant="secondary">
-              Dùng mã PIN 8 ký tự dưới đáy loa ({BLE_PROV_SECURITY_SCHEME}) để gửi tên và mật khẩu Wi-Fi trực tiếp qua kết nối gần.
+              Dùng mã PIN 8 ký tự dưới đáy Hub ({BLE_PROV_SECURITY_SCHEME}) để gửi tên và mật khẩu Wi-Fi trực tiếp qua kết nối gần.
             </AppText>
             <TouchButton variant="secondary" loading={step === "scanning"} onPress={() => void handleScan()}>
-              Tìm loa LUMO Hub ở gần
+              Tìm LUMO Hub ở gần
             </TouchButton>
             {devices.length > 0 ? (
               <View style={{ gap: 6 }}>
@@ -140,7 +140,7 @@ export function BleProvisionModal({
 
           <View style={{ gap: 10 }}>
             <AppText variant="label">Mã thiết bị Hub</AppText>
-            <TextInput value={serialCode} onChangeText={setSerialCode} autoCapitalize="characters" placeholder="Nhập mã in dưới đáy loa" placeholderTextColor={colors.textMuted} style={inputStyle} />
+            <TextInput value={serialCode} onChangeText={setSerialCode} autoCapitalize="characters" placeholder="Nhập mã in dưới đáy Hub" placeholderTextColor={colors.textMuted} style={inputStyle} />
             <AppText variant="label">Mã PIN ghép nối (8 ký tự)</AppText>
             <TextInput value={claimPin} onChangeText={(t) => setClaimPin(t.toUpperCase())} autoCapitalize="characters" maxLength={8} placeholder="VD: 7X9P2M4Q" placeholderTextColor={colors.textMuted} style={inputStyle} />
             <AppText variant="label">Tên mạng Wi-Fi gia đình (2.4 GHz)</AppText>
@@ -173,7 +173,7 @@ export function BleProvisionModal({
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <Wifi size={16} color={colors.accentInk} />
                 <AppText variant="caption" color={colors.textSecondary} style={{ flex: 1 }}>
-                  Cách dự phòng: kết nối Wi-Fi phát từ loa LUMO-SETUP-XXXX để nhập mạng gia đình.
+                  Cách dự phòng: kết nối Wi-Fi phát từ LUMO Hub LUMO-SETUP-XXXX để nhập mạng gia đình.
                 </AppText>
               </View>
             </View>

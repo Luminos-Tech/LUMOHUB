@@ -29,7 +29,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
       return;
     }
     if (mode === "tts" && !text.trim()) {
-      setFeedback({ type: "err", msg: "Vui lòng nhập lời nhắn ngắn muốn gửi về loa." });
+      setFeedback({ type: "err", msg: "Vui lòng nhập lời nhắn ngắn muốn gửi về Hub." });
       return;
     }
     setSending(true);
@@ -43,7 +43,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
       });
       setQuietPending(null);
       if (mode === "tts") setText("");
-      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm về loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm về LUMO Hub." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietPending({ mode, voiceId });
@@ -60,7 +60,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <AppText variant="h1">Gửi lời hỏi thăm về Loa Hub</AppText>
+            <AppText variant="h1">Gửi lời hỏi thăm về Hub</AppText>
             <TouchButton variant="ghost" accessibilityLabel="Đóng hộp thoại gửi lời hỏi thăm" icon={<X size={20} color={colors.text} />} onPress={onClose}>
               Đóng
             </TouchButton>
@@ -89,7 +89,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
               }}
             />
             <TouchButton size="lg" fullWidth loading={sending} disabled={!hubId} icon={<Send size={18} color={colors.onAccent} />} onPress={() => void sendSpeak("tts", false)}>
-              Phát câu này về Loa Hub
+              Phát câu này về Hub
             </TouchButton>
           </SurfaceCard>
 
@@ -106,7 +106,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
 
           {quietPending ? (
             <SurfaceCard tone="warn" style={{ gap: 10 }}>
-              <AppText variant="label">Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát ngay lên loa không?</AppText>
+              <AppText variant="label">Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát ngay lên Hub không?</AppText>
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <TouchButton loading={sending} style={{ flex: 1 }} onPress={() => void sendSpeak(quietPending.mode, true, quietPending.voiceId)}>Vẫn phát ngay</TouchButton>
                 <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => setQuietPending(null)}>Để sau</TouchButton>

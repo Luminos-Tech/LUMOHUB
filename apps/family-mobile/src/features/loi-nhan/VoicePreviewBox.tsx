@@ -69,7 +69,7 @@ export function VoicePreviewBox({
         <AppText variant="num" color={colors.textSecondary}>
           Thời lượng: {formatDurationSec(voice.duration_ms)}
         </AppText>
-        <AppText variant="caption">Sẵn sàng phát qua loa</AppText>
+        <AppText variant="caption">Sẵn sàng phát qua Hub</AppText>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <TouchButton
@@ -82,7 +82,7 @@ export function VoicePreviewBox({
           {playing ? "Tạm dừng" : "Nghe bản đã lưu"}
         </TouchButton>
         <TouchButton variant="secondary" disabled={busy || !hubId || isOffline} icon={<Volume2 size={16} color={colors.accentInk} />} onPress={onPlayOnHub}>
-          Phát ra loa Hub
+          Phát ra Hub
         </TouchButton>
       </View>
     </SurfaceCard>

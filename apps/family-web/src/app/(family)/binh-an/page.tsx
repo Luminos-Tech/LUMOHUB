@@ -2,7 +2,8 @@
 
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Mic } from "lucide-react";
+import { ChevronRight, Mic, Volume2 } from "lucide-react";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -34,11 +35,35 @@ export default function BinhAnPage() {
 
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<DeviceSheetType>(null);
+  const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
+  const [voiceFeedback, setVoiceFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const [bannerFeedback, setBannerFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
+
+  const handleQuickVoicePlay = async (voiceId: number) => {
+    if (!overview?.hub) return;
+    setQuickBusyId(voiceId);
+    setVoiceFeedback(null);
+    try {
+      await apiClient.speakNow(overview.hub.id, {
+        mode: "voice_slot",
+        text: null,
+        voice_message_id: voiceId,
+        override_quiet_hours: false,
+      });
+      setVoiceFeedback({ type: "ok", msg: "Đã gửi lời nhắn gia đình tới LUMO Hub." });
+    } catch (err) {
+      setVoiceFeedback({
+        type: "err",
+        msg: err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.",
+      });
+    } finally {
+      setQuickBusyId(null);
+    }
+  };
 
   if (loadingBootstrap || (loadingOverview && !overview)) {
     return <SkeletonHero />;
@@ -100,6 +125,7 @@ export default function BinhAnPage() {
             elders={elders}
             onSpeakClick={() => setSpeakOpen(true)}
             onOpenHubSheet={() => setDeviceSheet("hub")}
+            onOpenBandSheet={() => setDeviceSheet("band")}
           />
         </div>
 
@@ -117,28 +143,53 @@ export default function BinhAnPage() {
         </div>
 
         <div className="min-w-0 lg:col-start-1 lg:col-span-7">
-          <Link
-            href="/loi-nhan"
-            className="lumo-pressable lumo-card p-4 flex items-center justify-between gap-3 hover:border-border-strong"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-                <Mic aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng gia đình</p>
-                <p className="text-xs text-ink-secondary tabular-nums">
-                  {voices.length > 0
-                    ? `Đã thu ${voices.length} / 4 lời nhắn sẵn sàng phát`
-                    : "Chưa có bản ghi nào, chạm để thu câu đầu tiên"}
-                </p>
+          <section className="lumo-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
+                  <Mic aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng gia đình</h2>
+                  <p className="text-xs text-ink-secondary tabular-nums">
+                    {voices.length > 0
+                      ? `Đã thu ${voices.length}/4 lời nhắn sẵn sàng phát lên Hub`
+                      : "Chưa có bản ghi nào, chạm Studio để thu câu đầu tiên"}
+                  </p>
+                </div>
               </div>
+              <Link
+                href="/loi-nhan"
+                className="min-h-[36px] inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-bold text-accent-ink hover:bg-bg-muted tabular-nums shrink-0 whitespace-nowrap"
+              >
+                <span>Mở Studio</span>
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-accent-ink tabular-nums shrink-0 whitespace-nowrap">
-              <span>{voices.length}/4</span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </span>
-          </Link>
+
+            {voices.length > 0 && overview.hub ? (
+              <div className="flex flex-wrap gap-2">
+                {voices.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={quickBusyId !== null}
+                    onClick={() => void handleQuickVoicePlay(v.id)}
+                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:border-border-strong disabled:opacity-60"
+                  >
+                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
+                    <span className="truncate max-w-[140px]">{v.title}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {voiceFeedback ? (
+              <p role="status" className={voiceFeedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>
+                {voiceFeedback.msg}
+              </p>
+            ) : null}
+          </section>
         </div>
       </div>
 
@@ -151,11 +202,11 @@ export default function BinhAnPage() {
 
       <SettingsSheet
         open={deviceSheet !== null}
-        title={deviceSheet === "hub" ? "Loa LUMO Hub" : `Vòng đeo LUMO Band (${overview.bands.length}/2)`}
+        title={deviceSheet === "hub" ? "LUMO Hub" : `LUMO Band (${overview.bands.length}/2)`}
         subtitle={
           deviceSheet === "hub"
-            ? "Pin dự phòng, âm lượng loa & vòng đèn Halo"
-            : "Ghép vòng đeo tay / dây chuyền và gán cho ba mẹ"
+            ? "Pin dự phòng, âm lượng Hub & dải đèn Halo"
+            : "Ghép Band đeo tay / đeo cổ và gán cho ba mẹ"
         }
         onClose={() => setDeviceSheet(null)}
       >

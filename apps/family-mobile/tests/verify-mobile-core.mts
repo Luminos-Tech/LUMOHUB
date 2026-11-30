@@ -278,7 +278,7 @@ async function run() {
   });
   assert.equal(parseBandQrPayload("LUMOBAND:aa:bb:cc:dd:ee:01"), "AA:BB:CC:DD:EE:01");
   assert.equal(formatDurationSec(15000), "00:15");
-  assert.equal(wearModeLabelVi("chest_pendant"), "Dây chuyền đeo cổ");
+  assert.equal(wearModeLabelVi("chest_pendant"), "Band đeo cổ");
   assert.ok(incidentLabelVi("critical_fall").includes("té ngã"));
   assert.ok(describeActivityTrendVi(40, 2000).length > 5);
 

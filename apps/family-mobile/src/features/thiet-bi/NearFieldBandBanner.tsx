@@ -25,7 +25,7 @@ interface NearFieldBandBannerProps {
 
 const WEAR_MODES: readonly { value: WearMode; label: string }[] = [
   { value: "wrist_band", label: "Đeo cổ tay" },
-  { value: "chest_pendant", label: "Dây chuyền đeo cổ" },
+  { value: "chest_pendant", label: "Band đeo cổ" },
 ];
 
 export function NearFieldBandBanner({
@@ -74,7 +74,7 @@ export function NearFieldBandBanner({
     if (!parsed.success) {
       onFeedback({
         type: "err",
-        msg: parsed.error.issues[0]?.message ?? "Thông tin vòng đeo phát hiện chưa hợp lệ.",
+        msg: parsed.error.issues[0]?.message ?? "Thông tin Band phát hiện chưa hợp lệ.",
       });
       return;
     }
@@ -86,7 +86,7 @@ export function NearFieldBandBanner({
       await onPaired();
       onFeedback({
         type: "ok",
-        msg: `Đã ghép nối ${deviceTitle} vào vị trí Vòng đeo ${slotIndex}.`,
+        msg: `Đã ghép nối ${deviceTitle} vào vị trí Band ${slotIndex}.`,
       });
     } catch (err) {
       onFeedback({
@@ -94,7 +94,7 @@ export function NearFieldBandBanner({
         msg:
           err instanceof ApiError
             ? err.message
-            : "Chưa ghép nối được vòng đeo vừa tìm thấy. Vui lòng thử lại.",
+            : "Chưa ghép nối được Band vừa tìm thấy. Vui lòng thử lại.",
       });
     } finally {
       setBusy(false);
@@ -123,12 +123,12 @@ export function NearFieldBandBanner({
             <StatusBadge tone="accent" label="Gần Hub" pulse={!reducedMotion} />
           </View>
           <AppText variant="caption" color={colors.textSecondary}>
-            Vòng đeo LUMO Band · Sẵn sàng ghép nối 1 chạm
+            LUMO Band · Sẵn sàng ghép nối 1 chạm
           </AppText>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ẩn gợi ý vòng đeo vừa tìm thấy"
+          accessibilityLabel="Ẩn gợi ý Band vừa tìm thấy"
           disabled={busy}
           onPress={clearBandDiscovery}
           style={{
@@ -210,7 +210,7 @@ export function NearFieldBandBanner({
         icon={<Link2 size={18} color={colors.onAccent} />}
         onPress={() => void handlePairDiscovered()}
       >
-        Ghép nối vòng vừa tìm thấy
+        Ghép nối Band vừa tìm thấy
       </TouchButton>
     </View>
   );

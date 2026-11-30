@@ -42,7 +42,7 @@ export function QrScannerModal({
     if (mode === "hub") {
       const parsed = parseHubQrPayload(raw);
       if (!parsed) {
-        setErrorMsg("Mã QR chưa khớp với tem dưới mặt đáy loa LUMO Hub.");
+        setErrorMsg("Mã QR chưa khớp với tem dưới mặt đáy LUMO Hub.");
         return;
       }
       setScannedLock(true);
@@ -53,7 +53,7 @@ export function QrScannerModal({
 
     const mac = parseBandQrPayload(raw);
     if (!mac) {
-      setErrorMsg("Mã QR chưa khớp với tem trên hộp vòng đeo LUMO Band.");
+      setErrorMsg("Mã QR chưa khớp với tem trên hộp LUMO Band.");
       return;
     }
     setScannedLock(true);
@@ -67,7 +67,7 @@ export function QrScannerModal({
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <QrCode size={22} color={colors.accentInk} />
-            <AppText variant="h1">{mode === "hub" ? "Quét QR LUMO Hub" : "Quét QR vòng đeo"}</AppText>
+            <AppText variant="h1">{mode === "hub" ? "Quét QR LUMO Hub" : "Quét QR Band"}</AppText>
           </View>
           <TouchButton variant="ghost" accessibilityLabel="Đóng máy quét QR" icon={<X size={22} color={colors.text} />} onPress={onClose}>
             Đóng
@@ -76,8 +76,8 @@ export function QrScannerModal({
 
         <AppText variant="secondary">
           {mode === "hub"
-            ? "Đưa camera lại gần tem QR dưới mặt đáy loa LUMO Hub."
-            : "Đưa camera lại gần tem QR trên hộp hoặc mặt lưng vòng đeo."}
+            ? "Đưa camera lại gần tem QR dưới mặt đáy LUMO Hub."
+            : "Đưa camera lại gần tem QR trên hộp hoặc mặt lưng Band."}
         </AppText>
 
         {!permission?.granted ? (

@@ -13,6 +13,7 @@ interface TelemetryDialProps {
   progressPct: number | null;
   tone: DialTone;
   ariaLabel: string;
+  onClick?: () => void;
 }
 
 const RADIUS = 37;
@@ -42,6 +43,7 @@ export function TelemetryDial({
   progressPct,
   tone,
   ariaLabel,
+  onClick,
 }: TelemetryDialProps) {
   const clamped =
     progressPct !== null && Number.isFinite(progressPct)
@@ -50,8 +52,8 @@ export function TelemetryDial({
   const dashOffset =
     progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
 
-  return (
-    <div className="lumo-subcard px-1.5 sm:px-2.5 py-2.5 sm:py-3 flex flex-col items-center text-center gap-2 min-w-0">
+  const content = (
+    <>
       <div
         role="progressbar"
         aria-label={ariaLabel}
@@ -102,6 +104,25 @@ export function TelemetryDial({
         <p className="text-[11px] sm:text-xs font-bold text-ink leading-tight">{title}</p>
         <p className="text-[10.5px] sm:text-[11px] font-medium text-ink-secondary leading-tight">{subtitle}</p>
       </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={ariaLabel}
+        className="lumo-subcard lumo-pressable lumo-card-interactive px-1.5 sm:px-2.5 py-2.5 sm:py-3 flex flex-col items-center text-center gap-2 min-w-0 w-full"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div className="lumo-subcard px-1.5 sm:px-2.5 py-2.5 sm:py-3 flex flex-col items-center text-center gap-2 min-w-0">
+      {content}
     </div>
   );
 }

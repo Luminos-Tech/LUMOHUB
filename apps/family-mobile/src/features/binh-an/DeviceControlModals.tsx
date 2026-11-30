@@ -45,7 +45,7 @@ export function DeviceControlModals({
   const [scannedBandMac, setScannedBandMac] = useState<string | undefined>(undefined);
 
   const sheetTitle =
-    activeSheet === "hub" ? "Cài đặt loa LUMO Hub" : `Vòng đeo LUMO Band (${bands.length}/2)`;
+    activeSheet === "hub" ? "Cài đặt LUMO Hub" : `LUMO Band (${bands.length}/2)`;
 
   return (
     <>

@@ -8,7 +8,6 @@ import {
   BatteryMedium,
   BatteryWarning,
   Cpu,
-  Mic,
   MicOff,
   Plus,
   QrCode,
@@ -67,11 +66,11 @@ export function DevicesCompanionPanel({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & phát thử âm thanh xuống loa." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & phát thử âm thanh lên Hub." });
     } catch (err) {
       setFeedback({
         type: "err",
-        msg: err instanceof ApiError ? err.message : "Loa hiện ngoại tuyến, chưa thể thử âm thanh.",
+        msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể thử âm thanh.",
       });
     } finally {
       setBusyKey(null);
@@ -87,7 +86,7 @@ export function DevicesCompanionPanel({
       await onHardwareChanged();
       setFeedback({
         type: "ok",
-        msg: nextMode === "chest_pendant" ? "Đã chuyển sang Dây chuyền đeo cổ." : "Đã chuyển sang Vòng đeo cổ tay.",
+        msg: nextMode === "chest_pendant" ? "Đã chuyển sang Band đeo cổ." : "Đã chuyển sang Band đeo tay.",
       });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới đổi được kiểu đeo." });
@@ -105,7 +104,7 @@ export function DevicesCompanionPanel({
             <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">Thiết bị tại nhà</h2>
           </div>
           <p className="text-xs text-ink-muted tabular-nums mt-0.5">
-            {hub ? `1 Loa Hub · ${bands.length}/2 vòng đeo` : "Chưa ghép thiết bị"}
+            {hub ? `1 Hub · ${bands.length}/2 Band` : "Chưa ghép thiết bị"}
           </p>
         </div>
         <Link
@@ -131,7 +130,7 @@ export function DevicesCompanionPanel({
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="text-sm sm:text-[15px] font-bold text-ink">Loa LUMO Hub</p>
+                <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
                 <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
               </div>
               <p className="text-xs text-ink-secondary tabular-nums">
@@ -162,10 +161,12 @@ export function DevicesCompanionPanel({
               <span>{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</span>
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5">
-              {hub.mic_muted_hw ? <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline" /> : <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />}
-              <span>{hub.mic_muted_hw ? "Mic đã tắt" : "Mic đang bật"}</span>
-            </span>
+            {hub.mic_muted_hw ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-offline-soft px-2.5 py-0.5">
+                <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline" />
+                <span>Mic đang tắt</span>
+              </span>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
@@ -178,7 +179,7 @@ export function DevicesCompanionPanel({
               onClick={() => void handleSelfTest()}
             >
               <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
-              <span>Thử Loa & Đèn</span>
+              <span>Thử âm thanh & Đèn</span>
             </TouchButton>
             <TouchButton
               variant="ghost"
@@ -196,7 +197,7 @@ export function DevicesCompanionPanel({
           <div className="flex items-center gap-3">
             <Image
               src="/images/products/setup-qr-pairing.webp"
-              alt="Mặt đáy loa LUMO Hub có mã QR ghép nối"
+              alt="Mặt đáy LUMO Hub có mã QR ghép nối"
               width={56}
               height={56}
               className="h-14 w-14 rounded-subcard border border-border bg-surface object-cover shrink-0"
@@ -225,7 +226,7 @@ export function DevicesCompanionPanel({
           <div className="flex items-center justify-between gap-2 px-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
               <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-              <span>Vòng đeo của ba mẹ · {bands.length}/2</span>
+              <span>LUMO Band của ba mẹ · {bands.length}/2</span>
             </span>
             {bands.length > 0 ? (
               <button
@@ -252,9 +253,9 @@ export function DevicesCompanionPanel({
           {bands.length < 2 ? (
             <div className="rounded-subcard border border-dashed border-border-strong bg-surface-elevated p-3.5 space-y-2.5">
               <div>
-                <p className="text-sm font-bold text-ink">Thêm vòng đeo LUMO Band</p>
+                <p className="text-sm font-bold text-ink">Thêm LUMO Band</p>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Quét mã QR trên hộp vòng đeo hoặc nhập mã thủ công để theo dõi cho người thân thứ hai.
+                  Quét mã QR trên hộp Band hoặc nhập mã thủ công để theo dõi cho người thân thứ hai.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">

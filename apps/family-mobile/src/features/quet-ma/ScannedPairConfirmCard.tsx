@@ -126,7 +126,7 @@ export function ScannedPairConfirmCard({
             {([1, 2] as const).map((s) => (
               <Pressable key={s} accessibilityRole="button" onPress={() => setSlotIndex(s)} style={[pill(slotIndex === s, colors), { flex: 1 }]}>
                 <AppText variant="caption" color={slotIndex === s ? colors.accentInk : colors.textSecondary}>
-                  Vòng đeo {s}
+                  Band {s}
                 </AppText>
               </Pressable>
             ))}
@@ -136,7 +136,7 @@ export function ScannedPairConfirmCard({
             {(["wrist_band", "chest_pendant"] as const).map((wm) => (
               <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={[pill(wearMode === wm, colors), { flex: 1 }]}>
                 <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
-                  {wm === "wrist_band" ? "Vòng cổ tay" : "Dây chuyền đeo cổ"}
+                  {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
                 </AppText>
               </Pressable>
             ))}

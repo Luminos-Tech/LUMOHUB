@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ShieldCheck } from "lucide-react";
+import clsx from "clsx";
 import { type IncidentRead } from "@lumohub/family-shared";
 import { formatShortDate, formatTimeHHMM, incidentLabelVi } from "@/lib/format";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
@@ -11,16 +12,16 @@ interface SafetyIncidentTimelineCardProps {
   timezone: string;
 }
 
-function mapIncidentBadge(status: IncidentRead["status"]): { tone: BadgeTone; label: string } {
+function mapIncidentMeta(status: IncidentRead["status"]): { tone: BadgeTone; label: string; dotClass: string } {
   switch (status) {
     case "open":
-      return { tone: "danger", label: "Đang mở" };
+      return { tone: "danger", label: "Đang mở", dotClass: "bg-danger border-danger" };
     case "checking":
-      return { tone: "warn", label: "Đang kiểm tra" };
+      return { tone: "warn", label: "Đang kiểm tra", dotClass: "bg-warn border-warn" };
     case "resolved":
-      return { tone: "safe", label: "Đã xử lý" };
+      return { tone: "safe", label: "Đã xử lý", dotClass: "bg-safe border-safe" };
     case "false_alarm":
-      return { tone: "offline", label: "Báo nhầm" };
+      return { tone: "offline", label: "Báo nhầm", dotClass: "bg-offline border-offline" };
   }
 }
 
@@ -33,12 +34,13 @@ export function SafetyIncidentTimelineCard({
     .slice(0, 8);
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-3">
-      <div>
-        <h2 className="text-[15px] sm:text-base font-bold text-ink">Nhật ký an toàn gần đây</h2>
-        <p className="text-xs text-ink-muted">
-          Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
-        </p>
+    <section className="lumo-card p-4 sm:p-5 space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">Nhật ký an toàn gần đây</h2>
+          <p className="text-xs text-ink-muted">Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu</p>
+        </div>
+        <span className="text-xs font-semibold text-ink-muted tabular-nums">{recent.length} sự kiện</span>
       </div>
 
       {recent.length === 0 ? (
@@ -47,34 +49,36 @@ export function SafetyIncidentTimelineCard({
           <span>Chưa có cảnh báo bất thường nào được ghi nhận gần đây.</span>
         </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="lumo-timeline-rail space-y-2.5">
           {recent.map((inc) => {
-            const badge = mapIncidentBadge(inc.status);
+            const meta = mapIncidentMeta(inc.status);
             return (
-              <li
-                key={inc.id}
-                className="py-3 first:pt-1 last:pb-1 space-y-1.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-bold text-ink truncate">
-                      {incidentLabelVi(inc.incident_type)}
-                    </p>
-                    <p className="text-xs text-ink-secondary tabular-nums">
-                      Ghi nhận lúc {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
-                      {formatShortDate(inc.occurred_at, timezone)}
-                      {inc.resolved_at
-                        ? ` · Đóng lúc ${formatTimeHHMM(inc.resolved_at, timezone)}`
-                        : ""}
-                    </p>
+              <li key={inc.id} className="relative flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className={clsx(
+                    "relative z-10 mt-3 ml-1.5 h-3 w-3 rounded-full border-2 ring-4 ring-surface shrink-0",
+                    meta.dotClass
+                  )}
+                />
+                <div className="lumo-subcard flex-1 min-w-0 p-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-bold text-ink truncate">{incidentLabelVi(inc.incident_type)}</p>
+                      <p className="text-xs text-ink-secondary tabular-nums">
+                        Ghi nhận lúc {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
+                        {formatShortDate(inc.occurred_at, timezone)}
+                        {inc.resolved_at ? ` · Đóng lúc ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
+                      </p>
+                    </div>
+                    <StatusBadge tone={meta.tone} label={meta.label} />
                   </div>
-                  <StatusBadge tone={badge.tone} label={badge.label} />
+                  {inc.resolution_note ? (
+                    <p className="rounded-btn bg-surface border border-border px-2.5 py-1.5 text-xs text-ink-secondary">
+                      Ghi chú: {inc.resolution_note}
+                    </p>
+                  ) : null}
                 </div>
-                {inc.resolution_note ? (
-                  <p className="rounded-btn bg-surface-elevated border border-border px-2.5 py-1.5 text-xs text-ink-secondary">
-                    Ghi chú: {inc.resolution_note}
-                  </p>
-                ) : null}
               </li>
             );
           })}

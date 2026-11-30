@@ -96,7 +96,7 @@ export default function LichNhacScreen() {
           title: preset.title,
           time_of_day: preset.hhmm,
           days_mask: 127,
-          tts_text: "Ba mẹ ơi, bấm nút giữa trên loa LUMO để con cháu biết nhà mình bình an nhé.",
+          tts_text: "Ba mẹ ơi, bấm nút giữa trên LUMO Hub để con cháu biết nhà mình bình an nhé.",
           is_enabled: true,
         });
       }
@@ -132,7 +132,7 @@ export default function LichNhacScreen() {
           />
         }
       >
-        <MobileTopBar title="Lịch nhắc" subtitle="Lời nhắc tự phát đúng giờ qua loa LUMO Hub" />
+        <MobileTopBar title="Lịch nhắc" subtitle="Lời nhắc tự phát đúng giờ qua LUMO Hub" />
         <OfflineDegradedBanner />
 
         {loadingBootstrap ? (

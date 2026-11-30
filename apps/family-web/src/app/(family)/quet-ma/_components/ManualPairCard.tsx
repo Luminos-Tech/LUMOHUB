@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import clsx from "clsx";
+import { motion } from "motion/react";
 import type { WearMode } from "@lumohub/family-shared";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { HubClaimForm } from "@/app/(family)/thiet-bi/_components/HubClaimForm";
@@ -46,7 +47,7 @@ export function ManualPairCard({
       >
         <div className="min-w-0">
           <h2 className="text-[15px] sm:text-base font-bold text-ink">Không quét được? Nhập mã thủ công</h2>
-          <p className="text-xs text-ink-muted">Nhập mã serial hoặc mã trên tem hộp thiết bị</p>
+          <p className="text-xs text-ink-muted">Nhập mã serial LUMO Hub hoặc mã trên hộp LUMO Band</p>
         </div>
         <ChevronDown
           aria-hidden="true"
@@ -55,24 +56,33 @@ export function ManualPairCard({
       </button>
 
       {expanded ? (
-        <div className="pt-2 border-t border-border space-y-3">
-          <div role="tablist" className="inline-flex gap-1 rounded-btn bg-bg-muted p-1">
-            {(["hub", "band"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={manualTab === tab}
-                onClick={() => setManualTab(tab)}
-                className={
-                  manualTab === tab
-                    ? "min-h-[34px] rounded-btn bg-surface px-3 text-xs font-bold text-accent-ink shadow-lumo-card whitespace-nowrap"
-                    : "min-h-[34px] rounded-btn px-3 text-xs font-semibold text-ink-secondary whitespace-nowrap"
-                }
-              >
-                {tab === "hub" ? "Loa LUMO Hub" : "Vòng đeo Band"}
-              </button>
-            ))}
+        <div className="pt-3 border-t border-border space-y-3">
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-btn bg-bg-muted p-1">
+            {(["hub", "band"] as const).map((tab) => {
+              const selected = manualTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setManualTab(tab)}
+                  className={clsx(
+                    "relative min-h-[36px] rounded-btn px-3 text-xs font-bold whitespace-nowrap transition-colors",
+                    selected ? "text-accent-ink" : "text-ink-secondary hover:text-ink"
+                  )}
+                >
+                  {selected ? (
+                    <motion.span
+                      layoutId="manual-pair-tab"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-btn bg-surface shadow-lumo-card -z-10"
+                    />
+                  ) : null}
+                  {tab === "hub" ? "LUMO Hub" : "LUMO Band"}
+                </button>
+              );
+            })}
           </div>
 
           {manualTab === "hub" ? (
@@ -85,37 +95,55 @@ export function ManualPairCard({
               }}
               className="space-y-3"
             >
-              <div className="grid gap-2 sm:grid-cols-2">
-                <select
-                  aria-label="Chọn vị trí vòng đeo thủ công"
-                  value={slotIndex}
-                  onChange={(e) => setSlotIndex(Number(e.target.value) === 2 ? 2 : 1)}
-                  className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
-                >
-                  <option value={1}>Vòng đeo 1</option>
-                  <option value={2}>Vòng đeo 2</option>
-                </select>
-                <select
-                  aria-label="Chọn kiểu đeo thủ công"
-                  value={wearMode}
-                  onChange={(e) => setWearMode(e.target.value as WearMode)}
-                  className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
-                >
-                  <option value="wrist_band">Vòng cổ tay</option>
-                  <option value="chest_pendant">Dây chuyền đeo cổ</option>
-                </select>
+              <div className="grid grid-cols-2 gap-2">
+                {([1, 2] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={slotIndex === s}
+                    onClick={() => setSlotIndex(s)}
+                    className={clsx(
+                      "lumo-pressable min-h-[40px] rounded-btn border px-3 text-xs font-bold transition-colors",
+                      slotIndex === s
+                        ? "border-accent bg-accent-soft text-accent-ink"
+                        : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong"
+                    )}
+                  >
+                    Band {s}
+                  </button>
+                ))}
               </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {(["wrist_band", "chest_pendant"] as const).map((wm) => (
+                  <button
+                    key={wm}
+                    type="button"
+                    aria-pressed={wearMode === wm}
+                    onClick={() => setWearMode(wm)}
+                    className={clsx(
+                      "lumo-pressable min-h-[40px] rounded-btn border px-3 text-xs font-bold transition-colors",
+                      wearMode === wm
+                        ? "border-accent bg-accent-soft text-accent-ink"
+                        : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong"
+                    )}
+                  >
+                    {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
+                  </button>
+                ))}
+              </div>
+
               <input
                 type="text"
                 required
-                aria-label="Mã trên tem hộp vòng đeo"
+                aria-label="Mã trên tem hộp LUMO Band"
                 value={macInput}
                 onChange={(e) => setMacInput(e.target.value)}
-                placeholder="Nhập mã định danh trên vòng đeo"
+                placeholder="Nhập mã định danh trên hộp Band"
                 className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
               />
               <TouchButton type="submit" size="md" fullWidth disabled={!hasHub} loading={busy}>
-                Ghép vòng đeo
+                Ghép LUMO Band vào Hub
               </TouchButton>
             </form>
           )}

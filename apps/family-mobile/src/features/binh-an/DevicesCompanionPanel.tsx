@@ -70,9 +70,9 @@ export function DevicesCompanionPanel({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & thử loa xuống Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & thử âm thanh xuống Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Loa hiện ngoại tuyến, chưa thể thử loa." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể thử âm thanh." });
     } finally {
       setBusyKey(null);
     }
@@ -87,7 +87,7 @@ export function DevicesCompanionPanel({
       await onHardwareChanged();
       setFeedback({
         type: "ok",
-        msg: next === "chest_pendant" ? "Đã đổi sang Dây chuyền đeo cổ." : "Đã đổi sang Vòng cổ tay.",
+        msg: next === "chest_pendant" ? "Đã đổi sang Band đeo cổ." : "Đã đổi sang Band đeo tay.",
       });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới đổi được kiểu đeo." });
@@ -129,12 +129,12 @@ export function DevicesCompanionPanel({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Image
               source={hubImage}
-              accessibilityLabel="Loa LUMO Hub tại nhà ba mẹ"
+              accessibilityLabel="LUMO Hub tại nhà ba mẹ"
               style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
             />
             <View style={{ flex: 1, gap: 4 }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                <AppText variant="label">Loa LUMO Hub</AppText>
+                <AppText variant="label">LUMO Hub</AppText>
                 <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
               </View>
               <AppText variant="caption" color={colors.textSecondary}>
@@ -173,7 +173,7 @@ export function DevicesCompanionPanel({
               icon={<Volume2 size={15} color={colors.accentInk} />}
               onPress={() => void handleSelfTest()}
             >
-              Thử Loa & Đèn
+              Thử âm thanh & Đèn
             </TouchButton>
             <TouchButton
               variant="ghost"
@@ -212,7 +212,7 @@ export function DevicesCompanionPanel({
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Watch size={14} color={colors.accentInk} />
-              <AppText variant="caption" color={colors.textMuted}>VÒNG ĐEO CỦA BA MẸ · {bands.length}/2</AppText>
+              <AppText variant="caption" color={colors.textMuted}>BAND CỦA BA MẸ · {bands.length}/2</AppText>
             </View>
             {bands.length > 0 ? (
               <Pressable accessibilityRole="button" hitSlop={6} onPress={onManageBands} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 6 }}>
@@ -233,7 +233,7 @@ export function DevicesCompanionPanel({
 
           {bands.length < 2 ? (
             <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} icon={<Plus size={15} color={colors.accentInk} />} onPress={() => router.push("/(tabs)/quet-ma")}>
-              Quét QR thêm vòng đeo LUMO Band
+              Quét QR thêm LUMO Band
             </TouchButton>
           ) : null}
         </View>

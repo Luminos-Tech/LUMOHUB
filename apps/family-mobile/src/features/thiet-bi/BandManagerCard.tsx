@@ -76,7 +76,7 @@ export function BandManagerCard({
       wear_mode: wearMode,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã ghép nối vòng đeo chưa đúng." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã ghép nối Band chưa đúng." });
       return;
     }
     setBusy(true);
@@ -84,9 +84,9 @@ export function BandManagerCard({
       await apiClient.pairBand(hubId, parsed.data);
       setMacInput("");
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã ghép Vòng đeo ${slotIndex} thành công.` });
+      setFeedback({ type: "ok", msg: `Đã ghép Band ${slotIndex} thành công.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép Band." });
     } finally {
       setBusy(false);
     }
@@ -98,9 +98,9 @@ export function BandManagerCard({
     try {
       await apiClient.patchBand(bandId, patch);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập vòng đeo." });
+      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập Band." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được Band." });
     } finally {
       setBusy(false);
     }
@@ -112,9 +112,9 @@ export function BandManagerCard({
     try {
       await apiClient.deleteBand(bandId);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ vòng đeo khỏi Hub." });
+      setFeedback({ type: "ok", msg: "Đã gỡ Band khỏi Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band." });
     } finally {
       setBusy(false);
     }
@@ -125,7 +125,7 @@ export function BandManagerCard({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Image
           source={require("../../../assets/images/band-wrist.webp")}
-          accessibilityLabel="Vòng đeo tay và mặt dây chuyền LUMO Band không nút bấm"
+          accessibilityLabel="Band đeo tay và mặt dây chuyền LUMO Band không nút bấm"
           style={{
             width: 72,
             height: 72,
@@ -137,10 +137,10 @@ export function BandManagerCard({
         />
         <View style={{ flex: 1, gap: 4 }}>
           <AppText variant="h2">
-            {showElders ? "Hồ sơ Ba Mẹ & Vòng đeo LUMO" : "Quản lý Vòng đeo LUMO"}
+            {showElders ? "Hồ sơ Ba Mẹ & LUMO Band" : "Quản lý LUMO Band"}
           </AppText>
           <AppText variant="secondary">
-            Thiết kế không nút bấm, mỗi Hub hỗ trợ tối đa 2 vòng đeo tay hoặc dây chuyền.
+            Thiết kế không nút bấm, mỗi Hub hỗ trợ tối đa 2 Band đeo tay hoặc dây chuyền.
           </AppText>
         </View>
       </View>
@@ -158,7 +158,7 @@ export function BandManagerCard({
 
       {hubId ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
-          <AppText variant="label">Vòng đeo LUMO đã ghép nối</AppText>
+          <AppText variant="label">LUMO Band đã ghép nối</AppText>
           <NearFieldBandBanner
             hubId={hubId}
             occupiedSlots={occupiedSlots}
@@ -169,7 +169,7 @@ export function BandManagerCard({
             <SurfaceCard key={b.id} elevated style={{ gap: 8 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <AppText variant="label">
-                  Vòng đeo {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
+                  Band {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
                 </AppText>
                 <StatusBadge
                   tone={b.is_ble_connected ? "safe" : "offline"}
@@ -199,7 +199,7 @@ export function BandManagerCard({
                 })}
                 <TouchButton variant="ghost" disabled={busy} onPress={() => void handleRemoveBand(b.id)}>
                   <AppText variant="caption" color={colors.dangerInk}>
-                    Gỡ vòng
+                    Gỡ Band
                   </AppText>
                 </TouchButton>
               </View>
@@ -217,7 +217,7 @@ export function BandManagerCard({
                     style={pillStyle(slotIndex === slot, LUMO_RADIUS.button, colors, 1)}
                   >
                     <AppText variant="label" color={slotIndex === slot ? colors.accentInk : colors.textSecondary}>
-                      Vòng đeo {slot}
+                      Band {slot}
                     </AppText>
                   </Pressable>
                 ))}
@@ -232,7 +232,7 @@ export function BandManagerCard({
                     style={pillStyle(wearMode === wm, LUMO_RADIUS.button, colors, 1)}
                   >
                     <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
-                      {wm === "wrist_band" ? "Đeo cổ tay" : "Dây chuyền đeo cổ"}
+                      {wm === "wrist_band" ? "Đeo cổ tay" : "Band đeo cổ"}
                     </AppText>
                   </Pressable>
                 ))}
@@ -244,11 +244,11 @@ export function BandManagerCard({
                   value={macInput}
                   onChangeText={setMacInput}
                   autoCapitalize="characters"
-                  placeholder="Nhập mã trên tem vòng đeo"
+                  placeholder="Nhập mã trên tem Band"
                 />
                 <TouchButton
                   variant="secondary"
-                  accessibilityLabel="Quét QR vòng đeo"
+                  accessibilityLabel="Quét QR Band"
                   icon={<QrCode size={18} color={colors.accentInk} />}
                   onPress={onOpenBandScanner}
                 >
@@ -257,10 +257,10 @@ export function BandManagerCard({
               </View>
 
               <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>
-                Ghép vào vị trí Vòng đeo {slotIndex}
+                Ghép vào vị trí Band {slotIndex}
               </TouchButton>
               <AppText variant="caption">
-                Mẹo dự phòng: bấm nhanh 3 lần nút giữa trên Hub (đèn tím) rồi đặt vòng sát Hub trong 20cm.
+                Mẹo dự phòng: bấm nhanh 3 lần nút giữa trên Hub (đèn tím) rồi đặt Band sát Hub trong 20cm.
               </AppText>
             </View>
           ) : null}

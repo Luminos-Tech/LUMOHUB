@@ -67,7 +67,7 @@ export function incidentLabelVi(incidentType: string): string {
     case "hub_power_lost":
       return "Nhà mất điện AC, Hub dùng pin";
     case "band_battery_low":
-      return "Pin vòng đeo dưới 20%";
+      return "Pin LUMO Band dưới 20%";
     default:
       return "Cảnh báo an toàn gia đình";
   }

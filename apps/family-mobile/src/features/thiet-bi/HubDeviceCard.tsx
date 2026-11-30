@@ -88,7 +88,7 @@ export function HubDeviceCard({
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống LUMO Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được cài đặt Hub." });
     } finally {
@@ -102,9 +102,9 @@ export function HubDeviceCard({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh kiểm tra loa và đèn Halo xuống Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh kiểm tra âm thanh và đèn Halo xuống Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Loa hiện ngoại tuyến, chưa thể kiểm tra." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể kiểm tra." });
     } finally {
       setBusy(false);
     }
@@ -131,12 +131,12 @@ export function HubDeviceCard({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Image
           source={hub ? require("../../../assets/images/hub-front-hero.webp") : require("../../../assets/images/setup-qr-pairing.webp")}
-          accessibilityLabel={hub ? "Loa LUMO Hub không màn hình" : "Mặt đáy loa LUMO Hub có mã QR ghép nối"}
+          accessibilityLabel={hub ? "LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
           style={{ width: 82, height: 82, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border }}
         />
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <AppText variant="h2">Loa LUMO Hub</AppText>
+            <AppText variant="h2">LUMO Hub</AppText>
             <StatusBadge tone={hub ? (hubOnline ? "safe" : "offline") : "offline"} label={hub ? (hubOnline ? "Đang trực tuyến" : "Ngoại tuyến") : "Chưa ghép nối"} />
           </View>
           {hub ? (
@@ -166,21 +166,21 @@ export function HubDeviceCard({
             </View>
           </SurfaceCard>
 
-          <StepperRow label="Âm lượng loa Hub" valueText={`${volume}%`} onMinus={() => setVolume((v) => Math.max(0, v - 10))} onPlus={() => setVolume((v) => Math.min(100, v + 10))} />
-          <StepperRow label="Độ sáng vòng đèn Halo" valueText={`${brightness}%`} onMinus={() => setBrightness((v) => Math.max(0, v - 10))} onPlus={() => setBrightness((v) => Math.min(100, v + 10))} />
+          <StepperRow label="Âm lượng Hub" valueText={`${volume}%`} onMinus={() => setVolume((v) => Math.max(0, v - 10))} onPlus={() => setVolume((v) => Math.min(100, v + 10))} />
+          <StepperRow label="Độ sáng dải đèn Halo" valueText={`${brightness}%`} onMinus={() => setBrightness((v) => Math.max(0, v - 10))} onPlus={() => setBrightness((v) => Math.min(100, v + 10))} />
           <StepperRow
-            label="Thời gian chờ bấm hủy khi rơi vòng"
-            helper="Để ba mẹ bấm hủy nếu lỡ làm rơi vòng."
+            label="Thời gian chờ bấm hủy khi rơi Band"
+            helper="Để ba mẹ bấm hủy nếu lỡ làm rơi Band."
             valueText={`${graceSec} giây`}
             onMinus={() => setGraceSec((v) => Math.max(10, v - 5))}
             onPlus={() => setGraceSec((v) => Math.min(30, v + 5))}
           />
 
-          <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>Lưu cài đặt loa và đèn Halo</TouchButton>
+          <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>Lưu cài đặt âm thanh và đèn Halo</TouchButton>
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             <TouchButton variant="secondary" style={{ flex: 1 }} disabled={busy || !hubOnline} icon={<Volume2 size={16} color={colors.accentInk} />} onPress={() => void handleSelfTest()}>
-              Thử Loa & Đèn
+              Thử âm thanh & Đèn
             </TouchButton>
             <TouchButton variant="secondary" style={{ flex: 1 }} icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => onOpenBleProvision(hub.serial_code)}>
               Đổi Wi-Fi BLE

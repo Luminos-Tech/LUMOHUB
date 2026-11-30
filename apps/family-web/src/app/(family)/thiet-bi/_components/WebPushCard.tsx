@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, RefreshCw } from "lucide-react";
+import clsx from "clsx";
+import { Bell, RefreshCw } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -65,18 +66,26 @@ export function WebPushCard() {
     void inspectState();
   }, [inspectState]);
 
-  const handleSubscribe = async () => {
-    if (!supported || !vapidEnabled || !vapidKey) return;
+  const handleToggle = async () => {
+    if (!supported || !vapidEnabled || !vapidKey || permission === "denied") return;
     setBusy(true);
     setFeedback(null);
     try {
+      if (subscribedEndpoint) {
+        const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        const endpoint = sub?.endpoint ?? subscribedEndpoint;
+        if (endpoint) await apiClient.unregisterWebPushSubscription({ endpoint });
+        if (sub) await sub.unsubscribe();
+        setSubscribedEndpoint(null);
+        setFeedback({ type: "ok", msg: "Đã tắt thông báo khẩn cấp trên thiết bị này." });
+        return;
+      }
+
       const nextPermission = await Notification.requestPermission();
       setPermission(nextPermission);
       if (nextPermission !== "granted") {
-        setFeedback({
-          type: "err",
-          msg: "Trình duyệt chưa được cấp quyền thông báo. Vui lòng bật trong Cài đặt trang web.",
-        });
+        setFeedback({ type: "err", msg: "Trình duyệt chưa cấp quyền thông báo. Vui lòng bật trong Cài đặt trang web." });
         return;
       }
 
@@ -98,106 +107,89 @@ export function WebPushCard() {
       }
       await apiClient.registerWebPushSubscription({ endpoint: sub.endpoint, keys: { p256dh, auth } });
       setSubscribedEndpoint(sub.endpoint);
-      setFeedback({ type: "ok", msg: "Đã bật thông báo khẩn cấp & nhắc nhở trên trình duyệt này." });
+      setFeedback({ type: "ok", msg: "Đã bật thông báo khẩn cấp & nhắc nhở trên thiết bị này." });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Không thể bật thông báo trình duyệt lúc này.",
-      });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể cập nhật thông báo lúc này." });
     } finally {
       setBusy(false);
     }
   };
 
-  const handleUnsubscribe = async () => {
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-      const sub = reg ? await reg.pushManager.getSubscription() : null;
-      const endpoint = sub?.endpoint ?? subscribedEndpoint;
-      if (endpoint) await apiClient.unregisterWebPushSubscription({ endpoint });
-      if (sub) await sub.unsubscribe();
-      setSubscribedEndpoint(null);
-      setFeedback({ type: "ok", msg: "Đã tắt thông báo trình duyệt trên thiết bị này." });
-    } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Không thể tắt thông báo trình duyệt.",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const canSwitch = !loading && supported && Boolean(vapidEnabled && vapidKey) && permission !== "denied";
+  const showBlockedHint = !loading && (!supported || !vapidEnabled || !vapidKey || permission === "denied");
+  const isEnabled = Boolean(subscribedEndpoint);
 
-  const statusBadge = !supported
-    ? { tone: "offline" as const, label: "Không hỗ trợ" }
+  const badge = !supported
+    ? { tone: "offline" as const, label: "Chưa hỗ trợ" }
     : vapidEnabled === false || !vapidKey
       ? { tone: "warn" as const, label: "Chưa sẵn sàng" }
       : permission === "denied"
         ? { tone: "danger" as const, label: "Đang bị chặn" }
-        : subscribedEndpoint
+        : isEnabled
           ? { tone: "safe" as const, label: "Đang bật" }
-          : { tone: "offline" as const, label: "Chưa bật" };
+          : { tone: "offline" as const, label: "Đang tắt" };
 
   return (
-    <div className="lumo-card p-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+    <section className="lumo-card p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
             <Bell aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm sm:text-[15px] font-semibold text-ink">Thông báo trên trình duyệt</p>
-            <p className="text-xs text-ink-secondary leading-relaxed mt-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-ink">Thông báo khẩn cấp trên thiết bị này</p>
+              <StatusBadge tone={badge.tone} label={badge.label} />
+            </div>
+            <p className="text-xs text-ink-secondary mt-0.5">
               Nhận cảnh báo khẩn cấp và điểm danh ngay cả khi đóng tab.
             </p>
           </div>
         </div>
-        <StatusBadge tone={statusBadge.tone} label={statusBadge.label} />
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isEnabled}
+          aria-label="Bật tắt thông báo khẩn cấp trên thiết bị này"
+          disabled={!canSwitch || busy}
+          onClick={() => void handleToggle()}
+          className={clsx(
+            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 disabled:opacity-50",
+            isEnabled ? "border-accent bg-accent" : "border-border-strong bg-offline-soft"
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={clsx(
+              "inline-block h-5 w-5 rounded-full bg-on-accent shadow-sm transition-transform duration-200",
+              isEnabled ? "translate-x-6" : "translate-x-1"
+            )}
+          />
+        </button>
       </div>
 
-      {!loading && (!supported || !vapidEnabled || !vapidKey || permission === "denied") ? (
-        <p className="rounded-subcard bg-surface-elevated px-3.5 py-2.5 text-xs text-ink-secondary leading-relaxed">
-          {!supported
-            ? "Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone/iPad, hãy thêm trang web ra Màn hình chính trước."
-            : !vapidEnabled || !vapidKey
-              ? "Thông báo trình duyệt chưa được kích hoạt trên máy chủ này. Bạn có thể nhận cảnh báo qua ứng dụng LUMO Family trên điện thoại."
-              : "Quyền thông báo đang bị trình duyệt chặn. Hãy bật lại Cho phép ở thanh địa chỉ rồi bấm Kiểm tra lại."}
-        </p>
+      {showBlockedHint ? (
+        <div className="lumo-subcard p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+          <p className="flex-1 min-w-[180px] leading-relaxed">
+            {!supported
+              ? "Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone/iPad, hãy thêm trang web ra Màn hình chính trước."
+              : !vapidEnabled || !vapidKey
+                ? "Thông báo trình duyệt chưa kích hoạt trên máy chủ này. Bạn có thể nhận cảnh báo qua ứng dụng LUMO Family."
+                : "Quyền thông báo đang bị chặn trên trình duyệt. Hãy bật Cho phép ở thanh địa chỉ."}
+          </p>
+          <TouchButton variant="ghost" size="sm" disabled={busy} onClick={() => void inspectState()}>
+            <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Kiểm tra lại</span>
+          </TouchButton>
+        </div>
       ) : null}
 
       {feedback ? (
-        <p
-          role="status"
-          className={`rounded-subcard px-3.5 py-2 text-sm font-semibold ${
-            feedback.type === "err" ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"
-          }`}
-        >
+        <p role="status" className={`rounded-subcard px-3.5 py-2 text-xs font-semibold ${feedback.type === "err" ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"}`}>
           {feedback.msg}
         </p>
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {supported && vapidEnabled && vapidKey && permission !== "denied" ? (
-          subscribedEndpoint ? (
-            <TouchButton variant="secondary" loading={busy} onClick={() => void handleUnsubscribe()}>
-              <BellOff aria-hidden="true" className="h-4 w-4" />
-              <span>Tắt thông báo</span>
-            </TouchButton>
-          ) : (
-            <TouchButton variant="primary" loading={busy} onClick={() => void handleSubscribe()}>
-              <Bell aria-hidden="true" className="h-4 w-4" />
-              <span>Bật thông báo</span>
-            </TouchButton>
-          )
-        ) : null}
-
-        <TouchButton variant="ghost" disabled={busy} onClick={() => void inspectState()}>
-          <RefreshCw aria-hidden="true" className="h-4 w-4" />
-          <span>Kiểm tra lại</span>
-        </TouchButton>
-      </div>
-    </div>
+    </section>
   );
 }

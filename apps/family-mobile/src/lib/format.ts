@@ -67,7 +67,7 @@ export function incidentLabelVi(incidentType: string): string {
     case "hub_power_lost":
       return "Nhà mất điện AC, Hub dùng pin";
     case "band_battery_low":
-      return "Pin vòng đeo dưới 20%";
+      return "Pin Band dưới 20%";
     default:
       return "Cảnh báo an toàn gia đình";
   }
@@ -84,7 +84,7 @@ export function describeActivityTrendVi(activityMinutesToday: number, stepsToday
 }
 
 export function wearModeLabelVi(wearMode: "wrist_band" | "chest_pendant"): string {
-  return wearMode === "chest_pendant" ? "Dây chuyền đeo cổ" : "Vòng cổ tay";
+  return wearMode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
 }
 
 export function formatBandRssiVi(rssiDbm: number | null | undefined): string {

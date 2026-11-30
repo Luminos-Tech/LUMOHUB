@@ -58,7 +58,7 @@ export function HubDeviceCard({
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống LUMO Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được cài đặt Hub." });
     } finally {
@@ -72,9 +72,9 @@ export function HubDeviceCard({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh kiểm tra loa và đèn Halo xuống Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh kiểm tra âm thanh và đèn Halo xuống Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Loa hiện ngoại tuyến, chưa thể kiểm tra." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể kiểm tra." });
     } finally {
       setBusy(false);
     }
@@ -88,7 +88,7 @@ export function HubDeviceCard({
       await apiClient.unclaimHub(hub.id);
       setConfirmUnclaim(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ liên kết loa LUMO Hub khỏi ngôi nhà." });
+      setFeedback({ type: "ok", msg: "Đã gỡ liên kết LUMO Hub khỏi ngôi nhà." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub." });
     } finally {
@@ -101,14 +101,14 @@ export function HubDeviceCard({
       <div className="flex flex-wrap items-center gap-3.5">
         <Image
           src={hub ? "/images/products/hub-front-hero.webp" : "/images/products/setup-qr-pairing.webp"}
-          alt={hub ? "Loa LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
+          alt={hub ? "Thiết bị LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
           width={64}
           height={64}
           className="h-16 w-16 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
         />
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] sm:text-base font-bold text-ink">Loa LUMO Hub</h3>
+            <h3 className="text-[15px] sm:text-base font-bold text-ink">LUMO Hub</h3>
             {hub ? (
               <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Đang trực tuyến" : "Ngoại tuyến"} />
             ) : (
@@ -122,7 +122,7 @@ export function HubDeviceCard({
             </p>
           ) : (
             <p className="text-xs sm:text-sm text-ink-secondary">
-              Nhập mã dán ở mặt đáy loa LUMO Hub để bắt đầu sử dụng.
+              Nhập mã dán ở mặt đáy LUMO Hub để bắt đầu sử dụng.
             </p>
           )}
         </div>
@@ -142,7 +142,7 @@ export function HubDeviceCard({
             <div className="lumo-subcard p-3.5 flex items-center gap-3">
               <Image
                 src="/images/products/hub-rear-ports.webp"
-                alt="Mặt sau loa LUMO Hub"
+                alt="Mặt sau LUMO Hub"
                 width={44}
                 height={44}
                 className="h-11 w-11 rounded-btn border border-border object-cover bg-surface shrink-0"
@@ -169,7 +169,7 @@ export function HubDeviceCard({
           <div className="space-y-3 pt-1">
             <div>
               <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-vol">Âm lượng loa</label>
+                <label htmlFor="hub-vol">Âm lượng Hub</label>
                 <span className="tabular-nums">{volume}%</span>
               </div>
               <input
@@ -185,7 +185,7 @@ export function HubDeviceCard({
 
             <div>
               <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-led">Độ sáng vòng đèn Halo</label>
+                <label htmlFor="hub-led">Độ sáng dải đèn Halo</label>
                 <span className="tabular-nums">{brightness}%</span>
               </div>
               <input
@@ -201,11 +201,11 @@ export function HubDeviceCard({
 
             <div>
               <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-grace">Thời gian chờ bấm hủy khi rơi vòng</label>
+                <label htmlFor="hub-grace">Thời gian chờ bấm hủy khi rơi Band</label>
                 <span className="tabular-nums">{graceSec} giây</span>
               </div>
               <p className="text-xs text-ink-muted">
-                Khoảng thời gian để ba mẹ bấm nút giữa hủy báo động nếu lỡ làm rơi vòng.
+                Khoảng thời gian để ba mẹ bấm nút giữa hủy báo động nếu lỡ làm rơi Band.
               </p>
               <input
                 id="hub-grace"
@@ -225,7 +225,7 @@ export function HubDeviceCard({
             </TouchButton>
             <TouchButton variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
               <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-              <span>Kiểm tra Loa & Đèn</span>
+              <span>Thử âm thanh & Đèn</span>
             </TouchButton>
           </div>
 

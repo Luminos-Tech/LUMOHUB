@@ -110,7 +110,7 @@ export function FamilyAccessCard({ householdId, onChanged }: FamilyAccessCardPro
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="h2">Giờ yên tĩnh & Cảnh báo im lặng</AppText>
-          <AppText variant="secondary">Tạm tắt lời nhắc ban đêm trên loa Hub (vẫn giữ báo động khẩn cấp).</AppText>
+          <AppText variant="secondary">Tạm tắt lời nhắc ban đêm trên Hub (vẫn giữ báo động khẩn cấp).</AppText>
         </View>
         <Switch value={quietEnabled} onValueChange={setQuietEnabled} trackColor={{ false: colors.borderStrong, true: colors.accent }} thumbColor={colors.onAccent} />
       </View>

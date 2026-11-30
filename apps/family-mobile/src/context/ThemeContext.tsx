@@ -19,6 +19,13 @@ interface ThemeContextValue {
 
 const THEME_STORAGE_KEY = "lumo_theme_mode_v1";
 
+/** Cặp màu xem trước (nền + nhấn) cho thẻ chọn giao diện. */
+export const THEME_SWATCH_PREVIEWS: Record<ThemeMode, { bg: string; accent: string; bg2: string; accent2: string }> = {
+  light: { bg: LUMO_COLORS.bg, accent: LUMO_COLORS.accent, bg2: LUMO_COLORS.surface, accent2: LUMO_COLORS.accentSky },
+  dark: { bg: LUMO_DARK_COLORS.bg, accent: LUMO_DARK_COLORS.accent, bg2: LUMO_DARK_COLORS.surface, accent2: LUMO_DARK_COLORS.accentSky },
+  system: { bg: LUMO_COLORS.bg, accent: LUMO_COLORS.accent, bg2: LUMO_DARK_COLORS.bg, accent2: LUMO_DARK_COLORS.accent },
+};
+
 const ThemeContext = createContext<ThemeContextValue>({
   mode: "light",
   resolved: "light",

@@ -92,7 +92,7 @@ export default function DangNhapScreen() {
           <View style={{ gap: 6 }}>
             <AppText variant="hero">LUMO Gia đình</AppText>
             <AppText variant="secondary">
-              Mở ứng dụng là biết nhà ba mẹ bình an, gửi một câu hỏi thăm ấm áp về loa Hub.
+              Mở ứng dụng là biết nhà ba mẹ bình an, gửi một câu hỏi thăm ấm áp về Hub.
             </AppText>
           </View>
 

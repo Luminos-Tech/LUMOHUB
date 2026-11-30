@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Copy, MapPin, PhoneCall, ShieldAlert } from "lucide-react";
+import { Check, ChevronRight, Copy, MapPin, MoonStar, PhoneCall, ShieldAlert } from "lucide-react";
 import type { HouseholdRead } from "@lumohub/family-shared";
 import { TouchButton } from "@/components/ui/TouchButton";
 
@@ -19,6 +19,11 @@ export function EmergencyContactsCard({
   const address = household?.address?.trim() || "";
   const neighborName = household?.neighbor_name?.trim() || "";
   const neighborPhone = household?.neighbor_phone?.trim() || "";
+  const quietLabel = household
+    ? household.quiet_hours_enabled
+      ? `${household.quiet_start_time} – ${household.quiet_end_time} · Cảnh báo im lặng sau ${household.silence_threshold_hours}h`
+      : `Giờ yên tĩnh đang tắt · Cảnh báo im lặng sau ${household.silence_threshold_hours}h`
+    : "21:30 – 06:00 · Cảnh báo im lặng sau 12h";
 
   const handleCopyAddress = async () => {
     if (!address || typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -33,17 +38,15 @@ export function EmergencyContactsCard({
 
   return (
     <section className="lumo-card p-4 sm:p-5 space-y-3.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2.5">
-          <span className="h-9 w-9 rounded-subcard bg-warn-soft text-warn-ink flex items-center justify-center shrink-0">
-            <ShieldAlert aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-[15px] sm:text-base font-bold text-ink">Hỗ trợ khẩn cấp & Địa chỉ nhà</h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Hiện nút gọi nhanh hàng xóm và địa chỉ ngay trên màn hình cảnh báo.
-            </p>
-          </div>
+      <div className="flex items-start gap-2.5">
+        <span className="h-9 w-9 rounded-subcard bg-warn-soft text-warn-ink flex items-center justify-center shrink-0">
+          <ShieldAlert aria-hidden="true" className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">Hỗ trợ khẩn cấp &amp; Quy tắc nhà</h2>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Hiện nút gọi nhanh hàng xóm và địa chỉ ngay trên màn hình cảnh báo.
+          </p>
         </div>
       </div>
 
@@ -92,10 +95,18 @@ export function EmergencyContactsCard({
             </a>
           ) : null}
         </div>
+
+        <div className="lumo-subcard p-3 flex items-start gap-2">
+          <MoonStar aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Giờ yên tĩnh &amp; Im lặng</p>
+            <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">{quietLabel}</p>
+          </div>
+        </div>
       </div>
 
       <TouchButton variant="secondary" size="sm" fullWidth onClick={onOpenRulesSheet}>
-        Cập nhật địa chỉ & hàng xóm
+        Cập nhật quy tắc nhà &amp; hàng xóm
       </TouchButton>
 
       <div className="border-t border-border pt-1">
@@ -103,7 +114,7 @@ export function EmergencyContactsCard({
           href="/tai-khoan"
           className="min-h-[40px] flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-ink-secondary hover:text-ink"
         >
-          <span>Tài khoản cá nhân & Giao diện Sáng / Tối</span>
+          <span>Tài khoản cá nhân &amp; Giao diện Sáng / Tối</span>
           <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
         </Link>
       </div>

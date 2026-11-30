@@ -48,10 +48,10 @@ export function OfflineDegradedBanner({
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
   } else if (hub && hubStale) {
     const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
-    title = "Loa LUMO Hub tạm mất tín hiệu quá 5 phút";
+    title = "LUMO Hub tạm mất tín hiệu quá 5 phút";
     detail = hub.last_heartbeat_at
       ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra nguồn điện hoặc Wi-Fi tại nhà ba mẹ.`
-      : "Loa chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
+      : "Hub chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
   }
 
   return (

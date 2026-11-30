@@ -85,7 +85,7 @@ export function InviteShareSheetContent({
               />
             ) : null}
             <div className="space-y-2">
-              <p className="text-2xl font-bold text-accent tracking-widest tabular-nums">{inviteCode}</p>
+              <p className="text-2xl font-bold text-accent-ink tracking-widest tabular-nums">{inviteCode}</p>
               <TouchButton
                 variant="secondary"
                 onClick={() => void navigator.clipboard?.writeText(inviteCode)}
@@ -120,7 +120,7 @@ export function InviteShareSheetContent({
       </form>
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

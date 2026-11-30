@@ -11,13 +11,19 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 interface WeeklyConsistencyChartProps {
   weekDots: WeekDot[];
   timezone: string;
+  modalOpen?: boolean;
+  onModalOpenChange?: (open: boolean) => void;
 }
 
 export function WeeklyConsistencyChart({
   weekDots,
   timezone,
+  modalOpen,
+  onModalOpenChange,
 }: WeeklyConsistencyChartProps) {
-  const [showModal, setShowModal] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const showModal = modalOpen !== undefined ? modalOpen : internalOpen;
+  const setShowModal = onModalOpenChange ?? setInternalOpen;
 
   if (weekDots.length === 0) return null;
 

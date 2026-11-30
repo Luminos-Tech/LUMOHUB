@@ -54,7 +54,7 @@ export function VoiceSlotCard({
     onRecorded: (nextDraft) => {
       setDraft(nextDraft);
       setPreviewUri(nextDraft.uri);
-      setFeedback({ type: "ok", msg: "Đã thu âm xong. Hãy nghe thử rồi bấm Lưu lên loa." });
+      setFeedback({ type: "ok", msg: "Đã thu âm xong. Hãy nghe thử rồi bấm Lưu lên Hub." });
     },
     onError: (msg) => setFeedback({ type: "err", msg }),
   });
@@ -69,7 +69,7 @@ export function VoiceSlotCard({
       setDraft(null);
       setPreviewUri(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu lời nhắn và đồng bộ về loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã lưu lời nhắn và đồng bộ về LUMO Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa tải lên được bản ghi âm." });
     } finally {
@@ -120,7 +120,7 @@ export function VoiceSlotCard({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn ra loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn ra LUMO Hub." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
@@ -150,7 +150,7 @@ export function VoiceSlotCard({
   };
 
   const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
-  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Sẵn sàng trên loa" : "Đang đồng bộ";
+  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Sẵn sàng trên Hub" : "Đang đồng bộ";
 
   return (
     <SurfaceCard style={{ gap: 12 }}>

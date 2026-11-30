@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { CheckCircle2, RotateCcw, Watch } from "lucide-react";
+import { motion } from "motion/react";
 import type { ElderRead, WearMode } from "@lumohub/family-shared";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -45,7 +46,12 @@ export function ScannedConfirmCard({
   onConfirmBand,
 }: ScannedConfirmCardProps) {
   return (
-    <div className="space-y-3.5 min-w-0">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+      className="space-y-3.5 min-w-0"
+    >
       <div className="flex items-center justify-between gap-2">
         <StatusBadge tone="safe" label="Đã đọc được mã QR LUMO" />
         <TouchButton variant="ghost" size="sm" onClick={onRescan}>
@@ -59,15 +65,15 @@ export function ScannedConfirmCard({
           <div className="flex items-center gap-3">
             <Image
               src="/images/products/hub-front-hero.webp"
-              alt="LUMO Hub v2"
+              alt="LUMO Hub"
               width={60}
               height={60}
               className="h-15 w-15 rounded-subcard border border-border bg-surface object-cover shrink-0"
             />
             <div className="min-w-0 space-y-0.5">
-              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub v2</p>
+              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
               <p className="text-xs sm:text-sm font-mono text-ink-secondary break-all">
-                Serial {scanned.serial_code} · PIN {scanned.claim_pin}
+                Mã máy {scanned.serial_code} · PIN {scanned.claim_pin}
               </p>
             </div>
           </div>
@@ -81,7 +87,7 @@ export function ScannedConfirmCard({
           <div className="flex items-center gap-3">
             <Image
               src={wearMode === "chest_pendant" ? "/images/products/band-pendant.webp" : "/images/products/band-wrist.webp"}
-              alt="LUMO Band v2"
+              alt="LUMO Band"
               width={60}
               height={60}
               className="h-15 w-15 rounded-subcard border border-border bg-surface object-cover shrink-0"
@@ -94,13 +100,13 @@ export function ScannedConfirmCard({
 
           <div className="grid gap-2 sm:grid-cols-3">
             <select
-              aria-label="Chọn vị trí vòng đeo"
+              aria-label="Chọn vị trí LUMO Band"
               value={slotIndex}
               onChange={(e) => setSlotIndex(Number(e.target.value) === 2 ? 2 : 1)}
               className="w-full min-w-0 min-h-[42px] rounded-btn border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
             >
-              <option value={1}>Vòng đeo 1</option>
-              <option value={2}>Vòng đeo 2</option>
+              <option value={1}>Band 1</option>
+              <option value={2}>Band 2</option>
             </select>
             <select
               aria-label="Chọn kiểu đeo"
@@ -108,8 +114,8 @@ export function ScannedConfirmCard({
               onChange={(e) => setWearMode(e.target.value as WearMode)}
               className="w-full min-w-0 min-h-[42px] rounded-btn border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Vòng cổ tay</option>
-              <option value="chest_pendant">Dây chuyền đeo cổ</option>
+              <option value="wrist_band">Band đeo tay</option>
+              <option value="chest_pendant">Band đeo cổ</option>
             </select>
             <select
               aria-label="Gán cho ba mẹ"
@@ -122,7 +128,7 @@ export function ScannedConfirmCard({
                 const taken = assignedElderIds.has(el.id);
                 return (
                   <option key={el.id} value={String(el.id)} disabled={taken}>
-                    {el.display_name}{taken ? " (đã có vòng)" : ""}
+                    {el.display_name}{taken ? " (đã có Band)" : ""}
                   </option>
                 );
               })}
@@ -137,10 +143,10 @@ export function ScannedConfirmCard({
             onClick={() => onConfirmBand(scanned.ble_mac)}
           >
             <Watch aria-hidden="true" className="h-4 w-4" />
-            <span>{hasHub ? `Xác nhận ghép vào khe ${slotIndex}` : "Cần ghép LUMO Hub trước"}</span>
+            <span>{hasHub ? `Xác nhận ghép Band ${slotIndex}` : "Cần ghép LUMO Hub trước"}</span>
           </TouchButton>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

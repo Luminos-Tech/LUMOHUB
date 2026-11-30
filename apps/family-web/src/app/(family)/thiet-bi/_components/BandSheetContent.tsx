@@ -39,7 +39,7 @@ export function BandSheetContent({
   if (!hubId) {
     return (
       <div className="lumo-subcard p-4 text-sm text-ink-secondary">
-        Hãy ghép nối loa LUMO Hub trước khi thêm vòng đeo cho ba mẹ.
+        Hãy ghép nối LUMO Hub trước khi thêm LUMO Band cho ba mẹ.
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function BandSheetContent({
       wear_mode: wearMode,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã vòng đeo chưa đúng." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa đúng." });
       return;
     }
     setBusy(true);
@@ -62,9 +62,9 @@ export function BandSheetContent({
       await apiClient.pairBand(hubId, parsed.data);
       setMacInput("");
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã ghép vòng đeo LUMO Band vào vị trí ${slotIndex}.` });
+      setFeedback({ type: "ok", msg: `Đã ghép Band ${slotIndex} vào LUMO Hub.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép LUMO Band." });
     } finally {
       setBusy(false);
     }
@@ -76,9 +76,9 @@ export function BandSheetContent({
     try {
       await apiClient.patchBand(bandId, patch);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập vòng đeo." });
+      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập LUMO Band." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được LUMO Band." });
     } finally {
       setBusy(false);
     }
@@ -91,9 +91,9 @@ export function BandSheetContent({
       await apiClient.deleteBand(bandId);
       setConfirmRemoveId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ vòng đeo khỏi loa Hub." });
+      setFeedback({ type: "ok", msg: "Đã gỡ LUMO Band khỏi Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band." });
     } finally {
       setBusy(false);
     }
@@ -104,13 +104,13 @@ export function BandSheetContent({
       <div className="flex items-center gap-3.5">
         <Image
           src="/images/products/band-wrist.webp"
-          alt="Vòng đeo tay và dây chuyền LUMO Band"
+          alt="Thiết bị đeo LUMO Band"
           width={64}
           height={64}
           className="h-16 w-16 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
         />
         <p className="text-sm text-ink-secondary">
-          Thiết kế bo tròn êm nhẹ tránh cấn khi ngủ, mỗi loa LUMO Hub kết nối tối đa 2 vòng đeo cho ba và mẹ.
+          Thiết kế bo tròn êm nhẹ tránh cấn khi ngủ, mỗi LUMO Hub kết nối tối đa 2 LUMO Band cho ba và mẹ.
         </p>
       </div>
 
@@ -127,7 +127,7 @@ export function BandSheetContent({
             <div className="flex items-center gap-2.5 min-w-0">
               <Image
                 src={b.wear_mode === "chest_pendant" ? "/images/products/band-pendant.webp" : "/images/products/band-wrist.webp"}
-                alt={`Vòng đeo của ${b.elder_name}`}
+                alt={`LUMO Band của ${b.elder_name}`}
                 width={44}
                 height={44}
                 className="h-11 w-11 rounded-btn border border-border bg-surface object-cover shrink-0"
@@ -149,12 +149,12 @@ export function BandSheetContent({
               onChange={(e) => void handlePatchBand(b.id, { wear_mode: e.target.value as WearMode })}
               className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Vòng cổ tay</option>
-              <option value="chest_pendant">Dây chuyền đeo cổ</option>
+              <option value="wrist_band">Band đeo tay</option>
+              <option value="chest_pendant">Band đeo cổ</option>
             </select>
             {elders.length > 0 ? (
               <select
-                aria-label={`Gán người đeo vòng ${b.slot_index}`}
+                aria-label={`Gán người đeo Band ${b.slot_index}`}
                 value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
                 disabled={busy}
                 onChange={(e) => {
@@ -178,7 +178,7 @@ export function BandSheetContent({
               </div>
             ) : (
               <TouchButton variant="ghost" disabled={busy} onClick={() => setConfirmRemoveId(b.id)}>
-                <span className="text-danger-ink">Gỡ vòng</span>
+                <span className="text-danger-ink">Gỡ Band</span>
               </TouchButton>
             )}
           </div>
@@ -187,16 +187,16 @@ export function BandSheetContent({
 
       {bands.length < 2 ? (
         <form onSubmit={(e) => void handlePairBand(e)} className="space-y-3 pt-2 border-t border-border">
-          <p className="text-sm font-bold text-ink">Ghép vòng đeo mới</p>
+          <p className="text-sm font-bold text-ink">Ghép LUMO Band mới</p>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <select
-              aria-label="Chọn vị trí vòng đeo"
+              aria-label="Chọn vị trí LUMO Band"
               value={slotIndex}
               onChange={(e) => setSlotIndex(Number(e.target.value) as 1 | 2)}
               className="min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value={1}>Vòng đeo 1</option>
-              <option value={2}>Vòng đeo 2</option>
+              <option value={1}>Band 1</option>
+              <option value={2}>Band 2</option>
             </select>
             <select
               aria-label="Kiểu đeo mặc định"
@@ -204,20 +204,20 @@ export function BandSheetContent({
               onChange={(e) => setWearMode(e.target.value as WearMode)}
               className="min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Vòng cổ tay</option>
-              <option value="chest_pendant">Dây chuyền đeo cổ</option>
+              <option value="wrist_band">Band đeo tay</option>
+              <option value="chest_pendant">Band đeo cổ</option>
             </select>
           </div>
           <input
             type="text"
             required
-            aria-label="Mã trên tem hộp vòng đeo"
+            aria-label="Mã trên tem hộp Band"
             value={macInput}
             onChange={(e) => setMacInput(e.target.value)}
-            placeholder="Nhập mã định danh trên vòng đeo"
+            placeholder="Nhập mã định danh trên Band"
             className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
           />
-          <TouchButton type="submit" fullWidth loading={busy}>Ghép vòng đeo vào Hub</TouchButton>
+          <TouchButton type="submit" fullWidth loading={busy}>Ghép LUMO Band vào Hub</TouchButton>
         </form>
       ) : null}
 

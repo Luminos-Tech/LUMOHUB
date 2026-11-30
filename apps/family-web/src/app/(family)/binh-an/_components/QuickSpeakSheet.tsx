@@ -56,7 +56,7 @@ export function QuickSpeakSheet({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(null);
-      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm tới loa LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm tới LUMO Hub." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm({ mode, voiceId });
@@ -96,7 +96,7 @@ export function QuickSpeakSheet({
           >
             <div className="flex items-center justify-between gap-2">
               <h2 id="quick-speak-title" className="text-lg font-bold text-ink">
-                Gửi lời hỏi thăm về Loa Hub
+                Gửi lời hỏi thăm về Hub
               </h2>
               <button
                 type="button"
@@ -128,7 +128,7 @@ export function QuickSpeakSheet({
                 onClick={() => void sendPayload("tts", false)}
               >
                 <Send aria-hidden="true" className="h-4 w-4" />
-                <span>Phát ngay ra loa Hub</span>
+                <span>Phát ngay lên Hub</span>
               </TouchButton>
             </div>
 
@@ -157,7 +157,7 @@ export function QuickSpeakSheet({
             {quietConfirm ? (
               <div className="rounded-subcard border border-warn/40 bg-warn-soft p-4 space-y-3">
                 <p className="text-sm font-semibold text-ink">
-                  Nhà ba mẹ đang trong Giờ yên tĩnh ban đêm. Bạn có chắc muốn phát loa ngay bây giờ không?
+                  Nhà ba mẹ đang trong Giờ yên tĩnh ban đêm. Bạn có chắc muốn phát lên Hub ngay bây giờ không?
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <TouchButton

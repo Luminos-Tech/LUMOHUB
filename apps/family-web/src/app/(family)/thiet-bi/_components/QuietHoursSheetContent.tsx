@@ -76,7 +76,7 @@ export function QuietHoursSheetContent({
         <div>
           <p className="text-sm font-bold text-ink">Bật Giờ yên tĩnh ban đêm</p>
           <p className="text-xs text-ink-secondary">
-            Tạm tắt lời nhắc thường trên loa (vẫn phát cảnh báo khẩn cấp).
+            Tạm tắt lời nhắc thường trên Hub (vẫn phát cảnh báo khẩn cấp).
           </p>
         </div>
         <button

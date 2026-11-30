@@ -272,6 +272,42 @@
   }
 }
 
+.lumo-viewfinder-stage {
+  background: radial-gradient(circle at 50% 42%, #132548 0%, #091122 100%);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  color: #f1f6ff;
+}
+
+.lumo-swatch-light {
+  background: linear-gradient(155deg, #f7faff 0%, #eaf3ff 100%);
+  border: 1px solid rgba(37, 88, 217, 0.24);
+}
+
+.lumo-swatch-dark {
+  background: linear-gradient(155deg, #080e1a 0%, #17233b 100%);
+  border: 1px solid rgba(148, 189, 255, 0.28);
+}
+
+.lumo-swatch-system {
+  background: linear-gradient(135deg, #f7faff 0%, #eaf3ff 49%, #0f172a 51%, #17233b 100%);
+  border: 1px solid rgba(37, 88, 217, 0.24);
+}
+
+.lumo-timeline-rail {
+  position: relative;
+}
+
+.lumo-timeline-rail::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-border);
+}
+
 .lumo-wave-bar {
   transform-origin: center;
   animation: lumo-wave-pulse 860ms ease-in-out infinite;

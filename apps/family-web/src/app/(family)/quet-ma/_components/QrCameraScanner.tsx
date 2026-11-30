@@ -203,8 +203,8 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
     <div className="space-y-3 min-w-0">
       <div
         className={clsx(
-          "relative w-full overflow-hidden rounded-card border border-border bg-surface-elevated flex items-center justify-center",
-          isLive ? "aspect-[4/3] sm:aspect-video" : "min-h-[210px] sm:aspect-video"
+          "relative w-full overflow-hidden rounded-card lumo-viewfinder-stage flex items-center justify-center",
+          isLive ? "aspect-[4/3] sm:aspect-video" : "min-h-[220px] sm:aspect-video"
         )}
       >
         <video
@@ -217,27 +217,27 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
         {isLive ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="relative h-48 w-48 sm:h-56 sm:w-56 overflow-hidden">
-              <span className="absolute top-0 left-0 h-7 w-7 border-t-[3px] border-l-[3px] rounded-tl-xl border-accent-bright" />
-              <span className="absolute top-0 right-0 h-7 w-7 border-t-[3px] border-r-[3px] rounded-tr-xl border-accent-bright" />
-              <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[3px] border-l-[3px] rounded-bl-xl border-accent-bright" />
-              <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[3px] border-r-[3px] rounded-br-xl border-accent-bright" />
+              <span className="absolute top-0 left-0 h-7 w-7 border-t-[3px] border-l-[3px] rounded-tl-xl border-accent-sky" />
+              <span className="absolute top-0 right-0 h-7 w-7 border-t-[3px] border-r-[3px] rounded-tr-xl border-accent-sky" />
+              <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[3px] border-l-[3px] rounded-bl-xl border-accent-sky" />
+              <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[3px] border-r-[3px] rounded-br-xl border-accent-sky" />
               <span className="lumo-scan-line absolute inset-x-3 h-0.5 rounded-full bg-accent-sky shadow-lumo-card" />
             </div>
           </div>
         ) : (
-          <div className="w-full p-5 text-center max-w-sm space-y-2.5">
-            <div className="mx-auto h-11 w-11 rounded-full bg-offline-soft text-offline flex items-center justify-center">
+          <div className="w-full p-5 text-center max-w-sm space-y-3">
+            <div className="mx-auto h-12 w-12 rounded-full bg-on-accent/10 border border-on-accent/20 text-accent-sky flex items-center justify-center">
               <CameraOff aria-hidden="true" className="h-5 w-5" />
             </div>
-            <p className="text-sm font-bold text-ink">
+            <p className="text-sm font-bold text-on-accent">
               {camState === "starting"
                 ? "Đang khởi động camera sau..."
                 : camState === "denied"
                   ? "Trình duyệt chưa cấp quyền Camera"
                   : "Chưa sẵn sàng camera trực tiếp"}
             </p>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              {helperMsg ?? "Đưa tem QR LUMO2 hoặc LUMOBAND vào khung quét."}
+            <p className="text-xs text-on-accent/80 leading-relaxed">
+              {helperMsg ?? "Đưa tem QR của LUMO Hub hoặc LUMO Band vào khung ngắm."}
             </p>
             {camState !== "starting" ? (
               <TouchButton variant="secondary" size="sm" onClick={() => setRetrySeq((s) => s + 1)}>
@@ -259,12 +259,12 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
           onChange={(e) => void handleImagePick(e)}
         />
         <TouchButton variant="secondary" size="sm" className="min-h-[40px]" onClick={() => fileInputRef.current?.click()}>
-          <ImageUp aria-hidden="true" className="h-4 w-4 text-accent" />
+          <ImageUp aria-hidden="true" className="h-4 w-4 text-accent-ink" />
           <span>Chọn ảnh mã QR từ máy</span>
         </TouchButton>
 
         <span className="inline-flex items-start gap-1.5 text-xs text-ink-muted min-w-0">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe shrink-0 mt-0.5" />
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0 mt-0.5" />
           <span>Camera chỉ đọc QR cục bộ trên trình duyệt, không lưu hay gửi ảnh.</span>
         </span>
       </div>

@@ -39,7 +39,7 @@ export function ManualPairFallbackCard({
       >
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="label">Không quét được? Nhập mã thủ công</AppText>
-          <AppText variant="caption">Nhập mã dán dưới đáy loa hoặc mặt sau hộp vòng đeo</AppText>
+          <AppText variant="caption">Nhập mã dán dưới đáy Hub hoặc mặt sau hộp Band</AppText>
         </View>
         <ChevronDown size={18} color={colors.textSecondary} style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }} />
       </Pressable>
@@ -48,7 +48,7 @@ export function ManualPairFallbackCard({
         <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
           <Image
             source={require("../../../assets/images/setup-qr-pairing.webp")}
-            accessibilityLabel="Vị trí tem QR ở mặt đáy loa LUMO Hub"
+            accessibilityLabel="Vị trí tem QR ở mặt đáy LUMO Hub"
             style={{ width: "100%", height: 132, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
             resizeMode="cover"
           />
@@ -70,7 +70,7 @@ export function ManualPairFallbackCard({
                 }}
               >
                 <AppText variant="caption" color={manualTab === tab ? colors.accentInk : colors.textSecondary}>
-                  {tab === "hub" ? "Loa LUMO Hub" : "Vòng đeo Band"}
+                  {tab === "hub" ? "LUMO Hub" : "Band Band"}
                 </AppText>
               </Pressable>
             ))}
@@ -79,10 +79,10 @@ export function ManualPairFallbackCard({
             value={manualInput}
             onChangeText={setManualInput}
             autoCapitalize="characters"
-            placeholder={manualTab === "hub" ? "Nhập mã đáy loa (Serial + PIN)" : "Nhập mã trên hộp vòng đeo"}
+            placeholder={manualTab === "hub" ? "Nhập mã đáy Hub (Serial + PIN)" : "Nhập mã trên hộp Band"}
           />
           <TouchButton fullWidth loading={busy} onPress={() => void handlePress()}>
-            {manualTab === "hub" ? "Ghép nối Loa LUMO Hub" : `Ghép vòng đeo (vị trí ${slotIndex})`}
+            {manualTab === "hub" ? "Ghép nối LUMO Hub" : `Ghép Band (vị trí ${slotIndex})`}
           </TouchButton>
         </View>
       ) : null}

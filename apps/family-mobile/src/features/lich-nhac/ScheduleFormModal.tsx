@@ -175,7 +175,7 @@ export function ScheduleFormModal({
           </View>
 
           <View style={{ gap: 8 }}>
-            <AppText variant="label">Âm thanh phát trên loa Hub</AppText>
+            <AppText variant="label">Âm thanh phát trên Hub</AppText>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => setVoiceMessageId(null)} style={{ minHeight: 44, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: voiceMessageId === null ? colors.accent : colors.border, backgroundColor: voiceMessageId === null ? colors.accentSoft : colors.surface, paddingHorizontal: 14, justifyContent: "center" }}>
                 <AppText variant="caption" color={voiceMessageId === null ? colors.accentInk : colors.textSecondary}>Giọng đọc LUMO</AppText>

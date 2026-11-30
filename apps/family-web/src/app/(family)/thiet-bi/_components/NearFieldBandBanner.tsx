@@ -48,7 +48,7 @@ export function NearFieldBandBanner({
     if (!parsed.success) {
       onFeedback({
         type: "err",
-        msg: parsed.error.issues[0]?.message ?? "Thông tin vòng đeo phát hiện chưa hợp lệ.",
+        msg: parsed.error.issues[0]?.message ?? "Thông tin LUMO Band phát hiện chưa hợp lệ.",
       });
       return;
     }
@@ -60,12 +60,12 @@ export function NearFieldBandBanner({
       await onPaired();
       onFeedback({
         type: "ok",
-        msg: `Đã ghép nhanh ${discovery.device_name || "vòng đeo LUMO Band"} vào vị trí ${slotIndex}.`,
+        msg: `Đã ghép nhanh ${discovery.device_name || "LUMO Band"} vào vị trí Band ${slotIndex}.`,
       });
     } catch (err) {
       onFeedback({
         type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa ghép được vòng đeo ở gần.",
+        msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Band ở gần.",
       });
     } finally {
       setBusy(false);
@@ -83,11 +83,11 @@ export function NearFieldBandBanner({
           <BluetoothSearching aria-hidden="true" className="h-5 w-5 text-accent-ink shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-ink">Phát hiện vòng đeo mới ở gần loa Hub</p>
+              <p className="text-sm font-bold text-ink">Phát hiện LUMO Band mới ở gần Hub</p>
               <StatusBadge tone="accent" label="Gần Hub" pulse />
             </div>
             <p className="text-xs text-ink-secondary mt-0.5">
-              {discovery.device_name || "Vòng đeo LUMO Band"} · Sẵn sàng ghép nối 1 chạm
+              {discovery.device_name || "LUMO Band"} · Sẵn sàng ghép nối 1 chạm
             </p>
           </div>
         </div>
@@ -103,25 +103,25 @@ export function NearFieldBandBanner({
 
       <div className="flex flex-wrap items-center gap-2">
         <select
-          aria-label="Chọn vị trí vòng đeo vừa phát hiện"
+          aria-label="Chọn vị trí LUMO Band vừa phát hiện"
           value={slotIndex}
           disabled={busy}
           onChange={(e) => setSlotIndex(Number(e.target.value) === 2 ? 2 : 1)}
           className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
         >
-          <option value={1}>Vòng đeo 1</option>
-          <option value={2}>Vòng đeo 2</option>
+          <option value={1}>Band 1</option>
+          <option value={2}>Band 2</option>
         </select>
 
         <select
-          aria-label="Chọn kiểu đeo cho vòng vừa phát hiện"
+          aria-label="Chọn kiểu đeo cho LUMO Band vừa phát hiện"
           value={wearMode}
           disabled={busy}
           onChange={(e) => setWearMode(e.target.value as WearMode)}
           className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
         >
-          <option value="wrist_band">Vòng cổ tay</option>
-          <option value="chest_pendant">Dây chuyền đeo cổ</option>
+          <option value="wrist_band">Band đeo tay</option>
+          <option value="chest_pendant">Band đeo cổ</option>
         </select>
 
         <TouchButton variant="primary" loading={busy} onClick={() => void handleOneTapPair()}>

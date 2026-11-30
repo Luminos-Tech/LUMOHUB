@@ -2,11 +2,12 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, QrCode } from "lucide-react";
+import { QrCode } from "lucide-react";
+import clsx from "clsx";
 import {
   BandPairRequestSchema,
+  isHubHeartbeatStale,
   parseBandQrPayload,
   parseHubQrPayload,
   type WearMode,
@@ -17,6 +18,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
+import { PairingStatusBanner } from "@/app/(family)/quet-ma/_components/PairingStatusBanner";
 import { ManualPairCard } from "@/app/(family)/quet-ma/_components/ManualPairCard";
 import { QrCameraScanner } from "@/app/(family)/quet-ma/_components/QrCameraScanner";
 import { ScannedConfirmCard, type ScannedPayload } from "@/app/(family)/quet-ma/_components/ScannedConfirmCard";
@@ -35,6 +37,7 @@ export default function QuetMaPage() {
 
   const [scanned, setScanned] = useState<ScannedPayload | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [guideTab, setGuideTab] = useState<"hub" | "band">("hub");
   const [slotIndex, setSlotIndex] = useState<1 | 2>(1);
   const [wearMode, setWearMode] = useState<WearMode>("wrist_band");
   const [elderId, setElderId] = useState("");
@@ -67,7 +70,7 @@ export default function QuetMaPage() {
         setScanned({ kind: "band", ble_mac: mac, raw });
         return;
       }
-      setScanError("Mã QR không đúng định dạng LUMO2 (Hub) hoặc LUMOBAND (Band).");
+      setScanError("Mã QR chưa đúng định dạng của LUMO Hub hoặc LUMO Band.");
     },
     [occupiedSlots]
   );
@@ -91,7 +94,7 @@ export default function QuetMaPage() {
   const handlePairBand = async (rawMac: string) => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Hãy ghép nối LUMO Hub trước khi thêm vòng đeo Band." });
+      setFeedback({ type: "err", msg: "Hãy ghép nối LUMO Hub trước khi thêm LUMO Band." });
       return;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
@@ -102,7 +105,7 @@ export default function QuetMaPage() {
       elder_profile_id: elderId ? Number(elderId) : null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã MAC Band chưa hợp lệ." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa hợp lệ." });
       return;
     }
     setBusy(true);
@@ -112,9 +115,9 @@ export default function QuetMaPage() {
       await refreshHardware();
       setScanned(null);
       setElderId("");
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band v2 vào khe ${slotIndex}.` });
+      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí Band ${slotIndex}.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép vòng đeo." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép LUMO Band." });
     } finally {
       setBusy(false);
     }
@@ -139,33 +142,18 @@ export default function QuetMaPage() {
   }
 
   const hub = overview?.hub ?? null;
+  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at));
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="space-y-1 min-w-0">
-          <h1 className="text-xl sm:text-[22px] font-bold text-ink leading-snug text-balance">
-            Quét mã ghép thiết bị
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-secondary">
-            Đưa camera vào tem QR dưới đáy loa LUMO Hub hoặc trên hộp vòng đeo.
-          </p>
-        </div>
-        <Link
-          href="/binh-an"
-          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap shrink-0"
-        >
-          <span>Về Bình An</span>
-          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      <PairingStatusBanner hasHub={Boolean(hub)} hubOnline={hubOnline} bandsCount={bands.length} />
 
       {hub ? (
         <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />
       ) : null}
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}
@@ -194,7 +182,7 @@ export default function QuetMaPage() {
               <>
                 <QrCameraScanner paused={scanned !== null} onDetected={handleDetected} />
                 {scanError ? (
-                  <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger">
+                  <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink">
                     {scanError}
                   </p>
                 ) : null}
@@ -204,17 +192,37 @@ export default function QuetMaPage() {
         </div>
 
         <div className="min-w-0 space-y-4 lg:col-span-5">
-          <section className="lumo-card p-4 sm:p-5 space-y-2.5 min-w-0">
+          <section className="lumo-card p-4 sm:p-5 space-y-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] sm:text-base font-bold text-ink">Tìm tem QR ở đâu?</h2>
+              <div className="inline-flex gap-1 rounded-btn bg-bg-muted p-0.5">
+                {(["hub", "band"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setGuideTab(t)}
+                    className={clsx(
+                      "min-h-[30px] rounded-btn px-2.5 text-xs font-bold transition-colors",
+                      guideTab === t ? "bg-surface text-accent-ink shadow-lumo-card" : "text-ink-secondary"
+                    )}
+                  >
+                    {t === "hub" ? "LUMO Hub" : "LUMO Band"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Image
-              src="/images/products/setup-qr-pairing.webp"
-              alt="Minh họa vị trí tem QR trên mặt đáy LUMO Hub v2"
+              src={guideTab === "hub" ? "/images/products/setup-qr-pairing.webp" : "/images/products/band-wrist.webp"}
+              alt={guideTab === "hub" ? "Minh họa vị trí tem QR trên mặt đáy LUMO Hub" : "Thiết bị đeo LUMO Band"}
               width={480}
               height={260}
-              className="h-36 w-full rounded-subcard border border-border bg-surface-elevated object-cover"
+              className="h-40 w-full rounded-subcard border border-border bg-surface-elevated object-cover"
             />
-            <h2 className="text-[15px] sm:text-base font-bold text-ink">Tìm tem QR ở đâu?</h2>
             <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-              Tem QR của loa LUMO Hub nằm ở mặt đáy đế cao su. Tem QR của vòng đeo nằm ở mặt sau hộp sản phẩm.
+              {guideTab === "hub"
+                ? "Tem QR của LUMO Hub được in ở mặt đáy đế cao su. Lật nhẹ Hub và đưa vào khung ngắm camera."
+                : "Tem QR của LUMO Band nằm ở mặt sau hộp sản phẩm. Hoặc bấm nhanh 3 lần nút giữa trên Hub rồi đặt Band sát Hub trong 20cm."}
             </p>
           </section>
 

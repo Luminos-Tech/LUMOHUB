@@ -97,7 +97,7 @@ export function ProfileFormCard() {
         </div>
 
         {feedback ? (
-          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
             {feedback.msg}
           </p>
         ) : null}

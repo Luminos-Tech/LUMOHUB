@@ -107,14 +107,14 @@ export default function DangNhapPage() {
                 Mở ứng dụng là biết nhà ba mẹ bình an
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                Thiết kế tôn trọng sự riêng tư, giúp ba mẹ tương tác tự nhiên qua giọng nói tiếng Việt và một nút bấm trên loa.
+                Thiết kế tôn trọng sự riêng tư, giúp ba mẹ tương tác tự nhiên qua giọng nói tiếng Việt và một nút bấm trên LUMO Hub.
               </p>
             </div>
 
             <div className="overflow-hidden rounded-subcard border border-border bg-surface-elevated">
               <Image
                 src="/images/products/hub-on-shelf.webp"
-                alt="Loa LUMO Hub đặt trên kệ gỗ gia đình, không camera và không màn hình"
+                alt="Thiết bị LUMO Hub đặt trên kệ gỗ gia đình, không camera và không màn hình"
                 width={640}
                 height={320}
                 className="h-40 sm:h-48 w-full object-cover"
@@ -133,7 +133,7 @@ export default function DangNhapPage() {
               </li>
               <li className="lumo-subcard p-2.5 flex items-start gap-2">
                 <Mic aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0 mt-0.5" />
-                <span className="font-semibold text-ink">Gửi giọng con cháu về loa</span>
+                <span className="font-semibold text-ink">Gửi giọng con cháu về Hub</span>
               </li>
             </ul>
           </section>

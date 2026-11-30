@@ -39,16 +39,16 @@ export function BandCompanionCard({
       ? "/images/products/band-pendant.webp"
       : "/images/products/band-wrist.webp";
   const wearLabel =
-    band.wear_mode === "chest_pendant" ? "Dây chuyền đeo cổ" : "Vòng cổ tay";
+    band.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
   const nextActionLabel =
-    band.wear_mode === "chest_pendant" ? "Đổi sang Vòng tay" : "Đổi sang Đeo cổ";
+    band.wear_mode === "chest_pendant" ? "Đổi sang Band đeo tay" : "Đổi sang Band đeo cổ";
 
   return (
     <div className="lumo-subcard lumo-card-interactive p-3.5 space-y-2.5">
       <div className="flex items-center gap-3">
         <Image
           src={imgSrc}
-          alt={`LUMO Band ${wearLabel} của ${band.elder_name}`}
+          alt={`LUMO Band (${wearLabel}) của ${band.elder_name}`}
           width={48}
           height={48}
           className="h-12 w-12 rounded-subcard border border-border bg-surface object-cover shrink-0"
@@ -60,7 +60,7 @@ export function BandCompanionCard({
         <BatteryRingGauge
           pct={band.battery_pct}
           size={44}
-          label={`Mức pin vòng đeo ${band.elder_name}`}
+          label={`Mức pin LUMO Band ${band.elder_name}`}
         />
       </div>
 
@@ -92,7 +92,7 @@ export function BandCompanionCard({
           className="min-h-[40px] border border-border/70 bg-surface/60 whitespace-nowrap"
           onClick={onManageBands}
         >
-          Gán người đeo
+          Gán Ba / Mẹ
         </TouchButton>
       </div>
     </div>
