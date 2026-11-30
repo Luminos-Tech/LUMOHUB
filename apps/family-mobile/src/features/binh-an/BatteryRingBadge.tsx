@@ -2,8 +2,8 @@ import React from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { Zap } from "lucide-react-native";
-import { LUMO_COLORS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 interface BatteryRingBadgeProps {
   pct: number | null;
@@ -19,17 +19,18 @@ export function BatteryRingBadge({
   charging = false,
   size = 50,
 }: BatteryRingBadgeProps) {
+  const { colors } = useLumoTheme();
   const clamped = pct !== null ? Math.max(0, Math.min(100, pct)) : null;
   const dashOffset = clamped !== null ? CIRCUMFERENCE * (1 - clamped / 100) : CIRCUMFERENCE;
 
   const strokeColor =
     clamped === null
-      ? LUMO_COLORS.offline
+      ? colors.offline
       : clamped < 20
-        ? LUMO_COLORS.danger
+        ? colors.dangerInk
         : !charging && clamped < 35
-          ? LUMO_COLORS.warn
-          : LUMO_COLORS.safe;
+          ? colors.warnInk
+          : colors.safeInk;
 
   return (
     <View
@@ -37,20 +38,8 @@ export function BatteryRingBadge({
       accessibilityValue={{ min: 0, max: 100, now: clamped ?? 0 }}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 44 44"
-        style={{ transform: [{ rotate: "-90deg" }] }}
-      >
-        <Circle
-          cx={22}
-          cy={22}
-          r={RADIUS}
-          fill="none"
-          stroke={LUMO_COLORS.bgMuted}
-          strokeWidth={4}
-        />
+      <Svg width={size} height={size} viewBox="0 0 44 44" style={{ transform: [{ rotate: "-90deg" }] }}>
+        <Circle cx={22} cy={22} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={4} />
         <Circle
           cx={22}
           cy={22}
@@ -63,21 +52,15 @@ export function BatteryRingBadge({
           strokeDashoffset={dashOffset}
         />
       </Svg>
-      <View
-        style={{
-          position: "absolute",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+      <View style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
         <AppText
           variant="caption"
-          color={LUMO_COLORS.text}
+          color={colors.text}
           style={{ fontFamily: "Manrope_700Bold", fontSize: 11, lineHeight: 13 }}
         >
           {clamped !== null ? `${clamped}%` : "--"}
         </AppText>
-        {charging ? <Zap size={10} color={LUMO_COLORS.safe} /> : null}
+        {charging ? <Zap size={10} color={colors.safeInk} /> : null}
       </View>
     </View>
   );

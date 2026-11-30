@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { Modal, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Send, Volume2, X } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
 interface QuickSpeakModalProps {
@@ -16,19 +17,13 @@ interface QuickSpeakModalProps {
 }
 
 export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakModalProps) {
+  const { colors } = useLumoTheme();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [quietPending, setQuietPending] = useState<{
-    mode: "tts" | "voice_slot";
-    voiceId?: number;
-  } | null>(null);
+  const [quietPending, setQuietPending] = useState<{ mode: "tts" | "voice_slot"; voiceId?: number } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
-  const sendSpeak = async (
-    mode: "tts" | "voice_slot",
-    overrideQuietHours: boolean,
-    voiceId?: number
-  ) => {
+  const sendSpeak = async (mode: "tts" | "voice_slot", overrideQuietHours: boolean, voiceId?: number) => {
     if (!hubId) {
       setFeedback({ type: "err", msg: "Nhà mình chưa ghép nối LUMO Hub." });
       return;
@@ -53,10 +48,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietPending({ mode, voiceId });
       } else {
-        setFeedback({
-          type: "err",
-          msg: err instanceof ApiError ? err.message : "Chưa gửi được lời nhắn về Hub.",
-        });
+        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa gửi được lời nhắn về Hub." });
       }
     } finally {
       setSending(false);
@@ -65,16 +57,11 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <AppText variant="h1">Gửi lời hỏi thăm về Loa Hub</AppText>
-            <TouchButton
-              variant="ghost"
-              accessibilityLabel="Đóng hộp thoại gửi lời hỏi thăm"
-              icon={<X size={20} color={LUMO_COLORS.text} />}
-              onPress={onClose}
-            >
+            <TouchButton variant="ghost" accessibilityLabel="Đóng hộp thoại gửi lời hỏi thăm" icon={<X size={20} color={colors.text} />} onPress={onClose}>
               Đóng
             </TouchButton>
           </View>
@@ -88,27 +75,20 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
               value={text}
               onChangeText={setText}
               placeholder="Ví dụ: Ba mẹ nhớ uống nước ấm và nghỉ trưa nhé!"
-              placeholderTextColor={LUMO_COLORS.textMuted}
+              placeholderTextColor={colors.textMuted}
               style={{
                 minHeight: 84,
                 borderRadius: LUMO_RADIUS.subcard,
                 borderWidth: 1,
-                borderColor: LUMO_COLORS.border,
-                backgroundColor: LUMO_COLORS.surface,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
                 padding: 12,
                 fontSize: 16,
-                color: LUMO_COLORS.text,
+                color: colors.text,
                 textAlignVertical: "top",
               }}
             />
-            <TouchButton
-              size="lg"
-              fullWidth
-              loading={sending}
-              disabled={!hubId}
-              icon={<Send size={18} color={LUMO_COLORS.surface} />}
-              onPress={() => void sendSpeak("tts", false)}
-            >
+            <TouchButton size="lg" fullWidth loading={sending} disabled={!hubId} icon={<Send size={18} color={colors.onAccent} />} onPress={() => void sendSpeak("tts", false)}>
               Phát câu này về Loa Hub
             </TouchButton>
           </SurfaceCard>
@@ -117,14 +97,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
             <SurfaceCard style={{ gap: 10 }}>
               <AppText variant="label">Hoặc phát nhanh bản ghi giọng gia đình</AppText>
               {voices.map((v) => (
-                <TouchButton
-                  key={v.id}
-                  variant="secondary"
-                  fullWidth
-                  disabled={sending || !hubId}
-                  icon={<Volume2 size={18} color={LUMO_COLORS.accent} />}
-                  onPress={() => void sendSpeak("voice_slot", false, v.id)}
-                >
+                <TouchButton key={v.id} variant="secondary" fullWidth disabled={sending || !hubId} icon={<Volume2 size={18} color={colors.accentInk} />} onPress={() => void sendSpeak("voice_slot", false, v.id)}>
                   {v.title}
                 </TouchButton>
               ))}
@@ -133,45 +106,17 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
 
           {quietPending ? (
             <SurfaceCard tone="warn" style={{ gap: 10 }}>
-              <AppText variant="label">
-                Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát ngay lên loa không?
-              </AppText>
+              <AppText variant="label">Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát ngay lên loa không?</AppText>
               <View style={{ flexDirection: "row", gap: 10 }}>
-                <TouchButton
-                  loading={sending}
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    void sendSpeak(quietPending.mode, true, quietPending.voiceId)
-                  }
-                >
-                  Vẫn phát ngay
-                </TouchButton>
-                <TouchButton
-                  variant="secondary"
-                  style={{ flex: 1 }}
-                  onPress={() => setQuietPending(null)}
-                >
-                  Để sau
-                </TouchButton>
+                <TouchButton loading={sending} style={{ flex: 1 }} onPress={() => void sendSpeak(quietPending.mode, true, quietPending.voiceId)}>Vẫn phát ngay</TouchButton>
+                <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => setQuietPending(null)}>Để sau</TouchButton>
               </View>
             </SurfaceCard>
           ) : null}
 
           {feedback ? (
-            <View
-              style={{
-                borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor:
-                  feedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft,
-                padding: 12,
-              }}
-            >
-              <AppText
-                variant="label"
-                color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}
-              >
-                {feedback.msg}
-              </AppText>
+            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 12 }}>
+              <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
             </View>
           ) : null}
         </ScrollView>

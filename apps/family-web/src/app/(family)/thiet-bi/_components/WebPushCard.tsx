@@ -54,10 +54,7 @@ export function WebPushCard() {
     } catch (err) {
       setFeedback({
         type: "err",
-        msg:
-          err instanceof ApiError
-            ? err.message
-            : "Chưa kiểm tra được trạng thái thông báo đẩy trình duyệt.",
+        msg: err instanceof ApiError ? err.message : "Chưa kiểm tra được trạng thái thông báo trình duyệt.",
       });
     } finally {
       setLoading(false);
@@ -96,7 +93,7 @@ export function WebPushCard() {
       const p256dh = json.keys?.p256dh ?? "";
       const auth = json.keys?.auth ?? "";
       if (!sub.endpoint || !p256dh || !auth) {
-        setFeedback({ type: "err", msg: "Trình duyệt không trả đủ khóa mã hóa Web Push." });
+        setFeedback({ type: "err", msg: "Trình duyệt chưa trả đủ thông tin đăng ký nhận thông báo." });
         return;
       }
       await apiClient.registerWebPushSubscription({ endpoint: sub.endpoint, keys: { p256dh, auth } });
@@ -105,7 +102,7 @@ export function WebPushCard() {
     } catch (err) {
       setFeedback({
         type: "err",
-        msg: err instanceof ApiError ? err.message : "Không thể đăng ký thông báo đẩy Web Push lúc này.",
+        msg: err instanceof ApiError ? err.message : "Không thể bật thông báo trình duyệt lúc này.",
       });
     } finally {
       setBusy(false);
@@ -126,7 +123,7 @@ export function WebPushCard() {
     } catch (err) {
       setFeedback({
         type: "err",
-        msg: err instanceof ApiError ? err.message : "Không thể hủy đăng ký thông báo trình duyệt.",
+        msg: err instanceof ApiError ? err.message : "Không thể tắt thông báo trình duyệt.",
       });
     } finally {
       setBusy(false);
@@ -136,7 +133,7 @@ export function WebPushCard() {
   const statusBadge = !supported
     ? { tone: "offline" as const, label: "Không hỗ trợ" }
     : vapidEnabled === false || !vapidKey
-      ? { tone: "warn" as const, label: "Chưa bật VAPID" }
+      ? { tone: "warn" as const, label: "Chưa sẵn sàng" }
       : permission === "denied"
         ? { tone: "danger" as const, label: "Đang bị chặn" }
         : subscribedEndpoint
@@ -147,13 +144,11 @@ export function WebPushCard() {
     <div className="lumo-card p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
             <Bell aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm sm:text-[15px] font-semibold text-ink">
-              Thông báo trình duyệt (Web Push)
-            </p>
+            <p className="text-sm sm:text-[15px] font-semibold text-ink">Thông báo trên trình duyệt</p>
             <p className="text-xs text-ink-secondary leading-relaxed mt-0.5">
               Nhận cảnh báo khẩn cấp và điểm danh ngay cả khi đóng tab.
             </p>
@@ -163,11 +158,11 @@ export function WebPushCard() {
       </div>
 
       {!loading && (!supported || !vapidEnabled || !vapidKey || permission === "denied") ? (
-        <p className="rounded-subcard bg-surface-elevated px-3.5 py-2.5 text-xs text-ink-secondary">
+        <p className="rounded-subcard bg-surface-elevated px-3.5 py-2.5 text-xs text-ink-secondary leading-relaxed">
           {!supported
-            ? "Trình duyệt hiện tại chưa hỗ trợ Push API. Trên iPhone/iPad, hãy cài trang web ra Màn hình chính trước."
+            ? "Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone/iPad, hãy thêm trang web ra Màn hình chính trước."
             : !vapidEnabled || !vapidKey
-              ? "Máy chủ chưa kích hoạt khóa thông báo trình duyệt (VAPID). Bạn có thể dùng app di động LUMO Family hoặc nhờ quản trị viên bật Web Push."
+              ? "Thông báo trình duyệt chưa được kích hoạt trên máy chủ này. Bạn có thể nhận cảnh báo qua ứng dụng LUMO Family trên điện thoại."
               : "Quyền thông báo đang bị trình duyệt chặn. Hãy bật lại Cho phép ở thanh địa chỉ rồi bấm Kiểm tra lại."}
         </p>
       ) : null}
@@ -176,7 +171,7 @@ export function WebPushCard() {
         <p
           role="status"
           className={`rounded-subcard px-3.5 py-2 text-sm font-semibold ${
-            feedback.type === "err" ? "bg-danger-soft text-danger" : "bg-safe-soft text-safe"
+            feedback.type === "err" ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"
           }`}
         >
           {feedback.msg}

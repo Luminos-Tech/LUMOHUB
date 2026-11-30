@@ -7,7 +7,6 @@ import { Bluetooth, CameraOff, Flashlight, QrCode } from "lucide-react-native";
 import {
   BandPairRequestSchema,
   HubClaimRequestSchema,
-  LUMO_COLORS,
   LUMO_RADIUS,
   parseBandQrPayload,
   parseHubQrPayload,
@@ -22,6 +21,7 @@ import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { ManualPairFallbackCard } from "@/features/quet-ma/ManualPairFallbackCard";
 import { ScannedPairConfirmCard, type ScannedQrTarget } from "@/features/quet-ma/ScannedPairConfirmCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
@@ -30,6 +30,7 @@ import { useFamilyStore } from "@/store/family-store";
 
 export default function QuetMaScreen() {
   const router = useRouter();
+  const { colors } = useLumoTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [screenFocused, setScreenFocused] = useState(false);
 
@@ -92,7 +93,7 @@ export default function QuetMaScreen() {
         setScanned({ kind: "band", ble_mac: bandMac });
         return;
       }
-      setScanError("Mã QR chưa đúng định dạng LUMO2 (Hub) hoặc LUMOBAND (Band).");
+      setScanError("Mã QR chưa khớp thiết bị LUMO Hub hoặc LUMO Band.");
     },
     [occupiedSlots, scanned]
   );
@@ -106,7 +107,7 @@ export default function QuetMaScreen() {
       await refreshHardware();
       setBleSerial(serial);
       setScanned(null);
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub ${serial}. Bạn có thể cài Wi-Fi BLE nếu cần.` });
+      setFeedback({ type: "ok", msg: `Đã ghép loa LUMO Hub (${serial}). Bạn có thể cài Wi-Fi nếu cần.` });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Hub." });
     } finally {
@@ -117,18 +118,13 @@ export default function QuetMaScreen() {
   const handlePairBand = async (rawMac: string) => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Cần ghép LUMO Hub trước khi thêm vòng đeo Band." });
+      setFeedback({ type: "err", msg: "Cần ghép loa LUMO Hub trước khi thêm vòng đeo Band." });
       return;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
-    const parsed = BandPairRequestSchema.safeParse({
-      slot_index: slotIndex,
-      ble_mac: cleanMac,
-      wear_mode: wearMode,
-      elder_profile_id: elderId,
-    });
+    const parsed = BandPairRequestSchema.safeParse({ slot_index: slotIndex, ble_mac: cleanMac, wear_mode: wearMode, elder_profile_id: elderId });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã MAC Band chưa hợp lệ." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã vòng đeo chưa hợp lệ." });
       return;
     }
     setBusy(true);
@@ -138,7 +134,7 @@ export default function QuetMaScreen() {
       await refreshHardware();
       setScanned(null);
       setElderId(null);
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band v2 vào khe ${slotIndex}.` });
+      setFeedback({ type: "ok", msg: `Đã ghép vòng đeo LUMO Band vào vị trí ${slotIndex}.` });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được vòng đeo." });
     } finally {
@@ -150,13 +146,9 @@ export default function QuetMaScreen() {
     if (!activeHouseholdId) return;
     if (tab === "hub") {
       const qr = parseHubQrPayload(rawInput);
-      const parsed = HubClaimRequestSchema.safeParse({
-        household_id: activeHouseholdId,
-        serial_code: qr?.serial_code ?? "",
-        claim_pin: qr?.claim_pin ?? "",
-      });
+      const parsed = HubClaimRequestSchema.safeParse({ household_id: activeHouseholdId, serial_code: qr?.serial_code ?? "", claim_pin: qr?.claim_pin ?? "" });
       if (!parsed.success) {
-        setFeedback({ type: "err", msg: "Hãy nhập đúng định dạng LUMO2:SERIAL:PIN8KYTU." });
+        setFeedback({ type: "err", msg: "Hãy nhập đúng mã định danh dán dưới đáy loa." });
         return;
       }
       await claimHubPayload(parsed.data.serial_code, parsed.data.claim_pin);
@@ -168,9 +160,9 @@ export default function QuetMaScreen() {
   const hub = overview?.hub ?? null;
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
-        <MobileTopBar title="Quét mã thiết bị" subtitle="Tự động nhận diện QR LUMO Hub & LUMO Band" />
+        <MobileTopBar title="Quét mã thiết bị" subtitle="Đưa camera vào tem QR dưới đáy loa hoặc hộp vòng đeo" />
         <OfflineDegradedBanner />
 
         {loadingBootstrap ? (
@@ -179,7 +171,7 @@ export default function QuetMaScreen() {
           <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
         ) : activeHouseholdId === null ? (
           <EmptyStateCard
-            icon={<QrCode size={26} color={LUMO_COLORS.accent} />}
+            icon={<QrCode size={26} color={colors.accentInk} />}
             title="Cần có ngôi nhà trước khi ghép"
             description="Tạo ngôi nhà ở mục Bình An trước khi quét QR ghép LUMO Hub."
             ctaLabel="Về mục Bình An"
@@ -192,13 +184,11 @@ export default function QuetMaScreen() {
             ) : null}
 
             {feedback ? (
-              <SurfaceCard style={{ backgroundColor: feedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft, gap: 8 }}>
-                <AppText variant="label" color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}>
-                  {feedback.msg}
-                </AppText>
+              <SurfaceCard style={{ backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, gap: 8 }}>
+                <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
                 {feedback.type === "ok" && bleSerial ? (
-                  <TouchButton variant="secondary" icon={<Bluetooth size={16} color={LUMO_COLORS.accent} />} onPress={() => setBleVisible(true)}>
-                    Cấu hình Wi-Fi BLE cho {bleSerial}
+                  <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
+                    Cài đặt Wi-Fi cho loa ({bleSerial})
                   </TouchButton>
                 ) : null}
               </SurfaceCard>
@@ -228,7 +218,7 @@ export default function QuetMaScreen() {
               <SurfaceCard style={{ gap: 12 }}>
                 {!permission?.granted ? (
                   <View style={{ alignItems: "center", gap: 12, paddingVertical: 16 }}>
-                    <CameraOff size={36} color={LUMO_COLORS.offline} />
+                    <CameraOff size={36} color={colors.offline} />
                     <AppText variant="h2" style={{ textAlign: "center" }}>Cần quyền Camera để quét QR</AppText>
                     <AppText variant="secondary" style={{ textAlign: "center" }}>
                       Camera chỉ đọc mã QR tại chỗ trên điện thoại, không lưu hay truyền hình ảnh.
@@ -241,7 +231,7 @@ export default function QuetMaScreen() {
                   </View>
                 ) : (
                   <View style={{ gap: 10 }}>
-                    <View style={{ height: 270, borderRadius: LUMO_RADIUS.card, overflow: "hidden", borderWidth: 2, borderColor: LUMO_COLORS.accent }}>
+                    <View style={{ height: 280, borderRadius: LUMO_RADIUS.card, overflow: "hidden", borderWidth: 2, borderColor: colors.accentBright, position: "relative" }}>
                       {screenFocused ? (
                         <CameraView
                           style={{ flex: 1 }}
@@ -253,14 +243,20 @@ export default function QuetMaScreen() {
                           }}
                         />
                       ) : null}
+                      <View pointerEvents="none" style={{ position: "absolute", top: 44, left: "50%", marginLeft: -96, width: 192, height: 192 }}>
+                        <View style={{ position: "absolute", top: 0, left: 0, width: 26, height: 26, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 10, borderColor: colors.accentSky }} />
+                        <View style={{ position: "absolute", top: 0, right: 0, width: 26, height: 26, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 10, borderColor: colors.accentSky }} />
+                        <View style={{ position: "absolute", bottom: 0, left: 0, width: 26, height: 26, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 10, borderColor: colors.accentSky }} />
+                        <View style={{ position: "absolute", bottom: 0, right: 0, width: 26, height: 26, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 10, borderColor: colors.accentSky }} />
+                      </View>
                     </View>
-                    <TouchButton variant="secondary" icon={<Flashlight size={16} color={LUMO_COLORS.accent} />} onPress={() => setTorchOn((v) => !v)}>
+                    <TouchButton variant="secondary" icon={<Flashlight size={16} color={colors.accentInk} />} onPress={() => setTorchOn((v) => !v)}>
                       {torchOn ? "Tắt đèn pin" : "Bật đèn pin hỗ trợ"}
                     </TouchButton>
                   </View>
                 )}
 
-                {scanError ? <AppText variant="caption" color={LUMO_COLORS.danger}>{scanError}</AppText> : null}
+                {scanError ? <AppText variant="caption" color={colors.dangerInk}>{scanError}</AppText> : null}
               </SurfaceCard>
             )}
 

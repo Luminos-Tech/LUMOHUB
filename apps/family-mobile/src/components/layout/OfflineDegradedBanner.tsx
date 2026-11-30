@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { RefreshCw, WifiOff } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { formatTimeHHMM } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
-export function OfflineDegradedBanner() {
+export function OfflineDegradedBanner({
+  suppressHubOffline = false,
+}: {
+  suppressHubOffline?: boolean;
+}) {
+  const { colors } = useLumoTheme();
   const overview = useFamilyStore((s) => s.overview);
   const wsState = useFamilyStore((s) => s.wsState);
   const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
@@ -24,16 +30,11 @@ export function OfflineDegradedBanner() {
 
   const hub = overview?.hub ?? null;
   const tz = overview?.household.timezone ?? "Asia/Ho_Chi_Minh";
-  const hubStale = hub
-    ? !hub.is_online || isHubHeartbeatStale(hub.last_heartbeat_at, nowMs)
-    : false;
+  const hubStale = hub ? !hub.is_online || isHubHeartbeatStale(hub.last_heartbeat_at, nowMs) : false;
 
-  if (isOnlineBrowser && !hubStale && wsState === "connected") {
-    return null;
-  }
-  if (!overview && isOnlineBrowser && wsState === "connecting") {
-    return null;
-  }
+  if (isOnlineBrowser && !hubStale && wsState === "connected") return null;
+  if (!overview && isOnlineBrowser && wsState === "connecting") return null;
+  if (suppressHubOffline && isOnlineBrowser && hubStale && wsState === "connected") return null;
 
   let title = "Đang đồng bộ lại kết nối thời gian thực";
   let detail = lastSyncedAt
@@ -47,10 +48,10 @@ export function OfflineDegradedBanner() {
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
   } else if (hub && hubStale) {
     const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
-    title = "LUMO Hub tạm mất tín hiệu quá 5 phút";
+    title = "Loa LUMO Hub tạm mất tín hiệu quá 5 phút";
     detail = hub.last_heartbeat_at
-      ? `Tín hiệu cuối từ Hub lúc ${lastHb}. Kiểm tra nguồn điện hoặc Wi-Fi tại nhà ba mẹ.`
-      : "Hub chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
+      ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra nguồn điện hoặc Wi-Fi tại nhà ba mẹ.`
+      : "Loa chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
   }
 
   return (
@@ -59,21 +60,17 @@ export function OfflineDegradedBanner() {
       style={{
         borderRadius: LUMO_RADIUS.subcard,
         borderWidth: 1,
-        borderColor: LUMO_COLORS.warn,
-        backgroundColor: LUMO_COLORS.warnSoft,
+        borderColor: colors.warn,
+        backgroundColor: colors.warnSoft,
         padding: 12,
         gap: 8,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-        <WifiOff size={17} color={LUMO_COLORS.warn} style={{ marginTop: 2 }} />
+        <WifiOff size={17} color={colors.warnInk} style={{ marginTop: 2 }} />
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="label" color={LUMO_COLORS.text}>
-            {title}
-          </AppText>
-          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-            {detail}
-          </AppText>
+          <AppText variant="label" color={colors.text}>{title}</AppText>
+          <AppText variant="caption" color={colors.textSecondary}>{detail}</AppText>
         </View>
       </View>
       <TouchButton
@@ -81,7 +78,7 @@ export function OfflineDegradedBanner() {
         size="sm"
         loading={loadingOverview}
         disabled={!isOnlineBrowser}
-        icon={<RefreshCw size={14} color={LUMO_COLORS.text} />}
+        icon={<RefreshCw size={14} color={colors.text} />}
         onPress={() => void refreshOverview()}
       >
         Cập nhật lại

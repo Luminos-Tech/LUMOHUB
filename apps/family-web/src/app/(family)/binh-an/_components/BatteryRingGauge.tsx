@@ -28,10 +28,10 @@ export function BatteryRingGauge({
     clamped === null
       ? "stroke-offline"
       : clamped < 20
-        ? "stroke-danger"
+        ? "stroke-danger-ink"
         : !charging && clamped < 35
-          ? "stroke-warn"
-          : "stroke-safe";
+          ? "stroke-warn-ink"
+          : "stroke-safe-ink";
 
   return (
     <div
@@ -67,13 +67,13 @@ export function BatteryRingGauge({
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={dashOffset}
-          className={clsx("transition-[stroke-dashoffset] duration-200", strokeClass)}
+          className={clsx("lumo-dial-progress", strokeClass)}
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center text-[11px] font-bold leading-none text-ink tabular-nums">
         <span>{clamped !== null ? `${clamped}%` : "--"}</span>
         {charging ? (
-          <Zap aria-hidden="true" className="h-2.5 w-2.5 text-safe mt-0.5" />
+          <Zap aria-hidden="true" className="h-2.5 w-2.5 text-safe-ink mt-0.5" />
         ) : null}
       </span>
     </div>

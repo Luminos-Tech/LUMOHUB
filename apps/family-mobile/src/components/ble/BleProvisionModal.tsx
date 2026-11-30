@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Modal, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bluetooth, Eye, EyeOff, ShieldCheck, Wifi, X } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import {
   BLE_PROV_SECURITY_SCHEME,
   BleProvisionError,
@@ -37,6 +38,7 @@ export function BleProvisionModal({
   defaultSerial = "",
   onClose,
 }: BleProvisionModalProps) {
+  const { colors } = useLumoTheme();
   const adapter = useMemo(() => createDefaultBleProvisioningAdapter(), []);
   const [serialCode, setSerialCode] = useState(defaultSerial);
   const [claimPin, setClaimPin] = useState("");
@@ -65,23 +67,14 @@ export function BleProvisionModal({
       setStep("idle");
     } catch (err) {
       setStep("error");
-      setErrorMsg(
-        err instanceof BleProvisionError
-          ? err.message
-          : "Không quét được thiết bị Bluetooth gần bạn."
-      );
+      setErrorMsg(err instanceof BleProvisionError ? err.message : "Không quét được thiết bị Bluetooth gần bạn.");
     }
   };
 
   const handleProvision = async () => {
     setErrorMsg(null);
     setStatusMessage(null);
-    const parsed = BleSec1ProvisionInputSchema.safeParse({
-      serial_code: serialCode,
-      claim_pin: claimPin,
-      ssid,
-      password,
-    });
+    const parsed = BleSec1ProvisionInputSchema.safeParse({ serial_code: serialCode, claim_pin: claimPin, ssid, password });
     if (!parsed.success) {
       setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin cài đặt chưa hợp lệ.");
       return;
@@ -89,78 +82,56 @@ export function BleProvisionModal({
 
     try {
       setStep("connecting");
-      const res = await adapter.provisionWifiSec1(
-        selectedDeviceId,
-        parsed.data,
-        (nextStep, msg) => {
-          setStep(nextStep);
-          setStatusMessage(msg);
-        }
-      );
+      const res = await adapter.provisionWifiSec1(selectedDeviceId, parsed.data, (nextStep, msg) => {
+        setStep(nextStep);
+        setStatusMessage(msg);
+      });
       setStep("success");
       setStatusMessage(`Hub đã nhận mạng ${res.connectedSsid}.`);
     } catch (err) {
       setStep("error");
-      setErrorMsg(
-        err instanceof BleProvisionError
-          ? err.message
-          : "Quá trình cấp Wi-Fi qua BLE chưa thành công."
-      );
+      setErrorMsg(err instanceof BleProvisionError ? err.message : "Quá trình cấp Wi-Fi qua BLE chưa thành công.");
     }
+  };
+
+  const inputStyle = {
+    minHeight: 46,
+    borderRadius: LUMO_RADIUS.subcard,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: colors.text,
   };
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Bluetooth size={22} color={LUMO_COLORS.accent} />
-              <AppText variant="h1">Cài đặt Wi-Fi BLE Security 1</AppText>
+              <Bluetooth size={22} color={colors.accentInk} />
+              <AppText variant="h1">Cài đặt Wi-Fi cho loa Hub</AppText>
             </View>
-            <TouchButton
-              variant="ghost"
-              accessibilityLabel="Đóng cài đặt BLE"
-              icon={<X size={20} color={LUMO_COLORS.text} />}
-              onPress={onClose}
-            >
+            <TouchButton variant="ghost" accessibilityLabel="Đóng cài đặt BLE" icon={<X size={20} color={colors.text} />} onPress={onClose}>
               Đóng
             </TouchButton>
           </View>
 
-          <View
-            style={{
-              borderRadius: LUMO_RADIUS.subcard,
-              backgroundColor: LUMO_COLORS.surface,
-              borderWidth: 1,
-              borderColor: LUMO_COLORS.border,
-              padding: 14,
-              gap: 8,
-            }}
-          >
-            <StatusBadge
-              tone={adapter.isNativeBleAvailable() ? "safe" : "warn"}
-              label={
-                adapter.isNativeBleAvailable()
-                  ? "BLE Sec1 Native sẵn sàng"
-                  : "Cần EAS Dev Client cho BLE"
-              }
-            />
+          <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 }}>
+            <StatusBadge tone={adapter.isNativeBleAvailable() ? "safe" : "warn"} label={adapter.isNativeBleAvailable() ? "Bluetooth sẵn sàng" : "Cần bản cài đặt hỗ trợ Bluetooth"} />
             <AppText variant="secondary">
-              Luồng {BLE_PROV_SECURITY_SCHEME} dùng mã PoP là claim_pin (8 ký tự dưới đáy Hub) để gửi Wi-Fi an toàn trực tiếp qua Bluetooth.
+              Dùng mã PIN 8 ký tự dưới đáy loa ({BLE_PROV_SECURITY_SCHEME}) để gửi tên và mật khẩu Wi-Fi trực tiếp qua kết nối gần.
             </AppText>
             <TouchButton variant="secondary" loading={step === "scanning"} onPress={() => void handleScan()}>
-              Quét LUMO Hub gần đây
+              Tìm loa LUMO Hub ở gần
             </TouchButton>
             {devices.length > 0 ? (
               <View style={{ gap: 6 }}>
                 {devices.map((d) => (
-                  <TouchButton
-                    key={d.id}
-                    variant={selectedDeviceId === d.id ? "primary" : "secondary"}
-                    onPress={() => setSelectedDeviceId(d.id)}
-                  >
-                    {d.name} (RSSI {d.rssi} dBm)
+                  <TouchButton key={d.id} variant={selectedDeviceId === d.id ? "primary" : "secondary"} onPress={() => setSelectedDeviceId(d.id)}>
+                    {d.name}
                   </TouchButton>
                 ))}
               </View>
@@ -168,84 +139,19 @@ export function BleProvisionModal({
           </View>
 
           <View style={{ gap: 10 }}>
-            <AppText variant="label">Mã máy Hub (Serial Code)</AppText>
-            <TextInput
-              value={serialCode}
-              onChangeText={setSerialCode}
-              autoCapitalize="characters"
-              placeholder="VD: LH2-8F3K9A2B"
-              placeholderTextColor={LUMO_COLORS.textMuted}
-              style={{
-                minHeight: 46,
-                borderRadius: LUMO_RADIUS.subcard,
-                borderWidth: 1,
-                borderColor: LUMO_COLORS.border,
-                backgroundColor: LUMO_COLORS.surface,
-                paddingHorizontal: 14,
-                fontSize: 16,
-                color: LUMO_COLORS.text,
-              }}
-            />
-            <AppText variant="label">Mã PoP (claim_pin 8 ký tự)</AppText>
-            <TextInput
-              value={claimPin}
-              onChangeText={(t) => setClaimPin(t.toUpperCase())}
-              autoCapitalize="characters"
-              maxLength={8}
-              placeholder="VD: 7X9P2M4Q"
-              placeholderTextColor={LUMO_COLORS.textMuted}
-              style={{
-                minHeight: 46,
-                borderRadius: LUMO_RADIUS.subcard,
-                borderWidth: 1,
-                borderColor: LUMO_COLORS.border,
-                backgroundColor: LUMO_COLORS.surface,
-                paddingHorizontal: 14,
-                fontSize: 16,
-                color: LUMO_COLORS.text,
-              }}
-            />
-            <AppText variant="label">Tên mạng Wi-Fi gia đình (chỉ 2.4 GHz)</AppText>
-            <TextInput
-              value={ssid}
-              onChangeText={setSsid}
-              placeholder="VD: NhaBaMe_24G"
-              placeholderTextColor={LUMO_COLORS.textMuted}
-              style={{
-                minHeight: 46,
-                borderRadius: LUMO_RADIUS.subcard,
-                borderWidth: 1,
-                borderColor: LUMO_COLORS.border,
-                backgroundColor: LUMO_COLORS.surface,
-                paddingHorizontal: 14,
-                fontSize: 16,
-                color: LUMO_COLORS.text,
-              }}
-            />
+            <AppText variant="label">Mã thiết bị Hub</AppText>
+            <TextInput value={serialCode} onChangeText={setSerialCode} autoCapitalize="characters" placeholder="Nhập mã in dưới đáy loa" placeholderTextColor={colors.textMuted} style={inputStyle} />
+            <AppText variant="label">Mã PIN ghép nối (8 ký tự)</AppText>
+            <TextInput value={claimPin} onChangeText={(t) => setClaimPin(t.toUpperCase())} autoCapitalize="characters" maxLength={8} placeholder="VD: 7X9P2M4Q" placeholderTextColor={colors.textMuted} style={inputStyle} />
+            <AppText variant="label">Tên mạng Wi-Fi gia đình (2.4 GHz)</AppText>
+            <TextInput value={ssid} onChangeText={setSsid} placeholder="VD: NhaBaMe_24G" placeholderTextColor={colors.textMuted} style={inputStyle} />
             <AppText variant="label">Mật khẩu Wi-Fi</AppText>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPass}
-                placeholder="Nhập mật khẩu Wi-Fi"
-                placeholderTextColor={LUMO_COLORS.textMuted}
-                style={{
-                  flex: 1,
-                  minHeight: 46,
-                  borderRadius: LUMO_RADIUS.subcard,
-                  borderWidth: 1,
-                  borderColor: LUMO_COLORS.border,
-                  backgroundColor: LUMO_COLORS.surface,
-                  paddingHorizontal: 14,
-                  fontSize: 16,
-                  color: LUMO_COLORS.text,
-                }}
-              />
+              <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPass} placeholder="Nhập mật khẩu Wi-Fi" placeholderTextColor={colors.textMuted} style={{ ...inputStyle, flex: 1 }} />
               <TouchButton
                 variant="secondary"
                 accessibilityLabel={showPass ? "Ẩn mật khẩu Wi-Fi" : "Hiện mật khẩu Wi-Fi"}
-                icon={showPass ? <EyeOff size={18} color={LUMO_COLORS.text} /> : <Eye size={18} color={LUMO_COLORS.text} />}
+                icon={showPass ? <EyeOff size={18} color={colors.text} /> : <Eye size={18} color={colors.text} />}
                 onPress={() => setShowPass((v) => !v)}
               >
                 {showPass ? "Ẩn" : "Hiện"}
@@ -253,38 +159,21 @@ export function BleProvisionModal({
             </View>
           </View>
 
-          <TouchButton
-            size="lg"
-            fullWidth
-            loading={busy}
-            icon={<ShieldCheck size={20} color={LUMO_COLORS.surface} />}
-            onPress={() => void handleProvision()}
-          >
-            Gửi cấu hình Wi-Fi qua BLE Sec1
+          <TouchButton size="lg" fullWidth loading={busy} icon={<ShieldCheck size={20} color={colors.onAccent} />} onPress={() => void handleProvision()}>
+            Gửi cấu hình Wi-Fi qua Bluetooth
           </TouchButton>
 
-          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             Trạng thái: {statusMessage ?? STEP_LABELS[step]}
           </AppText>
 
           {errorMsg ? (
-            <View
-              style={{
-                borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor: LUMO_COLORS.warnSoft,
-                borderWidth: 1,
-                borderColor: LUMO_COLORS.warn,
-                padding: 12,
-                gap: 6,
-              }}
-            >
-              <AppText variant="label" color={LUMO_COLORS.text}>
-                {errorMsg}
-              </AppText>
+            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.warnSoft, borderWidth: 1, borderColor: colors.warn, padding: 12, gap: 6 }}>
+              <AppText variant="label" color={colors.text}>{errorMsg}</AppText>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Wifi size={16} color={LUMO_COLORS.accent} />
-                <AppText variant="caption" color={LUMO_COLORS.textSecondary} style={{ flex: 1 }}>
-                  Cách dự phòng: kết nối Wi-Fi LUMO-SETUP-XXXX từ điện thoại để mở Captive Portal cấu hình mạng.
+                <Wifi size={16} color={colors.accentInk} />
+                <AppText variant="caption" color={colors.textSecondary} style={{ flex: 1 }}>
+                  Cách dự phòng: kết nối Wi-Fi phát từ loa LUMO-SETUP-XXXX để nhập mạng gia đình.
                 </AppText>
               </View>
             </View>

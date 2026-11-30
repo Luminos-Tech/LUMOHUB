@@ -22,6 +22,7 @@ class IncidentRead(Contract):
     occurred_at: datetime
     checking_by_user_id: int | None
     resolved_at: datetime | None
+    resolution_note: str | None = None
 
 class HubEvent(Contract):
     event_uuid: str = Field(min_length=1, max_length=64)

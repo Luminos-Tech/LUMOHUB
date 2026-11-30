@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 export type BadgeTone = "safe" | "warn" | "danger" | "offline" | "accent";
@@ -12,18 +13,21 @@ interface StatusBadgeProps {
   pulse?: boolean;
 }
 
-const TONE_STYLES: Record<BadgeTone, { bg: string; fg: string; border: string }> = {
-  safe: { bg: LUMO_COLORS.safeSoft, fg: LUMO_COLORS.safe, border: LUMO_COLORS.safe },
-  warn: { bg: LUMO_COLORS.warnSoft, fg: LUMO_COLORS.warn, border: LUMO_COLORS.warn },
-  danger: { bg: LUMO_COLORS.dangerSoft, fg: LUMO_COLORS.danger, border: LUMO_COLORS.danger },
-  offline: { bg: LUMO_COLORS.offlineSoft, fg: LUMO_COLORS.offline, border: LUMO_COLORS.border },
-  accent: { bg: LUMO_COLORS.accentSoft, fg: LUMO_COLORS.accent, border: LUMO_COLORS.borderStrong },
-};
-
 export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
+  const { colors } = useLumoTheme();
   const reducedMotion = useReducedMotion();
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const palette = TONE_STYLES[tone];
+
+  const palette =
+    tone === "safe"
+      ? { bg: colors.safeSoft, fg: colors.safeInk, border: colors.safe }
+      : tone === "warn"
+        ? { bg: colors.warnSoft, fg: colors.warnInk, border: colors.warn }
+        : tone === "danger"
+          ? { bg: colors.dangerSoft, fg: colors.dangerInk, border: colors.danger }
+          : tone === "accent"
+            ? { bg: colors.accentSoft, fg: colors.accentInk, border: colors.borderStrong }
+            : { bg: colors.offlineSoft, fg: colors.textSecondary, border: colors.border };
 
   useEffect(() => {
     if (!pulse || reducedMotion) {

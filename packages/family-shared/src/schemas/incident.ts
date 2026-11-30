@@ -31,6 +31,7 @@ export const IncidentReadSchema = z.object({
   occurred_at: z.string(),
   checking_by_user_id: z.number().int().positive().nullable(),
   resolved_at: z.string().nullable(),
+  resolution_note: z.string().nullable().optional(),
 });
 
 export const ActiveIncidentOverviewSchema = z.object({

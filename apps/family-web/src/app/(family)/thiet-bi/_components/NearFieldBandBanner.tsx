@@ -37,14 +37,7 @@ export function NearFieldBandBanner({
     }
   }, [discovery, occupiedSlots]);
 
-  if (!discovery || discovery.hub_id !== hubId) {
-    return null;
-  }
-
-  const rssiText =
-    discovery.rssi_dbm !== null && discovery.rssi_dbm !== undefined
-      ? `RSSI ${discovery.rssi_dbm} dBm`
-      : "Tín hiệu ở gần";
+  if (!discovery || discovery.hub_id !== hubId) return null;
 
   const handleOneTapPair = async () => {
     const parsed = BandPairRequestSchema.safeParse({
@@ -67,7 +60,7 @@ export function NearFieldBandBanner({
       await onPaired();
       onFeedback({
         type: "ok",
-        msg: `Đã ghép nhanh ${discovery.device_name || "LUMO Band"} (${parsed.data.ble_mac}) vào khe ${slotIndex}.`,
+        msg: `Đã ghép nhanh ${discovery.device_name || "vòng đeo LUMO Band"} vào vị trí ${slotIndex}.`,
       });
     } catch (err) {
       onFeedback({
@@ -83,20 +76,18 @@ export function NearFieldBandBanner({
     <div
       role="status"
       aria-live="polite"
-      className="rounded-subcard border border-accent/40 bg-accent-soft/45 p-4 space-y-3"
+      className="rounded-subcard border border-accent/35 bg-accent-soft/45 p-4 space-y-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0">
-          <BluetoothSearching aria-hidden="true" className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+          <BluetoothSearching aria-hidden="true" className="h-5 w-5 text-accent-ink shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-ink">
-                Phát hiện LUMO Band ở gần ({rssiText})
-              </p>
+              <p className="text-sm font-bold text-ink">Phát hiện vòng đeo mới ở gần loa Hub</p>
               <StatusBadge tone="accent" label="Gần Hub" pulse />
             </div>
-            <p className="text-xs text-ink-secondary font-mono tabular-nums mt-0.5">
-              {discovery.device_name || "LUMO Band v2"} · MAC {discovery.ble_mac}
+            <p className="text-xs text-ink-secondary mt-0.5">
+              {discovery.device_name || "Vòng đeo LUMO Band"} · Sẵn sàng ghép nối 1 chạm
             </p>
           </div>
         </div>
@@ -112,24 +103,24 @@ export function NearFieldBandBanner({
 
       <div className="flex flex-wrap items-center gap-2">
         <select
-          aria-label="Chọn khe cho Band vừa phát hiện"
+          aria-label="Chọn vị trí vòng đeo vừa phát hiện"
           value={slotIndex}
           disabled={busy}
           onChange={(e) => setSlotIndex(Number(e.target.value) === 2 ? 2 : 1)}
           className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
         >
-          <option value={1}>Khe 1</option>
-          <option value={2}>Khe 2</option>
+          <option value={1}>Vòng đeo 1</option>
+          <option value={2}>Vòng đeo 2</option>
         </select>
 
         <select
-          aria-label="Chọn kiểu đeo cho Band vừa phát hiện"
+          aria-label="Chọn kiểu đeo cho vòng vừa phát hiện"
           value={wearMode}
           disabled={busy}
           onChange={(e) => setWearMode(e.target.value as WearMode)}
           className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
         >
-          <option value="wrist_band">Đeo cổ tay</option>
+          <option value="wrist_band">Vòng cổ tay</option>
           <option value="chest_pendant">Dây chuyền đeo cổ</option>
         </select>
 

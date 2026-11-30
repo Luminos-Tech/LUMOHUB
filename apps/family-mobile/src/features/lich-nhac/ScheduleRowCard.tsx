@@ -1,8 +1,10 @@
 import React from "react";
 import { Pressable, Switch, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
+import { formatDaysMaskVi } from "@/lib/format";
 
 interface ScheduleRowCardProps {
   item: ScheduleRead;
@@ -22,11 +24,13 @@ export function ScheduleRowCard({
   onToggle,
   onEdit,
 }: ScheduleRowCardProps) {
-  const subtitle = voiceTitle
-    ? `Giọng: ${voiceTitle}`
+  const { colors } = useLumoTheme();
+  const sourceLabel = voiceTitle
+    ? `Giọng gia đình: ${voiceTitle}`
     : item.tts_text
-      ? "LUMO đọc tự động"
-      : "Nhắc từ LUMO Hub";
+      ? item.tts_text
+      : "Giọng đọc LUMO";
+  const subtitle = `${formatDaysMaskVi(item.days_mask)} · ${sourceLabel}`;
 
   return (
     <View
@@ -37,7 +41,7 @@ export function ScheduleRowCard({
         minHeight: 60,
         paddingVertical: 10,
         borderTopWidth: showDivider ? 1 : 0,
-        borderTopColor: LUMO_COLORS.border,
+        borderTopColor: colors.border,
       }}
     >
       <Pressable
@@ -60,29 +64,24 @@ export function ScheduleRowCard({
             paddingHorizontal: 10,
             paddingVertical: 6,
             borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: item.is_enabled ? LUMO_COLORS.accentSoft : LUMO_COLORS.surfaceElevated,
+            backgroundColor: item.is_enabled ? colors.accentSoft : colors.surfaceElevated,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <AppText
-            variant="num"
-            color={item.is_enabled ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}
-          >
+          <AppText variant="num" color={item.is_enabled ? colors.accentInk : colors.textSecondary}>
             {item.time_of_day}
           </AppText>
         </View>
 
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="label" numberOfLines={1}>
-            {item.title}
-          </AppText>
+          <AppText variant="label" numberOfLines={1}>{item.title}</AppText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <AppText variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
               {subtitle}
               {!item.is_enabled ? " · Tạm tắt" : ""}
             </AppText>
-            <ChevronRight size={14} color={LUMO_COLORS.textSecondary} />
+            <ChevronRight size={14} color={colors.textSecondary} />
           </View>
         </View>
       </Pressable>
@@ -91,8 +90,8 @@ export function ScheduleRowCard({
         value={item.is_enabled}
         disabled={busy}
         onValueChange={() => onToggle(item)}
-        trackColor={{ false: LUMO_COLORS.border, true: LUMO_COLORS.accent }}
-        thumbColor={LUMO_COLORS.surface}
+        trackColor={{ false: colors.borderStrong, true: colors.accent }}
+        thumbColor={colors.onAccent}
         accessibilityLabel={`Bật hoặc tắt ${item.title}`}
       />
     </View>

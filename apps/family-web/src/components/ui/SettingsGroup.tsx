@@ -48,7 +48,7 @@ export function SettingsRow({
       )}
     >
       <div className="flex items-center gap-3 min-w-0">
-        <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+        <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
           {icon}
         </span>
         <div className="min-w-0">

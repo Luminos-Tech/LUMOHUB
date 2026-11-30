@@ -3,13 +3,14 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --color-bg: #F7FAFF;
   --color-bg-muted: #EAF3FF;
   --color-surface: #FFFFFF;
   --color-surface-elevated: #F2F8FF;
 
-  --color-border: #CFE4FF;
-  --color-border-strong: #9EC5F8;
+  --color-border: rgba(37, 88, 217, 0.14);
+  --color-border-strong: rgba(37, 88, 217, 0.28);
 
   --color-text: #172554;
   --color-text-secondary: #3B5284;
@@ -18,28 +19,88 @@
   --color-accent: #2558D9;
   --color-accent-hover: #1D47B8;
   --color-accent-soft: #D6EBFF;
+  --color-on-accent: #FFFFFF;
+  --color-accent-bright: #3B82F6;
+  --color-accent-sky: #60A5FA;
+  --color-accent-ink: #2558D9;
 
   --color-safe: #059669;
   --color-safe-soft: #D1FAE5;
+  --color-safe-ink: #047857;
 
   --color-warn: #D97706;
   --color-warn-soft: #FEF3C7;
+  --color-warn-ink: #B45309;
 
   --color-danger: #E11D48;
   --color-danger-soft: #FFE4E6;
+  --color-danger-ink: #BE123C;
 
   --color-offline: #64748B;
   --color-offline-soft: #F1F5F9;
+
+  --color-nav-bg: rgba(247, 250, 255, 0.86);
+  --color-backdrop: rgba(15, 23, 42, 0.45);
+  --color-hero-glow: rgba(59, 130, 246, 0.09);
 
   --radius-card: 20px;
   --radius-subcard: 14px;
   --radius-button: 12px;
   --radius-pill: 9999px;
 
-  --shadow-card: 0 8px 24px -4px rgba(23, 37, 84, 0.06);
+  --shadow-card: 0 1px 2px rgba(23, 37, 84, 0.04), 0 12px 28px -14px rgba(37, 88, 217, 0.14);
+  --shadow-card-hover: 0 2px 6px rgba(23, 37, 84, 0.06), 0 16px 32px -12px rgba(37, 88, 217, 0.22);
+
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-swift: cubic-bezier(0.77, 0, 0.175, 1);
 
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-num: "Manrope", "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #080E1A;
+  --color-bg-muted: #111B2E;
+  --color-surface: #0F172A;
+  --color-surface-elevated: #17233B;
+
+  --color-border: rgba(148, 189, 255, 0.13);
+  --color-border-strong: rgba(148, 189, 255, 0.28);
+
+  --color-text: #F1F6FF;
+  --color-text-secondary: #9CB2D4;
+  --color-text-muted: #6C83A8;
+
+  --color-accent: #2563EB;
+  --color-accent-hover: #3B82F6;
+  --color-accent-soft: rgba(59, 130, 246, 0.18);
+  --color-on-accent: #FFFFFF;
+  --color-accent-bright: #3B82F6;
+  --color-accent-sky: #60A5FA;
+  --color-accent-ink: #60A5FA;
+
+  --color-safe: #059669;
+  --color-safe-soft: rgba(16, 185, 129, 0.15);
+  --color-safe-ink: #34D399;
+
+  --color-warn: #D97706;
+  --color-warn-soft: rgba(245, 158, 11, 0.15);
+  --color-warn-ink: #FBBF24;
+
+  --color-danger: #E11D48;
+  --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-danger-ink: #FB7185;
+
+  --color-offline: #64748B;
+  --color-offline-soft: rgba(100, 116, 139, 0.18);
+
+  --color-nav-bg: rgba(8, 14, 26, 0.84);
+  --color-backdrop: rgba(2, 6, 18, 0.72);
+  --color-hero-glow: rgba(59, 130, 246, 0.16);
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -16px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: 0 1px 0 rgba(148, 189, 255, 0.1) inset, 0 18px 36px -14px rgba(0, 0, 0, 0.68);
 }
 
 @layer base {
@@ -61,6 +122,7 @@
     min-height: 100dvh;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1,
@@ -93,12 +155,11 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-bright);
     outline-offset: 2px;
   }
 }
 
-/* Lock extrabold to 700 so Vietnamese stacked diacritics stay crisp */
 .font-extrabold {
   font-weight: 700;
 }
@@ -106,6 +167,15 @@
 .tabular-nums {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+
+.lumo-brand-bar {
+  height: 2px;
+  background: linear-gradient(90deg, #1E3FA3 0%, #2558D9 45%, #3B82F6 78%, #BAE0FD 100%);
+}
+
+.lumo-hero-ambient {
+  background-image: radial-gradient(640px 240px at 18% 0%, var(--color-hero-glow), transparent 72%);
 }
 
 .lumo-card {
@@ -122,18 +192,55 @@
 }
 
 .lumo-nav-glass {
-  background-color: rgba(247, 250, 255, 0.88);
+  background-color: var(--color-nav-bg);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   border-color: var(--color-border);
 }
 
+.lumo-backdrop {
+  background-color: var(--color-backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 .lumo-pressable {
-  transition: transform 100ms ease-out, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: transform 120ms var(--ease-out-expo), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 180ms ease;
 }
 
 .lumo-pressable:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+.lumo-card-interactive {
+  transition: transform 180ms var(--ease-out-expo), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lumo-card-interactive:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--color-border-strong);
+  }
+}
+
+.lumo-dial-progress {
+  transition: stroke-dashoffset 650ms var(--ease-out-expo);
+}
+
+.lumo-page-enter {
+  animation: lumo-page-in 180ms var(--ease-out-expo) both;
+}
+
+@keyframes lumo-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .lumo-pulse-dot {
@@ -152,6 +259,36 @@
   }
 }
 
+.lumo-scan-line {
+  animation: lumo-scan-sweep 2.1s var(--ease-in-out-swift) infinite alternate;
+}
+
+@keyframes lumo-scan-sweep {
+  from {
+    transform: translateY(8%);
+  }
+  to {
+    transform: translateY(88%);
+  }
+}
+
+.lumo-wave-bar {
+  transform-origin: center;
+  animation: lumo-wave-pulse 860ms ease-in-out infinite;
+}
+
+@keyframes lumo-wave-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -162,11 +299,14 @@
     scroll-behavior: auto !important;
   }
 
-  .lumo-pressable:active:not(:disabled) {
+  .lumo-pressable:active:not(:disabled),
+  .lumo-card-interactive:hover {
     transform: none !important;
   }
 
-  .lumo-pulse-dot {
+  .lumo-pulse-dot,
+  .lumo-scan-line,
+  .lumo-wave-bar {
     animation: none !important;
   }
 }

@@ -1,5 +1,5 @@
 /**
- * LUMO Family v2.1 Design Tokens — Bright Sky & Electric Cobalt.
+ * LUMO Family v3.0 Design Tokens — Bright Sky & Electric Cobalt (Default) + Deep Sapphire Dark.
  * Single source of truth shared between apps/family-web and apps/family-mobile.
  */
 
@@ -16,15 +16,61 @@ export const LUMO_COLORS = {
   accent: "#2558D9",
   accentHover: "#1D47B8",
   accentSoft: "#D6EBFF",
+  onAccent: "#FFFFFF",
+  accentBright: "#3B82F6",
+  accentSky: "#60A5FA",
+  accentDeep: "#1E3FA3",
+  accentInk: "#2558D9",
   safe: "#059669",
   safeSoft: "#D1FAE5",
+  safeInk: "#047857",
   warn: "#D97706",
   warnSoft: "#FEF3C7",
+  warnInk: "#B45309",
   danger: "#E11D48",
   dangerSoft: "#FFE4E6",
+  dangerInk: "#BE123C",
   offline: "#64748B",
   offlineSoft: "#F1F5F9",
+  coral: "#C83E1B",
 } as const;
+
+export type LumoColorPalette = { [K in keyof typeof LUMO_COLORS]: string };
+export type ThemeMode = "light" | "dark" | "system";
+
+export const LUMO_DARK_COLORS: LumoColorPalette = {
+  bg: "#080E1A",
+  bgMuted: "#111B2E",
+  surface: "#0F172A",
+  surfaceElevated: "#17233B",
+  border: "#1E3154",
+  borderStrong: "#2C4575",
+  text: "#F1F6FF",
+  textSecondary: "#9CB2D4",
+  textMuted: "#6C83A8",
+  accent: "#2563EB",
+  accentHover: "#3B82F6",
+  accentSoft: "#162A52",
+  onAccent: "#FFFFFF",
+  accentBright: "#3B82F6",
+  accentSky: "#60A5FA",
+  accentDeep: "#1E3FA3",
+  accentInk: "#60A5FA",
+  safe: "#059669",
+  safeSoft: "#0B2E26",
+  safeInk: "#34D399",
+  warn: "#D97706",
+  warnSoft: "#33250B",
+  warnInk: "#FBBF24",
+  danger: "#E11D48",
+  dangerSoft: "#361120",
+  dangerInk: "#FB7185",
+  offline: "#64748B",
+  offlineSoft: "#1A2438",
+  coral: "#F97316",
+};
+
+export const LUMO_BRAND_SPECTRUM = ["#1E3FA3", "#2558D9", "#3B82F6", "#60A5FA"] as const;
 
 export const LUMO_TYPOGRAPHY = {
   primaryFamily: "Be Vietnam Pro",
@@ -65,6 +111,8 @@ export const LUMO_TOUCH_TARGETS = {
 
 export const LUMO_THEME = {
   colors: LUMO_COLORS,
+  darkColors: LUMO_DARK_COLORS,
+  brandSpectrum: LUMO_BRAND_SPECTRUM,
   typography: LUMO_TYPOGRAPHY,
   spacing: LUMO_SPACING,
   radius: LUMO_RADIUS,

@@ -51,10 +51,7 @@ export function VoiceSlotCard({
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({
-          type: "err",
-          msg: err instanceof ApiError ? err.message : "Chưa thể phát ra loa Hub.",
-        });
+        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể phát ra loa Hub." });
       }
     } finally {
       setBusy(false);
@@ -63,48 +60,45 @@ export function VoiceSlotCard({
 
   const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
   const syncLabel = !voice
-    ? "Chưa ghi"
+    ? "Chưa thu"
     : voice.synced_to_hub_at
       ? `Sẵn sàng · ${formatDurationSec(voice.duration_ms)}`
       : `Đang đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
-    <article className="lumo-card p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+    <article className="lumo-card lumo-card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5">
       <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
-          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+          <span className="h-10 w-10 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
             {SLOT_ICONS[slot.slot_key]}
           </span>
           <StatusBadge tone={syncTone} label={syncLabel} />
         </div>
 
         <div className="space-y-1">
-          <h2 className="text-[15px] sm:text-base font-bold text-ink">{slot.defaultTitle}</h2>
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">{slot.label}</h2>
           <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">{slot.hint}</p>
         </div>
+
+        {!voice ? (
+          <p className="lumo-subcard px-3 py-2 text-xs text-ink-secondary italic">
+            Gợi ý: &ldquo;{slot.samplePhrase}&rdquo;
+          </p>
+        ) : null}
       </div>
 
       {quietConfirm ? (
         <div className="rounded-subcard border border-warn/40 bg-warn-soft p-3 space-y-2">
-          <p className="text-xs font-semibold text-ink">
-            Đang trong Giờ yên tĩnh. Vẫn phát ngay?
-          </p>
+          <p className="text-xs font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát ngay?</p>
           <div className="flex flex-wrap gap-2">
-            <TouchButton size="sm" loading={busy} onClick={() => void handleQuickPlay(true)}>
-              Phát ngay
-            </TouchButton>
-            <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(false)}>
-              Để sau
-            </TouchButton>
+            <TouchButton size="sm" loading={busy} onClick={() => void handleQuickPlay(true)}>Phát ngay</TouchButton>
+            <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
           </div>
         </div>
       ) : null}
 
       {feedback ? (
-        <p
-          role="status"
-          className={feedback.type === "ok" ? "text-xs font-semibold text-safe" : "text-xs font-semibold text-danger"}
-        >
+        <p role="status" className={feedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}
@@ -112,12 +106,7 @@ export function VoiceSlotCard({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {voice ? (
           <>
-            <TouchButton
-              variant="primary"
-              disabled={busy || !hubId || isOffline}
-              loading={busy}
-              onClick={() => void handleQuickPlay(false)}
-            >
+            <TouchButton variant="primary" disabled={busy || !hubId || isOffline} loading={busy} onClick={() => void handleQuickPlay(false)}>
               <Volume2 aria-hidden="true" className="h-4 w-4" />
               <span>Phát ra Loa</span>
             </TouchButton>
@@ -127,14 +116,9 @@ export function VoiceSlotCard({
             </TouchButton>
           </>
         ) : (
-          <TouchButton
-            variant="secondary"
-            fullWidth
-            disabled={isOffline}
-            onClick={onOpenSheet}
-          >
-            <Mic aria-hidden="true" className="h-4 w-4 text-accent" />
-            <span>Ghi âm / Tải tệp</span>
+          <TouchButton variant="secondary" fullWidth disabled={isOffline} onClick={onOpenSheet}>
+            <Mic aria-hidden="true" className="h-4 w-4 text-accent-ink" />
+            <span>Thu âm hoặc Chọn tệp</span>
           </TouchButton>
         )}
       </div>

@@ -23,6 +23,8 @@ interface VoiceSlotSheetProps {
   onChanged: () => Promise<void>;
 }
 
+const WAVE_DELAYS = ["0ms", "140ms", "280ms", "120ms", "240ms"] as const;
+
 export function VoiceSlotSheet({
   open,
   slot,
@@ -49,20 +51,11 @@ export function VoiceSlotSheet({
     setFeedback(null);
     try {
       const wavBlob = await convertBlobToPcmWav(rawBlob, targetRate);
-      await apiClient.uploadVoice(
-        householdId,
-        slot.slot_key,
-        slot.defaultTitle,
-        wavBlob,
-        codec
-      );
+      await apiClient.uploadVoice(householdId, slot.slot_key, slot.label, wavBlob, codec);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu bản ghi âm và xếp lịch đồng bộ về Hub." });
+      setFeedback({ type: "ok", msg: "Đã lưu lời nhắn và đồng bộ về loa LUMO Hub." });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể tải lên bản ghi âm.",
-      });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể tải lên bản ghi âm." });
     } finally {
       setBusy(false);
     }
@@ -75,6 +68,8 @@ export function VoiceSlotSheet({
   });
 
   if (!slot) return null;
+
+  const progressPct = Math.min(100, Math.round((recorder.elapsedMs / (maxSeconds * 1000)) * 100));
 
   const handlePlayOnHub = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
@@ -93,10 +88,7 @@ export function VoiceSlotSheet({
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({
-          type: "err",
-          msg: err instanceof ApiError ? err.message : "Không thể phát thử xuống Hub.",
-        });
+        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể phát thử xuống Hub." });
       }
     } finally {
       setBusy(false);
@@ -111,12 +103,9 @@ export function VoiceSlotSheet({
       await apiClient.deleteVoice(voice.id);
       setDeleteConfirm(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã xóa bản ghi âm ở ô này." });
+      setFeedback({ type: "ok", msg: "Đã xóa bản thu ở mục này." });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn.",
-      });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn." });
     } finally {
       setBusy(false);
     }
@@ -125,8 +114,8 @@ export function VoiceSlotSheet({
   return (
     <SettingsSheet
       open={open}
-      title={slot.defaultTitle}
-      subtitle={`Ô cố định ${slot.order} · ${slot.hint}`}
+      title={slot.label}
+      subtitle={slot.hint}
       onClose={() => {
         if (recorder.recording) recorder.stop();
         setQuietConfirm(false);
@@ -136,31 +125,49 @@ export function VoiceSlotSheet({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-ink-secondary">Trạng thái đồng bộ</span>
+        <span className="text-sm font-semibold text-ink-secondary">Trạng thái trên loa</span>
         <StatusBadge
           tone={!voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn"}
-          label={!voice ? "Chưa ghi" : voice.synced_to_hub_at ? "Đã lưu trên Hub" : "Đang đồng bộ"}
+          label={!voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã sẵn sàng trên loa" : "Đang đồng bộ"}
         />
       </div>
+
+      {recorder.recording ? (
+        <div className="lumo-subcard p-4 space-y-3 border-accent/40">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 h-7" aria-hidden="true">
+              {WAVE_DELAYS.map((delay, idx) => (
+                <span
+                  key={idx}
+                  style={{ animationDelay: delay }}
+                  className="lumo-wave-bar w-1.5 h-6 rounded-full bg-danger-ink"
+                />
+              ))}
+            </div>
+            <span className="text-sm font-bold text-danger-ink tabular-nums">
+              Đang thu {formatDurationSec(recorder.elapsedMs)} / {maxSeconds} giây
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-bg-muted overflow-hidden">
+            <div className="h-full bg-danger-ink transition-all duration-150" style={{ width: `${progressPct}%` }} />
+          </div>
+        </div>
+      ) : null}
 
       {voice ? (
         <div className="lumo-subcard p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary tabular-nums">
             <span>Thời lượng: {formatDurationSec(voice.duration_ms)}</span>
-            <span>{voice.audio_codec === "pcm_16k" ? "16 kHz" : "24 kHz"}</span>
+            <span>Sẵn sàng phát qua loa</span>
           </div>
-          <audio
-            controls
-            preload="none"
-            src={`/api/v2/voice-messages/${voice.id}/stream`}
-            className="w-full"
-          />
+          <audio controls preload="none" src={`/api/v2/voice-messages/${voice.id}/stream`} className="w-full" />
         </div>
-      ) : (
-        <div className="lumo-subcard p-4 text-sm text-ink-secondary">
-          Chưa có bản ghi âm nào. Hãy bấm nút bên dưới để thu giọng trực tiếp hoặc tải tệp âm thanh lên tối đa {maxSeconds} giây.
+      ) : !recorder.recording ? (
+        <div className="lumo-subcard p-4 space-y-1.5 text-sm text-ink-secondary">
+          <p>Bấm nút bên dưới để thu giọng trực tiếp hoặc tải tệp âm thanh lên (tối đa {maxSeconds} giây).</p>
+          <p className="text-xs italic text-ink-muted">Gợi ý: &ldquo;{slot.samplePhrase}&rdquo;</p>
         </div>
-      )}
+      ) : null}
 
       <div className="flex flex-wrap gap-2.5">
         {!recorder.recording ? (
@@ -173,14 +180,12 @@ export function VoiceSlotSheet({
             }}
           >
             <Mic aria-hidden="true" className="h-4 w-4" />
-            <span>{voice ? "Ghi âm lại" : "Bắt đầu ghi âm"}</span>
+            <span>{voice ? "Thu âm lại" : "Bắt đầu thu âm"}</span>
           </TouchButton>
         ) : (
           <TouchButton variant="danger" onClick={recorder.stop}>
             <Square aria-hidden="true" className="h-4 w-4" />
-            <span className="tabular-nums">
-              Dừng ghi ({formatDurationSec(recorder.elapsedMs)} / {maxSeconds}s)
-            </span>
+            <span>Dừng và Lưu</span>
           </TouchButton>
         )}
 
@@ -188,7 +193,7 @@ export function VoiceSlotSheet({
           ref={fileInputRef}
           type="file"
           accept="audio/*"
-          aria-label={`Chọn tệp âm thanh cho ${slot.defaultTitle}`}
+          aria-label={`Chọn tệp âm thanh cho ${slot.label}`}
           className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -206,12 +211,8 @@ export function VoiceSlotSheet({
         </TouchButton>
 
         {voice ? (
-          <TouchButton
-            variant="secondary"
-            disabled={busy || !hubId || isOffline}
-            onClick={() => void handlePlayOnHub(false)}
-          >
-            <Volume2 aria-hidden="true" className="h-4 w-4" />
+          <TouchButton variant="secondary" disabled={busy || !hubId || isOffline} onClick={() => void handlePlayOnHub(false)}>
+            <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
             <span>Phát ra Loa Hub</span>
           </TouchButton>
         ) : null}
@@ -223,12 +224,8 @@ export function VoiceSlotSheet({
             Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát bản thu này ngay không?
           </p>
           <div className="flex flex-wrap gap-2">
-            <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>
-              Vẫn phát ngay
-            </TouchButton>
-            <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>
-              Để sau
-            </TouchButton>
+            <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>Vẫn phát ngay</TouchButton>
+            <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
           </div>
         </div>
       ) : null}
@@ -237,24 +234,16 @@ export function VoiceSlotSheet({
         <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
           {deleteConfirm ? (
             <>
-              <span className="text-sm font-semibold text-danger">Xóa bản thu này?</span>
+              <span className="text-sm font-semibold text-danger-ink">Xóa bản thu này?</span>
               <div className="flex gap-2">
-                <TouchButton variant="ghost" onClick={() => setDeleteConfirm(false)}>
-                  Hủy
-                </TouchButton>
-                <TouchButton variant="danger" loading={busy} onClick={() => void handleDelete()}>
-                  Xác nhận xóa
-                </TouchButton>
+                <TouchButton variant="ghost" onClick={() => setDeleteConfirm(false)}>Hủy</TouchButton>
+                <TouchButton variant="danger" loading={busy} onClick={() => void handleDelete()}>Xác nhận xóa</TouchButton>
               </div>
             </>
           ) : (
-            <TouchButton
-              variant="ghost"
-              disabled={busy || isOffline}
-              onClick={() => setDeleteConfirm(true)}
-            >
-              <Trash2 aria-hidden="true" className="h-4 w-4 text-danger" />
-              <span className="text-danger">Xóa lời nhắn này</span>
+            <TouchButton variant="ghost" disabled={busy || isOffline} onClick={() => setDeleteConfirm(true)}>
+              <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
+              <span className="text-danger-ink">Xóa lời nhắn này</span>
             </TouchButton>
           )}
         </div>
@@ -265,8 +254,8 @@ export function VoiceSlotSheet({
           role="status"
           className={
             feedback.type === "ok"
-              ? "rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe"
-              : "rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger"
+              ? "rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe-ink"
+              : "rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"
           }
         >
           {feedback.msg}

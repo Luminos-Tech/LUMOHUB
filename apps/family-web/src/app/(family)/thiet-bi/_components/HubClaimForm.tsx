@@ -75,14 +75,14 @@ export function HubClaimForm({
           type="text"
           value={qrInput}
           onChange={(e) => handleQrChange(e.target.value)}
-          placeholder="LUMO2:LH2-8F3K9A2B:7X9P2M4Q"
+          placeholder="Dán nhanh chuỗi mã QR (nếu có)"
           className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1 min-w-0">
-          <label htmlFor="hub-serial" className="block text-xs sm:text-sm font-semibold text-ink">
-            Mã Serial Hub
+          <label htmlFor="hub-serial" className="block text-xs font-semibold text-ink truncate">
+            Mã Serial
           </label>
           <input
             id="hub-serial"
@@ -90,13 +90,13 @@ export function HubClaimForm({
             required
             value={serialCode}
             onChange={(e) => setSerialCode(e.target.value)}
-            placeholder="LH2-8F3K9A2B"
+            placeholder="Mã in dưới đáy Hub"
             className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
           />
         </div>
         <div className="space-y-1 min-w-0">
-          <label htmlFor="hub-pin" className="block text-xs sm:text-sm font-semibold text-ink">
-            Mã PIN ghép nối (8 ký tự)
+          <label htmlFor="hub-pin" className="block text-xs font-semibold text-ink truncate">
+            Mã PIN (8 ký tự)
           </label>
           <input
             id="hub-pin"

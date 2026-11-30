@@ -151,7 +151,7 @@ export function ScheduleFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="schedule-modal-title"
-      className="fixed inset-0 z-40 overflow-y-auto bg-ink/45 p-4 flex items-end sm:items-center justify-center"
+      className="fixed inset-0 z-40 overflow-y-auto lumo-backdrop p-4 flex items-end sm:items-center justify-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

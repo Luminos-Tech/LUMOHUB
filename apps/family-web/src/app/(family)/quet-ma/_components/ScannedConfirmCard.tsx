@@ -87,20 +87,20 @@ export function ScannedConfirmCard({
               className="h-15 w-15 rounded-subcard border border-border bg-surface object-cover shrink-0"
             />
             <div className="min-w-0 space-y-0.5">
-              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Band v2</p>
-              <p className="text-xs sm:text-sm font-mono text-ink-secondary break-all">MAC {scanned.ble_mac}</p>
+              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Band</p>
+              <p className="text-xs sm:text-sm text-ink-secondary">Thiết bị đeo thông minh · Sẵn sàng ghép nối</p>
             </div>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3">
             <select
-              aria-label="Chọn khe vòng đeo"
+              aria-label="Chọn vị trí vòng đeo"
               value={slotIndex}
               onChange={(e) => setSlotIndex(Number(e.target.value) === 2 ? 2 : 1)}
               className="w-full min-w-0 min-h-[42px] rounded-btn border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
             >
-              <option value={1}>Khe Band 1</option>
-              <option value={2}>Khe Band 2</option>
+              <option value={1}>Vòng đeo 1</option>
+              <option value={2}>Vòng đeo 2</option>
             </select>
             <select
               aria-label="Chọn kiểu đeo"

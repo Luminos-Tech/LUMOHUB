@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { Switch, View } from "react-native";
 import { KeyRound } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS, PasswordChangeRequestSchema } from "@lumohub/family-shared";
+import { LUMO_RADIUS, PasswordChangeRequestSchema } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
 export function PasswordCard() {
+  const { colors } = useLumoTheme();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -57,7 +59,7 @@ export function PasswordCard() {
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <KeyRound size={18} color={LUMO_COLORS.accent} />
+        <KeyRound size={18} color={colors.accentInk} />
         <AppText variant="h2">Đổi mật khẩu</AppText>
       </View>
 
@@ -87,8 +89,8 @@ export function PasswordCard() {
         <Switch
           value={revokeOthers}
           onValueChange={setRevokeOthers}
-          trackColor={{ false: LUMO_COLORS.borderStrong, true: LUMO_COLORS.accent }}
-          thumbColor={LUMO_COLORS.surface}
+          trackColor={{ false: colors.borderStrong, true: colors.accent }}
+          thumbColor={colors.onAccent}
         />
       </View>
 
@@ -96,11 +98,11 @@ export function PasswordCard() {
         <View
           style={{
             borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft,
+            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
             padding: 10,
           }}
         >
-          <AppText variant="caption" color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}>
+          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
             {feedback.msg}
           </AppText>
         </View>

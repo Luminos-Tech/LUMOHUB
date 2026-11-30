@@ -5,10 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
+import { CalendarClock, HeartHandshake, Mic, Moon, Plus, Sun, Users } from "lucide-react";
+import { motion } from "motion/react";
+import { isHubHeartbeatStale } from "@lumohub/family-shared";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { FamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -30,15 +33,23 @@ export function FamilyShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { resolved, toggleTheme } = useTheme();
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
+  const overview = useFamilyStore((s) => s.overview);
   const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const setWsState = useFamilyStore((s) => s.setWsState);
   const setBrowserOnline = useFamilyStore((s) => s.setBrowserOnline);
   const applyWsEvent = useFamilyStore((s) => s.applyWsEvent);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,12 +90,16 @@ export function FamilyShell({
     };
   }, [applyWsEvent, bootstrap, router, setBrowserOnline, setWsState, wsBaseUrl]);
 
+  const hub = overview?.hub ?? null;
+  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
+
   return (
     <div className="min-h-dvh flex flex-col bg-bg text-ink">
       <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
-        <div className="mx-auto max-w-5xl px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-subcard border border-border bg-surface p-1">
+        <div className="lumo-brand-bar w-full" aria-hidden="true" />
+        <div className="mx-auto max-w-5xl px-4 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
+          <Link href="/binh-an" className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-subcard border border-border bg-surface p-1 shadow-lumo-card">
               <Image
                 src="/brand/logo-luminostech.png"
                 alt="Logo Luminos Tech"
@@ -98,12 +113,9 @@ export function FamilyShell({
               <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Gia Đình</p>
               <p className="text-[11px] text-ink-muted truncate">An tâm mỗi ngày</p>
             </div>
-          </div>
+          </Link>
 
-          <nav
-            aria-label="Điều hướng gia đình"
-            className="hidden md:flex items-center gap-1"
-          >
+          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-1">
             {FAMILY_TABS.map((tab) => {
               const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
               const Icon = tab.icon;
@@ -114,10 +126,10 @@ export function FamilyShell({
                     href={tab.href}
                     aria-label="Quét mã ghép nối thiết bị"
                     className={clsx(
-                      "lumo-pressable min-h-[40px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
+                      "lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
                       active
-                        ? "bg-accent-hover text-surface ring-2 ring-accent/30"
-                        : "bg-accent text-surface hover:bg-accent-hover"
+                        ? "bg-accent-hover text-on-accent ring-2 ring-accent/30"
+                        : "bg-accent text-on-accent hover:bg-accent-hover"
                     )}
                   >
                     <Icon aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
@@ -130,12 +142,17 @@ export function FamilyShell({
                   key={tab.href}
                   href={tab.href}
                   className={clsx(
-                    "lumo-pressable min-h-[40px] inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap",
-                    active
-                      ? "bg-accent-soft text-accent"
-                      : "text-ink-secondary hover:bg-bg-muted hover:text-ink"
+                    "relative lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
+                    active ? "text-accent-ink" : "text-ink-secondary hover:bg-bg-muted/70 hover:text-ink"
                   )}
                 >
+                  {active ? (
+                    <motion.span
+                      layoutId="desktop-nav-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-btn bg-accent-soft -z-10"
+                    />
+                  ) : null}
                   <Icon aria-hidden="true" className="h-4 w-4" />
                   <span>{tab.label}</span>
                 </Link>
@@ -143,12 +160,26 @@ export function FamilyShell({
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {hub ? (
+              <Link
+                href="/binh-an"
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-secondary hover:border-border-strong whitespace-nowrap"
+              >
+                <span
+                  aria-hidden="true"
+                  className={clsx(
+                    "h-2 w-2 rounded-full",
+                    hubOnline ? "bg-safe-ink" : "bg-offline"
+                  )}
+                />
+                <span>{hubOnline ? "Hub trực tuyến" : "Hub ngoại tuyến"}</span>
+              </Link>
+            ) : null}
+
             {households.length > 1 ? (
               <div>
-                <label htmlFor="household-switcher" className="sr-only">
-                  Chọn ngôi nhà
-                </label>
+                <label htmlFor="household-switcher" className="sr-only">Chọn ngôi nhà</label>
                 <select
                   id="household-switcher"
                   value={activeHouseholdId ?? ""}
@@ -156,33 +187,41 @@ export function FamilyShell({
                     const id = Number(e.target.value);
                     if (Number.isFinite(id) && id > 0) void setActiveHousehold(id);
                   }}
-                  className="min-h-[40px] rounded-btn border border-border bg-surface px-2.5 py-1.5 text-[13px] font-semibold text-ink max-w-[130px] sm:max-w-[165px]"
+                  className="min-h-[38px] rounded-btn border border-border bg-surface px-2.5 py-1 text-xs sm:text-[13px] font-semibold text-ink max-w-[120px] sm:max-w-[155px]"
                 >
                   {households.map((hh) => (
-                    <option key={hh.id ?? hh.name} value={hh.id ?? ""}>
-                      {hh.name}
-                    </option>
+                    <option key={hh.id ?? hh.name} value={hh.id ?? ""}>{hh.name}</option>
                   ))}
                 </select>
               </div>
             ) : null}
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolved === "dark" ? "Chuyển sang giao diện sáng Luminos" : "Chuyển sang giao diện tối Sapphire"}
+              title={resolved === "dark" ? "Giao diện sáng Luminos" : "Giao diện tối Sapphire"}
+              className="lumo-pressable min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink"
+            >
+              {resolved === "dark" ? (
+                <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />
+              ) : (
+                <Moon aria-hidden="true" className="h-4 w-4 text-accent-ink" />
+              )}
+            </button>
+
             <Link
               href="/tai-khoan"
               aria-label="Quản lý tài khoản cá nhân"
               className={clsx(
-                "lumo-pressable min-h-[42px] md:min-h-[40px] inline-flex items-center gap-2 rounded-full border pl-1 pr-1 sm:pr-3 py-1 transition-colors",
+                "lumo-pressable min-h-[40px] inline-flex items-center gap-2 rounded-full border pl-1 pr-1 sm:pr-3 py-0.5 transition-colors",
                 pathname === "/tai-khoan"
-                  ? "border-accent bg-accent-soft text-accent"
+                  ? "border-accent bg-accent-soft text-accent-ink"
                   : "border-border bg-surface text-ink hover:bg-bg-muted"
               )}
             >
-              <UserAvatar
-                fullName={user?.full_name}
-                size="sm"
-                active={pathname === "/tai-khoan"}
-              />
-              <span className="hidden sm:inline text-[13px] font-semibold max-w-[115px] truncate">
+              <UserAvatar fullName={user?.full_name} size="sm" active={pathname === "/tai-khoan"} />
+              <span className="hidden sm:inline text-[13px] font-semibold max-w-[105px] truncate">
                 {user?.full_name?.trim().split(/\s+/).slice(-1)[0] || "Tài khoản"}
               </span>
             </Link>
@@ -191,7 +230,7 @@ export function FamilyShell({
       </header>
 
       <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-24 md:pb-12 space-y-4">
-        <OfflineDegradedBanner />
+        <OfflineDegradedBanner suppressHubOffline={pathname === "/binh-an"} />
         {children}
       </main>
 
@@ -215,8 +254,8 @@ export function FamilyShell({
                     className={clsx(
                       "-mt-3.5 h-11 w-11 rounded-full flex items-center justify-center shadow-lumo-card ring-4 ring-bg transition-colors",
                       active
-                        ? "bg-accent-hover text-surface"
-                        : "bg-accent text-surface hover:bg-accent-hover"
+                        ? "bg-accent-hover text-on-accent"
+                        : "bg-accent text-on-accent hover:bg-accent-hover"
                     )}
                   >
                     <Icon aria-hidden="true" className="h-5 w-5 stroke-[2.5]" />
@@ -224,7 +263,7 @@ export function FamilyShell({
                   <span
                     className={clsx(
                       "mt-0.5 truncate max-w-full",
-                      active ? "text-accent font-bold" : "text-ink"
+                      active ? "text-accent-ink font-bold" : "text-ink"
                     )}
                   >
                     {tab.label}
@@ -238,7 +277,7 @@ export function FamilyShell({
                 href={tab.href}
                 className={clsx(
                   "lumo-pressable min-h-[44px] flex flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight",
-                  active ? "text-accent" : "text-ink-muted hover:text-ink"
+                  active ? "text-accent-ink" : "text-ink-muted hover:text-ink"
                 )}
               >
                 <Icon aria-hidden="true" className="h-[19px] w-[19px]" />

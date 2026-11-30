@@ -28,6 +28,7 @@ class HouseholdCreate(Contract):
 
 class HouseholdRead(HouseholdCreate):
     id: int
+    address: str | None = None
     quiet_hours_enabled: bool = True
     quiet_start_time: str = "21:30"
     quiet_end_time: str = "06:00"

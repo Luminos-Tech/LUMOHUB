@@ -1,7 +1,8 @@
 import React from "react";
 import { TextInput, type TextInputProps, View } from "react-native";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 interface AppTextInputProps extends TextInputProps {
   label?: string;
@@ -17,26 +18,28 @@ export function AppTextInput({
   multiline,
   ...rest
 }: AppTextInputProps) {
+  const { colors } = useLumoTheme();
+
   return (
     <View style={{ gap: 4, flex }}>
       {label ? <AppText variant="caption">{label}</AppText> : null}
       <TextInput
         {...rest}
         multiline={multiline}
-        placeholderTextColor={LUMO_COLORS.textMuted}
+        placeholderTextColor={colors.textMuted}
         style={[
           {
             minHeight: multiline ? 76 : 44,
             borderRadius: LUMO_RADIUS.subcard,
             borderWidth: 1,
-            borderColor: LUMO_COLORS.border,
-            backgroundColor: LUMO_COLORS.surface,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
             paddingHorizontal: 12,
             paddingVertical: multiline ? 10 : 8,
             fontSize: 15,
             fontFamily: numeric ? "Manrope_600SemiBold" : "BeVietnamPro_400Regular",
             fontVariant: numeric ? ["tabular-nums"] : undefined,
-            color: LUMO_COLORS.text,
+            color: colors.text,
             textAlignVertical: multiline ? "top" : "center",
           },
           style,

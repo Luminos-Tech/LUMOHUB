@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Save } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS, ProfileUpdateSchema } from "@lumohub/family-shared";
+import { LUMO_RADIUS, ProfileUpdateSchema } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
 export function ProfileCard() {
+  const { colors } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
   const setUser = useFamilyStore((s) => s.setUser);
 
@@ -51,7 +53,7 @@ export function ProfileCard() {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <AppText variant="h2">{user?.full_name || "Người dùng LUMO"}</AppText>
-          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             {user?.email || "--"}
           </AppText>
         </View>
@@ -82,11 +84,11 @@ export function ProfileCard() {
         <View
           style={{
             borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft,
+            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
             padding: 10,
           }}
         >
-          <AppText variant="caption" color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}>
+          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
             {feedback.msg}
           </AppText>
         </View>
@@ -95,7 +97,7 @@ export function ProfileCard() {
       <TouchButton
         fullWidth
         loading={busy}
-        icon={<Save size={16} color={LUMO_COLORS.surface} />}
+        icon={<Save size={16} color={colors.onAccent} />}
         onPress={() => void handleSave()}
       >
         Lưu hồ sơ cá nhân

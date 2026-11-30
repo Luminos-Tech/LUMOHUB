@@ -1,10 +1,11 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 export interface SettingsMenuItem {
   key: string;
@@ -22,6 +23,8 @@ interface SettingsMenuGroupProps {
 }
 
 export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
+  const { colors } = useLumoTheme();
+
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="caption" style={{ paddingHorizontal: 4 }}>
@@ -41,9 +44,9 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
               gap: 12,
               paddingHorizontal: 14,
               paddingVertical: 12,
-              backgroundColor: pressed ? LUMO_COLORS.surfaceElevated : LUMO_COLORS.surface,
+              backgroundColor: pressed ? colors.surfaceElevated : colors.surface,
               borderTopWidth: idx > 0 ? 1 : 0,
-              borderTopColor: LUMO_COLORS.border,
+              borderTopColor: colors.border,
             })}
           >
             <View
@@ -51,7 +54,7 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
                 width: 38,
                 height: 38,
                 borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor: LUMO_COLORS.accentSoft,
+                backgroundColor: colors.accentSoft,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -71,7 +74,7 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
               </AppText>
             </View>
 
-            <ChevronRight size={18} color={LUMO_COLORS.textSecondary} />
+            <ChevronRight size={18} color={colors.textSecondary} />
           </Pressable>
         ))}
       </SurfaceCard>

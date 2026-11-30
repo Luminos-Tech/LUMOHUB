@@ -6,6 +6,7 @@ import uuid
 
 from app.core.security_v2 import hash_password
 from app.crud.v2 import device as device_crud
+from app.models.v2 import SafetyIncident
 from tests.test_v2_api_flows import api_client, pg_engine  # noqa: F401
 
 
@@ -25,6 +26,7 @@ def test_hub_band_household_parity_and_elder_conflict(api_client):
     patch_hh = client.patch(
         f"/api/v2/households/{hh_id}",
         json={
+            "address": "123 Lê Lợi, Q.1",
             "quiet_hours_enabled": False,
             "quiet_start_time": "22:15",
             "quiet_end_time": "05:45",
@@ -37,6 +39,7 @@ def test_hub_band_household_parity_and_elder_conflict(api_client):
     assert patch_hh.status_code == 200
     hh_list = client.get("/api/v2/households", headers=oh).json()
     matched = next(item for item in hh_list if item["id"] == hh_id)
+    assert matched["address"] == "123 Lê Lợi, Q.1"
     assert matched["quiet_hours_enabled"] is False
     assert matched["quiet_start_time"] == "22:15"
     assert matched["quiet_end_time"] == "05:45"
@@ -99,3 +102,28 @@ def test_hub_band_household_parity_and_elder_conflict(api_client):
     assert ov["hub"]["firmware_version"] == "2.1.4-zero-oled"
     assert ov["bands"][0]["elder_profile_id"] == elder_a["id"]
     assert ov["bands"][0]["ble_mac"] == mac1
+
+    # Verify IncidentRead returns resolution_note
+    with TestSession() as db, db.begin():
+        inc = SafetyIncident(
+            household_id=hh_id,
+            hub_id=hub_id,
+            incident_type="sos_button",
+            severity="critical",
+            status="open",
+        )
+        db.add(inc)
+        db.flush()
+        inc_id = inc.id
+
+    assert client.post(f"/api/v2/incidents/{inc_id}/claim-check", headers=oh).status_code == 200
+    res_inc = client.post(
+        f"/api/v2/incidents/{inc_id}/resolve",
+        json={"status": "resolved", "resolution_note": "Ba đã nghe máy, sức khỏe ổn định"},
+        headers=oh,
+    )
+    assert res_inc.status_code == 200
+    assert res_inc.json()["resolution_note"] == "Ba đã nghe máy, sức khỏe ổn định"
+    inc_list = client.get(f"/api/v2/households/{hh_id}/incidents", headers=oh).json()
+    matched_inc = next(item for item in inc_list if item["id"] == inc_id)
+    assert matched_inc["resolution_note"] == "Ba đã nghe máy, sức khỏe ổn định"

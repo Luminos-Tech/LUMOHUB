@@ -2,10 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ChevronRight, Plus } from "lucide-react";
+import { CalendarClock, ChevronRight, HandHeart, Moon, Pill, Plus, Sun } from "lucide-react";
 import clsx from "clsx";
-import type { ScheduleRead } from "@lumohub/family-shared";
+import type { ScheduleRead, ScheduleType } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { formatDaysMaskVi } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
@@ -13,13 +14,32 @@ import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
 
-const QUICK_CHECKIN_HOURS = ["08:00", "12:00", "20:00"] as const;
+const QUICK_PRESETS = [
+  { hhmm: "08:00", label: "Chào sáng", title: "Nhắc điểm danh buổi sáng" },
+  { hhmm: "12:00", label: "Nghỉ trưa", title: "Nhắc điểm danh buổi trưa" },
+  { hhmm: "20:00", label: "Buổi tối", title: "Nhắc điểm danh buổi tối" },
+] as const;
 
 function periodOfTime(hhmm: string): "morning" | "afternoon" | "evening" {
   const hour = Number(hhmm.slice(0, 2));
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 18) return "afternoon";
   return "evening";
+}
+
+function ScheduleTypeIcon({ type }: { type: ScheduleType }) {
+  switch (type) {
+    case "morning_greeting":
+      return <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />;
+    case "medicine":
+      return <Pill aria-hidden="true" className="h-4 w-4 text-danger-ink" />;
+    case "checkin_prompt":
+      return <HandHeart aria-hidden="true" className="h-4 w-4 text-safe-ink" />;
+    case "evening_care":
+      return <Moon aria-hidden="true" className="h-4 w-4 text-accent-ink" />;
+    default:
+      return <CalendarClock aria-hidden="true" className="h-4 w-4 text-accent-ink" />;
+  }
 }
 
 export default function LichNhacPage() {
@@ -48,10 +68,7 @@ export default function LichNhacPage() {
     return enabled.find((s) => s.time_of_day >= nowHHMM) ?? enabled[0] ?? null;
   }, [schedules]);
 
-  if (loadingBootstrap) {
-    return <SkeletonList rows={3} />;
-  }
-
+  if (loadingBootstrap) return <SkeletonList rows={3} />;
   if (errorMessage && households.length === 0) {
     return <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />;
   }
@@ -83,10 +100,10 @@ export default function LichNhacPage() {
     }
   };
 
-  const handleQuickCheckinHour = async (hhmm: string) => {
+  const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
     setActionError(null);
     const existing = schedules.find(
-      (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === hhmm
+      (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm
     );
     try {
       if (existing) {
@@ -94,10 +111,10 @@ export default function LichNhacPage() {
       } else {
         await apiClient.createSchedule(activeHouseholdId, {
           schedule_type: "checkin_prompt",
-          title: `Nhắc điểm danh lúc ${hhmm}`,
-          time_of_day: hhmm,
+          title: preset.title,
+          time_of_day: preset.hhmm,
           days_mask: 127,
-          tts_text: "Ba mẹ ơi, bấm nút giữa trên LUMO để con cháu biết nhà mình bình an nhé.",
+          tts_text: "Ba mẹ ơi, bấm nút giữa trên loa LUMO để con cháu biết nhà mình bình an nhé.",
           is_enabled: true,
         });
       }
@@ -109,9 +126,9 @@ export default function LichNhacPage() {
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const sections: Array<{ key: "morning" | "afternoon" | "evening"; title: string }> = [
-    { key: "morning", title: "Buổi sáng (05:00 - 11:59)" },
-    { key: "afternoon", title: "Buổi trưa và chiều (12:00 - 17:59)" },
-    { key: "evening", title: "Buổi tối (18:00 - 04:59)" },
+    { key: "morning", title: "Buổi sáng (05:00 – 11:59)" },
+    { key: "afternoon", title: "Buổi trưa và chiều (12:00 – 17:59)" },
+    { key: "evening", title: "Buổi tối (18:00 – 04:59)" },
   ];
 
   const grouped = sections
@@ -132,7 +149,7 @@ export default function LichNhacPage() {
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary">
             {nextSchedule
-              ? `Sắp tới lúc ${nextSchedule.time_of_day} · ${nextSchedule.title}`
+              ? `Sắp phát lúc ${nextSchedule.time_of_day} · ${nextSchedule.title}`
               : "Chưa có lịch nhắc nào đang bật"}
           </p>
         </div>
@@ -150,29 +167,30 @@ export default function LichNhacPage() {
         </TouchButton>
       </div>
 
-      <div className="lumo-subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <span className="text-xs font-semibold text-ink-secondary">
-          Nhắc điểm danh nhanh:
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_CHECKIN_HOURS.map((hhmm) => {
+      <div className="lumo-card p-3.5 sm:p-4 space-y-2">
+        <p className="text-xs font-semibold text-ink-secondary">
+          Bật nhanh nhắc điểm danh trong ngày:
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {QUICK_PRESETS.map((preset) => {
             const matched = schedules.find(
-              (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === hhmm && s.is_enabled
+              (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm && s.is_enabled
             );
             return (
               <button
-                key={hhmm}
+                key={preset.hhmm}
                 type="button"
                 aria-pressed={Boolean(matched)}
-                onClick={() => void handleQuickCheckinHour(hhmm)}
+                onClick={() => void handleQuickPreset(preset)}
                 className={clsx(
-                  "lumo-pressable min-h-[38px] rounded-full border px-3.5 text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap",
+                  "lumo-pressable min-h-[44px] rounded-subcard border px-2.5 py-1.5 flex flex-col items-center justify-center gap-0.5 text-center",
                   matched
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-border bg-surface text-ink-secondary hover:bg-bg-muted"
+                    ? "border-accent bg-accent-soft text-accent-ink"
+                    : "border-border bg-surface-elevated text-ink-secondary hover:bg-bg-muted"
                 )}
               >
-                {hhmm}
+                <span className="text-xs font-bold leading-tight">{preset.label}</span>
+                <span className="text-[11px] font-semibold tabular-nums leading-none">{preset.hhmm}</span>
               </button>
             );
           })}
@@ -180,7 +198,7 @@ export default function LichNhacPage() {
       </div>
 
       {actionError ? (
-        <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+        <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
           {actionError}
         </p>
       ) : null}
@@ -205,29 +223,33 @@ export default function LichNhacPage() {
               </h2>
               <div className="lumo-card overflow-hidden divide-y divide-border">
                 {sec.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="px-4 py-3 flex items-center justify-between gap-3"
-                  >
+                  <div key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => {
                         setEditing(item);
                         setModalOpen(true);
                       }}
-                      className="min-h-[44px] flex-1 min-w-0 flex items-center gap-3 text-left rounded-btn hover:bg-surface-elevated px-2 -mx-2 py-1"
+                      className={clsx(
+                        "min-h-[48px] flex-1 min-w-0 flex items-center gap-3 text-left rounded-btn hover:bg-surface-elevated px-2 -mx-2 py-1 transition-opacity",
+                        !item.is_enabled && "opacity-65"
+                      )}
                     >
-                      <span className="text-base font-bold text-accent tabular-nums shrink-0">
+                      <span className="min-w-[60px] rounded-subcard bg-surface-elevated border border-border px-2 py-1.5 text-center text-sm sm:text-base font-bold text-accent-ink tabular-nums shrink-0">
                         {item.time_of_day}
                       </span>
-                      <div className="min-w-0 flex-1">
+                      <span className="hidden sm:inline-flex h-8 w-8 rounded-btn bg-surface-elevated border border-border items-center justify-center shrink-0">
+                        <ScheduleTypeIcon type={item.schedule_type} />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <p className="text-sm sm:text-[15px] font-semibold text-ink truncate">
                           {item.title}
                         </p>
                         <p className="text-xs text-ink-secondary truncate">
+                          {formatDaysMaskVi(item.days_mask)} ·{" "}
                           {item.voice_message_id
                             ? `Giọng gia đình: ${voiceTitleById.get(item.voice_message_id) ?? "Đã chọn"}`
-                            : item.tts_text || "Giọng đọc LUMO mặc định"}
+                            : item.tts_text || "Giọng đọc LUMO"}
                         </p>
                       </div>
                       <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0" />
@@ -241,13 +263,19 @@ export default function LichNhacPage() {
                       disabled={busyId === item.id}
                       onClick={() => void handleToggle(item)}
                       className={clsx(
-                        "min-h-[36px] min-w-[60px] rounded-full border px-2.5 text-xs font-bold shrink-0 whitespace-nowrap",
+                        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200",
                         item.is_enabled
-                          ? "border-safe/35 bg-safe-soft text-safe"
-                          : "border-border bg-offline-soft text-offline"
+                          ? "border-accent bg-accent"
+                          : "border-border-strong bg-offline-soft"
                       )}
                     >
-                      {item.is_enabled ? "Bật" : "Tắt"}
+                      <span
+                        aria-hidden="true"
+                        className={clsx(
+                          "inline-block h-5 w-5 rounded-full bg-on-accent shadow-sm transition-transform duration-200",
+                          item.is_enabled ? "translate-x-6" : "translate-x-1"
+                        )}
+                      />
                     </button>
                   </div>
                 ))}

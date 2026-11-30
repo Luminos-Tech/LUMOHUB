@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import clsx from "clsx";
 import { HouseholdPatchSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
@@ -23,6 +24,7 @@ export function QuietHoursSheetContent({
   const [quietStart, setQuietStart] = useState(currentHh?.quiet_start_time ?? "21:30");
   const [quietEnd, setQuietEnd] = useState(currentHh?.quiet_end_time ?? "06:00");
   const [silenceHours, setSilenceHours] = useState(currentHh?.silence_threshold_hours ?? 12);
+  const [address, setAddress] = useState(currentHh?.address ?? "");
   const [neighborName, setNeighborName] = useState(currentHh?.neighbor_name ?? "");
   const [neighborPhone, setNeighborPhone] = useState(currentHh?.neighbor_phone ?? "");
   const [busy, setBusy] = useState(false);
@@ -33,9 +35,8 @@ export function QuietHoursSheetContent({
     if (typeof currentHh.quiet_hours_enabled === "boolean") setQuietEnabled(currentHh.quiet_hours_enabled);
     if (currentHh.quiet_start_time) setQuietStart(currentHh.quiet_start_time);
     if (currentHh.quiet_end_time) setQuietEnd(currentHh.quiet_end_time);
-    if (typeof currentHh.silence_threshold_hours === "number") {
-      setSilenceHours(currentHh.silence_threshold_hours);
-    }
+    if (typeof currentHh.silence_threshold_hours === "number") setSilenceHours(currentHh.silence_threshold_hours);
+    setAddress(currentHh.address ?? "");
     setNeighborName(currentHh.neighbor_name ?? "");
     setNeighborPhone(currentHh.neighbor_phone ?? "");
   }, [currentHh]);
@@ -48,6 +49,7 @@ export function QuietHoursSheetContent({
       quiet_start_time: quietStart,
       quiet_end_time: quietEnd,
       silence_threshold_hours: silenceHours,
+      address: address.trim() || null,
       neighbor_name: neighborName.trim() || null,
       neighbor_phone: neighborPhone.trim() || null,
     });
@@ -60,7 +62,7 @@ export function QuietHoursSheetContent({
       await apiClient.patchHousehold(householdId, parsed.data);
       await bootstrap();
       if (onSaved) await onSaved();
-      setFeedback({ type: "ok", msg: "Đã lưu Giờ yên tĩnh và ngưỡng theo dõi im lặng." });
+      setFeedback({ type: "ok", msg: "Đã lưu quy tắc ngôi nhà, địa chỉ và liên hệ hỗ trợ." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này." });
     } finally {
@@ -81,40 +83,46 @@ export function QuietHoursSheetContent({
           type="button"
           role="switch"
           aria-checked={quietEnabled}
+          aria-label="Bật tắt Giờ yên tĩnh"
           onClick={() => setQuietEnabled((v) => !v)}
-          className={
-            quietEnabled
-              ? "min-h-[44px] rounded-full border border-accent bg-accent-soft px-4 text-sm font-semibold text-accent shrink-0"
-              : "min-h-[44px] rounded-full border border-border bg-offline-soft px-4 text-sm font-semibold text-offline shrink-0"
-          }
+          className={clsx(
+            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200",
+            quietEnabled ? "border-accent bg-accent" : "border-border-strong bg-offline-soft"
+          )}
         >
-          {quietEnabled ? "Đang bật" : "Đang tắt"}
+          <span
+            aria-hidden="true"
+            className={clsx(
+              "inline-block h-5 w-5 rounded-full bg-on-accent shadow-sm transition-transform duration-200",
+              quietEnabled ? "translate-x-6" : "translate-x-1"
+            )}
+          />
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label htmlFor="sheet-qh-start" className="block text-sm font-semibold text-ink mb-1">Từ giờ</label>
+          <label htmlFor="sheet-qh-start" className="block text-xs font-semibold text-ink mb-1">Từ giờ</label>
           <input
             id="sheet-qh-start"
             type="time"
             value={quietStart}
             onChange={(e) => setQuietStart(e.target.value)}
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base tabular-nums text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
           />
         </div>
         <div>
-          <label htmlFor="sheet-qh-end" className="block text-sm font-semibold text-ink mb-1">Đến giờ</label>
+          <label htmlFor="sheet-qh-end" className="block text-xs font-semibold text-ink mb-1">Đến giờ</label>
           <input
             id="sheet-qh-end"
             type="time"
             value={quietEnd}
             onChange={(e) => setQuietEnd(e.target.value)}
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base tabular-nums text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
           />
         </div>
         <div>
-          <label htmlFor="sheet-silence-h" className="block text-sm font-semibold text-ink mb-1">Ngưỡng im lặng (h)</label>
+          <label htmlFor="sheet-silence-h" className="block text-xs font-semibold text-ink mb-1">Cảnh báo im lặng (4-24h)</label>
           <input
             id="sheet-silence-h"
             type="number"
@@ -122,45 +130,58 @@ export function QuietHoursSheetContent({
             max={24}
             value={silenceHours}
             onChange={(e) => setSilenceHours(Number(e.target.value))}
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base tabular-nums text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
           />
         </div>
       </div>
 
+      <div>
+        <label htmlFor="sheet-hh-address" className="block text-xs font-semibold text-ink mb-1">
+          Địa chỉ nhà ba mẹ (hiện khi có cảnh báo để gọi hỗ trợ)
+        </label>
+        <input
+          id="sheet-hh-address"
+          type="text"
+          maxLength={255}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="Ví dụ: 123 Nguyễn Trãi, P. Bến Thành, Q.1, TP.HCM"
+          className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+        />
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="sheet-nb-name" className="block text-sm font-semibold text-ink mb-1">Tên hàng xóm hỗ trợ</label>
+          <label htmlFor="sheet-nb-name" className="block text-xs font-semibold text-ink mb-1">Tên hàng xóm hỗ trợ</label>
           <input
             id="sheet-nb-name"
             type="text"
             value={neighborName}
             onChange={(e) => setNeighborName(e.target.value)}
             placeholder="Ví dụ: Cô Tư hàng xóm"
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
           />
         </div>
         <div>
-          <label htmlFor="sheet-nb-phone" className="block text-sm font-semibold text-ink mb-1">SĐT hàng xóm</label>
+          <label htmlFor="sheet-nb-phone" className="block text-xs font-semibold text-ink mb-1">SĐT hàng xóm</label>
           <input
             id="sheet-nb-phone"
             type="tel"
             value={neighborPhone}
             onChange={(e) => setNeighborPhone(e.target.value)}
             placeholder="090..."
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base tabular-nums text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
           />
         </div>
       </div>
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}
 
-      <TouchButton type="submit" fullWidth loading={busy}>
-        Lưu cấu hình ngôi nhà
-      </TouchButton>
+      <TouchButton type="submit" fullWidth loading={busy}>Lưu cấu hình ngôi nhà</TouchButton>
     </form>
   );
 }

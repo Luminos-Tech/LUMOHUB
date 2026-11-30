@@ -3,7 +3,6 @@ import { Pressable, View } from "react-native";
 import { BluetoothSearching, Link2, X } from "lucide-react-native";
 import {
   BandPairRequestSchema,
-  LUMO_COLORS,
   LUMO_RADIUS,
   LUMO_TOUCH_TARGETS,
   type WearMode,
@@ -11,9 +10,10 @@ import {
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatBandRssiVi, resolveSuggestedBandSlot } from "@/lib/format";
+import { resolveSuggestedBandSlot } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
 interface NearFieldBandBannerProps {
@@ -34,6 +34,7 @@ export function NearFieldBandBanner({
   onPaired,
   onFeedback,
 }: NearFieldBandBannerProps) {
+  const { colors } = useLumoTheme();
   const discovery = useFamilyStore((s) => s.recentBandDiscovery);
   const clearBandDiscovery = useFamilyStore((s) => s.clearBandDiscovery);
   const reducedMotion = useReducedMotion();
@@ -62,7 +63,7 @@ export function NearFieldBandBanner({
   }
 
   const normalizedMac = discovery.ble_mac.trim().toUpperCase();
-  const deviceTitle = discovery.device_name?.trim() || "LUMO Band v2";
+  const deviceTitle = discovery.device_name?.trim() || "LUMO Band";
 
   const handlePairDiscovered = async () => {
     const parsed = BandPairRequestSchema.safeParse({
@@ -85,7 +86,7 @@ export function NearFieldBandBanner({
       await onPaired();
       onFeedback({
         type: "ok",
-        msg: `Đã ghép nối ${deviceTitle} (${parsed.data.ble_mac}) vào khe ${slotIndex}.`,
+        msg: `Đã ghép nối ${deviceTitle} vào vị trí Vòng đeo ${slotIndex}.`,
       });
     } catch (err) {
       onFeedback({
@@ -106,23 +107,23 @@ export function NearFieldBandBanner({
       style={{
         borderRadius: LUMO_RADIUS.subcard,
         borderWidth: 1,
-        borderColor: LUMO_COLORS.borderStrong,
-        backgroundColor: LUMO_COLORS.surfaceElevated,
+        borderColor: colors.borderStrong,
+        backgroundColor: colors.surfaceElevated,
         padding: 14,
         gap: 12,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <View style={{ paddingTop: 2 }}>
-          <BluetoothSearching size={20} color={LUMO_COLORS.accent} />
+          <BluetoothSearching size={20} color={colors.accentInk} />
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <AppText variant="label">Phát hiện {deviceTitle} ở gần</AppText>
             <StatusBadge tone="accent" label="Gần Hub" pulse={!reducedMotion} />
           </View>
-          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-            MAC {normalizedMac} · {formatBandRssiVi(discovery.rssi_dbm)} · Gợi ý khe {suggestedSlot}
+          <AppText variant="caption" color={colors.textSecondary}>
+            Vòng đeo LUMO Band · Sẵn sàng ghép nối 1 chạm
           </AppText>
         </View>
         <Pressable
@@ -138,7 +139,7 @@ export function NearFieldBandBanner({
             justifyContent: "center",
           }}
         >
-          <X size={18} color={LUMO_COLORS.textSecondary} />
+          <X size={18} color={colors.textSecondary} />
         </Pressable>
       </View>
 
@@ -158,15 +159,15 @@ export function NearFieldBandBanner({
                 minHeight: LUMO_TOUCH_TARGETS.min,
                 borderRadius: LUMO_RADIUS.button,
                 borderWidth: 1,
-                borderColor: selected ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                backgroundColor: selected ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
+                borderColor: selected ? colors.accent : colors.border,
+                backgroundColor: selected ? colors.accentSoft : colors.surface,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 10,
               }}
             >
-              <AppText variant="caption" color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                {isSuggested ? `Khe ${slot} (Gợi ý)` : `Khe ${slot}`}
+              <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
+                {isSuggested ? `Vị trí ${slot} (Gợi ý)` : `Vị trí ${slot}`}
               </AppText>
             </Pressable>
           );
@@ -188,14 +189,14 @@ export function NearFieldBandBanner({
                 minHeight: LUMO_TOUCH_TARGETS.min,
                 borderRadius: LUMO_RADIUS.button,
                 borderWidth: 1,
-                borderColor: selected ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                backgroundColor: selected ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
+                borderColor: selected ? colors.accent : colors.border,
+                backgroundColor: selected ? colors.accentSoft : colors.surface,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 10,
               }}
             >
-              <AppText variant="caption" color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
+              <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
                 {mode.label}
               </AppText>
             </Pressable>
@@ -206,7 +207,7 @@ export function NearFieldBandBanner({
       <TouchButton
         fullWidth
         loading={busy}
-        icon={<Link2 size={18} color={LUMO_COLORS.surface} />}
+        icon={<Link2 size={18} color={colors.onAccent} />}
         onPress={() => void handlePairDiscovered()}
       >
         Ghép nối vòng vừa tìm thấy

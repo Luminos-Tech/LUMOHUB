@@ -32,8 +32,8 @@ export function BandCompanionCard({
     band.safety_status === "battery_low" || lowBatt
       ? "Pin yếu"
       : band.is_ble_connected
-        ? "BLE kết nối tốt"
-        : "Chưa thấy BLE";
+        ? "Đang kết nối"
+        : "Chưa thấy tín hiệu";
   const imgSrc =
     band.wear_mode === "chest_pendant"
       ? "/images/products/band-pendant.webp"
@@ -44,21 +44,18 @@ export function BandCompanionCard({
     band.wear_mode === "chest_pendant" ? "Đổi sang Vòng tay" : "Đổi sang Đeo cổ";
 
   return (
-    <div className="lumo-subcard p-3.5 space-y-2.5">
+    <div className="lumo-subcard lumo-card-interactive p-3.5 space-y-2.5">
       <div className="flex items-center gap-3">
         <Image
           src={imgSrc}
-          alt={`LUMO Band v2 ${wearLabel} của ${band.elder_name}`}
+          alt={`LUMO Band ${wearLabel} của ${band.elder_name}`}
           width={48}
           height={48}
           className="h-12 w-12 rounded-subcard border border-border bg-surface object-cover shrink-0"
         />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{band.elder_name}</p>
-          <p className="text-xs font-medium text-ink-secondary truncate">
-            Khe {band.slot_index} · {wearLabel}
-            {band.ble_mac ? ` · ${band.ble_mac.slice(-5)}` : ""}
-          </p>
+          <p className="text-xs font-medium text-ink-secondary truncate">{wearLabel}</p>
         </div>
         <BatteryRingGauge
           pct={band.battery_pct}
@@ -86,7 +83,7 @@ export function BandCompanionCard({
           loading={busy}
           onClick={() => onToggleWearMode(band.id, band.wear_mode)}
         >
-          <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 text-accent shrink-0" />
+          <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
           <span>{nextActionLabel}</span>
         </TouchButton>
         <TouchButton

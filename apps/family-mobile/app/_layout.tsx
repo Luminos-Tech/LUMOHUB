@@ -19,8 +19,8 @@ import {
   Manrope_600SemiBold,
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
-import { LUMO_COLORS } from "@lumohub/family-shared";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
+import { ThemeProvider, useLumoTheme } from "@/context/ThemeContext";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
@@ -30,9 +30,10 @@ import { useMobileSessionStore } from "@/store/mobile-session-store";
 
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootNavigator() {
   const router = useRouter();
   const segments = useSegments();
+  const { colors, isDark } = useLumoTheme();
 
   const authStatus = useMobileSessionStore((s) => s.authStatus);
   const hydrateSession = useMobileSessionStore((s) => s.hydrateSession);
@@ -132,19 +133,29 @@ export default function RootLayout() {
   }, [authStatus, refreshPushRegistration, router]);
 
   if ((!fontsLoaded && !fontError) || authStatus === "hydrating") {
-    return <View style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }} />;
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" backgroundColor={LUMO_COLORS.bg} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: LUMO_COLORS.bg } }}>
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.bg} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)/dang-nhap" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="tai-khoan" />
       </Stack>
       {authStatus === "authenticated" ? <EmergencyTakeoverModal /> : null}
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <RootNavigator />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,9 +1,10 @@
 import React, { type ReactNode } from "react";
 import { View } from "react-native";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 interface EmptyStateCardProps {
   icon: ReactNode;
@@ -20,6 +21,8 @@ export function EmptyStateCard({
   ctaLabel,
   onAction,
 }: EmptyStateCardProps) {
+  const { colors } = useLumoTheme();
+
   return (
     <SurfaceCard style={{ alignItems: "center", gap: 12, paddingVertical: 28 }}>
       <View
@@ -27,24 +30,18 @@ export function EmptyStateCard({
           width: 52,
           height: 52,
           borderRadius: LUMO_RADIUS.pill,
-          backgroundColor: LUMO_COLORS.bgMuted,
+          backgroundColor: colors.bgMuted,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {icon}
       </View>
-      <AppText variant="h2" style={{ textAlign: "center" }}>
-        {title}
-      </AppText>
-      <AppText variant="secondary" style={{ textAlign: "center", maxWidth: 320 }}>
-        {description}
-      </AppText>
+      <AppText variant="h2" style={{ textAlign: "center" }}>{title}</AppText>
+      <AppText variant="secondary" style={{ textAlign: "center", maxWidth: 320 }}>{description}</AppText>
       {ctaLabel && onAction ? (
         <View style={{ marginTop: 4, width: "100%" }}>
-          <TouchButton fullWidth onPress={onAction}>
-            {ctaLabel}
-          </TouchButton>
+          <TouchButton fullWidth onPress={onAction}>{ctaLabel}</TouchButton>
         </View>
       ) : null}
     </SurfaceCard>

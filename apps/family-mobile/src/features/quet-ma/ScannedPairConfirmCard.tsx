@@ -3,7 +3,7 @@ import { Image, Pressable, View, type ViewStyle } from "react-native";
 import { CheckCircle2, RotateCcw, Watch } from "lucide-react-native";
 import {
   type ElderRead,
-  LUMO_COLORS,
+  type LumoColorPalette,
   LUMO_RADIUS,
   LUMO_TOUCH_TARGETS,
   type WearMode,
@@ -12,6 +12,7 @@ import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 export type ScannedQrTarget =
   | { kind: "hub"; serial_code: string; claim_pin: string }
@@ -34,12 +35,12 @@ interface ScannedPairConfirmCardProps {
   onConfirmBand: () => Promise<void>;
 }
 
-const pill = (selected: boolean): ViewStyle => ({
+const pill = (selected: boolean, colors: LumoColorPalette): ViewStyle => ({
   minHeight: LUMO_TOUCH_TARGETS.min,
   borderRadius: LUMO_RADIUS.button,
   borderWidth: 1,
-  borderColor: selected ? LUMO_COLORS.accent : LUMO_COLORS.border,
-  backgroundColor: selected ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
+  borderColor: selected ? colors.accent : colors.border,
+  backgroundColor: selected ? colors.accentSoft : colors.surface,
   paddingHorizontal: 12,
   alignItems: "center",
   justifyContent: "center",
@@ -61,13 +62,15 @@ export function ScannedPairConfirmCard({
   onConfirmHub,
   onConfirmBand,
 }: ScannedPairConfirmCardProps) {
+  const { colors } = useLumoTheme();
+
   return (
     <SurfaceCard style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <StatusBadge tone="safe" label="Đã nhận diện mã QR LUMO" />
+        <StatusBadge tone="safe" label="Đã nhận diện thiết bị LUMO" />
         <TouchButton
           variant="ghost"
-          icon={<RotateCcw size={16} color={LUMO_COLORS.textSecondary} />}
+          icon={<RotateCcw size={16} color={colors.textSecondary} />}
           onPress={onRescan}
         >
           Quét lại
@@ -79,13 +82,13 @@ export function ScannedPairConfirmCard({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Image
               source={require("../../../assets/images/hub-front-hero.webp")}
-              accessibilityLabel="LUMO Hub v2"
-              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: LUMO_COLORS.border }}
+              accessibilityLabel="LUMO Hub"
+              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
             />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="h2">LUMO Hub v2</AppText>
-              <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                Serial {scanned.serial_code} · PIN {scanned.claim_pin}
+              <AppText variant="h2">LUMO Hub</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Mã máy {scanned.serial_code} · Mã PIN {scanned.claim_pin}
               </AppText>
             </View>
           </View>
@@ -93,7 +96,7 @@ export function ScannedPairConfirmCard({
             size="lg"
             fullWidth
             loading={busy}
-            icon={<CheckCircle2 size={18} color={LUMO_COLORS.surface} />}
+            icon={<CheckCircle2 size={18} color={colors.onAccent} />}
             onPress={() => void onConfirmHub()}
           >
             Xác nhận ghép LUMO Hub
@@ -108,22 +111,22 @@ export function ScannedPairConfirmCard({
                   ? require("../../../assets/images/band-pendant.webp")
                   : require("../../../assets/images/band-wrist.webp")
               }
-              accessibilityLabel="LUMO Band v2"
-              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: LUMO_COLORS.border }}
+              accessibilityLabel="LUMO Band"
+              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
             />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="h2">LUMO Band v2</AppText>
-              <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                MAC {scanned.ble_mac}
+              <AppText variant="h2">LUMO Band</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Thiết bị đeo thông minh · Sẵn sàng ghép nối
               </AppText>
             </View>
           </View>
 
           <View style={{ flexDirection: "row", gap: 8 }}>
             {([1, 2] as const).map((s) => (
-              <Pressable key={s} accessibilityRole="button" onPress={() => setSlotIndex(s)} style={[pill(slotIndex === s), { flex: 1 }]}>
-                <AppText variant="caption" color={slotIndex === s ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                  Khe Band {s}
+              <Pressable key={s} accessibilityRole="button" onPress={() => setSlotIndex(s)} style={[pill(slotIndex === s, colors), { flex: 1 }]}>
+                <AppText variant="caption" color={slotIndex === s ? colors.accentInk : colors.textSecondary}>
+                  Vòng đeo {s}
                 </AppText>
               </Pressable>
             ))}
@@ -131,8 +134,8 @@ export function ScannedPairConfirmCard({
 
           <View style={{ flexDirection: "row", gap: 8 }}>
             {(["wrist_band", "chest_pendant"] as const).map((wm) => (
-              <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={[pill(wearMode === wm), { flex: 1 }]}>
-                <AppText variant="caption" color={wearMode === wm ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
+              <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={[pill(wearMode === wm, colors), { flex: 1 }]}>
+                <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
                   {wm === "wrist_band" ? "Vòng cổ tay" : "Dây chuyền đeo cổ"}
                 </AppText>
               </Pressable>
@@ -141,8 +144,8 @@ export function ScannedPairConfirmCard({
 
           {elders.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              <Pressable accessibilityRole="button" onPress={() => setElderId(null)} style={pill(elderId === null)}>
-                <AppText variant="caption" color={elderId === null ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
+              <Pressable accessibilityRole="button" onPress={() => setElderId(null)} style={pill(elderId === null, colors)}>
+                <AppText variant="caption" color={elderId === null ? colors.accentInk : colors.textSecondary}>
                   Gán sau
                 </AppText>
               </Pressable>
@@ -155,9 +158,9 @@ export function ScannedPairConfirmCard({
                     accessibilityRole="button"
                     disabled={taken}
                     onPress={() => setElderId(el.id)}
-                    style={[pill(selected), taken ? { opacity: 0.45 } : null]}
+                    style={[pill(selected, colors), taken ? { opacity: 0.45 } : null]}
                   >
-                    <AppText variant="caption" color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
+                    <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
                       {el.display_name}{taken ? " (đã có)" : ""}
                     </AppText>
                   </Pressable>
@@ -171,10 +174,10 @@ export function ScannedPairConfirmCard({
             fullWidth
             disabled={!hasHub}
             loading={busy}
-            icon={<Watch size={18} color={LUMO_COLORS.surface} />}
+            icon={<Watch size={18} color={colors.onAccent} />}
             onPress={() => void onConfirmBand()}
           >
-            {hasHub ? `Xác nhận ghép vào khe ${slotIndex}` : "Cần ghép LUMO Hub trước"}
+            {hasHub ? `Xác nhận ghép vào vị trí ${slotIndex}` : "Cần ghép LUMO Hub trước"}
           </TouchButton>
         </View>
       )}

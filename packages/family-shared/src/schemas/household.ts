@@ -26,6 +26,7 @@ export const HouseholdCreateSchema = z.object({
 
 export const HouseholdReadSchema = HouseholdCreateSchema.extend({
   id: z.number().int().positive().optional(),
+  address: z.string().nullable().optional(),
   quiet_hours_enabled: z.boolean().optional(),
   quiet_start_time: z.string().optional(),
   quiet_end_time: z.string().optional(),

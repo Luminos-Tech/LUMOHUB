@@ -6,7 +6,11 @@ import { isHubHeartbeatStale } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
-export function OfflineDegradedBanner() {
+export function OfflineDegradedBanner({
+  suppressHubOffline = false,
+}: {
+  suppressHubOffline?: boolean;
+}) {
   const overview = useFamilyStore((s) => s.overview);
   const wsState = useFamilyStore((s) => s.wsState);
   const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
@@ -29,6 +33,9 @@ export function OfflineDegradedBanner() {
     return null;
   }
   if (!overview && isOnlineBrowser && wsState === "connecting") {
+    return null;
+  }
+  if (suppressHubOffline && isOnlineBrowser && hubStale && wsState === "connected") {
     return null;
   }
 
@@ -57,7 +64,7 @@ export function OfflineDegradedBanner() {
       className="rounded-subcard border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-ink flex flex-wrap items-center justify-between gap-2.5"
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <WifiOff aria-hidden="true" className="h-4 w-4 text-warn shrink-0 mt-0.5" />
+        <WifiOff aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p className="text-xs sm:text-sm font-bold text-ink">{title}</p>
           <p className="text-xs text-ink-secondary leading-snug">{detail}</p>

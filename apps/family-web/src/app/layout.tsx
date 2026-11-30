@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { LUMO_COLORS } from "@lumohub/family-shared";
+import { LUMO_COLORS, LUMO_DARK_COLORS } from "@lumohub/family-shared";
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/500.css";
 import "@fontsource/be-vietnam-pro/600.css";
@@ -8,7 +8,10 @@ import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import "@/styles/theme-family.css";
+
+const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("lumo-theme");var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
 
 export const metadata: Metadata = {
   title: "LUMO Gia Đình | An tâm mỗi ngày",
@@ -33,7 +36,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: LUMO_COLORS.bg,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: LUMO_COLORS.bg },
+    { media: "(prefers-color-scheme: dark)", color: LUMO_DARK_COLORS.bg },
+  ],
 };
 
 export default function RootLayout({
@@ -42,8 +48,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi">
-      <body>{children}</body>
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }

@@ -2,16 +2,12 @@ import React, { useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
-import {
-  type BandOverview,
-  type ElderRead,
-  type HubOverview,
-  LUMO_COLORS,
-} from "@lumohub/family-shared";
+import { type BandOverview, type ElderRead, type HubOverview } from "@lumohub/family-shared";
 import { BleProvisionModal } from "@/components/ble/BleProvisionModal";
 import { type QrScanMode, QrScannerModal } from "@/components/scanner/QrScannerModal";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { BandManagerCard } from "@/features/thiet-bi/BandManagerCard";
 import { HubDeviceCard } from "@/features/thiet-bi/HubDeviceCard";
 
@@ -38,6 +34,7 @@ export function DeviceControlModals({
   elders,
   onChanged,
 }: DeviceControlModalsProps) {
+  const { colors } = useLumoTheme();
   const [returnSheet, setReturnSheet] = useState<BinhAnDeviceSheet>(null);
   const [scannerMode, setScannerMode] = useState<QrScanMode | null>(null);
   const [bleVisible, setBleVisible] = useState(false);
@@ -48,7 +45,7 @@ export function DeviceControlModals({
   const [scannedBandMac, setScannedBandMac] = useState<string | undefined>(undefined);
 
   const sheetTitle =
-    activeSheet === "hub" ? "Cài đặt LUMO Hub v2" : `LUMO Band v2 (${bands.length}/2)`;
+    activeSheet === "hub" ? "Cài đặt loa LUMO Hub" : `Vòng đeo LUMO Band (${bands.length}/2)`;
 
   return (
     <>
@@ -58,7 +55,7 @@ export function DeviceControlModals({
         presentationStyle="pageSheet"
         onRequestClose={() => setActiveSheet(null)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
           <View
             style={{
               flexDirection: "row",
@@ -67,15 +64,15 @@ export function DeviceControlModals({
               paddingHorizontal: 18,
               paddingVertical: 12,
               borderBottomWidth: 1,
-              borderBottomColor: LUMO_COLORS.border,
-              backgroundColor: LUMO_COLORS.surface,
+              borderBottomColor: colors.border,
+              backgroundColor: colors.surface,
             }}
           >
             <AppText variant="h2">{sheetTitle}</AppText>
             <TouchButton
               variant="ghost"
               accessibilityLabel="Đóng cài đặt thiết bị"
-              icon={<X size={18} color={LUMO_COLORS.text} />}
+              icon={<X size={18} color={colors.text} />}
               onPress={() => setActiveSheet(null)}
             >
               Đóng

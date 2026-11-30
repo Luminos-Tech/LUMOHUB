@@ -1,8 +1,9 @@
 import React, { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import * as Haptics from "expo-haptics";
-import { LUMO_COLORS, LUMO_RADIUS, LUMO_TOUCH_TARGETS } from "@lumohub/family-shared";
+import { LUMO_RADIUS, LUMO_TOUCH_TARGETS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 export type TouchButtonVariant = "primary" | "secondary" | "danger" | "safe" | "ghost";
@@ -21,14 +22,6 @@ interface TouchButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const VARIANT_MAP: Record<TouchButtonVariant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: LUMO_COLORS.accent, fg: LUMO_COLORS.surface, border: LUMO_COLORS.accent },
-  secondary: { bg: LUMO_COLORS.surface, fg: LUMO_COLORS.text, border: LUMO_COLORS.border },
-  danger: { bg: LUMO_COLORS.danger, fg: LUMO_COLORS.surface, border: LUMO_COLORS.danger },
-  safe: { bg: LUMO_COLORS.safe, fg: LUMO_COLORS.surface, border: LUMO_COLORS.safe },
-  ghost: { bg: "transparent", fg: LUMO_COLORS.textSecondary, border: "transparent" },
-};
-
 export function TouchButton({
   children,
   onPress,
@@ -41,11 +34,22 @@ export function TouchButton({
   accessibilityLabel,
   style,
 }: TouchButtonProps) {
+  const { colors } = useLumoTheme();
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
-  const palette = VARIANT_MAP[variant];
-  const minHeight =
-    size === "sm" ? 38 : size === "lg" ? 48 : LUMO_TOUCH_TARGETS.min;
+
+  const palette =
+    variant === "primary"
+      ? { bg: colors.accent, fg: colors.onAccent, border: colors.accent }
+      : variant === "danger"
+        ? { bg: colors.danger, fg: colors.onAccent, border: colors.danger }
+        : variant === "safe"
+          ? { bg: colors.safe, fg: colors.onAccent, border: colors.safe }
+          : variant === "ghost"
+            ? { bg: "transparent", fg: colors.textSecondary, border: "transparent" }
+            : { bg: colors.surface, fg: colors.text, border: colors.border };
+
+  const minHeight = size === "sm" ? 38 : size === "lg" ? 48 : LUMO_TOUCH_TARGETS.min;
   const paddingHorizontal = size === "sm" ? 12 : size === "lg" ? 18 : 14;
   const paddingVertical = size === "sm" ? 7 : size === "lg" ? 10 : 9;
   const labelFontSize = size === "sm" ? 13 : size === "lg" ? 15 : 14;
@@ -54,9 +58,7 @@ export function TouchButton({
   const handlePress = () => {
     if (isDisabled) return;
     void Haptics.impactAsync(
-      variant === "danger"
-        ? Haptics.ImpactFeedbackStyle.Medium
-        : Haptics.ImpactFeedbackStyle.Light
+      variant === "danger" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light
     ).catch(() => {});
     onPress();
   };

@@ -1,8 +1,10 @@
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { Moon, Sun } from "lucide-react-native";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { useFamilyStore } from "@/store/family-store";
 
 function initialsFromName(name: string | null | undefined): string {
@@ -24,6 +26,7 @@ interface MobileTopBarProps {
 
 export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
   const router = useRouter();
+  const { colors, isDark, toggleTheme } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
 
   return (
@@ -32,7 +35,7 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12,
+        gap: 10,
       }}
     >
       <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -42,8 +45,8 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
             height: 36,
             borderRadius: LUMO_RADIUS.button,
             borderWidth: 1,
-            borderColor: LUMO_COLORS.border,
-            backgroundColor: LUMO_COLORS.surface,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
             alignItems: "center",
             justifyContent: "center",
             padding: 4,
@@ -59,34 +62,55 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="h1" numberOfLines={1}>{title}</AppText>
           {subtitle ? (
-            <AppText variant="caption" numberOfLines={1} color={LUMO_COLORS.textSecondary}>
+            <AppText variant="caption" numberOfLines={1} color={colors.textSecondary}>
               {subtitle}
             </AppText>
           ) : null}
         </View>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Mở tài khoản cá nhân"
-        hitSlop={4}
-        onPress={() => router.push("/tai-khoan")}
-        style={({ pressed }) => ({
-          minWidth: 40,
-          minHeight: 40,
-          paddingHorizontal: 6,
-          borderRadius: LUMO_RADIUS.pill,
-          borderWidth: 1,
-          borderColor: LUMO_COLORS.borderStrong,
-          backgroundColor: pressed ? LUMO_COLORS.accent : LUMO_COLORS.accentSoft,
-          alignItems: "center",
-          justifyContent: "center",
-        })}
-      >
-        <AppText variant="label" color={LUMO_COLORS.accent}>
-          {initialsFromName(user?.full_name)}
-        </AppText>
-      </Pressable>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isDark ? "Chuyển giao diện sáng Luminos" : "Chuyển giao diện tối Sapphire"}
+          hitSlop={4}
+          onPress={toggleTheme}
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: LUMO_RADIUS.pill,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {isDark ? <Sun size={17} color={colors.warnInk} /> : <Moon size={17} color={colors.accentInk} />}
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Mở tài khoản cá nhân"
+          hitSlop={4}
+          onPress={() => router.push("/tai-khoan")}
+          style={({ pressed }) => ({
+            minWidth: 40,
+            minHeight: 40,
+            paddingHorizontal: 6,
+            borderRadius: LUMO_RADIUS.pill,
+            borderWidth: 1,
+            borderColor: colors.borderStrong,
+            backgroundColor: pressed ? colors.accent : colors.accentSoft,
+            alignItems: "center",
+            justifyContent: "center",
+          })}
+        >
+          <AppText variant="label" color={colors.accentInk}>
+            {initialsFromName(user?.full_name)}
+          </AppText>
+        </Pressable>
+      </View>
     </View>
   );
 }

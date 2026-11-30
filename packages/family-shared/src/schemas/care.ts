@@ -9,22 +9,25 @@ export interface VoiceSlotMeta {
   label: string;
   defaultTitle: string;
   hint: string;
+  samplePhrase: string;
 }
 
 export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
   {
     slot_key: "greeting",
     order: "01",
-    label: "Xin chào",
-    defaultTitle: "01. Xin chào",
+    label: "Chào buổi sáng",
+    defaultTitle: "01. Chào buổi sáng",
     hint: "Lời chào ấm áp khi ba mẹ bấm nút điểm danh buổi sáng.",
+    samplePhrase: "Chúc ba mẹ ngày mới khỏe mạnh, nhớ ăn sáng đầy đủ nhé!",
   },
   {
     slot_key: "health",
     order: "02",
-    label: "Sức khỏe",
-    defaultTitle: "02. Sức khỏe",
+    label: "Hỏi thăm sức khỏe",
+    defaultTitle: "02. Hỏi thăm sức khỏe",
     hint: "Nhắc ba mẹ đo huyết áp, uống đủ nước hoặc vận động nhẹ.",
+    samplePhrase: "Hôm nay ba mẹ thấy trong người thế nào, nhớ uống đủ nước nha.",
   },
   {
     slot_key: "checkin",
@@ -32,13 +35,15 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     label: "Nhắc điểm danh",
     defaultTitle: "03. Nhắc điểm danh",
     hint: "Lời nhắc dịu nhẹ mời ba mẹ bấm nút giữa để cả nhà yên tâm.",
+    samplePhrase: "Ba mẹ nhớ bấm nút giữa trên loa để cả nhà yên tâm nha!",
   },
   {
     slot_key: "medicine",
     order: "04",
-    label: "Uống thuốc",
-    defaultTitle: "04. Uống thuốc",
+    label: "Nhắc uống thuốc",
+    defaultTitle: "04. Nhắc uống thuốc",
     hint: "Lời dặn uống thuốc đúng giờ bằng giọng nói quen thuộc.",
+    samplePhrase: "Đến giờ uống thuốc rồi, ba mẹ nhớ uống kèm nước ấm nhé!",
   },
 ] as const;
 

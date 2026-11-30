@@ -216,7 +216,13 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
 
         {isLive ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-44 w-44 sm:h-52 sm:w-52 rounded-card border-2 border-accent bg-transparent shadow-lumo-card" />
+            <div className="relative h-48 w-48 sm:h-56 sm:w-56 overflow-hidden">
+              <span className="absolute top-0 left-0 h-7 w-7 border-t-[3px] border-l-[3px] rounded-tl-xl border-accent-bright" />
+              <span className="absolute top-0 right-0 h-7 w-7 border-t-[3px] border-r-[3px] rounded-tr-xl border-accent-bright" />
+              <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[3px] border-l-[3px] rounded-bl-xl border-accent-bright" />
+              <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[3px] border-r-[3px] rounded-br-xl border-accent-bright" />
+              <span className="lumo-scan-line absolute inset-x-3 h-0.5 rounded-full bg-accent-sky shadow-lumo-card" />
+            </div>
           </div>
         ) : (
           <div className="w-full p-5 text-center max-w-sm space-y-2.5">

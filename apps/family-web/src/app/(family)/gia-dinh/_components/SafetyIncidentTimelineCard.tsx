@@ -43,7 +43,7 @@ export function SafetyIncidentTimelineCard({
 
       {recent.length === 0 ? (
         <div className="lumo-subcard p-3.5 flex items-center gap-2.5 text-xs sm:text-sm text-ink-secondary">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe shrink-0" />
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
           <span>Chưa có cảnh báo bất thường nào được ghi nhận gần đây.</span>
         </div>
       ) : (
@@ -53,21 +53,28 @@ export function SafetyIncidentTimelineCard({
             return (
               <li
                 key={inc.id}
-                className="py-3 first:pt-1 last:pb-1 flex flex-wrap items-center justify-between gap-2.5"
+                className="py-3 first:pt-1 last:pb-1 space-y-1.5"
               >
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-bold text-ink truncate">
-                    {incidentLabelVi(inc.incident_type)}
-                  </p>
-                  <p className="text-xs text-ink-secondary tabular-nums">
-                    Ghi nhận lúc {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
-                    {formatShortDate(inc.occurred_at, timezone)}
-                    {inc.resolved_at
-                      ? ` · Đóng lúc ${formatTimeHHMM(inc.resolved_at, timezone)}`
-                      : ""}
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-bold text-ink truncate">
+                      {incidentLabelVi(inc.incident_type)}
+                    </p>
+                    <p className="text-xs text-ink-secondary tabular-nums">
+                      Ghi nhận lúc {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
+                      {formatShortDate(inc.occurred_at, timezone)}
+                      {inc.resolved_at
+                        ? ` · Đóng lúc ${formatTimeHHMM(inc.resolved_at, timezone)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <StatusBadge tone={badge.tone} label={badge.label} />
                 </div>
-                <StatusBadge tone={badge.tone} label={badge.label} />
+                {inc.resolution_note ? (
+                  <p className="rounded-btn bg-surface-elevated border border-border px-2.5 py-1.5 text-xs text-ink-secondary">
+                    Ghi chú: {inc.resolution_note}
+                  </p>
+                ) : null}
               </li>
             );
           })}

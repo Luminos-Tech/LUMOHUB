@@ -85,8 +85,8 @@ export default function BinhAnPage() {
           role="status"
           className={
             bannerFeedback.type === "ok"
-              ? "text-sm font-semibold text-safe"
-              : "text-sm font-semibold text-danger"
+              ? "text-sm font-semibold text-safe-ink"
+              : "text-sm font-semibold text-danger-ink"
           }
         >
           {bannerFeedback.msg}
@@ -122,19 +122,19 @@ export default function BinhAnPage() {
             className="lumo-pressable lumo-card p-4 flex items-center justify-between gap-3 hover:border-border-strong"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
                 <Mic aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <p className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng gia đình</p>
                 <p className="text-xs text-ink-secondary tabular-nums">
                   {voices.length > 0
-                    ? `Đã thu ${voices.length} / 4 ô cố định sẵn sàng phát`
+                    ? `Đã thu ${voices.length} / 4 lời nhắn sẵn sàng phát`
                     : "Chưa có bản ghi nào, chạm để thu câu đầu tiên"}
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-accent tabular-nums shrink-0 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-accent-ink tabular-nums shrink-0 whitespace-nowrap">
               <span>{voices.length}/4</span>
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </span>
@@ -151,10 +151,10 @@ export default function BinhAnPage() {
 
       <SettingsSheet
         open={deviceSheet !== null}
-        title={deviceSheet === "hub" ? "LUMO Hub v2" : `LUMO Band v2 (${overview.bands.length}/2)`}
+        title={deviceSheet === "hub" ? "Loa LUMO Hub" : `Vòng đeo LUMO Band (${overview.bands.length}/2)`}
         subtitle={
           deviceSheet === "hub"
-            ? "Ghép nối QR, pin dự phòng, âm lượng loa & đèn Halo"
+            ? "Pin dự phòng, âm lượng loa & vòng đèn Halo"
             : "Ghép vòng đeo tay / dây chuyền và gán cho ba mẹ"
         }
         onClose={() => setDeviceSheet(null)}

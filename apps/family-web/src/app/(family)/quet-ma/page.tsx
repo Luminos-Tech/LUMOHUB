@@ -148,7 +148,7 @@ export default function QuetMaPage() {
             Quét mã ghép thiết bị
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary">
-            Tự động nhận diện tem QR của LUMO Hub v2 (LUMO2) và LUMO Band v2 (LUMOBAND).
+            Đưa camera vào tem QR dưới đáy loa LUMO Hub hoặc trên hộp vòng đeo.
           </p>
         </div>
         <Link
@@ -214,8 +214,7 @@ export default function QuetMaPage() {
             />
             <h2 className="text-[15px] sm:text-base font-bold text-ink">Tìm tem QR ở đâu?</h2>
             <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-              Tem <span className="font-mono text-ink">LUMO2:SERIAL:PIN</span> nằm ở mặt đáy đế cao su LUMO Hub. Tem{" "}
-              <span className="font-mono text-ink">LUMOBAND:MAC</span> in ở mặt sau hộp vòng đeo.
+              Tem QR của loa LUMO Hub nằm ở mặt đáy đế cao su. Tem QR của vòng đeo nằm ở mặt sau hộp sản phẩm.
             </p>
           </section>
 

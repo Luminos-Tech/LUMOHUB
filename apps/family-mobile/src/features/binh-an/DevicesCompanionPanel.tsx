@@ -5,7 +5,6 @@ import {
   BatteryCharging,
   BatteryMedium,
   BatteryWarning,
-  Bluetooth,
   Cpu,
   Mic,
   MicOff,
@@ -13,24 +12,20 @@ import {
   QrCode,
   SlidersHorizontal,
   Volume2,
+  Watch,
   Wifi,
   WifiOff,
 } from "lucide-react-native";
-import {
-  isHubHeartbeatStale,
-  LUMO_COLORS,
-  LUMO_RADIUS,
-  type OverviewResponse,
-  type WearMode,
-} from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse, type WearMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { BandCompanionCard } from "@/features/binh-an/BandCompanionCard";
 import { BatteryRingBadge } from "@/features/binh-an/BatteryRingBadge";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatTimeHHMM } from "@/lib/format";
+import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface DevicesCompanionPanelProps {
   overview: OverviewResponse;
@@ -46,6 +41,7 @@ export function DevicesCompanionPanel({
   onHardwareChanged,
 }: DevicesCompanionPanelProps) {
   const router = useRouter();
+  const { colors } = useLumoTheme();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -76,7 +72,7 @@ export function DevicesCompanionPanel({
       await apiClient.selfTestHub(hub.id);
       setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & thử loa xuống Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể thử loa." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Loa hiện ngoại tuyến, chưa thể thử loa." });
     } finally {
       setBusyKey(null);
     }
@@ -104,7 +100,7 @@ export function DevicesCompanionPanel({
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-          <Cpu size={17} color={LUMO_COLORS.accent} />
+          <Cpu size={17} color={colors.accentInk} />
           <AppText variant="h2" numberOfLines={1}>Thiết bị tại nhà</AppText>
         </View>
         <Pressable
@@ -114,15 +110,15 @@ export function DevicesCompanionPanel({
           style={{
             minHeight: 36,
             borderRadius: LUMO_RADIUS.button,
-            backgroundColor: LUMO_COLORS.accentSoft,
+            backgroundColor: colors.accentSoft,
             paddingHorizontal: 10,
             flexDirection: "row",
             alignItems: "center",
             gap: 5,
           }}
         >
-          <QrCode size={14} color={LUMO_COLORS.accent} />
-          <AppText variant="caption" color={LUMO_COLORS.accent} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+          <QrCode size={14} color={colors.accentInk} />
+          <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
             Quét QR
           </AppText>
         </Pressable>
@@ -133,47 +129,48 @@ export function DevicesCompanionPanel({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Image
               source={hubImage}
-              accessibilityLabel="LUMO Hub v2 không màn hình"
-              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: LUMO_COLORS.border, backgroundColor: LUMO_COLORS.surface }}
+              accessibilityLabel="Loa LUMO Hub tại nhà ba mẹ"
+              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
             />
             <View style={{ flex: 1, gap: 4 }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                <AppText variant="label">LUMO Hub v2</AppText>
+                <AppText variant="label">Loa LUMO Hub</AppText>
                 <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
               </View>
-              <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                {hub.serial_code} · {hub.last_heartbeat_at ? `Nhịp ${formatTimeHHMM(hub.last_heartbeat_at, tz)}` : "Chưa có nhịp"}
+              <AppText variant="caption" color={colors.textSecondary}>
+                {hub.last_heartbeat_at
+                  ? hubOnline
+                    ? `Cập nhật lúc ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
+                    : `Mất kết nối từ ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
+                  : "Chưa có tín hiệu"}
               </AppText>
             </View>
             <BatteryRingBadge pct={hub.battery_pct} charging={hub.is_charging_ac} size={48} />
           </View>
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: LUMO_COLORS.border, backgroundColor: LUMO_COLORS.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
-              {hub.is_charging_ac ? <BatteryCharging size={13} color={LUMO_COLORS.safe} /> : hub.battery_pct !== null && hub.battery_pct < 25 ? <BatteryWarning size={13} color={LUMO_COLORS.danger} /> : <BatteryMedium size={13} color={LUMO_COLORS.warn} />}
-              <AppText variant="caption">{hub.is_charging_ac ? "Điện AC · 1S2P" : "Pin dự phòng 1S2P"}</AppText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
+              {hub.is_charging_ac ? <BatteryCharging size={13} color={colors.safeInk} /> : hub.battery_pct !== null && hub.battery_pct < 25 ? <BatteryWarning size={13} color={colors.dangerInk} /> : <BatteryMedium size={13} color={colors.warnInk} />}
+              <AppText variant="caption">{hub.is_charging_ac ? "Đang cắm điện" : "Pin dự phòng"}</AppText>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: LUMO_COLORS.border, backgroundColor: LUMO_COLORS.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
-              {hubOnline ? <Wifi size={13} color={LUMO_COLORS.safe} /> : <WifiOff size={13} color={LUMO_COLORS.offline} />}
-              <AppText variant="caption">
-                {hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"}
-                {typeof hub.rssi_dbm === "number" ? ` · ${hub.rssi_dbm} dBm` : ""}
-              </AppText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
+              {hubOnline ? <Wifi size={13} color={colors.safeInk} /> : <WifiOff size={13} color={colors.offline} />}
+              <AppText variant="caption">{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</AppText>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: LUMO_COLORS.border, backgroundColor: LUMO_COLORS.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
-              {hub.mic_muted_hw ? <MicOff size={13} color={LUMO_COLORS.offline} /> : <Mic size={13} color={LUMO_COLORS.safe} />}
-              <AppText variant="caption">{hub.mic_muted_hw ? "Mic tắt GPIO38" : "Mic đang bật"}</AppText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
+              {hub.mic_muted_hw ? <MicOff size={13} color={colors.offline} /> : <Mic size={13} color={colors.safeInk} />}
+              <AppText variant="caption">{hub.mic_muted_hw ? "Mic đã tắt" : "Mic đang bật"}</AppText>
             </View>
           </View>
 
-          <View style={{ flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: LUMO_COLORS.border, paddingTop: 10 }}>
+          <View style={{ flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
             <TouchButton
               variant="secondary"
               size="sm"
               style={{ flex: 1, minHeight: 40 }}
               disabled={!hubOnline || busyKey === "self-test"}
               loading={busyKey === "self-test"}
-              icon={<Volume2 size={15} color={LUMO_COLORS.accent} />}
+              icon={<Volume2 size={15} color={colors.accentInk} />}
               onPress={() => void handleSelfTest()}
             >
               Thử Loa & Đèn
@@ -182,7 +179,7 @@ export function DevicesCompanionPanel({
               variant="ghost"
               size="sm"
               style={{ flex: 1, minHeight: 40 }}
-              icon={<SlidersHorizontal size={15} color={LUMO_COLORS.textSecondary} />}
+              icon={<SlidersHorizontal size={15} color={colors.textSecondary} />}
               onPress={onOpenHubSheet}
             >
               Cài đặt Hub
@@ -194,15 +191,15 @@ export function DevicesCompanionPanel({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Image
               source={require("../../../assets/images/setup-qr-pairing.webp")}
-              accessibilityLabel="Tem QR dưới đáy LUMO Hub v2"
-              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: LUMO_COLORS.border }}
+              accessibilityLabel="Tem QR dưới đáy LUMO Hub"
+              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
             />
             <AppText variant="secondary" style={{ flex: 1 }}>
               Quét tem QR dưới đáy LUMO Hub để theo dõi nguồn điện, pin và điểm danh cùng ba mẹ.
             </AppText>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchButton size="sm" style={{ flex: 1, minHeight: 40 }} icon={<QrCode size={15} color={LUMO_COLORS.surface} />} onPress={() => router.push("/(tabs)/quet-ma")}>
+            <TouchButton size="sm" style={{ flex: 1, minHeight: 40 }} icon={<QrCode size={15} color={colors.onAccent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
               Quét QR ghép Hub
             </TouchButton>
             <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} onPress={onOpenHubSheet}>Nhập tay</TouchButton>
@@ -214,12 +211,12 @@ export function DevicesCompanionPanel({
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Bluetooth size={14} color={LUMO_COLORS.accent} />
-              <AppText variant="caption" color={LUMO_COLORS.textMuted}>KẾT NỐI BLE TỪ HUB · {bands.length}/2 VÒNG</AppText>
+              <Watch size={14} color={colors.accentInk} />
+              <AppText variant="caption" color={colors.textMuted}>VÒNG ĐEO CỦA BA MẸ · {bands.length}/2</AppText>
             </View>
             {bands.length > 0 ? (
               <Pressable accessibilityRole="button" hitSlop={6} onPress={onManageBands} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 6 }}>
-                <AppText variant="label" color={LUMO_COLORS.accent} style={{ fontSize: 13 }}>Quản lý</AppText>
+                <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
               </Pressable>
             ) : null}
           </View>
@@ -235,7 +232,7 @@ export function DevicesCompanionPanel({
           ))}
 
           {bands.length < 2 ? (
-            <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} icon={<Plus size={15} color={LUMO_COLORS.accent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
+            <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} icon={<Plus size={15} color={colors.accentInk} />} onPress={() => router.push("/(tabs)/quet-ma")}>
               Quét QR thêm vòng đeo LUMO Band
             </TouchButton>
           ) : null}
@@ -243,7 +240,7 @@ export function DevicesCompanionPanel({
       ) : null}
 
       {feedback ? (
-        <AppText variant="caption" color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}>
+        <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
           {feedback.msg}
         </AppText>
       ) : null}

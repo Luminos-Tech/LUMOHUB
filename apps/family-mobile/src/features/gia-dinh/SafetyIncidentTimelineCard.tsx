@@ -1,10 +1,11 @@
 import React from "react";
 import { View } from "react-native";
 import { ShieldCheck } from "lucide-react-native";
-import { type IncidentRead, LUMO_COLORS } from "@lumohub/family-shared";
+import { type IncidentRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { formatShortDate, formatTimeHHMM, incidentLabelVi } from "@/lib/format";
 
 interface SafetyIncidentTimelineCardProps {
@@ -29,6 +30,7 @@ export function SafetyIncidentTimelineCard({
   incidents,
   timezone,
 }: SafetyIncidentTimelineCardProps) {
+  const { colors } = useLumoTheme();
   const recent = [...incidents]
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
     .slice(0, 8);
@@ -37,14 +39,14 @@ export function SafetyIncidentTimelineCard({
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <AppText variant="h2">Nhật ký an toàn gần đây</AppText>
-        <AppText variant="caption" color={LUMO_COLORS.textMuted}>
+        <AppText variant="caption" color={colors.textMuted}>
           Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
         </AppText>
       </View>
 
       {recent.length === 0 ? (
         <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <ShieldCheck size={18} color={LUMO_COLORS.safe} />
+          <ShieldCheck size={18} color={colors.safeInk} />
           <AppText variant="secondary" style={{ flex: 1 }}>
             Chưa có cảnh báo bất thường nào được ghi nhận gần đây.
           </AppText>
@@ -54,27 +56,22 @@ export function SafetyIncidentTimelineCard({
           {recent.map((inc) => {
             const badge = mapIncidentBadge(inc.status);
             return (
-              <SurfaceCard
-                key={inc.id}
-                elevated
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                }}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
-                  <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                    {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
-                    {formatShortDate(inc.occurred_at, timezone)}
-                    {inc.resolved_at
-                      ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}`
-                      : ""}
-                  </AppText>
+              <SurfaceCard key={inc.id} elevated style={{ gap: 8 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
+                    <AppText variant="caption" color={colors.textSecondary}>
+                      {formatTimeHHMM(inc.occurred_at, timezone)} · {formatShortDate(inc.occurred_at, timezone)}
+                      {inc.resolved_at ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
+                    </AppText>
+                  </View>
+                  <StatusBadge tone={badge.tone} label={badge.label} />
                 </View>
-                <StatusBadge tone={badge.tone} label={badge.label} />
+                {inc.resolution_note ? (
+                  <View style={{ borderRadius: LUMO_RADIUS.button, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 6 }}>
+                    <AppText variant="caption" color={colors.textSecondary}>Ghi chú: {inc.resolution_note}</AppText>
+                  </View>
+                ) : null}
               </SurfaceCard>
             );
           })}

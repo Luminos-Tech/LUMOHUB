@@ -2,18 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
-import {
-  LUMO_COLORS,
-  LUMO_RADIUS,
-  ScheduleCreateSchema,
-  WEEKDAY_BITS,
-  type ScheduleRead,
-  type ScheduleType,
-  type VoiceRead,
-} from "@lumohub/family-shared";
+import { LUMO_RADIUS, ScheduleCreateSchema, WEEKDAY_BITS, type ScheduleRead, type ScheduleType, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { ScheduleDeleteSection } from "@/features/lich-nhac/ScheduleDeleteSection";
 import { ApiError, apiClient } from "@/lib/api-client";
 
@@ -44,6 +37,7 @@ export function ScheduleFormModal({
   onSaved,
   onDelete,
 }: ScheduleFormModalProps) {
+  const { colors } = useLumoTheme();
   const [scheduleType, setScheduleType] = useState<ScheduleType>("medicine");
   const [title, setTitle] = useState("Nhắc uống thuốc");
   const [timeOfDay, setTimeOfDay] = useState("08:00");
@@ -132,18 +126,11 @@ export function ScheduleFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <AppText variant="h1">{editingSchedule ? "Sửa lịch nhắc" : "Thêm lịch nhắc chăm sóc"}</AppText>
-            <TouchButton
-              variant="ghost"
-              accessibilityLabel="Đóng biểu mẫu lịch nhắc"
-              icon={<X size={20} color={LUMO_COLORS.text} />}
-              onPress={onClose}
-            >
-              Đóng
-            </TouchButton>
+            <TouchButton variant="ghost" accessibilityLabel="Đóng biểu mẫu lịch nhắc" icon={<X size={20} color={colors.text} />} onPress={onClose}>Đóng</TouchButton>
           </View>
 
           {!editingSchedule ? (
@@ -160,19 +147,9 @@ export function ScheduleFormModal({
                         setScheduleType(opt.value);
                         setTitle(opt.label);
                       }}
-                      style={{
-                        minHeight: 44,
-                        borderRadius: LUMO_RADIUS.pill,
-                        borderWidth: 1,
-                        borderColor: active ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                        backgroundColor: active ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
-                        paddingHorizontal: 14,
-                        justifyContent: "center",
-                      }}
+                      style={{ minHeight: 44, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.accentSoft : colors.surface, paddingHorizontal: 14, justifyContent: "center" }}
                     >
-                      <AppText variant="caption" color={active ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                        {opt.label}
-                      </AppText>
+                      <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary}>{opt.label}</AppText>
                     </Pressable>
                   );
                 })}
@@ -189,24 +166,8 @@ export function ScheduleFormModal({
               {WEEKDAY_BITS.map((day) => {
                 const active = (daysMask & day.bit) !== 0;
                 return (
-                  <Pressable
-                    key={day.bit}
-                    accessibilityRole="button"
-                    onPress={() => toggleDayBit(day.bit)}
-                    style={{
-                      flex: 1,
-                      minHeight: 44,
-                      borderRadius: LUMO_RADIUS.button,
-                      borderWidth: 1,
-                      borderColor: active ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                      backgroundColor: active ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <AppText variant="caption" color={active ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                      {day.label}
-                    </AppText>
+                  <Pressable key={day.bit} accessibilityRole="button" onPress={() => toggleDayBit(day.bit)} style={{ flex: 1, minHeight: 44, borderRadius: LUMO_RADIUS.button, borderWidth: 1, borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.accentSoft : colors.surface, alignItems: "center", justifyContent: "center" }}>
+                    <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary}>{day.label}</AppText>
                   </Pressable>
                 );
               })}
@@ -216,43 +177,14 @@ export function ScheduleFormModal({
           <View style={{ gap: 8 }}>
             <AppText variant="label">Âm thanh phát trên loa Hub</AppText>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setVoiceMessageId(null)}
-                style={{
-                  minHeight: 44,
-                  borderRadius: LUMO_RADIUS.pill,
-                  borderWidth: 1,
-                  borderColor: voiceMessageId === null ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                  backgroundColor: voiceMessageId === null ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
-                  paddingHorizontal: 14,
-                  justifyContent: "center",
-                }}
-              >
-                <AppText variant="caption" color={voiceMessageId === null ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                  Giọng đọc LUMO
-                </AppText>
+              <Pressable accessibilityRole="button" onPress={() => setVoiceMessageId(null)} style={{ minHeight: 44, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: voiceMessageId === null ? colors.accent : colors.border, backgroundColor: voiceMessageId === null ? colors.accentSoft : colors.surface, paddingHorizontal: 14, justifyContent: "center" }}>
+                <AppText variant="caption" color={voiceMessageId === null ? colors.accentInk : colors.textSecondary}>Giọng đọc LUMO</AppText>
               </Pressable>
               {voices.map((v) => {
                 const selected = voiceMessageId === v.id;
                 return (
-                  <Pressable
-                    key={v.id}
-                    accessibilityRole="button"
-                    onPress={() => setVoiceMessageId(v.id)}
-                    style={{
-                      minHeight: 44,
-                      borderRadius: LUMO_RADIUS.pill,
-                      borderWidth: 1,
-                      borderColor: selected ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                      backgroundColor: selected ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
-                      paddingHorizontal: 14,
-                      justifyContent: "center",
-                    }}
-                  >
-                    <AppText variant="caption" color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
-                      {v.title}
-                    </AppText>
+                  <Pressable key={v.id} accessibilityRole="button" onPress={() => setVoiceMessageId(v.id)} style={{ minHeight: 44, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: selected ? colors.accent : colors.border, backgroundColor: selected ? colors.accentSoft : colors.surface, paddingHorizontal: 14, justifyContent: "center" }}>
+                    <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>{v.title}</AppText>
                   </Pressable>
                 );
               })}
@@ -264,8 +196,8 @@ export function ScheduleFormModal({
           ) : null}
 
           {errorMsg ? (
-            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: LUMO_COLORS.dangerSoft, padding: 12 }}>
-              <AppText variant="label" color={LUMO_COLORS.danger}>{errorMsg}</AppText>
+            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 12 }}>
+              <AppText variant="label" color={colors.dangerInk}>{errorMsg}</AppText>
             </View>
           ) : null}
 
@@ -273,9 +205,7 @@ export function ScheduleFormModal({
             {editingSchedule ? "Cập nhật lịch nhắc" : "Lưu lịch nhắc"}
           </TouchButton>
 
-          {editingSchedule && onDelete ? (
-            <ScheduleDeleteSection disabled={submitting} onConfirmDelete={handleDeleteCurrent} />
-          ) : null}
+          {editingSchedule && onDelete ? <ScheduleDeleteSection disabled={submitting} onConfirmDelete={handleDeleteCurrent} /> : null}
         </ScrollView>
       </SafeAreaView>
     </Modal>

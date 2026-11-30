@@ -1,3 +1,5 @@
+import { WEEKDAY_BITS } from "@lumohub/family-shared";
+
 export function formatTimeHHMM(
   iso: string | null | undefined,
   timeZone = "Asia/Ho_Chi_Minh"
@@ -69,4 +71,34 @@ export function incidentLabelVi(incidentType: string): string {
     default:
       return "Cảnh báo an toàn gia đình";
   }
+}
+
+export function formatDaysMaskVi(mask: number): string {
+  if (mask === 127) return "Hằng ngày";
+  if (mask === 31) return "Thứ 2 – Thứ 6";
+  if (mask === 96) return "Cuối tuần";
+  const active = WEEKDAY_BITS.filter((d) => (mask & d.bit) !== 0).map((d) => d.label);
+  return active.length > 0 ? active.join(", ") : "Hằng ngày";
+}
+
+export function mobilityGroupLabelVi(group: "independent" | "rehab" | "assisted"): string {
+  switch (group) {
+    case "rehab":
+      return "Đang phục hồi vận động";
+    case "assisted":
+      return "Cần hỗ trợ đi lại";
+    default:
+      return "Tự đi lại vững";
+  }
+}
+
+export function wifiSignalLabelVi(
+  connectionType: "wifi" | "lte_4g",
+  rssiDbm: number | null | undefined
+): string {
+  if (connectionType === "lte_4g") return "4G LTE";
+  if (typeof rssiDbm !== "number") return "Wi-Fi";
+  if (rssiDbm >= -62) return "Wi-Fi ổn định";
+  if (rssiDbm >= -75) return "Wi-Fi trung bình";
+  return "Wi-Fi sóng yếu";
 }

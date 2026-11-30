@@ -39,7 +39,7 @@ export function BandSheetContent({
   if (!hubId) {
     return (
       <div className="lumo-subcard p-4 text-sm text-ink-secondary">
-        Hãy ghép nối LUMO Hub v2 trước khi thêm vòng đeo LUMO Band v2.
+        Hãy ghép nối loa LUMO Hub trước khi thêm vòng đeo cho ba mẹ.
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function BandSheetContent({
       wear_mode: wearMode,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Địa chỉ MAC vòng đeo chưa đúng." });
+      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã vòng đeo chưa đúng." });
       return;
     }
     setBusy(true);
@@ -62,7 +62,7 @@ export function BandSheetContent({
       await apiClient.pairBand(hubId, parsed.data);
       setMacInput("");
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band v2 vào khe ${slotIndex}.` });
+      setFeedback({ type: "ok", msg: `Đã ghép vòng đeo LUMO Band vào vị trí ${slotIndex}.` });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép vòng đeo." });
     } finally {
@@ -91,7 +91,7 @@ export function BandSheetContent({
       await apiClient.deleteBand(bandId);
       setConfirmRemoveId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ vòng đeo khỏi Hub." });
+      setFeedback({ type: "ok", msg: "Đã gỡ vòng đeo khỏi loa Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được vòng đeo." });
     } finally {
@@ -104,13 +104,13 @@ export function BandSheetContent({
       <div className="flex items-center gap-3.5">
         <Image
           src="/images/products/band-wrist.webp"
-          alt="Vòng đeo tay và mặt dây chuyền LUMO Band v2 không nút bấm"
+          alt="Vòng đeo tay và dây chuyền LUMO Band"
           width={64}
           height={64}
           className="h-16 w-16 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
         />
         <p className="text-sm text-ink-secondary">
-          Vòng đeo không nút bấm tránh cấn khi ngủ, hỗ trợ tối đa 2 vòng trên mỗi Hub.
+          Thiết kế bo tròn êm nhẹ tránh cấn khi ngủ, mỗi loa LUMO Hub kết nối tối đa 2 vòng đeo cho ba và mẹ.
         </p>
       </div>
 
@@ -126,40 +126,35 @@ export function BandSheetContent({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <Image
-                src={
-                  b.wear_mode === "chest_pendant"
-                    ? "/images/products/band-pendant.webp"
-                    : "/images/products/band-wrist.webp"
-                }
-                alt={`Vòng đeo khe ${b.slot_index} của ${b.elder_name}`}
+                src={b.wear_mode === "chest_pendant" ? "/images/products/band-pendant.webp" : "/images/products/band-wrist.webp"}
+                alt={`Vòng đeo của ${b.elder_name}`}
                 width={44}
                 height={44}
                 className="h-11 w-11 rounded-btn border border-border bg-surface object-cover shrink-0"
               />
               <span className="text-sm font-bold text-ink truncate">
-                Khe {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
-                {b.ble_mac ? ` (${b.ble_mac.slice(-5)})` : ""}
+                {b.elder_name} · Pin {b.battery_pct ?? "--"}%
               </span>
             </div>
             <StatusBadge
               tone={b.is_ble_connected ? "safe" : "offline"}
-              label={b.is_ble_connected ? "BLE kết nối" : "Chưa kết nối BLE"}
+              label={b.is_ble_connected ? "Đang kết nối" : "Chưa thấy tín hiệu"}
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label={`Chọn kiểu đeo khe ${b.slot_index}`}
+              aria-label={`Chọn kiểu đeo của ${b.elder_name}`}
               value={b.wear_mode}
               disabled={busy}
               onChange={(e) => void handlePatchBand(b.id, { wear_mode: e.target.value as WearMode })}
               className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Đeo cổ tay</option>
+              <option value="wrist_band">Vòng cổ tay</option>
               <option value="chest_pendant">Dây chuyền đeo cổ</option>
             </select>
             {elders.length > 0 ? (
               <select
-                aria-label={`Gán người đeo khe ${b.slot_index}`}
+                aria-label={`Gán người đeo vòng ${b.slot_index}`}
                 value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
                 disabled={busy}
                 onChange={(e) => {
@@ -179,13 +174,11 @@ export function BandSheetContent({
                 <TouchButton variant="danger" loading={busy} onClick={() => void handleRemoveBand(b.id)}>
                   Xác nhận gỡ
                 </TouchButton>
-                <TouchButton variant="ghost" onClick={() => setConfirmRemoveId(null)}>
-                  Hủy
-                </TouchButton>
+                <TouchButton variant="ghost" onClick={() => setConfirmRemoveId(null)}>Hủy</TouchButton>
               </div>
             ) : (
               <TouchButton variant="ghost" disabled={busy} onClick={() => setConfirmRemoveId(b.id)}>
-                <span className="text-danger">Gỡ vòng</span>
+                <span className="text-danger-ink">Gỡ vòng</span>
               </TouchButton>
             )}
           </div>
@@ -194,16 +187,16 @@ export function BandSheetContent({
 
       {bands.length < 2 ? (
         <form onSubmit={(e) => void handlePairBand(e)} className="space-y-3 pt-2 border-t border-border">
-          <p className="text-sm font-bold text-ink">Ghép vòng Band v2 mới</p>
+          <p className="text-sm font-bold text-ink">Ghép vòng đeo mới</p>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <select
-              aria-label="Chọn khe Band"
+              aria-label="Chọn vị trí vòng đeo"
               value={slotIndex}
               onChange={(e) => setSlotIndex(Number(e.target.value) as 1 | 2)}
               className="min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value={1}>Khe Band 1</option>
-              <option value={2}>Khe Band 2</option>
+              <option value={1}>Vòng đeo 1</option>
+              <option value={2}>Vòng đeo 2</option>
             </select>
             <select
               aria-label="Kiểu đeo mặc định"
@@ -211,27 +204,25 @@ export function BandSheetContent({
               onChange={(e) => setWearMode(e.target.value as WearMode)}
               className="min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Đeo cổ tay</option>
+              <option value="wrist_band">Vòng cổ tay</option>
               <option value="chest_pendant">Dây chuyền đeo cổ</option>
             </select>
           </div>
           <input
             type="text"
             required
-            aria-label="Mã MAC hoặc QR LUMOBAND"
+            aria-label="Mã trên tem hộp vòng đeo"
             value={macInput}
             onChange={(e) => setMacInput(e.target.value)}
-            placeholder="LUMOBAND:AA:BB:CC:DD:EE:01"
+            placeholder="Nhập mã định danh trên vòng đeo"
             className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
           />
-          <TouchButton type="submit" fullWidth loading={busy}>
-            Ghép vòng đeo vào Hub
-          </TouchButton>
+          <TouchButton type="submit" fullWidth loading={busy}>Ghép vòng đeo vào Hub</TouchButton>
         </form>
       ) : null}
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}>
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

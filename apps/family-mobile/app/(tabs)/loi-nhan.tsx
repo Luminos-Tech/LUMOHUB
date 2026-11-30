@@ -1,26 +1,21 @@
 import React, { useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Mic, Settings2 } from "lucide-react-native";
-import {
-  type AudioCodec,
-  LUMO_COLORS,
-  LUMO_RADIUS,
-  VOICE_SLOTS_ORDERED,
-} from "@lumohub/family-shared";
+import { Mic } from "lucide-react-native";
+import { VOICE_SLOTS_ORDERED } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
-import { AppText } from "@/components/ui/AppText";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { VoiceSlotCard } from "@/features/loi-nhan/VoiceSlotCard";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function LoiNhanScreen() {
   const router = useRouter();
+  const { colors } = useLumoTheme();
   const loadingBootstrap = useFamilyStore((s) => s.loadingBootstrap);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
@@ -31,8 +26,6 @@ export default function LoiNhanScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
-  const [codec, setCodec] = useState<AudioCodec>("pcm_16k");
-  const [showCodec, setShowCodec] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -45,20 +38,16 @@ export default function LoiNhanScreen() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void handleRefresh()}
-            tintColor={LUMO_COLORS.accent}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
       >
         <MobileTopBar
           title="Lời nhắn gia đình"
-          subtitle={`Đã thu ${voices.length}/4 ô phát thẳng về Loa Hub`}
+          subtitle={`Đã thu ${voices.length}/4 lời nhắn phát trực tiếp về loa`}
         />
 
         <OfflineDegradedBanner />
@@ -69,7 +58,7 @@ export default function LoiNhanScreen() {
           <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
         ) : activeHouseholdId === null ? (
           <EmptyStateCard
-            icon={<Mic size={26} color={LUMO_COLORS.accent} />}
+            icon={<Mic size={26} color={colors.accentInk} />}
             title="Chưa có ngôi nhà để gửi lời nhắn"
             description="Hãy tạo ngôi nhà hoặc nhập mã mời ở mục Bình An trước khi thu âm."
             ctaLabel="Về mục Bình An"
@@ -77,68 +66,6 @@ export default function LoiNhanScreen() {
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <AppText variant="secondary">Thu âm bằng micro điện thoại</AppText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowCodec((v) => !v)}
-                style={{
-                  minHeight: 44,
-                  paddingHorizontal: 12,
-                  borderRadius: LUMO_RADIUS.button,
-                  borderWidth: 1,
-                  borderColor: LUMO_COLORS.border,
-                  backgroundColor: LUMO_COLORS.surface,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <Settings2 size={15} color={LUMO_COLORS.accent} />
-                <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                  {codec === "pcm_16k" ? "Dev 4MB (15s)" : "16MB (30s)"}
-                </AppText>
-              </Pressable>
-            </View>
-
-            {showCodec ? (
-              <SurfaceCard elevated style={{ gap: 8 }}>
-                <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-                  Cấu hình bộ nhớ LittleFS của Hub:
-                </AppText>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {(["pcm_16k", "pcm_24k"] as const).map((item) => {
-                    const selected = codec === item;
-                    return (
-                      <Pressable
-                        key={item}
-                        accessibilityRole="button"
-                        onPress={() => setCodec(item)}
-                        style={{
-                          flex: 1,
-                          minHeight: 44,
-                          borderRadius: LUMO_RADIUS.button,
-                          borderWidth: 1,
-                          borderColor: selected ? LUMO_COLORS.accent : LUMO_COLORS.border,
-                          backgroundColor: selected ? LUMO_COLORS.accentSoft : LUMO_COLORS.surface,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          paddingHorizontal: 10,
-                        }}
-                      >
-                        <AppText
-                          variant="caption"
-                          color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}
-                        >
-                          {item === "pcm_16k" ? "Dev 4MB (16kHz · 15s)" : "Prod 16MB (24kHz · 30s)"}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </SurfaceCard>
-            ) : null}
-
             {VOICE_SLOTS_ORDERED.map((slot) => {
               const existing = voices.find((v) => v.slot_key === slot.slot_key);
               return (
@@ -148,7 +75,7 @@ export default function LoiNhanScreen() {
                   voice={existing}
                   householdId={activeHouseholdId}
                   hubId={overview?.hub?.id ?? null}
-                  codec={codec}
+                  codec="pcm_24k"
                   isOffline={!isOnlineBrowser}
                   onChanged={async () => {
                     await refreshVoices();

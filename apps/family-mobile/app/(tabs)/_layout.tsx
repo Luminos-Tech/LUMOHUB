@@ -3,26 +3,28 @@ import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { CalendarClock, Mic, Plus, ShieldCheck, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
+import { useLumoTheme } from "@/context/ThemeContext";
 
 export default function FamilyTabsLayout() {
   const insets = useSafeAreaInsets();
+  const { colors } = useLumoTheme();
   const bottomPad = Math.max(8, insets.bottom);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: LUMO_COLORS.accent,
-        tabBarInactiveTintColor: LUMO_COLORS.textMuted,
+        tabBarActiveTintColor: colors.accentInk,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontFamily: "BeVietnamPro_600SemiBold",
           fontSize: 11,
           marginBottom: 2,
         },
         tabBarStyle: {
-          backgroundColor: LUMO_COLORS.surface,
-          borderTopColor: LUMO_COLORS.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 62 + bottomPad,
           paddingTop: 6,
@@ -60,14 +62,14 @@ export default function FamilyTabsLayout() {
                 height: 44,
                 marginTop: -14,
                 borderRadius: LUMO_RADIUS.pill,
-                backgroundColor: focused ? LUMO_COLORS.accentHover : LUMO_COLORS.accent,
+                backgroundColor: focused ? colors.accentHover : colors.accent,
                 borderWidth: 3,
-                borderColor: LUMO_COLORS.bg,
+                borderColor: colors.bg,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Plus size={22} color={LUMO_COLORS.surface} strokeWidth={2.5} />
+              <Plus size={22} color={colors.onAccent} strokeWidth={2.5} />
             </View>
           ),
         }}
