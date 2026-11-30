@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "lumo_band_proto.h"
 
 #define MPU6050_I2C_PORT I2C_NUM_0
 #define MPU6050_SDA_GPIO 3
@@ -56,6 +57,8 @@ static int16_t s_accel_raw[3];
 static int16_t s_gyro_raw[3];
 static uint32_t s_sample_sequence;
 static int64_t s_sampled_at_ms;
+static uint16_t s_steps;
+static lumo_band_step_detector_t s_step_det;
 static float s_accel_window[MPU6050_PEAK_WINDOW_SAMPLES];
 static uint8_t s_accel_window_index;
 static uint8_t s_accel_window_count;
@@ -99,6 +102,7 @@ static void reset_fall_tracking(void)
 
 static void publish_snapshot(float magnitude_g, float peak1s_g,
                              bool moving, bool sensor_online,
+                             uint16_t steps,
                              const int16_t *accel_raw, const int16_t *gyro_raw)
 {
     portENTER_CRITICAL(&s_state_lock);
@@ -106,6 +110,7 @@ static void publish_snapshot(float magnitude_g, float peak1s_g,
     s_peak1s_g = peak1s_g;
     s_moving = moving;
     s_sensor_online = sensor_online;
+    s_steps = steps;
     if (sensor_online && accel_raw != NULL && gyro_raw != NULL) {
         for (int i = 0; i < 3; i++) {
             s_accel_raw[i] = accel_raw[i];
@@ -124,8 +129,10 @@ static void mark_sensor_offline(void)
     s_peak1s_g = 0.0f;
     s_accel_window_index = 0;
     s_accel_window_count = 0;
+    uint16_t steps_keep = s_steps;
     portEXIT_CRITICAL(&s_state_lock);
-    publish_snapshot(0.0f, 0.0f, false, false, NULL, NULL);
+    (void)lumo_band_step_update(&s_step_det, false, 0.0f, 0ULL);
+    publish_snapshot(0.0f, 0.0f, false, false, steps_keep, NULL, NULL);
 }
 
 void mpu6050_get_snapshot(mpu6050_snapshot_t *snapshot)
@@ -146,6 +153,7 @@ void mpu6050_get_snapshot(mpu6050_snapshot_t *snapshot)
     }
     snapshot->sample_sequence = s_sample_sequence;
     snapshot->sampled_at_ms = s_sampled_at_ms;
+    snapshot->steps = s_steps;
     portEXIT_CRITICAL(&s_state_lock);
 }
 
@@ -154,7 +162,6 @@ static void enter_impact_wait(int64_t now_ms)
     reset_fall_tracking();
     s_time_impact_ms = now_ms;
     g_fall_state = STATE_IMPACT_WAIT;
-    ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
 }
 
 static void log_fall_alarm(int64_t now_ms)
@@ -178,6 +185,7 @@ void force_impact_for_test(void)
     portENTER_CRITICAL(&s_state_lock);
     enter_impact_wait(esp_timer_get_time() / 1000LL);
     portEXIT_CRITICAL(&s_state_lock);
+    ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
 }
 
 static void update_fall_state(float accel_magnitude_g,
@@ -194,6 +202,7 @@ static void update_fall_state(float accel_magnitude_g,
     case STATE_IDLE:
         if (accel_magnitude_g >= FALL_IMPACT_G) {
             enter_impact_wait(now_ms);
+            ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
         }
         break;
 
@@ -377,9 +386,11 @@ static void mpu6050_task(void *param)
 
             update_fall_state(accel_magnitude, gyro_magnitude,
                               (int64_t)timestamp_ms);
+            const uint16_t steps = lumo_band_step_update(
+                &s_step_det, true, accel_magnitude, (uint64_t)timestamp_ms);
             const int16_t accel_raw[3] = {accel_x_raw, accel_y_raw, accel_z_raw};
             const int16_t gyro_raw[3] = {gyro_x_raw, gyro_y_raw, gyro_z_raw};
-            publish_snapshot(accel_magnitude, peak1s_g, moving, true, accel_raw, gyro_raw);
+            publish_snapshot(accel_magnitude, peak1s_g, moving, true, steps, accel_raw, gyro_raw);
 
             ESP_LOGI(TAG,
                      "MPU ax=%6.2fg ay=%6.2fg az=%6.2fg "
@@ -468,7 +479,7 @@ esp_err_t mpu6050_start(void)
     ESP_LOGI(TAG, "MPU6050 ready: WHO_AM_I=0x%02X, SDA=%d, SCL=%d",
              who_am_i, MPU6050_SDA_GPIO, MPU6050_SCL_GPIO);
 
-    /* TODO: Use calibrated acceleration to estimate steps for BLE samples. */
+    lumo_band_step_init(&s_step_det);
     if (xTaskCreate(mpu6050_task, "mpu6050", 4096, NULL, 5, NULL) != pdPASS) {
         mark_sensor_offline();
         ESP_LOGE(TAG, "Cannot create MPU6050 task");

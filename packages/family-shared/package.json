@@ -1,0 +1,35 @@
+{
+  "name": "@lumohub/family-shared",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens/theme.ts",
+    "./adapters": "./src/adapters.ts",
+    "./api": "./src/api/index.ts",
+    "./stores": "./src/stores/index.ts",
+    "./ws": "./src/ws/index.ts",
+    "./schemas/auth": "./src/schemas/auth.ts",
+    "./schemas/admin": "./src/schemas/admin.ts",
+    "./schemas/household": "./src/schemas/household.ts",
+    "./schemas/device": "./src/schemas/device.ts",
+    "./schemas/care": "./src/schemas/care.ts",
+    "./schemas/incident": "./src/schemas/incident.ts",
+    "./schemas/organization": "./src/schemas/organization.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:contracts": "node --experimental-strip-types scripts/verify-contracts.ts && node --experimental-strip-types scripts/verify-shared-runtime.ts"
+  },
+  "dependencies": {
+    "zod": "^3.23.8",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.13",
+    "typescript": "^5.4.5"
+  }
+}

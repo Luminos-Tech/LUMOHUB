@@ -1,0 +1,155 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lumohub_db_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-lumohub_db}
+      LUMO_MIGRATOR_PASSWORD: ${LUMO_MIGRATOR_PASSWORD:?LUMO_MIGRATOR_PASSWORD is required}
+      LUMO_APP_PASSWORD: ${LUMO_APP_PASSWORD:?LUMO_APP_PASSWORD is required}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+      - ./backend/docker/init-db-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-lumohub} -d ${POSTGRES_DB:-lumohub_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: lumohub_redis_prod
+    user: redis
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /data:size=32m,noexec,nosuid,uid=999,gid=999
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly no --save "" --maxmemory 256mb --maxmemory-policy volatile-lru --requirepass "$$REDIS_PASSWORD"
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lumohub_backend_prod
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      V2_STRICT_SECRETS: "true"
+      DEV_CREATE_ALL: "false"
+      TZ: Asia/Ho_Chi_Minh
+      DATABASE_URL: postgresql://lumo_app:${LUMO_APP_PASSWORD:?LUMO_APP_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-lumohub_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-lumo:v2}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+      APNS_CRITICAL_ALERTS_ENABLED: ${APNS_CRITICAL_ALERTS_ENABLED:-false}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+      ALGORITHM: HS256
+      MASTER_VOICE_ENC_KEY: ${MASTER_VOICE_ENC_KEY:?MASTER_VOICE_ENC_KEY is required}
+      MASTER_DEVICE_SECRET_KEY: ${MASTER_DEVICE_SECRET_KEY:?MASTER_DEVICE_SECRET_KEY is required}
+      INTERNAL_PROXY_TOKEN: ${INTERNAL_PROXY_TOKEN:?INTERNAL_PROXY_TOKEN is required}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY is required}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY is required}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:ops@luminostech.pro.vn}
+      VOICE_STORAGE_DIR: /data/voices
+      LUMO_LOG_PATH: /tmp/system.log
+      TTS_CACHE_DIR: /tmp/tts_cache
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      TTS_PROVIDER: ${TTS_PROVIDER:-auto}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_ACCESS_TOKEN: ${FCM_ACCESS_TOKEN:-}
+      APNS_AUTH_TOKEN: ${APNS_AUTH_TOKEN:-}
+      APNS_USE_SANDBOX: ${APNS_USE_SANDBOX:-false}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,172.16.0.0/12}
+    volumes:
+      - voice_data_prod:/data/voices
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - internal_net
+      - edge_net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    command: sh -c "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS:-127.0.0.1,172.16.0.0/12}"
+
+  family-web:
+    build:
+      context: .
+      dockerfile: apps/family-web/Dockerfile
+    container_name: lumohub_family_web_prod
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      INTERNAL_API_URL: http://backend:8000
+      INTERNAL_PROXY_TOKEN: ${INTERNAL_PROXY_TOKEN:?INTERNAL_PROXY_TOKEN is required}
+      NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:?NEXT_PUBLIC_WS_URL is required}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS is required}
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - internal_net
+      - edge_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  internal_net:
+    internal: true
+  edge_net:
+
+volumes:
+  pgdata_prod:
+  voice_data_prod:

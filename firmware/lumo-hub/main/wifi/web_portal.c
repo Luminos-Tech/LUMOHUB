@@ -50,129 +50,66 @@ static bool captive_active = false;
 static int dns_build_full_response(const uint8_t *query, int qlen,
                                    uint8_t *resp, int rmax)
 {
-    if (rmax < 29)
+    if (query == NULL || resp == NULL || qlen < 12 || rmax < 28 + 12 + 16)
         return 0;
 
-    /* Parse transaction ID from query (first 2 bytes) */
-    uint16_t tx_id = (query[0] << 8) | query[1];
+    uint16_t tx_id = ((uint16_t)query[0] << 8) | query[1];
 
-    /* IP header */
-    uint8_t ip_len = 20;
-    uint8_t udp_len = 8;
-    uint16_t dns_len = (uint16_t)(qlen + 16); /* original query + answer section */
-    uint16_t total_len = ip_len + udp_len + dns_len;
-
-    /* ── IP header ─────────────────────────────── */
-    resp[0]  = 0x45;                  /* version=4, IHL=5 */
-    resp[1]  = 0x00;                  /* DSCP + ECN */
-    resp[2]  = (total_len >> 8) & 0xFF;
-    resp[3]  = total_len & 0xFF;     /* total length */
-    resp[4]  = 0x00; resp[5] = 0x00; /* identification */
-    resp[6]  = 0x40; resp[7] = 0x00; /* flags=DF, fragment offset=0 */
-    resp[8]  = 64;                     /* TTL */
-    resp[9]  = 17;                     /* protocol = UDP */
-    resp[10] = 0x00; resp[11] = 0x00; /* checksum = 0 (will fill later) */
-
-    /* Source IP = CAPTIVE_IP (192.168.4.1) */
-    memcpy(&resp[12], CAPTIVE_IP, 4);
-    /* Dest IP = source IP from query (offset 24 in IP header) */
-    memcpy(&resp[16], &query[24], 4);
-
-    /* Compute IP header checksum */
-    uint32_t sum = 0;
-    for (int i = 0; i < 10; i++)
-    {
-        uint16_t w = (resp[i * 2] << 8) | resp[i * 2 + 1];
-        sum += w;
-    }
-    while (sum >> 16)
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    uint16_t ip_chk = ~(uint16_t)sum;
-    resp[10] = (ip_chk >> 8) & 0xFF;
-    resp[11] = ip_chk & 0xFF;
-
-    /* ── UDP header ────────────────────────────── */
-    uint8_t *udp = &resp[ip_len];
-    /* Source port = 53, dest port = from query (offset 22-23) */
-    udp[0] = 0x00; udp[1] = 53;
-    memcpy(&udp[2], &query[22], 2);
-    /* UDP length */
-    udp[4] = (udp_len + dns_len) >> 8;
-    udp[5] = (udp_len + dns_len) & 0xFF;
-    /* UDP checksum = 0 (optional for IPv4, set to 0) */
-    udp[6] = 0x00; udp[7] = 0x00;
-
-    /* ── DNS response ──────────────────────────── */
-    uint8_t *dns = &resp[ip_len + udp_len];
-
-    /* Transaction ID */
-    dns[0] = (tx_id >> 8) & 0xFF;
-    dns[1] = tx_id & 0xFF;
-
-    /* Flags: QR=1 (response), AA=1, RD=1, RA=1 → 0x8580
-     * 1000 0101 1000 0000 */
-    dns[2] = 0x85;
-    dns[3] = 0x80;
-
-    /* Question count = 1, Answer count = 1 */
-    dns[4] = 0x00; dns[5] = 0x01;
-    dns[6] = 0x00; dns[7] = 0x01;
-
-    /* Authority / Additional = 0 */
-    dns[8] = 0x00; dns[9] = 0x00;
-    dns[10] = 0x00; dns[11] = 0x00;
-
-    /* Copy question name from query (skip DNS header = 12 bytes) */
+    /* Walk QNAME safely within qlen */
     int qpos = 12;
-    while (qpos < qlen && qpos < qlen)
+    while (qpos < qlen)
     {
         uint8_t len = query[qpos];
         if (len == 0) { qpos++; break; }
-        if ((len & 0xC0) == 0xC0) { qpos += 2; break; }
-        qpos++;
-        for (int i = 0; i < (len & 0x3F) && qpos < qlen; i++)
-            qpos++;
+        if ((len & 0xC0) == 0xC0) {
+            if (qpos + 2 > qlen) return 0;
+            qpos += 2;
+            break;
+        }
+        qpos += 1 + (int)(len & 0x3F);
+        if (qpos > qlen) return 0;
     }
-    int qname_len = qpos - 12;
-    if (qname_len > 253) qname_len = 253;
-    memcpy(&dns[12], &query[12], qname_len);
-    int dp = 12 + qname_len;
+    if (qpos + 4 > qlen)
+        return 0;
 
-    /* QTYPE and QCLASS after question name — save before writing */
-    uint8_t saved_qtype  = query[dp + qname_len];
-    uint8_t saved_qclass = query[dp + qname_len + 2];
-    dp += qname_len;
-    dns[dp++] = saved_qtype;    /* QTYPE  = 1 (A record) */
-    dns[dp++] = saved_qclass;  /* QCLASS = 1 (IN) */
+    int question_len = qpos - 12 + 4; /* QNAME + QTYPE(2) + QCLASS(2) */
+    int dns_len = 12 + question_len + 16;
+    int total_len = 20 + 8 + dns_len;
+    if (total_len > rmax)
+        return 0;
 
-    /* ── Answer section ───────────────────────── */
-    /* Name pointer to question (0xC00C = byte 12) */
-    dns[dp++] = 0xC0;
-    dns[dp++] = 0x0C;
+    memset(resp, 0, 28);
+    resp[0]  = 0x45;
+    resp[2]  = (uint8_t)((total_len >> 8) & 0xFF);
+    resp[3]  = (uint8_t)(total_len & 0xFF);
+    resp[6]  = 0x40;
+    resp[8]  = 64;
+    resp[9]  = 17;
+    memcpy(&resp[12], CAPTIVE_IP, 4);
 
-    /* Type A */
-    dns[dp++] = 0x00;
-    dns[dp++] = 0x01;
+    uint8_t *dns = &resp[28];
+    dns[0] = (uint8_t)((tx_id >> 8) & 0xFF);
+    dns[1] = (uint8_t)(tx_id & 0xFF);
+    dns[2] = 0x85;
+    dns[3] = 0x80;
+    dns[4] = 0x00; dns[5] = 0x01;
+    dns[6] = 0x00; dns[7] = 0x01;
+    dns[8] = 0x00; dns[9] = 0x00;
+    dns[10] = 0x00; dns[11] = 0x00;
 
-    /* Class IN */
-    dns[dp++] = 0x00;
-    dns[dp++] = 0x01;
+    memcpy(&dns[12], &query[12], (size_t)question_len);
+    int dp = 12 + question_len;
 
-    /* TTL = 300 seconds */
-    dns[dp++] = 0x00;
-    dns[dp++] = 0x00;
-    dns[dp++] = 0x01;
-    dns[dp++] = 0x2C;
-
-    /* RDLENGTH = 4 (IPv4) */
-    dns[dp++] = 0x00;
-    dns[dp++] = 0x04;
-
-    /* RDATA = 192.168.4.1 */
+    dns[dp++] = 0xC0; dns[dp++] = 0x0C;
+    dns[dp++] = 0x00; dns[dp++] = 0x01;
+    dns[dp++] = 0x00; dns[dp++] = 0x01;
+    dns[dp++] = 0x00; dns[dp++] = 0x00;
+    dns[dp++] = 0x01; dns[dp++] = 0x2C;
+    dns[dp++] = 0x00; dns[dp++] = 0x04;
     memcpy(&dns[dp], CAPTIVE_IP, 4);
     dp += 4;
 
-    return ip_len + udp_len + dp - (ip_len + udp_len); /* total = ip + udp + dns */
+    return 28 + dp;
 }
 
 static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
@@ -183,70 +120,48 @@ static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
     if (p == NULL)
         return 1;
 
-    /* We need at least: IP(20) + UDP(8) + DNS header(12) = 40 bytes */
     if (p->len < 40)
         goto done;
 
     uint8_t *pkt = (uint8_t *)p->payload;
-
-    /* Read IP header length: (version & 0x0F) * 4 */
-    uint8_t ihl = (pkt[0] & 0x0F) * 4;
-    if (p->len < ihl + 8 + 12)
+    uint8_t ihl = (uint8_t)((pkt[0] & 0x0F) * 4);
+    if (ihl < 20 || p->len < ihl + 8 + 12)
         goto done;
 
-    /* Verify protocol = UDP (17) */
     if (pkt[9] != 17)
         goto done;
 
-    /* Verify destination port = 53 (in UDP header at offset ihl+2) */
     uint8_t *udp_hdr = pkt + ihl;
     if (udp_hdr[2] != 0x00 || udp_hdr[3] != 53)
         goto done;
 
-    /* Get source IP from IP header (offset 12) */
     uint8_t src_ip[4];
     memcpy(src_ip, pkt + 12, 4);
-
-    /* Get UDP source port */
     uint16_t src_port = ((uint16_t)udp_hdr[0] << 8) | udp_hdr[1];
 
-    /* Extract DNS query payload */
     uint8_t *dns_payload = udp_hdr + 8;
     int dns_len = p->len - ihl - 8;
     if (dns_len < 12)
         goto done;
 
-    /* Build response */
     uint8_t resp[512];
     int resp_len = dns_build_full_response(dns_payload, dns_len, resp, sizeof(resp));
-    if (resp_len == 0)
+    if (resp_len <= 28 || resp_len > (int)sizeof(resp))
         goto done;
 
-    /* Fix dest IP in response to source IP of query */
+    memcpy(&resp[12], CAPTIVE_IP, 4);
     memcpy(&resp[16], src_ip, 4);
 
-    /* Fix source IP in response to our captive IP */
-    memcpy(&resp[12], CAPTIVE_IP, 4);
+    /* UDP src port = 53, dest port = original client source port */
+    resp[20] = 0x00; resp[21] = 53;
+    resp[22] = udp_hdr[0]; resp[23] = udp_hdr[1];
 
-    /* Fix IP total length */
-    resp_len = (resp[2] << 8) | resp[3];
-    /* Re-calc IP len = 20 + 8 + dns payload len */
-    int new_dns_len = dns_len + 16;
-    int new_total = 20 + 8 + new_dns_len;
-    resp[2] = (new_total >> 8) & 0xFF;
-    resp[3] = new_total & 0xFF;
-    resp_len = new_total;
+    uint16_t udp_total = (uint16_t)(resp_len - 20);
+    resp[24] = (uint8_t)(udp_total >> 8);
+    resp[25] = (uint8_t)(udp_total & 0xFF);
+    resp[26] = 0x00; resp[27] = 0x00;
 
-    /* Fix UDP src port = 53, dest port = original source port */
-    memcpy(&resp[20], &udp_hdr[2], 2);  /* dest port = client port */
-    resp[22] = 0x00; resp[23] = 53;     /* src port = 53 */
-
-    /* Fix UDP length */
-    int udp_total = 8 + new_dns_len;
-    resp[24] = (udp_total >> 8) & 0xFF;
-    resp[25] = udp_total & 0xFF;
-
-    /* Re-compute IP checksum */
+    resp[10] = 0x00; resp[11] = 0x00;
     uint32_t sum = 0;
     for (int i = 0; i < 10; i++)
     {
@@ -256,17 +171,20 @@ static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
     while (sum >> 16)
         sum = (sum & 0xFFFF) + (sum >> 16);
     uint16_t ip_chk = ~(uint16_t)sum;
-    resp[10] = (ip_chk >> 8) & 0xFF;
-    resp[11] = ip_chk & 0xFF;
+    resp[10] = (uint8_t)(ip_chk >> 8);
+    resp[11] = (uint8_t)(ip_chk & 0xFF);
 
     ESP_LOGD(TAG, "DNS query from %d.%d.%d.%d:%d -> responding with captive IP",
              src_ip[0], src_ip[1], src_ip[2], src_ip[3], src_port);
 
-    struct pbuf *pb = pbuf_alloc(PBUF_RAW, resp_len, PBUF_RAM);
+    ip_addr_t dst_addr;
+    IP_ADDR4(&dst_addr, src_ip[0], src_ip[1], src_ip[2], src_ip[3]);
+
+    struct pbuf *pb = pbuf_alloc(PBUF_RAW, (u16_t)resp_len, PBUF_RAM);
     if (pb)
     {
-        memcpy(pb->payload, resp, resp_len);
-        raw_sendto(pcb, pb, (ip_addr_t *)src_ip);
+        memcpy(pb->payload, resp, (size_t)resp_len);
+        raw_sendto(pcb, pb, &dst_addr);
         pbuf_free(pb);
     }
 
@@ -432,15 +350,16 @@ static const char *html_config =
     ""
     "function renderList(networks){"
     "var saved=networks.filter(function(n){return n.saved;}).map(function(n){return n.ssid;});"
-    "var html='<option value=\"\">--- Chon WiFi ---</option>';"
+    "pick.textContent='';"
+    "function addOpt(val,txt){var o=document.createElement('option');o.value=val;o.textContent=txt;pick.appendChild(o);}"
+    "addOpt('','--- Chon WiFi ---');"
     "networks.forEach(function(n){"
     "var r=n.rssi,signal='Yeu';if(r>=-55)signal='Manh';else if(r>=-70)signal='Trung binh';"
     "var label=n.ssid+' ('+signal+' - '+r+'dBm)';"
     "if(n.saved)label='\\u2713 '+label;"
-    "html+='<option value=\"'+n.ssid.replace(/\"/g,'&quot;')+'\">'+label+'</option>';"
+    "addOpt(n.ssid,label);"
     "});"
-    "html+='<option value=\"__manual__\">Nhap tay (SSID khac)...</option>';"
-    "pick.innerHTML=html;"
+    "addOpt('__manual__','Nhap tay (SSID khac)...');"
     "if(saved.length){"
     "for(var i=0;i<pick.options.length;i++){if(saved.indexOf(pick.options[i].value)>=0){pick.selectedIndex=i;break;}}"
     "}"
@@ -480,17 +399,20 @@ static const char *html_success =
     "<div class=icon>&#10004;&#65039;</div>"
     "<h2>Da luu thanh cong!</h2>"
     "<p>ESP32 dang thu ket noi WiFi.<br>"
-    "<span class=ok>Kiem tra man hinh OLED de xem trang thai.</span><br><br>"
+    "<span class=ok>Kiem tra den bao va loa cua Hub de xem trang thai.</span><br><br>"
     "Trang se tu dong tai sau 4 giay.</p>"
     "</div>"
     "</body>"
     "</html>";
 
 /* ─── URL decode ──────────────────────────────────────────────────── */
-static void url_decode(char *dst, const char *src)
+static void url_decode(char *dst, size_t dst_size, const char *src)
 {
+    if (!dst || dst_size == 0 || !src)
+        return;
+    size_t out = 0;
     char a, b;
-    while (*src)
+    while (*src && out + 1 < dst_size)
     {
         if (*src == '%' &&
             (a = src[1], b = src[2]) &&
@@ -502,35 +424,37 @@ static void url_decode(char *dst, const char *src)
             if (b >= 'a') b -= 'a' - 'A';
             if (b >= 'A') b = b - 'A' + 10;
             else          b -= '0';
-            *dst++ = (char)(16 * a + b);
+            dst[out++] = (char)(16 * a + b);
             src += 3;
         }
         else if (*src == '+')
         {
-            *dst++ = ' ';
+            dst[out++] = ' ';
             src++;
         }
         else
         {
-            *dst++ = *src++;
+            dst[out++] = *src++;
         }
     }
-    *dst = '\0';
+    dst[out] = '\0';
 }
 
 /* ─── Parse POST form body ────────────────────────────────────────── */
 static void parse_form(const char *body, char *ssid, size_t ssid_len,
                        char *pass, size_t pass_len)
 {
+    if (!body || !ssid || ssid_len == 0 || !pass || pass_len == 0)
+        return;
     char *copy = strdup(body);
     if (!copy) return;
     char *tok = strtok(copy, "&");
     while (tok)
     {
         if (strncmp(tok, "ssid=", 5) == 0)
-            url_decode(ssid, tok + 5);
+            url_decode(ssid, ssid_len, tok + 5);
         else if (strncmp(tok, "pass=", 5) == 0)
-            url_decode(pass, tok + 5);
+            url_decode(pass, pass_len, tok + 5);
         tok = strtok(NULL, "&");
     }
     ssid[ssid_len - 1] = 0;
@@ -566,9 +490,9 @@ static esp_err_t scan_handler(httpd_req_t *req)
 {
     wifi_network_info_t nets[WIFI_SCAN_MAX_NETWORKS];
     int n = wifi_scan_networks(nets, WIFI_SCAN_MAX_NETWORKS);
+    if (n < 0) n = 0;
 
-    /* Build JSON by hand (no extra deps). Worst-case size: ~80 bytes per entry. */
-    size_t cap = 64 + (size_t)n * 96;
+    size_t cap = 64 + (size_t)n * 140;
     char *out = malloc(cap);
     if (!out)
     {
@@ -579,13 +503,13 @@ static esp_err_t scan_handler(httpd_req_t *req)
 
     size_t len = 0;
     int w = snprintf(out + len, cap - len, "{\"networks\":[");
-    if (w > 0) len += (size_t)w;
+    if (w > 0 && (size_t)w < cap - len) len += (size_t)w;
     for (int i = 0; i < n; i++)
     {
         /* Escape SSID for JSON: simple backslash + quote handling */
         char esc[96];
         size_t p = 0;
-        for (size_t k = 0; nets[i].ssid[k] && p < sizeof(esc) - 2; k++)
+        for (size_t k = 0; nets[i].ssid[k] && p + 2 < sizeof(esc); k++)
         {
             char c = nets[i].ssid[k];
             if (c == '\\' || c == '\"') { esc[p++] = '\\'; esc[p++] = c; }
@@ -594,16 +518,17 @@ static esp_err_t scan_handler(httpd_req_t *req)
         }
         esc[p] = '\0';
 
-        if (len + 128 < cap)
+        if (len + 3 < cap)
         {
-            int n2 = snprintf(out + len, cap - len,
+            int n2 = snprintf(out + len, cap - len - 2,
                               "%s{\"ssid\":\"%s\",\"rssi\":%d,\"auth\":\"%s\",\"saved\":%s}",
                               (i == 0 ? "" : ","),
                               esc,
                               (int)nets[i].rssi,
                               authmode_to_str(nets[i].authmode),
                               nets[i].saved ? "true" : "false");
-            if (n2 > 0) len += (size_t)n2;
+            if (n2 > 0 && (size_t)n2 < cap - len - 2) len += (size_t)n2;
+            else break;
         }
     }
     int tail = snprintf(out + len, cap - len, "]}");
@@ -618,12 +543,26 @@ static esp_err_t scan_handler(httpd_req_t *req)
 /* POST /api/connect  form-encoded: ssid=&pass=  (or ssid_custom= renamed by client) */
 static esp_err_t connect_handler(httpd_req_t *req)
 {
-    char *buf = malloc(req->content_len + 1);
+    if (req->content_len <= 0 || req->content_len > 512)
+    {
+        httpd_resp_set_status(req, req->content_len > 512 ? "413 Payload Too Large" : "400 Bad Request");
+        httpd_resp_set_type(req, "text/plain");
+        httpd_resp_send(req, "Invalid body size", HTTPD_RESP_USE_STRLEN);
+        return ESP_OK;
+    }
+
+    char *buf = malloc((size_t)req->content_len + 1);
     if (!buf) { httpd_resp_send_500(req); return ESP_FAIL; }
 
-    int ret = httpd_req_recv(req, buf, req->content_len);
-    if (ret <= 0) { free(buf); httpd_resp_send_500(req); return ESP_FAIL; }
-    buf[ret] = '\0';
+    int total = 0;
+    while (total < req->content_len)
+    {
+        int ret = httpd_req_recv(req, buf + total, req->content_len - total);
+        if (ret == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (ret <= 0) { free(buf); httpd_resp_send_500(req); return ESP_FAIL; }
+        total += ret;
+    }
+    buf[total] = '\0';
 
     char ssid[64] = {0}, pass[64] = {0};
     parse_form(buf, ssid, sizeof(ssid), pass, sizeof(pass));

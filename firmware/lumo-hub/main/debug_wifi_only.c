@@ -6,11 +6,10 @@
  *
  * TẮT TẤT CẢ:
  *   - BLE central (lumo_band_central)
- *   - SPIFFS / list file
+ *   - LittleFS / list file
  *   - Microphone (I2S)
  *   - Audio (I2S playback)
  *   - Button (GPIO 42)
- *   - OLED (đã tắt sẵn)
  *   - Voice assistant / record / upload
  *   - Server events / HTTP
  *
@@ -57,6 +56,8 @@ static const char *TAG = "WIFI_DEBUG";
 static void print_firmware_version(void)
 {
     const esp_app_desc_t *app_desc = esp_app_get_description();
+    char elf_hex[17] = {0};
+    (void)esp_app_get_elf_sha256(elf_hex, sizeof(elf_hex));
 
     ESP_LOGI(TAG, "=========================================================");
     ESP_LOGI(TAG, "  LUMO DEBUG WiFi-Only BUILD INFO");
@@ -65,7 +66,7 @@ static void print_firmware_version(void)
     ESP_LOGI(TAG, "  App version   : %s", app_desc->version);
     ESP_LOGI(TAG, "  IDF version   : %s", app_desc->idf_ver);
     ESP_LOGI(TAG, "  Compile time  : %s %s", app_desc->date, app_desc->time);
-    ESP_LOGI(TAG, "  ELF SHA256    : %s...", app_desc->app_elf_sha256);
+    ESP_LOGI(TAG, "  ELF SHA256    : %s...", elf_hex);
     ESP_LOGI(TAG, "");
     ESP_LOGI(TAG, "  >>> LUMO FW VERSION: %s <<<", LUMO_FW_VERSION_STRING);
     ESP_LOGI(TAG, "  >>> BUILD DATE/TIME: %s %s <<<",
@@ -79,9 +80,8 @@ static void print_firmware_version(void)
     ESP_LOGI(TAG, "    MIC       = OFF");
     ESP_LOGI(TAG, "    AUDIO     = OFF");
     ESP_LOGI(TAG, "    BUTTON    = OFF");
-    ESP_LOGI(TAG, "    SPIFFS    = OFF");
+    ESP_LOGI(TAG, "    LITTLEFS  = OFF");
     ESP_LOGI(TAG, "    HTTP      = OFF");
-    ESP_LOGI(TAG, "    OLED      = OFF");
     ESP_LOGI(TAG, "=========================================================");
 }
 
@@ -108,7 +108,7 @@ static void dump_nvs_credentials(void)
 
     ESP_LOGI(TAG, "NVS saved credentials:");
     ESP_LOGI(TAG, "  SSID = '%s' (len=%u)", ssid, (unsigned)strlen(ssid));
-    ESP_LOGI(TAG, "  PASS = '%s' (len=%u)", pass, (unsigned)strlen(pass));
+    ESP_LOGI(TAG, "  PASS = [REDACTED] (len=%u)", (unsigned)strlen(pass));
 
     /* Sanity check: SSID rỗng hoặc có ký tự lạ → cảnh báo */
     bool ssid_ok = (strlen(ssid) > 0 && strlen(ssid) < 32);
@@ -176,8 +176,8 @@ void app_main(void)
         ESP_LOGW(TAG, "❌ WiFi FAILED → starting config portal");
         ESP_LOGI(TAG, "");
         ESP_LOGI(TAG, "╔════════════════════════════════════════════╗");
-        ESP_LOGI(TAG, "║  AP mode: SSID = LUMO_SETUP                ║");
-        ESP_LOGI(TAG, "║           PASS = 12345678                  ║");
+        ESP_LOGI(TAG, "║  AP mode: SSID = LUMO-SETUP-XXXX           ║");
+        ESP_LOGI(TAG, "║           PASS = Hub claim_pin / MAC key   ║");
         ESP_LOGI(TAG, "║           IP   = 192.168.4.1              ║");
         ESP_LOGI(TAG, "║                                            ║");
         ESP_LOGI(TAG, "║  AP sẽ chạy VĨNH VIỄN cho tới khi reboot  ║");
@@ -208,7 +208,7 @@ void app_main(void)
         /* Cứ 30s in thêm thông tin AP để debug */
         if (counter % 3 == 0)
         {
-            ESP_LOGI(TAG, "AP LUMO_SETUP đang chạy. Quét WiFi trên điện thoại.");
+            ESP_LOGI(TAG, "AP LUMO-SETUP-XXXX đang chạy. Quét WiFi trên điện thoại.");
         }
     }
 }

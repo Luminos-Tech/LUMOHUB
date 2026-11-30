@@ -1,0 +1,50 @@
+{
+  "name": "LUMO Gia Đình",
+  "short_name": "LUMO",
+  "description": "Theo dõi bình an, gửi lời nhắn giọng nói và quản lý thiết bị LUMO cùng gia đình.",
+  "start_url": "/binh-an",
+  "display": "standalone",
+  "background_color": "#F7FAFF",
+  "theme_color": "#F7FAFF",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "vi",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bình An",
+      "short_name": "Bình An",
+      "url": "/binh-an",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Lời nhắn",
+      "short_name": "Lời nhắn",
+      "url": "/loi-nhan",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Lịch nhắc",
+      "short_name": "Lịch nhắc",
+      "url": "/lich-nhac",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Thiết bị",
+      "short_name": "Thiết bị",
+      "url": "/thiet-bi",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
+    }
+  ],
+  "prefer_related_applications": false
+}

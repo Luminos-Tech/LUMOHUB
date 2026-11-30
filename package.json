@@ -1,0 +1,24 @@
+{
+  "name": "lumohub-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.8.1",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "pnpm -r --if-present run lint",
+    "build": "pnpm -r --if-present run build",
+    "test:contracts": "pnpm --filter @lumohub/family-shared run test:contracts",
+    "dev:web": "pnpm --filter @lumohub/family-web run dev",
+    "dev:mobile": "pnpm --filter @lumohub/family-mobile run start",
+    "turbo:typecheck": "npx turbo run typecheck",
+    "turbo:lint": "npx turbo run lint",
+    "turbo:build": "npx turbo run build",
+    "turbo:test:contracts": "npx turbo run test:contracts"
+  }
+}

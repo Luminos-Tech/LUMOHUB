@@ -4,13 +4,17 @@ ENV TZ=Asia/Ho_Chi_Minh
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libpq-dev curl tzdata && rm -rf /var/lib/apt/lists/*
+    gcc libpq-dev curl tzdata ffmpeg && rm -rf /var/lib/apt/lists/* \
+ && groupadd -r lumo && useradd -r -g lumo -u 1000 lumo
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN mkdir -p /data/voices /tmp && chown -R lumo:lumo /app /data/voices
 
+USER lumo
+ENV UVICORN_WORKERS=1
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-1} --proxy-headers"]

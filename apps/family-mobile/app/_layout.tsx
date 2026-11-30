@@ -1,0 +1,150 @@
+import "../global.css";
+import React, { useEffect } from "react";
+import { AppState, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import * as Notifications from "expo-notifications";
+import {
+  BeVietnamPro_400Regular,
+  BeVietnamPro_500Medium,
+  BeVietnamPro_600SemiBold,
+  BeVietnamPro_700Bold,
+  useFonts,
+} from "@expo-google-fonts/be-vietnam-pro";
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+} from "@expo-google-fonts/manrope";
+import { LUMO_COLORS } from "@lumohub/family-shared";
+import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
+import { setUnauthorizedHandler } from "@/lib/api-client";
+import { mobileNetworkAdapter } from "@/lib/network-adapter";
+import { extractIncidentNotificationData } from "@/lib/push-payload";
+import { MobileFamilyWsClient } from "@/lib/ws-client";
+import { familyStore } from "@/store/family-store";
+import { useMobileSessionStore } from "@/store/mobile-session-store";
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const router = useRouter();
+  const segments = useSegments();
+
+  const authStatus = useMobileSessionStore((s) => s.authStatus);
+  const hydrateSession = useMobileSessionStore((s) => s.hydrateSession);
+  const refreshPushRegistration = useMobileSessionStore((s) => s.refreshPushRegistration);
+  const handleUnauthorized = useMobileSessionStore((s) => s.handleUnauthorized);
+
+  const [fontsLoaded, fontError] = useFonts({
+    BeVietnamPro_400Regular,
+    BeVietnamPro_500Medium,
+    BeVietnamPro_600SemiBold,
+    BeVietnamPro_700Bold,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+  });
+
+  useEffect(() => {
+    void hydrateSession();
+  }, [hydrateSession]);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && authStatus !== "hydrating") {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError, authStatus]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      handleUnauthorized();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [handleUnauthorized]);
+
+  useEffect(() => {
+    familyStore.getState().setBrowserOnline(mobileNetworkAdapter.isOnline());
+    return mobileNetworkAdapter.subscribe((online) => {
+      familyStore.getState().setBrowserOnline(online);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (authStatus === "hydrating") return;
+    const inAuthGroup = segments[0] === "(auth)";
+    if (authStatus === "unauthenticated" && !inAuthGroup) {
+      router.replace("/(auth)/dang-nhap");
+    } else if (authStatus === "authenticated" && inAuthGroup) {
+      router.replace("/(tabs)/binh-an");
+    }
+  }, [authStatus, segments, router]);
+
+  useEffect(() => {
+    if (authStatus !== "authenticated") return;
+
+    const store = familyStore.getState();
+    void store.bootstrap();
+    void refreshPushRegistration();
+
+    const wsClient = new MobileFamilyWsClient({
+      onMessage: (event) => familyStore.getState().applyWsEvent(event),
+      onStateChange: (wsState) => familyStore.getState().setWsState(wsState),
+    });
+    wsClient.start();
+
+    const handleIncidentPush = (rawData: unknown) => {
+      const incident = extractIncidentNotificationData(rawData);
+      if (!incident) return;
+      const state = familyStore.getState();
+      if (state.activeHouseholdId !== incident.household_id) {
+        void state.setActiveHousehold(incident.household_id);
+      } else {
+        void state.refreshOverview();
+        void state.refreshIncidents();
+      }
+      router.push("/(tabs)/binh-an");
+    };
+
+    const subReceived = Notifications.addNotificationReceivedListener((notification) => {
+      handleIncidentPush(notification.request.content.data);
+    });
+    const subResponse = Notifications.addNotificationResponseReceivedListener((response) => {
+      handleIncidentPush(response.notification.request.content.data);
+    });
+
+    const appStateSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        void familyStore.getState().refreshOverview();
+      }
+    });
+
+    return () => {
+      wsClient.stop();
+      subReceived.remove();
+      subResponse.remove();
+      appStateSub.remove();
+    };
+  }, [authStatus, refreshPushRegistration, router]);
+
+  if ((!fontsLoaded && !fontError) || authStatus === "hydrating") {
+    return <View style={{ flex: 1, backgroundColor: LUMO_COLORS.bg }} />;
+  }
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" backgroundColor={LUMO_COLORS.bg} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: LUMO_COLORS.bg } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)/dang-nhap" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="tai-khoan" />
+      </Stack>
+      {authStatus === "authenticated" ? <EmergencyTakeoverModal /> : null}
+    </SafeAreaProvider>
+  );
+}

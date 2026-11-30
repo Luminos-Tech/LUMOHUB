@@ -54,6 +54,7 @@ static StreamBufferHandle_t s_pcm_buffer = NULL;
 static EventGroupHandle_t s_stream_events = NULL;
 static TaskHandle_t s_stream_task_handle = NULL;
 static unsigned s_volume_percent = 100;
+static unsigned s_default_volume = 80;
 static bool s_playback_requested = false;
 static bool s_stream_mutex_held = false;
 
@@ -563,11 +564,16 @@ esp_err_t audio_init(int bclk_gpio, int lrck_gpio, int dout_gpio)
     s_i2s_enabled = false;
     s_current_sample_rate = 0;
 
-    ESP_LOGI(TAG, "Audio init done (SPIFFS + RAM StreamBuffer ready)");
+    ESP_LOGI(TAG, "Audio init done (LittleFS + RAM StreamBuffer ready)");
     return ESP_OK;
 }
 
-static esp_err_t audio_play_file(const char *filepath)
+void audio_set_default_volume(unsigned volume_percent)
+{
+    s_default_volume = (volume_percent > 100U) ? 100U : volume_percent;
+}
+
+static esp_err_t audio_play_file(const char *filepath, unsigned volume_percent)
 {
     if (filepath == NULL)
     {
@@ -625,17 +631,17 @@ static esp_err_t audio_play_file(const char *filepath)
 
     if (info.num_channels == 2)
     {
-        static uint8_t buf[1024];
+        static int16_t stereo_samples[512];
 
         while (remaining > 0)
         {
-            size_t to_read = remaining > sizeof(buf) ? sizeof(buf)
-                                                     : (remaining & ~3U);
+            size_t to_read = remaining > sizeof(stereo_samples) ? sizeof(stereo_samples)
+                                                                : (remaining & ~3U);
 
             if (to_read == 0)
                 break;
 
-            size_t got = fread(buf, 1, to_read, fp);
+            size_t got = fread(stereo_samples, 1, to_read, fp);
             if (got == 0)
             {
                 if (ferror(fp))
@@ -648,10 +654,19 @@ static esp_err_t audio_play_file(const char *filepath)
                 break;
             }
 
+            if (volume_percent < 100U)
+            {
+                size_t scount = got / sizeof(int16_t);
+                for (size_t i = 0; i < scount; i++)
+                {
+                    stereo_samples[i] = scale_pcm_sample(stereo_samples[i], volume_percent);
+                }
+            }
+
             size_t written = 0;
             ret = i2s_channel_write(
                 s_tx_handle,
-                buf,
+                stereo_samples,
                 got,
                 &written,
                 portMAX_DELAY);
@@ -722,8 +737,9 @@ static esp_err_t audio_play_file(const char *filepath)
 
             for (size_t i = 0; i < mono_samples; i++)
             {
-                stereo_buf[i * 2] = mono_buf[i];
-                stereo_buf[i * 2 + 1] = mono_buf[i];
+                int16_t s = scale_pcm_sample(mono_buf[i], volume_percent);
+                stereo_buf[i * 2] = s;
+                stereo_buf[i * 2 + 1] = s;
             }
 
             size_t stereo_bytes = mono_samples * 2 * sizeof(int16_t);
@@ -775,17 +791,23 @@ static esp_err_t audio_play_file(const char *filepath)
     return ESP_OK;
 }
 
-esp_err_t audio_play(const char *filepath)
+esp_err_t audio_play_volume(const char *filepath, unsigned volume_percent)
 {
     if (s_playback_mutex == NULL)
         return ESP_ERR_INVALID_STATE;
     if (xSemaphoreTake(s_playback_mutex, 0) != pdTRUE)
         return ESP_ERR_INVALID_STATE;
-    esp_err_t err = audio_play_file(filepath);
+    unsigned clamped = (volume_percent > 100U) ? 100U : volume_percent;
+    esp_err_t err = audio_play_file(filepath, clamped);
     s_is_playing = false;
     s_stop_requested = false;
     xSemaphoreGive(s_playback_mutex);
     return err;
+}
+
+esp_err_t audio_play(const char *filepath)
+{
+    return audio_play_volume(filepath, s_default_volume);
 }
 
 esp_err_t audio_stream_begin(uint32_t sample_rate, unsigned volume_percent)

@@ -1,0 +1,1 @@
+"""Caller owns the transaction. Commit before publishing events or returning tokens."""

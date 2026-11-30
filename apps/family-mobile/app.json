@@ -1,0 +1,77 @@
+{
+  "expo": {
+    "name": "LUMO Gia đình",
+    "slug": "lumo-family-mobile",
+    "scheme": "lumofamily",
+    "version": "2.1.0",
+    "orientation": "portrait",
+    "jsEngine": "hermes",
+    "newArchEnabled": true,
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7FAFF",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7FAFF"
+    },
+    "ios": {
+      "bundleIdentifier": "vn.pro.luminostech.family",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "LUMO sử dụng camera để quét mã QR ghép nối LUMO Hub và vòng đeo LUMO Band.",
+        "NSMicrophoneUsageDescription": "LUMO sử dụng micro để ghi âm lời nhắn gia đình gửi về loa LUMO Hub.",
+        "NSBluetoothAlwaysUsageDescription": "LUMO sử dụng Bluetooth (BLE Security 1) để cài đặt Wi-Fi cho LUMO Hub.",
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
+    },
+    "android": {
+      "package": "vn.pro.luminostech.family",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F7FAFF"
+      },
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "USE_FULL_SCREEN_INTENT",
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép LUMO mở camera để quét mã QR ghép nối LUMO Hub và LUMO Band."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Cho phép LUMO ghi âm lời nhắn gia đình gửi về loa LUMO Hub.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#2558D9",
+          "defaultChannel": "lumo_critical"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

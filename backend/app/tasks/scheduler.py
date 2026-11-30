@@ -13,8 +13,48 @@ from app.websocket.manager import manager
 from app.websocket.notification_manager import notification_manager
 from app.utils.timezone import VIETNAM_TIMEZONE, as_local, as_utc
 from datetime import datetime, timezone
+import os
 from sqlalchemy import select
-import json
+from app.core.config import settings
+
+
+_LEADER_LOCK_CACHE: dict[tuple[str, str, int, int], object] = {}
+
+
+def _get_leader_lock():
+    url = (settings.REDIS_URL or "").strip()
+    if not url:
+        return None
+    from app.services.v2.redis_state import RedisLeaderLock, get_sync_redis
+
+    client = get_sync_redis(url)
+    if client is None:
+        return None
+    ttl = max(15, int(settings.SCHEDULER_LOCK_TTL_SECONDS))
+    key = f"{(settings.REDIS_KEY_PREFIX or 'lumo:v2').strip().rstrip(':')}:scheduler:leader"
+    cache_key = (url, key, ttl, os.getpid())
+    lock = _LEADER_LOCK_CACHE.get(cache_key)
+    if lock is None:
+        lock = RedisLeaderLock(client, key=key, ttl_seconds=ttl)
+        _LEADER_LOCK_CACHE[cache_key] = lock
+    return lock
+
+
+def acquire_scheduler_leadership() -> bool:
+    lock = _get_leader_lock()
+    if lock is None:
+        return True
+    return bool(lock.acquire())
+
+
+def release_scheduler_leadership() -> None:
+    lock = _get_leader_lock()
+    if lock is not None:
+        lock.release()
+
+
+async def renew_scheduler_leadership() -> None:
+    acquire_scheduler_leadership()
 
 
 scheduler = AsyncIOScheduler(timezone=VIETNAM_TIMEZONE)
@@ -65,6 +105,8 @@ async def _enqueue_lumo_reminder_tts(db: Session, user_id: int, event_title: str
 
 
 async def check_reminders():
+    if not acquire_scheduler_leadership():
+        return
     db: Session = SessionLocal()
     try:
         now = datetime.now(timezone.utc)
@@ -124,6 +166,8 @@ async def check_reminders():
 
 
 async def cleanup_expired_sessions():
+    if not acquire_scheduler_leadership():
+        return
     db: Session = SessionLocal()
     try:
         from app.models.user_session import UserSession
@@ -147,6 +191,9 @@ async def cleanup_device_logs():
 
 
 def start_scheduler():
+    acquire_scheduler_leadership()
+    renew_every = max(10, int(settings.SCHEDULER_LOCK_TTL_SECONDS) // 3)
+    scheduler.add_job(renew_scheduler_leadership, IntervalTrigger(seconds=renew_every, timezone=VIETNAM_TIMEZONE), id="renew_scheduler_leader", replace_existing=True)
     scheduler.add_job(check_reminders, IntervalTrigger(minutes=1, timezone=VIETNAM_TIMEZONE), id="check_reminders", replace_existing=True)
     scheduler.add_job(cleanup_expired_sessions, IntervalTrigger(hours=1, timezone=VIETNAM_TIMEZONE), id="cleanup_sessions", replace_existing=True)
     scheduler.add_job(cleanup_device_logs, IntervalTrigger(seconds=30, timezone=VIETNAM_TIMEZONE), id="cleanup_device_logs", replace_existing=True)
@@ -155,4 +202,7 @@ def start_scheduler():
 
 
 def stop_scheduler():
-    scheduler.shutdown()
+    try:
+        scheduler.shutdown()
+    finally:
+        release_scheduler_leadership()

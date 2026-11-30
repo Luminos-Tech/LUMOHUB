@@ -17,6 +17,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # This legacy revision ID exceeds Alembic's default width of 32.
+    op.alter_column("alembic_version", "version_num", type_=sa.String(64))
     # Users - 8 cột mới cho hồ sơ người cao tuổi và SOS
     op.add_column(
         "users",

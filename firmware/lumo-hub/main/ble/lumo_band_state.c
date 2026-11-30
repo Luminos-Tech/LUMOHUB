@@ -1,86 +1,33 @@
 /**
  * @file lumo_band_state.c
- * @brief Shared state + alert logic for LumoBand BLE sensor data.
- *
- * Defines the global `g_band_state` shared between:
- *   - BLE NimBLE host task  (writes sensor values)
- *   - main app_main task   (reads & acts on alerts)
- *
- * Design notes:
- *   - Simple int/bool fields are safe to read without mutex on ESP32
- *     (aligned 32-bit reads are atomic).
- *   - The 64-bit timestamp uses esp_timer_get_time() which is monotonic
- *     and safe to read from any task.
- *   - Alert cooldown prevents audio spam.
+ * @brief Multi-slot (2-Band) shared state, MAC whitelist, and fall signal aggregation.
  */
-
 #include "lumo_band_state.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#include "esp_log.h"
-#include "esp_timer.h"
+
+#ifdef ESP_PLATFORM
 #include "freertos/FreeRTOS.h"
-
-static const char *TAG = "band_state";
 #include "freertos/task.h"
+static portMUX_TYPE s_pending_lock = portMUX_INITIALIZER_UNLOCKED;
+#define PENDING_LOCK()   portENTER_CRITICAL(&s_pending_lock)
+#define PENDING_UNLOCK() portEXIT_CRITICAL(&s_pending_lock)
+#else
+#define PENDING_LOCK()   do {} while (0)
+#define PENDING_UNLOCK() do {} while (0)
+#endif
 
-/* ========================================================================
- * Global shared state — written only by BLE task, read by main task
- * ======================================================================== */
-volatile lumo_band_shared_t g_band_state = {
-    .state                        = BAND_STATE_IDLE,
-    .heart_rate                   = 0,
-    .steps                        = 0,
-    .battery                      = 0,
-    .magnitude_x100               = 0,
-    .peak_x100                    = 0,
-    .last_update_ms               = 0,
-    .last_alert                   = BAND_ALERT_NONE,
-    .last_alert_sev               = BAND_SEVERITY_INFO,
-    .last_alert_ms                = 0,
-    .fall_alert_active            = false,
-    .fall_alert_acknowledged      = false,
-    .fall_confirmed_ms            = 0,
-    .high_hr_count               = 0,
-    .low_hr_count                = 0,
-    .high_impact_count            = 0,
-    .steps_goal_reached           = false,
-    .prev_steps                   = 0,
-};
+lumo_band_slot_t g_band_slots[LUMO_BAND_MAX_SLOTS];
 
-/* ========================================================================
- * String helpers
- * ======================================================================== */
-static const char *s_state_str[] = {
+static const char *const s_state_str[] = {
     [BAND_STATE_IDLE]           = "IDLE",
     [BAND_STATE_MOVE]           = "MOVE",
     [BAND_STATE_IMPACT_WAIT]    = "IMPACT_WAIT",
     [BAND_STATE_FALL_CONFIRMED] = "FALL_CONFIRMED",
     [BAND_STATE_SENSOR_OFFLINE] = "SENSOR_OFFLINE",
 };
-
-static const char *s_alert_str[] = {
-    [BAND_ALERT_NONE]             = "NONE",
-    [BAND_ALERT_STEPS_GOAL]       = "STEPS_GOAL",
-    [BAND_ALERT_HIGH_HEART_RATE]  = "HIGH_HR",
-    [BAND_ALERT_LOW_HEART_RATE]   = "LOW_HR",
-    [BAND_ALERT_FALL_SUSPECT]     = "FALL_SUSPECT",
-    [BAND_ALERT_FALL_CONFIRMED]   = "FALL_CONFIRMED",
-    [BAND_ALERT_HIGH_ACTIVITY]    = "HIGH_ACTIVITY",
-    [BAND_ALERT_BATTERY_LOW]      = "BATTERY_LOW",
-    [BAND_ALERT_BATTERY_CRITICAL] = "BATTERY_CRITICAL",
-    [BAND_ALERT_SENSOR_OFFLINE]   = "SENSOR_OFFLINE",
-    [BAND_ALERT_FALL_CANCELLED]   = "FALL_CANCELLED",
-};
-
-const char *band_alert_type_str(band_alert_type_t type)
-{
-    if (type < BAND_ALERT__MAX) {
-        return s_alert_str[type];
-    }
-    return "UNKNOWN";
-}
 
 const char *band_state_str(band_state_t state)
 {
@@ -90,406 +37,288 @@ const char *band_state_str(band_state_t state)
     return "UNKNOWN";
 }
 
-/* ========================================================================
- * band_state_update — called from BLE NimBLE host task
- * ======================================================================== */
-void band_state_update(uint8_t  state,
-                       uint8_t  heart_rate,
-                       uint16_t steps,
-                       uint8_t  battery,
-                       uint16_t magnitude_x100,
-                       uint16_t peak_x100)
+void lumo_band_slots_init(void)
 {
-    const uint64_t now_ms = esp_timer_get_time() / 1000ULL;
-
-    g_band_state.state              = (band_state_t)state;
-    g_band_state.heart_rate         = heart_rate;
-    g_band_state.magnitude_x100     = magnitude_x100;
-    g_band_state.peak_x100          = peak_x100;
-    g_band_state.last_update_ms     = now_ms;
-
-    /* --- Step delta detection --- */
-    if (steps >= g_band_state.prev_steps) {
-        g_band_state.steps = steps;
+    memset(g_band_slots, 0, sizeof(g_band_slots));
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        g_band_slots[i].slot_index = (uint8_t)(i + 1U);
     }
-    /* steps counter may wrap at 65535 on the band; accept regression */
-
-    /* --- Step goal reached? (fires once per session) --- */
-    if (!g_band_state.steps_goal_reached &&
-        g_band_state.steps >= THRESHOLD_STEPS_GOAL) {
-        g_band_state.steps_goal_reached = true;
-    }
-
-    /* --- Heart-rate threshold counters --- */
-    if (heart_rate > 0) {
-        if (heart_rate > THRESHOLD_HR_HIGH) {
-            g_band_state.high_hr_count++;
-        } else if (heart_rate > 0 && heart_rate < THRESHOLD_HR_LOW) {
-            g_band_state.low_hr_count++;
-        }
-    }
-
-    /* --- High-impact counter + classifier trigger --- */
-    if (peak_x100 >= THRESHOLD_PEAK_FALL) {
-        g_band_state.high_impact_count++;
-
-        /* IMPACT detected: start the watch window if we haven't already.
-         * This captures BOTH the spike instant (impact_ms) and lets the
-         * main task observe subsequent stillness. */
-        if (g_band_state.impact_ms == 0) {
-            g_band_state.impact_ms          = now_ms;
-            g_band_state.stillness_start_ms = 0;   /* not still yet */
-            g_band_state.real_fall          = false;
-            g_band_state.soft_fall          = false;
-            ESP_LOGW(TAG, "IMPACT detected (peak=%.2fg) — watching for stillness",
-                     (double)peak_x100 / 100.0);
-        }
-    }
-
-    g_band_state.prev_steps = g_band_state.steps;
+    lumo_ai_slots_init();
 }
 
-void band_state_update_ai(const lumo_ai_dual_result_t *res)
+static int hex_val(char c)
 {
-    if (res == NULL) {
-        return;
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+bool lumo_ble_mac_parse(const char *str, uint8_t out_mac[6])
+{
+    if (str == NULL || out_mac == NULL || strlen(str) != 17) {
+        return false;
     }
-    const uint64_t now_ms = esp_timer_get_time() / 1000ULL;
+    for (int i = 0; i < 6; i++) {
+        int hi = hex_val(str[i * 3]);
+        int lo = hex_val(str[i * 3 + 1]);
+        if (hi < 0 || lo < 0) return false;
+        if (i < 5 && str[i * 3 + 2] != ':') return false;
+        out_mac[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return true;
+}
 
-    g_band_state.ai_class          = (uint8_t)res->final_class;
-    g_band_state.ai_cnn_class      = (uint8_t)res->cnn.pred_class;
-    g_band_state.ai_mlp_class      = (uint8_t)res->mlp.pred_class;
-    g_band_state.ai_confidence_pct = res->final_confidence_pct;
-    g_band_state.ai_suppressed     = res->should_suppress_alarm;
-    g_band_state.ai_evaluated_ms   = now_ms;
-    snprintf((char *)g_band_state.ai_commentary, sizeof(g_band_state.ai_commentary),
-             "%s", res->commentary);
-    g_band_state.ai_pending        = false;
-    g_band_state.ai_ready          = true;
+void lumo_ble_mac_format(const uint8_t mac[6], char out_str[18])
+{
+    if (mac == NULL || out_str == NULL) return;
+    snprintf(out_str, 18, "%02X:%02X:%02X:%02X:%02X:%02X",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
 
-    if (res->should_suppress_alarm) {
-        /* AI verified wrist-only shock / device drop / normal ADL -> suppress alarm */
-        g_band_state.real_fall          = false;
-        g_band_state.soft_fall          = true;
-        g_band_state.in_danger_zone     = false;
-        g_band_state.impact_ms          = 0;
-        g_band_state.stillness_start_ms = 0;
-        ESP_LOGW(TAG, "%s", res->commentary);
-    } else if (res->final_class == LUMO_AI_CLASS_CRITICAL_FALL) {
-        g_band_state.real_fall          = true;
-        g_band_state.soft_fall          = false;
-        g_band_state.in_danger_zone     = true;
-        g_band_state.fall_alert_active  = true;
-        g_band_state.fall_confirmed_ms  = now_ms;
-        g_band_state.last_beep_ms       = 0;
-        ESP_LOGE(TAG, "%s", res->commentary);
-    } else if (res->final_class == LUMO_AI_CLASS_SOFT_FALL_RECOVER) {
-        g_band_state.real_fall          = false;
-        g_band_state.soft_fall          = true;
-        ESP_LOGW(TAG, "%s", res->commentary);
+void lumo_ble_mac_from_nimble(const uint8_t nimble_val[6], uint8_t out_mac[6])
+{
+    if (nimble_val == NULL || out_mac == NULL) return;
+    for (int i = 0; i < 6; i++) {
+        out_mac[i] = nimble_val[5 - i];
     }
 }
 
-/* ========================================================================
- * band_evaluate_alerts — called from main task (non-BLE context)
- *
- * Evaluates current g_band_state and returns the highest-priority alert
- * that should be acted on.  Checks cooldown to avoid repeated firing.
- *
- * Priority order (highest first):
- *   1. FALL_CONFIRMED   (critical)
- *   2. FALL_SUSPECT     (IMPACT_WAIT)       (warn)
- *   3. BATTERY_CRITICAL (< 5%)              (critical)
- *   4. BATTERY_LOW      (< 20%)             (warn)
- *   5. SENSOR_OFFLINE  (> 15 s no data)    (warn)
- *   6. HIGH_HR          (HR > 120)          (warn)
- *   7. LOW_HR           (HR < 45)           (warn)
- *   8. HIGH_ACTIVITY    (peak >= 6g)        (warn)
- *   9. STEPS_GOAL       (once per day)      (info)
- * ======================================================================== */
-band_alert_type_t band_evaluate_alerts(void)
+uint8_t band_slots_apply_whitelist(const lumo_band_whitelist_entry_t *entries, size_t count)
 {
-    const uint64_t now_ms = esp_timer_get_time() / 1000ULL;
+    uint8_t changed_mask = 0;
 
-    /* --- Offline check --- */
-    if (!band_is_online()) {
-        /* No recent data — flag sensor offline once per session */
-        if (band_alert_can_fire(BAND_ALERT_SENSOR_OFFLINE)) {
-            g_band_state.last_alert       = BAND_ALERT_SENSOR_OFFLINE;
-            g_band_state.last_alert_sev   = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms    = now_ms;
-            return BAND_ALERT_SENSOR_OFFLINE;
-        }
-        return BAND_ALERT_NONE;
-    }
-
-    const bool ai_pending_active =
-        g_band_state.ai_pending &&
-        (now_ms - g_band_state.ai_pending_ms) < 2500ULL;
-    const bool ai_suppressed_recent =
-        g_band_state.ai_ready && g_band_state.ai_suppressed &&
-        (now_ms - g_band_state.ai_evaluated_ms) < 10000ULL;
-    const bool ai_fall_recent =
-        g_band_state.ai_ready && !g_band_state.ai_suppressed &&
-        (now_ms - g_band_state.ai_evaluated_ms) < 15000ULL;
-
-    /* --- 1. FALL_CONFIRMED (highest priority) --- */
-    if (!ai_suppressed_recent && !ai_pending_active &&
-        (g_band_state.state == BAND_STATE_FALL_CONFIRMED ||
-         (ai_fall_recent && g_band_state.ai_class == LUMO_AI_CLASS_CRITICAL_FALL))) {
-        if (!g_band_state.fall_alert_active) {
-            g_band_state.fall_alert_active   = true;
-            g_band_state.fall_confirmed_ms   = now_ms;
-        }
-        if (band_alert_can_fire(BAND_ALERT_FALL_CONFIRMED)) {
-            g_band_state.last_alert     = BAND_ALERT_FALL_CONFIRMED;
-            g_band_state.last_alert_sev = BAND_SEVERITY_CRITICAL;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_FALL_CONFIRMED;
-        }
-    }
-
-    /* --- 2. FALL_SUSPECT (IMPACT_WAIT or SOFT_FALL_RECOVERING) --- */
-    if (!ai_suppressed_recent && !ai_pending_active &&
-        (g_band_state.state == BAND_STATE_IMPACT_WAIT ||
-         (ai_fall_recent && g_band_state.ai_class == LUMO_AI_CLASS_SOFT_FALL_RECOVER))) {
-        if (band_alert_can_fire(BAND_ALERT_FALL_SUSPECT)) {
-            g_band_state.last_alert     = BAND_ALERT_FALL_SUSPECT;
-            g_band_state.last_alert_sev = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_FALL_SUSPECT;
-        }
-    }
-
-    /* --- 3. Battery critical (< 5%) --- */
-    if (g_band_state.battery > 0 && g_band_state.battery < THRESHOLD_BAT_CRIT) {
-        if (band_alert_can_fire(BAND_ALERT_BATTERY_CRITICAL)) {
-            g_band_state.last_alert     = BAND_ALERT_BATTERY_CRITICAL;
-            g_band_state.last_alert_sev = BAND_SEVERITY_CRITICAL;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_BATTERY_CRITICAL;
-        }
-    }
-
-    /* --- 4. Battery low (< 20%) --- */
-    if (g_band_state.battery > 0 && g_band_state.battery < THRESHOLD_BAT_WARN) {
-        if (band_alert_can_fire(BAND_ALERT_BATTERY_LOW)) {
-            g_band_state.last_alert     = BAND_ALERT_BATTERY_LOW;
-            g_band_state.last_alert_sev = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_BATTERY_LOW;
-        }
-    }
-
-    /* --- 5. High heart rate (> 120 bpm) --- */
-    if (g_band_state.heart_rate > THRESHOLD_HR_HIGH) {
-        if (band_alert_can_fire(BAND_ALERT_HIGH_HEART_RATE)) {
-            g_band_state.last_alert     = BAND_ALERT_HIGH_HEART_RATE;
-            g_band_state.last_alert_sev = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_HIGH_HEART_RATE;
-        }
-    }
-
-    /* --- 6. Low heart rate (< 45 bpm) --- */
-    if (g_band_state.heart_rate > 0 && g_band_state.heart_rate < THRESHOLD_HR_LOW) {
-        if (band_alert_can_fire(BAND_ALERT_LOW_HEART_RATE)) {
-            g_band_state.last_alert     = BAND_ALERT_LOW_HEART_RATE;
-            g_band_state.last_alert_sev = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_LOW_HEART_RATE;
-        }
-    }
-
-    /* --- 7. Fall classifier (real-fall vs soft-fall detection) ---
-     *
-     * Two-stage logic:
-     *   Stage 1 (impact): triggered by peak >= 8g.
-     *   Stage 2 (stillness watch): after impact, observe magnitude.
-     *     - If |a| stays < 1.05g for 3 s continuously within a 6 s
-     *       window → REAL_FALL → beep forever.
-     *     - If |a| goes above 1.05g during the window → SOFT_FALL
-     *       (subject still moving / recovering).
-     *
-     * Implementation runs in band_evaluate_alerts() which is called
-     * every loop tick by the main task.
-     */
-    if (g_band_state.impact_ms != 0) {
-        const uint64_t since_impact = now_ms - g_band_state.impact_ms;
-
-        if (!g_band_state.real_fall && !g_band_state.soft_fall) {
-            /* We are in the watch window */
-            if (since_impact > FALL_WATCH_WINDOW_MS) {
-                /* Window expired with no stillness detected → soft fall */
-                g_band_state.soft_fall = true;
-                g_band_state.impact_ms = 0;
-                g_band_state.stillness_start_ms = 0;
-                ESP_LOGI(TAG, "Movement after impact (%.2fg) — soft fall, no alarm",
-                         (double)g_band_state.magnitude_x100 / 100.0);
-            } else if (g_band_state.magnitude_x100 >= STILLNESS_MAGNITUDE_MAX) {
-                /* Subject is moving — start counting stillness timer fresh */
-                g_band_state.stillness_start_ms = 0;
-
-                /* If they move a lot right after impact → soft fall */
-                if (since_impact > 500 &&
-                    g_band_state.magnitude_x100 > 200) {
-                    g_band_state.soft_fall = true;
-                    g_band_state.impact_ms = 0;
-                    ESP_LOGI(TAG, "Big movement (%.2fg) shortly after impact "
-                                  "— soft fall",
-                             (double)g_band_state.magnitude_x100 / 100.0);
-                }
-            } else {
-                /* Magnitude < 1.05g → still. Start/continue stillness timer. */
-                if (g_band_state.stillness_start_ms == 0) {
-                    g_band_state.stillness_start_ms = now_ms;
-                }
-                if ((now_ms - g_band_state.stillness_start_ms) >=
-                    STILLNESS_REQUIRED_MS) {
-                    /* Confirmed stillness for STILLNESS_REQUIRED_MS
-                     * → REAL FALL → beep forever. */
-                    g_band_state.real_fall = true;
-                    g_band_state.in_danger_zone = true;
-                    g_band_state.last_beep_ms   = 0;  /* beep immediately */
-                    ESP_LOGE(TAG,
-                             "REAL FALL CONFIRMED (peak=%.2fg, "
-                             "|a|=%.2fg, still for %llu ms)",
-                             (double)g_band_state.peak_x100 / 100.0,
-                             (double)g_band_state.magnitude_x100 / 100.0,
-                             (unsigned long long)
-                             (now_ms - g_band_state.stillness_start_ms));
-                }
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        const lumo_band_whitelist_entry_t *match = NULL;
+        for (size_t e = 0; e < count; e++) {
+            if (entries[e].active && entries[e].slot == (uint8_t)(i + 1U)) {
+                match = &entries[e];
+                break;
             }
         }
-
-        /* Real fall wins: return alert unconditionally so main loop starts
-         * the continuous beep loop. The loop only ends when subject moves
-         * (magnitude > STILLNESS_MAGNITUDE_MAX). */
-        if (g_band_state.real_fall) {
-            g_band_state.last_alert     = BAND_ALERT_FALL_CONFIRMED;
-            g_band_state.last_alert_sev = BAND_SEVERITY_CRITICAL;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_FALL_CONFIRMED;
+        lumo_band_slot_t *s = &g_band_slots[i];
+        if (match == NULL) {
+            if (s->configured) {
+                memset(s, 0, sizeof(*s));
+                s->slot_index = (uint8_t)(i + 1U);
+                lumo_ai_slot_unassign(i);
+                changed_mask |= (uint8_t)(1U << i);
+            }
+            continue;
         }
-
-        /* Soft fall: nothing to do, we silenced it */
-        if (g_band_state.soft_fall) {
-            return BAND_ALERT_NONE;
-        }
-    }
-
-    /* After a real fall is in progress, if subject starts moving
-     * (magnitude > 1.05g = 105), they're recovering → stop alarm. */
-    if (g_band_state.real_fall &&
-        g_band_state.magnitude_x100 > STILLNESS_MAGNITUDE_MAX + 100) {
-        ESP_LOGI(TAG, "Subject moved after real fall (%.2fg) — silencing alarm",
-                 (double)g_band_state.magnitude_x100 / 100.0);
-        g_band_state.real_fall = false;
-        g_band_state.in_danger_zone = false;
-        g_band_state.impact_ms = 0;
-        g_band_state.stillness_start_ms = 0;
-    }
-
-    /* --- 7b. Re-trigger beep every 5s while peak stays >= 8g ---
-     * Mỗi tick (200ms) đều kiểm tra. Trong audio handler, phát 1 tiếng
-     * beep rồi block 5s. Sau 5s, nếu peak vẫn >= 8g → return HIGH_ACTIVITY
-     * lần nữa → phát thêm 1 tiếng beep. Lặp đến khi peak rời xuống
-     * < 8g (và < 1.4g hysteresis để reset in_danger_zone).
-     * Không check gì trong lúc phát — chỉ gọi audio_play rồi delay 5s. */
-    if (!ai_suppressed_recent && !ai_pending_active && g_band_state.peak_x100 >= THRESHOLD_PEAK_FALL) {
-        g_band_state.in_danger_zone = true;
-        g_band_state.last_beep_ms   = 0;
-        if (band_alert_can_fire(BAND_ALERT_HIGH_ACTIVITY)) {
-            g_band_state.last_alert     = BAND_ALERT_HIGH_ACTIVITY;
-            g_band_state.last_alert_sev = BAND_SEVERITY_WARN;
-            g_band_state.last_alert_ms  = now_ms;
-        }
-        return BAND_ALERT_HIGH_ACTIVITY;
-    }
-
-    /* Exited danger zone (with hysteresis) */
-    if (g_band_state.in_danger_zone && g_band_state.peak_x100 < THRESHOLD_PEAK_REST) {
-        g_band_state.in_danger_zone = false;
-        g_band_state.last_beep_ms   = 0;
-        ESP_LOGI(TAG, "peak back to normal (%.2fg) — stopping activity beep",
-                 (double)g_band_state.peak_x100 / 100.0);
-    }
-
-    /* --- 8. Daily step goal reached (fires once) --- */
-    if (g_band_state.steps_goal_reached) {
-        if (band_alert_can_fire(BAND_ALERT_STEPS_GOAL)) {
-            g_band_state.last_alert     = BAND_ALERT_STEPS_GOAL;
-            g_band_state.last_alert_sev = BAND_SEVERITY_INFO;
-            g_band_state.last_alert_ms  = now_ms;
-            return BAND_ALERT_STEPS_GOAL;
+        if (!s->configured || memcmp(s->mac, match->mac, 6) != 0) {
+            memset(s, 0, sizeof(*s));
+            s->slot_index = (uint8_t)(i + 1U);
+            s->configured = true;
+            s->whitelisted = true;
+            memcpy(s->mac, match->mac, 6);
+            s->wear_mode = match->wear_mode;
+            lumo_ai_slot_assign(i, match->mac, match->wear_mode);
+            changed_mask |= (uint8_t)(1U << i);
+        } else {
+            s->whitelisted = true;
+            if (s->wear_mode != match->wear_mode) {
+                s->wear_mode = match->wear_mode;
+                lumo_ai_slot_assign(i, match->mac, match->wear_mode);
+            }
         }
     }
-
-    return BAND_ALERT_NONE;
+    return changed_mask;
 }
 
-/* ========================================================================
- * band_acknowledge_fall — called when user presses button to silence
- * ======================================================================== */
-void band_acknowledge_fall(void)
+int band_slots_find_by_mac(const uint8_t mac[6])
 {
-    g_band_state.fall_alert_acknowledged = true;
-    /* Reset so a new fall can trigger again later */
-    g_band_state.fall_alert_active = false;
-    /* Immediately expire the cooldown for FALL_CONFIRMED so it can re-fire
-     * if another fall is detected */
-    g_band_state.last_alert = BAND_ALERT_NONE;
+    if (mac == NULL) return -1;
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        if (g_band_slots[i].configured && memcmp(g_band_slots[i].mac, mac, 6) == 0) {
+            return (int)i;
+        }
+    }
+    return -1;
 }
 
-/* ========================================================================
- * Continuous-beep helpers — used by lumo_runtime.c beep loop
- * ======================================================================== */
-
-bool band_in_danger_zone(band_alert_type_t alert)
+int band_slots_find_free_slot(void)
 {
-    switch (alert) {
-    case BAND_ALERT_FALL_CONFIRMED:
-        /* Real fall: keep beeping until subject moves (> 1.05g+1g buffer) */
-        return g_band_state.real_fall;
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        if (!g_band_slots[i].configured) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
 
-    case BAND_ALERT_HIGH_ACTIVITY:
-        return g_band_state.in_danger_zone &&
-               g_band_state.peak_x100 >= THRESHOLD_PEAK_REST;
+void band_slot_set_connected(uint8_t slot_idx, bool connected)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    s->ble_connected = connected;
+    if (!connected) {
+        s->ble_bonded = false;
+        s->state = BAND_STATE_SENSOR_OFFLINE;
+        s->diagnostic.state = BAND_STATE_SENSOR_OFFLINE;
+    }
+}
 
-    case BAND_ALERT_HIGH_HEART_RATE:
-        return g_band_state.heart_rate > THRESHOLD_HR_HIGH;
+void band_slot_set_bonded(uint8_t slot_idx, bool bonded)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS) return;
+    g_band_slots[slot_idx].ble_bonded = bonded;
+}
 
-    case BAND_ALERT_LOW_HEART_RATE:
-        return g_band_state.heart_rate > 0 &&
-               g_band_state.heart_rate < THRESHOLD_HR_LOW;
+void band_slot_update_telemetry(uint8_t slot_idx,
+                                uint8_t state,
+                                uint8_t heart_rate,
+                                uint16_t steps,
+                                uint8_t battery,
+                                uint16_t magnitude_x100,
+                                uint16_t peak_x100,
+                                uint64_t now_ms)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    s->state = (band_state_t)state;
+    s->heart_rate = heart_rate;
+    if (battery > 0 && battery <= 100) {
+        s->battery = battery;
+    }
+    s->magnitude_x100 = magnitude_x100;
+    s->peak_x100 = peak_x100;
+    s->last_update_ms = now_ms;
 
-    case BAND_ALERT_BATTERY_CRITICAL:
-        return g_band_state.battery > 0 &&
-               g_band_state.battery < THRESHOLD_BAT_CRIT;
+    if (state == BAND_STATE_MOVE || steps > s->prev_steps) {
+        if (s->last_move_sample_ms > 0 && now_ms > s->last_move_sample_ms) {
+            uint64_t dt = now_ms - s->last_move_sample_ms;
+            if (dt <= 10000ULL) {
+                s->active_ms += dt;
+                s->activity_minutes = (uint16_t)(s->active_ms / 60000ULL);
+            }
+        }
+        s->last_move_sample_ms = now_ms;
+    } else {
+        s->last_move_sample_ms = 0;
+    }
+    s->steps = steps;
+    s->prev_steps = steps;
 
-    case BAND_ALERT_BATTERY_LOW:
-        return g_band_state.battery > 0 &&
-               g_band_state.battery < THRESHOLD_BAT_WARN;
+    s->diagnostic.has_sample = true;
+    if (!s->diagnostic.has_diagnostic) {
+        s->diagnostic.state = state;
+        s->diagnostic.magnitude_x100 = magnitude_x100;
+    }
+    s->diagnostic.peak_x100 = peak_x100;
+    s->diagnostic.received_at_ms = now_ms;
 
-    default:
+    const bool ai_pending_active = s->ai_pending && (now_ms - s->ai_pending_ms) < 2500ULL;
+    const bool ai_suppressed_recent =
+        s->ai_ready && s->ai_suppressed && (now_ms - s->ai_evaluated_ms) < 10000ULL;
+    if (!ai_pending_active && !ai_suppressed_recent &&
+        (state == BAND_STATE_FALL_CONFIRMED || state == BAND_STATE_IMPACT_WAIT)) {
+        if ((now_ms - s->last_fall_trigger_ms) >= 30000ULL || s->last_fall_trigger_ms == 0) {
+            PENDING_LOCK();
+            s->pending_fall = true;
+            s->pending_fall_is_critical = (state == BAND_STATE_FALL_CONFIRMED);
+            s->pending_fall_class = (state == BAND_STATE_FALL_CONFIRMED)
+                                  ? LUMO_AI_CLASS_CRITICAL_FALL : LUMO_AI_CLASS_SOFT_FALL_RECOVER;
+            s->pending_fall_conf = 80;
+            s->last_fall_trigger_ms = now_ms;
+            PENDING_UNLOCK();
+        }
+    }
+}
+
+void band_slot_update_diagnostic(uint8_t slot_idx,
+                                 uint8_t state,
+                                 uint16_t seq,
+                                 uint16_t age_ms,
+                                 const int16_t accel[3],
+                                 const int16_t gyro[3],
+                                 uint16_t mag_x100,
+                                 uint64_t now_ms)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS || accel == NULL || gyro == NULL) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    s->diagnostic.has_diagnostic = true;
+    s->diagnostic.has_sample = true;
+    s->diagnostic.state = state;
+    s->diagnostic.sequence = seq;
+    s->diagnostic.sensor_age_ms = age_ms;
+    memcpy(s->diagnostic.accel_raw, accel, sizeof(s->diagnostic.accel_raw));
+    memcpy(s->diagnostic.gyro_raw, gyro, sizeof(s->diagnostic.gyro_raw));
+    s->diagnostic.magnitude_x100 = mag_x100;
+    s->diagnostic.diagnostic_at_ms = now_ms;
+    s->diagnostic.received_at_ms = now_ms;
+    s->last_update_ms = now_ms;
+}
+
+void band_slot_mark_impact_pending(uint8_t slot_idx, uint64_t now_ms)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    s->ai_ready = false;
+    s->ai_pending = true;
+    s->ai_suppressed = false;
+    s->ai_pending_ms = now_ms;
+}
+
+void band_slot_update_ai(uint8_t slot_idx, const lumo_ai_dual_result_t *res, uint64_t now_ms)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS || res == NULL) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    s->ai_class = (uint8_t)res->final_class;
+    s->ai_confidence_pct = res->final_confidence_pct;
+    s->ai_suppressed = res->should_suppress_alarm;
+    s->ai_evaluated_ms = now_ms;
+    snprintf(s->ai_commentary, sizeof(s->ai_commentary), "%s", res->commentary);
+    s->ai_pending = false;
+    s->ai_ready = true;
+
+    if (!res->should_suppress_alarm &&
+        (res->final_class == LUMO_AI_CLASS_CRITICAL_FALL ||
+         res->final_class == LUMO_AI_CLASS_SOFT_FALL_RECOVER)) {
+        PENDING_LOCK();
+        s->pending_fall = true;
+        s->pending_fall_is_critical = (res->final_class == LUMO_AI_CLASS_CRITICAL_FALL);
+        s->pending_fall_class = (uint8_t)res->final_class;
+        s->pending_fall_conf = res->final_confidence_pct;
+        s->last_fall_trigger_ms = now_ms;
+        PENDING_UNLOCK();
+    }
+}
+
+bool band_slot_consume_pending_fall(uint8_t slot_idx,
+                                    bool *out_is_critical,
+                                    uint8_t *out_ai_class,
+                                    uint8_t *out_ai_conf)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS) return false;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    PENDING_LOCK();
+    if (!s->pending_fall) {
+        PENDING_UNLOCK();
         return false;
     }
+    s->pending_fall = false;
+    if (out_is_critical) *out_is_critical = s->pending_fall_is_critical;
+    if (out_ai_class) *out_ai_class = s->pending_fall_class;
+    if (out_ai_conf) *out_ai_conf = s->pending_fall_conf;
+    PENDING_UNLOCK();
+    return true;
 }
 
-bool band_should_beep(band_alert_type_t alert)
+void band_slots_clear_all_pending_falls(void)
 {
-    if (!band_in_danger_zone(alert)) {
-        return false;
+    PENDING_LOCK();
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        g_band_slots[i].pending_fall = false;
     }
-    const uint64_t now_ms = esp_timer_get_time() / 1000ULL;
-    /* First call after entering zone: last_beep_ms == 0 → beep immediately */
-    if (g_band_state.last_beep_ms == 0) {
-        return true;
-    }
-    return (now_ms - g_band_state.last_beep_ms) >= ACTIVITY_BEEP_INTERVAL_MS;
+    PENDING_UNLOCK();
 }
 
-void band_mark_beep(void)
+uint8_t band_slots_configured_count(void)
 {
-    g_band_state.last_beep_ms = esp_timer_get_time() / 1000ULL;
+    uint8_t count = 0;
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        if (g_band_slots[i].configured) count++;
+    }
+    return count;
 }

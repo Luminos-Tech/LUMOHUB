@@ -1,4 +1,4 @@
-#ifndef LUMO_BAND_CONFIG_H
+﻿#ifndef LUMO_BAND_CONFIG_H
 #define LUMO_BAND_CONFIG_H
 
 /*
@@ -26,5 +26,16 @@
 #define LUMO_ESP32_UART_LABEL "TODO_COMPANION_UART"
 #define LUMO_ESP32_UART_BAUDRATE 115200
 #define LUMO_ESP32_BLE_PEER_ADDRESS "TODO: optional bonded peer address"
+
+/*
+ * Single source of truth for the Hub-facing GATT contract. ESP32-C3 prototype and
+ * nRF52840 (LUMO Band v2 target) MUST both use these. Packet format 0x02 (12B) / 0x03 (20B)
+ * is defined in lumo_band_proto.h and is identical on both targets.
+ * Battery life, IP67, mass and fall accuracy are design targets, not measured results.
+ */
+#define LUMO_BAND_PROTO_SERVICE_UUID "12345678-1234-5678-1234-56789abcdef0"
+#define LUMO_BAND_PROTO_SAMPLE_UUID  "12345678-1234-5678-1234-56789abcdef1"
+#define LUMO_BAND_PROTO_NAME_C3      "LUMO-TEST-C3"
+#define LUMO_BAND_PROTO_NAME_V2      "LUMO Band v2"
 
 #endif /* LUMO_BAND_CONFIG_H */

@@ -1,0 +1,17 @@
+# Expo & native build outputs
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.tsbuildinfo
+
+# Local credentials & keys
+.env
+.env.*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*

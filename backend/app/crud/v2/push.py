@@ -1,0 +1,111 @@
+"""CRUD operations for mobile push token registration and deactivation."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Sequence
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert
+
+from app.models.user import User
+from app.models.v2 import Household, HouseholdMember, MobilePushToken, Organization, OrganizationMember
+
+
+def upsert_mobile_push_token(
+    db,
+    *,
+    user_id: int,
+    platform: str,
+    push_token: str,
+    token_provider: str,
+    device_name: str | None,
+    now: datetime,
+) -> MobilePushToken:
+    stmt = (
+        insert(MobilePushToken)
+        .values(
+            user_id=user_id,
+            platform=platform,
+            push_token=push_token,
+            token_provider=token_provider,
+            device_name=device_name,
+            is_active=True,
+            updated_at=now,
+        )
+        .on_conflict_do_update(
+            index_elements=[MobilePushToken.push_token],
+            set_={
+                "user_id": user_id,
+                "platform": platform,
+                "token_provider": token_provider,
+                "device_name": device_name,
+                "is_active": True,
+                "updated_at": now,
+            },
+        )
+        .returning(MobilePushToken)
+    )
+    row = db.scalar(stmt)
+    db.flush()
+    return row
+
+
+def delete_mobile_push_token(db, *, user_id: int, push_token: str) -> bool:
+    result = db.execute(
+        delete(MobilePushToken).where(
+            MobilePushToken.push_token == push_token,
+            MobilePushToken.user_id == user_id,
+        )
+    )
+    db.flush()
+    return bool(result.rowcount)
+
+
+def list_active_household_push_tokens(db, household_id: int) -> list[MobilePushToken]:
+    family_stmt = (
+        select(MobilePushToken)
+        .join(HouseholdMember, HouseholdMember.user_id == MobilePushToken.user_id)
+        .join(User, User.id == HouseholdMember.user_id)
+        .where(
+            HouseholdMember.household_id == household_id,
+            HouseholdMember.role.in_(("owner", "member")),
+            User.is_active.is_(True),
+            MobilePushToken.is_active.is_(True),
+        )
+    )
+    by_id: dict[int, MobilePushToken] = {row.id: row for row in db.scalars(family_stmt)}
+    household = db.get(Household, household_id)
+    if household is not None and household.organization_id is not None:
+        org_stmt = (
+            select(MobilePushToken)
+            .join(OrganizationMember, OrganizationMember.user_id == MobilePushToken.user_id)
+            .join(Organization, Organization.id == OrganizationMember.organization_id)
+            .join(User, User.id == OrganizationMember.user_id)
+            .where(
+                OrganizationMember.organization_id == household.organization_id,
+                Organization.is_active.is_(True),
+                OrganizationMember.role.in_(("org_admin", "care_staff")),
+                User.is_active.is_(True),
+                MobilePushToken.is_active.is_(True),
+            )
+        )
+        for row in db.scalars(org_stmt):
+            by_id.setdefault(row.id, row)
+    return list(by_id.values())
+
+
+def deactivate_mobile_push_tokens(
+    db,
+    token_ids: Sequence[int],
+    now: datetime,
+) -> int:
+    ids = list(dict.fromkeys(token_ids))
+    if not ids:
+        return 0
+    result = db.execute(
+        update(MobilePushToken)
+        .where(MobilePushToken.id.in_(ids))
+        .values(is_active=False, updated_at=now)
+    )
+    db.flush()
+    return int(result.rowcount or 0)

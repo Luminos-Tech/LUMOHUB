@@ -1,0 +1,21 @@
+# Overlay for Production ESP32-S3-WROOM-1-N16R8 (16MB Flash / 8MB Octal PSRAM)
+# Bench-flashable Hardware v2 profile: OTA + rollback + NVS encryption + strict TLS + 4G + power/LED HAL.
+# Does NOT burn eFuses. For Secure Boot v2 + Flash Encryption RELEASE use sdkconfig.defaults.prod_security on top.
+# Build: idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.prod16mb" build
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=n
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_16mb_ota.csv"
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
+
+# Signed-OTA rollback + encrypted NVS (keys stored in nvs_key partition)
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_NVS_ENCRYPTION=y
+
+# Hardware v2 + production network policy
+CONFIG_LUMO_PROD_STRICT_TLS=y
+CONFIG_LUMO_POWER_SENSE_ENABLED=y
+CONFIG_LUMO_LED_RMT_ENABLED=y
+CONFIG_LUMO_LTE_ENABLED=y
+CONFIG_LUMO_BLE_REQUIRE_BONDING=y

@@ -1,608 +1,349 @@
+/**
+ * @file lumo_band_central.c
+ * @brief 2-Slot NimBLE Central GAP + Bonding + Near-field Pair (MAX_CONN=3).
+ */
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "sdkconfig.h"
 #include "esp_err.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "host/ble_gap.h"
-#include "host/ble_gatt.h"
 #include "host/ble_hs.h"
-#include "host/ble_hs_adv.h"
-#include "host/ble_hs_mbuf.h"
-#include "host/ble_uuid.h"
+#include "host/ble_store.h"
 #include "host/util/util.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
-#include "nvs_flash.h"
 #include "os/os_mbuf.h"
 
 #include "lumo_band_central.h"
+#include "lumo_band_gatt.h"
+#include "lumo_band_policy.h"
 #include "lumo_band_state.h"
 #include "lumo_imu_ai.h"
-#include "device_control/device_control.h"
 
-#define TARGET_NAME "LUMO-TEST-C3"
-#define SAMPLE_SIZE 12U
-#define BLE_PAYLOAD_VERSION 0x02U
-#define MPU_DIAGNOSTIC_VERSION 0x03U
-#define MPU_DIAGNOSTIC_SIZE 20U
+#ifdef CONFIG_LUMO_BLE_REQUIRE_BONDING
+#define LUMO_REQUIRE_BONDING true
+#else
+#define LUMO_REQUIRE_BONDING false
+#endif
+
+void ble_store_config_init(void);
 
 static const char *TAG = "BAND_BLE";
-static portMUX_TYPE s_diagnostic_lock = portMUX_INITIALIZER_UNLOCKED;
-static lumo_band_diagnostic_t s_diagnostic;
-static bool s_pending_impact_eval = false;
-static uint64_t s_pending_impact_ms = 0;
+static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 
-void lumo_band_get_diagnostic(lumo_band_diagnostic_t *snapshot)
-{
-    if (snapshot == NULL) return;
-    portENTER_CRITICAL(&s_diagnostic_lock);
-    *snapshot = s_diagnostic;
-    portEXIT_CRITICAL(&s_diagnostic_lock);
-}
+static lumo_ble_slot_conn_t s_conns[LUMO_BAND_MAX_SLOTS];
+static lumo_ble_slot_sec_t s_slot_sec[LUMO_BAND_MAX_SLOTS];
+static lumo_pair_session_t s_pair_sess;
+static lumo_band_discovered_t s_last_discovered;
+static bool s_has_discovered = false;
 
-/* NimBLE stores UUID bytes least-significant first. */
-static const ble_uuid128_t target_service_uuid = BLE_UUID128_INIT(
-    0xf0, 0xde, 0xbc, 0x9a, 0x78, 0x56, 0x34, 0x12,
-    0x78, 0x56, 0x34, 0x12, 0x78, 0x56, 0x34, 0x12);
-static const ble_uuid128_t target_sample_uuid = BLE_UUID128_INIT(
-    0xf1, 0xde, 0xbc, 0x9a, 0x78, 0x56, 0x34, 0x12,
-    0x78, 0x56, 0x34, 0x12, 0x78, 0x56, 0x34, 0x12);
-
-static uint8_t own_addr_type;
-static ble_addr_t target_addr;
-static bool target_pending;
-static bool scanning;
-static bool connecting;
-static bool service_found;
-static bool characteristic_found;
-static bool cccd_found;
-static uint16_t connection_handle = BLE_HS_CONN_HANDLE_NONE;
-static uint16_t service_start_handle;
-static uint16_t service_end_handle;
-static uint16_t sample_handle;
-static uint16_t cccd_handle;
+static uint8_t s_own_addr_type;
+static bool s_ble_ready = false;
+static bool s_scanning = false;
+static bool s_connect_pending = false;
+static uint8_t s_pending_slot = 0;
+static ble_addr_t s_pending_addr;
 
 static int gap_event(struct ble_gap_event *event, void *arg);
-static void restart_scan(void);
+static void ensure_scanning(void);
 
-static uint16_t read_u16_le(const uint8_t *src)
+static uint64_t now_ms(void) { return (uint64_t)(esp_timer_get_time() / 1000ULL); }
+
+static int find_slot_by_conn_handle(uint16_t conn_handle)
 {
-    return (uint16_t)src[0] | ((uint16_t)src[1] << 8);
+    if (conn_handle == BLE_HS_CONN_HANDLE_NONE) return -1;
+    for (int i = 0; i < (int)LUMO_BAND_MAX_SLOTS; i++) {
+        if (s_conns[i].conn_handle == conn_handle) return i;
+    }
+    return -1;
 }
 
-static void log_address(const char *label, const ble_addr_t *addr)
+static bool any_slot_connecting(void)
 {
-    ESP_LOGI(TAG, "%s %02X:%02X:%02X:%02X:%02X:%02X",
-             label,
-             addr->val[5], addr->val[4], addr->val[3],
-             addr->val[2], addr->val[1], addr->val[0]);
+    for (int i = 0; i < (int)LUMO_BAND_MAX_SLOTS; i++) {
+        if (s_conns[i].connecting) return true;
+    }
+    return false;
 }
 
-static void fail_connection(const char *stage)
+static void reset_slot_conn(uint8_t slot)
 {
-    ESP_LOGE(TAG, "%s failed", stage);
-    if (connection_handle != BLE_HS_CONN_HANDLE_NONE) {
-        (void)ble_gap_terminate(connection_handle, BLE_ERR_REM_USER_CONN_TERM);
+    if (slot >= LUMO_BAND_MAX_SLOTS) return;
+    memset(&s_conns[slot], 0, sizeof(s_conns[slot]));
+    s_conns[slot].conn_handle = BLE_HS_CONN_HANDLE_NONE;
+    lumo_ble_sec_reset(&s_slot_sec[slot]);
+}
+
+static void on_gatt_subscribed(uint8_t slot)
+{
+    if (slot >= LUMO_BAND_MAX_SLOTS) return;
+    portENTER_CRITICAL(&s_lock);
+    lumo_ble_sec_on_gatt_ready(&s_slot_sec[slot]);
+    portEXIT_CRITICAL(&s_lock);
+}
+
+static bool needs_scan(void)
+{
+    if (lumo_pair_session_is_active(&s_pair_sess, now_ms()) && band_slots_find_free_slot() >= 0) return true;
+    for (int i = 0; i < (int)LUMO_BAND_MAX_SLOTS; i++) {
+        if (g_band_slots[i].configured && g_band_slots[i].whitelisted &&
+            s_conns[i].conn_handle == BLE_HS_CONN_HANDLE_NONE && !s_conns[i].connecting) return true;
+    }
+#if CONFIG_LUMO_BLE_DEV_AUTO_CONNECT
+    if (band_slots_configured_count() == 0 && s_conns[0].conn_handle == BLE_HS_CONN_HANDLE_NONE) return true;
+#endif
+    return false;
+}
+
+static void connect_pending_target(void)
+{
+    if (!s_connect_pending || any_slot_connecting()) return;
+    uint8_t slot = s_pending_slot;
+    s_connect_pending = false;
+    if (slot >= LUMO_BAND_MAX_SLOTS || s_conns[slot].conn_handle != BLE_HS_CONN_HANDLE_NONE) return;
+    s_conns[slot].connecting = true;
+    s_conns[slot].peer_addr = s_pending_addr;
+    if (ble_gap_connect(s_own_addr_type, &s_pending_addr, 15000, NULL, gap_event, (void *)(uintptr_t)slot) != 0) {
+        s_conns[slot].connecting = false;
+        ensure_scanning();
+    }
+}
+
+static void ensure_scanning(void)
+{
+    if (!s_ble_ready || s_scanning || s_connect_pending || any_slot_connecting() || !needs_scan()) return;
+    struct ble_gap_disc_params params = {.itvl = 0x0020, .window = 0x0010, .passive = 0};
+    if (ble_gap_disc(s_own_addr_type, BLE_HS_FOREVER, &params, gap_event, NULL) == 0) {
+        s_scanning = true;
+        ESP_LOGI(TAG, "BLE scan active (pairing=%d)", (int)s_pair_sess.active);
+    }
+}
+
+static void handle_disc_event(const struct ble_gap_disc_desc *disc)
+{
+    if (!s_scanning || s_connect_pending || any_slot_connecting()) return;
+    uint8_t mac[6];
+    lumo_ble_mac_from_nimble(disc->addr.val, mac);
+    int target_slot = band_slots_find_by_mac(mac);
+
+    if (target_slot >= 0) {
+        if (!g_band_slots[target_slot].whitelisted ||
+            s_conns[target_slot].conn_handle != BLE_HS_CONN_HANDLE_NONE) return;
     } else {
-        connecting = false;
-        restart_scan();
+        lumo_ble_adv_info_t adv;
+        lumo_band_gatt_parse_adv(disc->data, disc->length_data, mac, disc->rssi, &adv);
+        lumo_band_discovered_t found;
+        portENTER_CRITICAL(&s_lock);
+        bool hit = lumo_pair_session_evaluate_adv(&s_pair_sess, &adv, false, now_ms(), &found);
+        if (hit) { s_last_discovered = found; s_has_discovered = true; }
+        portEXIT_CRITICAL(&s_lock);
+        if (hit) {
+            ESP_LOGI(TAG, "Near-field Band found: %s (%s rssi=%d)", found.mac_str, found.device_name, found.rssi_dbm);
+            (void)ble_gap_disc_cancel();
+            s_scanning = false;
+            return;
+        }
+#if CONFIG_LUMO_BLE_DEV_AUTO_CONNECT
+        if (band_slots_configured_count() == 0 && s_conns[0].conn_handle == BLE_HS_CONN_HANDLE_NONE &&
+            (lumo_band_name_matches(adv.name, adv.name_len) || adv.has_lumo_svc_uuid)) {
+            target_slot = 0;
+            portENTER_CRITICAL(&s_lock);
+            g_band_slots[0].configured = true; g_band_slots[0].whitelisted = true;
+            memcpy(g_band_slots[0].mac, mac, 6);
+            lumo_ai_slot_assign(0, mac, LUMO_WEAR_WRIST_BAND);
+            portEXIT_CRITICAL(&s_lock);
+        }
+#endif
     }
+    if (target_slot < 0) return;
+    s_pending_slot = (uint8_t)target_slot;
+    s_pending_addr = disc->addr;
+    s_connect_pending = true;
+    if (ble_gap_disc_cancel() == 0) { s_scanning = false; connect_pending_target(); }
+    else s_connect_pending = false;
 }
 
-static int subscription_written(uint16_t conn_handle,
-                                const struct ble_gatt_error *error,
-                                struct ble_gatt_attr *attr,
-                                void *arg)
+static void handle_sec_action(uint8_t slot, lumo_ble_sec_action_t act, uint16_t conn_handle)
 {
-    (void)conn_handle;
-    (void)attr;
-    (void)arg;
-
-    if (error->status == 0) {
-        ESP_LOGI(TAG, "Notify subscribed; waiting for samples");
-        return 0;
-    }
-
-    fail_connection("Notification subscription");
-    return error->status;
-}
-
-static int descriptor_discovered(uint16_t conn_handle,
-                                 const struct ble_gatt_error *error,
-                                 uint16_t chr_val_handle,
-                                 const struct ble_gatt_dsc *descriptor,
-                                 void *arg)
-{
-    uint8_t enable_notify[2] = {1, 0};
-    int rc;
-
-    (void)chr_val_handle;
-    (void)arg;
-
-    if (error->status == 0 && descriptor != NULL) {
-        if (cccd_found ||
-            ble_uuid_cmp(&descriptor->uuid.u,
-                         BLE_UUID16_DECLARE(BLE_GATT_DSC_CLT_CFG_UUID16)) != 0) {
-            return 0;
-        }
-
-        cccd_found = true;
-        cccd_handle = descriptor->handle;
-        return 0;
-    }
-
-    if (error->status == BLE_HS_EDONE) {
-        if (!cccd_found) {
-            fail_connection("CCCD discovery");
-            return BLE_HS_ENOENT;
-        }
-
-        ESP_LOGI(TAG, "CCCD found; subscribing");
-        rc = ble_gattc_write_flat(conn_handle,
-                                  cccd_handle,
-                                  enable_notify,
-                                  sizeof(enable_notify),
-                                  subscription_written,
-                                  NULL);
-        if (rc != 0) {
-            fail_connection("Notification subscription");
-        }
-        return rc;
-    }
-
-    fail_connection("CCCD discovery");
-    return error->status;
-}
-
-static int characteristic_discovered(uint16_t conn_handle,
-                                     const struct ble_gatt_error *error,
-                                     const struct ble_gatt_chr *characteristic,
-                                     void *arg)
-{
-    int rc;
-
-    (void)arg;
-
-    if (error->status == 0 && characteristic != NULL) {
-        if (characteristic_found) {
-            return 0;
-        }
-        if ((characteristic->properties & BLE_GATT_CHR_PROP_NOTIFY) == 0) {
-            fail_connection("Characteristic has no NOTIFY property");
-            return BLE_HS_ENOTSUP;
-        }
-
-        characteristic_found = true;
-        sample_handle = characteristic->val_handle;
-        return 0;
-    }
-
-    if (error->status == BLE_HS_EDONE) {
-        if (!characteristic_found) {
-            fail_connection("Characteristic discovery");
-            return BLE_HS_ENOENT;
-        }
-
-        ESP_LOGI(TAG, "Characteristic found; handle=%u", sample_handle);
-        rc = ble_gattc_disc_all_dscs(conn_handle,
-                                     sample_handle,
-                                     service_end_handle,
-                                     descriptor_discovered,
-                                     NULL);
-        if (rc != 0) {
-            fail_connection("CCCD discovery");
-        }
-        return rc;
-    }
-
-    fail_connection("Characteristic discovery");
-    return error->status;
-}
-
-static int service_discovered(uint16_t conn_handle,
-                              const struct ble_gatt_error *error,
-                              const struct ble_gatt_svc *service,
-                              void *arg)
-{
-    int rc;
-
-    (void)arg;
-
-    if (error->status == 0 && service != NULL) {
-        if (service_found) {
-            return 0;
-        }
-
-        service_found = true;
-        service_start_handle = service->start_handle;
-        service_end_handle = service->end_handle;
-        return 0;
-    }
-
-    if (error->status == BLE_HS_EDONE) {
-        if (!service_found) {
-            fail_connection("Service discovery");
-            return BLE_HS_ENOENT;
-        }
-
-        ESP_LOGI(TAG, "Service found; discovering characteristic");
-        rc = ble_gattc_disc_chrs_by_uuid(conn_handle,
-                                         service_start_handle,
-                                         service_end_handle,
-                                         &target_sample_uuid.u,
-                                         characteristic_discovered,
-                                         NULL);
-        if (rc != 0) {
-            fail_connection("Characteristic discovery");
-        }
-        return rc;
-    }
-
-    fail_connection("Service discovery");
-    return error->status;
-}
-
-static void connect_to_target(void)
-{
-    int rc;
-
-    if (!target_pending || connecting ||
-        connection_handle != BLE_HS_CONN_HANDLE_NONE) {
-        return;
-    }
-
-    target_pending = false;
-    connecting = true;
-    log_address("Connecting to", &target_addr);
-    rc = ble_gap_connect(own_addr_type, &target_addr, 30000,
-                         NULL, gap_event, NULL);
-    if (rc != 0) {
-        ESP_LOGE(TAG, "Cannot connect: %d", rc);
-        connecting = false;
-        restart_scan();
-    }
-}
-
-static void restart_scan(void)
-{
-    struct ble_gap_disc_params params = {0};
-    int rc;
-
-    if (scanning || connecting || connection_handle != BLE_HS_CONN_HANDLE_NONE) {
-        return;
-    }
-
-    target_pending = false;
-    params.passive = 0;
-    params.filter_duplicates = 0;
-    params.itvl = 0x0010;
-    params.window = 0x0010;
-
-    ESP_LOGI(TAG, "Scanning for %s...", TARGET_NAME);
-    rc = ble_gap_disc(own_addr_type, BLE_HS_FOREVER,
-                      &params, gap_event, NULL);
-    if (rc == 0) {
-        scanning = true;
-    } else {
-        ESP_LOGE(TAG, "Cannot start scan: %d", rc);
+    if (act == LUMO_BLE_SEC_ACT_DISCONNECT) lumo_band_gatt_fail(slot, "whitelist/bonding rejected");
+    else if (act == LUMO_BLE_SEC_ACT_INITIATE_SECURITY) {
+        if (ble_gap_security_initiate(conn_handle) != 0) lumo_band_gatt_fail(slot, "sec init");
+    } else if (act == LUMO_BLE_SEC_ACT_START_GATT && !s_conns[slot].svc_found) {
+        if (lumo_band_gatt_start_discovery(slot) != 0) lumo_band_gatt_fail(slot, "svc disc start");
     }
 }
 
 static int gap_event(struct ble_gap_event *event, void *arg)
 {
-    struct ble_hs_adv_fields fields = {0};
-    uint8_t payload[MPU_DIAGNOSTIC_SIZE];
-    uint16_t length;
-    int rc;
-
-    (void)arg;
-
+    uint8_t slot_arg = (uint8_t)(uintptr_t)arg;
     switch (event->type) {
     case BLE_GAP_EVENT_DISC:
-        if (!scanning || target_pending || connecting ||
-            connection_handle != BLE_HS_CONN_HANDLE_NONE) {
-            return 0;
-        }
-
-        rc = ble_hs_adv_parse_fields(&fields,
-                                     event->disc.data,
-                                     event->disc.length_data);
-        if (rc != 0 || fields.name == NULL ||
-            fields.name_len != strlen(TARGET_NAME) ||
-            memcmp(fields.name, TARGET_NAME, fields.name_len) != 0) {
-            return 0;
-        }
-
-        memcpy(&target_addr, &event->disc.addr, sizeof(target_addr));
-        target_pending = true;
-        log_address("Found LUMO-TEST-C3 at", &target_addr);
-        rc = ble_gap_disc_cancel();
-        if (rc != 0) {
-            target_pending = false;
-            ESP_LOGE(TAG, "Cannot stop scan: %d", rc);
-        } else {
-            /* NimBLE does not emit DISC_COMPLETE after an explicit cancel. */
-            scanning = false;
-            connect_to_target();
-        }
+        handle_disc_event(&event->disc);
         return 0;
-
     case BLE_GAP_EVENT_DISC_COMPLETE:
-        scanning = false;
-        if (target_pending) {
-            connect_to_target();
-        } else {
-            restart_scan();
-        }
+        s_scanning = false;
+        if (s_connect_pending) connect_pending_target(); else ensure_scanning();
         return 0;
-
-    case BLE_GAP_EVENT_CONNECT:
-        connecting = false;
-        if (event->connect.status != 0) {
-            ESP_LOGW(TAG, "Connection failed: %d", event->connect.status);
-            restart_scan();
-            return 0;
-        }
-
-        connection_handle = event->connect.conn_handle;
-        portENTER_CRITICAL(&s_diagnostic_lock);
-        memset(&s_diagnostic, 0, sizeof(s_diagnostic));
-        s_diagnostic.connected = true;
-        portEXIT_CRITICAL(&s_diagnostic_lock);
-        service_found = false;
-        characteristic_found = false;
-        cccd_found = false;
-        ESP_LOGI(TAG, "Connected; discovering service");
-        rc = ble_gattc_disc_svc_by_uuid(connection_handle,
-                                         &target_service_uuid.u,
-                                         service_discovered,
-                                         NULL);
-        if (rc != 0) {
-            fail_connection("Service discovery");
-        }
+    case BLE_GAP_EVENT_CONNECT: {
+        if (slot_arg >= LUMO_BAND_MAX_SLOTS) return 0;
+        s_conns[slot_arg].connecting = false;
+        if (event->connect.status != 0) { ensure_scanning(); return 0; }
+        uint16_t ch = event->connect.conn_handle;
+        s_conns[slot_arg].conn_handle = ch;
+        s_conns[slot_arg].svc_found = s_conns[slot_arg].chr_found = s_conns[slot_arg].cccd_found = false;
+        struct ble_gap_conn_desc desc = {0};
+        uint8_t peer_mac[6];
+        const uint8_t *raw = (ble_gap_conn_find(ch, &desc) == 0) ? desc.peer_id_addr.val : s_conns[slot_arg].peer_addr.val;
+        lumo_ble_mac_from_nimble(raw, peer_mac);
+        portENTER_CRITICAL(&s_lock);
+        band_slot_set_connected(slot_arg, true);
+        lumo_ble_sec_action_t act = lumo_ble_sec_on_connect(
+            &s_slot_sec[slot_arg], peer_mac, g_band_slots[slot_arg].mac, g_band_slots[slot_arg].whitelisted, LUMO_REQUIRE_BONDING);
+        portEXIT_CRITICAL(&s_lock);
+        handle_sec_action(slot_arg, act, ch);
         return 0;
-
-    case BLE_GAP_EVENT_DISCONNECT:
-        ESP_LOGI(TAG, "Disconnected, rescanning...");
-        connection_handle = BLE_HS_CONN_HANDLE_NONE;
-        portENTER_CRITICAL(&s_diagnostic_lock);
-        s_diagnostic.connected = false;
-        portEXIT_CRITICAL(&s_diagnostic_lock);
-        connecting = false;
-        service_found = false;
-        characteristic_found = false;
-        cccd_found = false;
-        restart_scan();
-        return 0;
-
-    case BLE_GAP_EVENT_NOTIFY_RX:
-        if (event->notify_rx.conn_handle != connection_handle ||
-            event->notify_rx.attr_handle != sample_handle) {
-            return 0;
+    }
+    case BLE_GAP_EVENT_ENC_CHANGE: {
+        int slot = find_slot_by_conn_handle(event->enc_change.conn_handle);
+        if (slot < 0) return 0;
+        struct ble_gap_conn_desc desc = {0};
+        bool enc = false, bonded = false;
+        if (ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0) {
+            enc = desc.sec_state.encrypted != 0; bonded = desc.sec_state.bonded != 0;
         }
-
-        length = (uint16_t)OS_MBUF_PKTLEN(event->notify_rx.om);
-        if (length != SAMPLE_SIZE && length != MPU_DIAGNOSTIC_SIZE) {
-            ESP_LOGW(TAG, "Unexpected notify length: %u", length);
-            return 0;
-        }
-
-        rc = os_mbuf_copydata(event->notify_rx.om, 0,
-                              length, payload);
-        if (rc == 0) {
-            const uint8_t version = payload[0];
-            const uint8_t state = payload[1];
-            if (version == MPU_DIAGNOSTIC_VERSION && length == MPU_DIAGNOSTIC_SIZE && state <= 4) {
-                const uint64_t now_ms = esp_timer_get_time() / 1000ULL;
-                portENTER_CRITICAL(&s_diagnostic_lock);
-                s_diagnostic.has_diagnostic = true;
-                s_diagnostic.has_sample = true;
-                s_diagnostic.state = state;
-                s_diagnostic.sequence = read_u16_le(&payload[2]);
-                s_diagnostic.sensor_age_ms = read_u16_le(&payload[4]);
-                for (int i = 0; i < 3; i++) {
-                    s_diagnostic.accel_raw[i] = (int16_t)read_u16_le(&payload[6 + 2 * i]);
-                    s_diagnostic.gyro_raw[i] = (int16_t)read_u16_le(&payload[12 + 2 * i]);
-                }
-                s_diagnostic.magnitude_x100 = read_u16_le(&payload[18]);
-                s_diagnostic.diagnostic_at_ms = now_ms;
-                s_diagnostic.received_at_ms = now_ms;
-                portEXIT_CRITICAL(&s_diagnostic_lock);
-
-                if (state != 4) {
-                    lumo_ai_push_raw_mpu6050(
-                        s_diagnostic.accel_raw[0], s_diagnostic.accel_raw[1], s_diagnostic.accel_raw[2],
-                        s_diagnostic.gyro_raw[0], s_diagnostic.gyro_raw[1], s_diagnostic.gyro_raw[2],
-                        now_ms
-                    );
-                    const float mag_g = (float)s_diagnostic.magnitude_x100 / 100.0f;
-                    if (!s_pending_impact_eval && (state == 2 || mag_g >= 2.5f)) {
-                        s_pending_impact_eval = true;
-                        s_pending_impact_ms = now_ms;
-                        g_band_state.ai_ready = false;
-                        g_band_state.ai_pending = true;
-                        g_band_state.ai_pending_ms = now_ms;
-                        g_band_state.ai_suppressed = false;
-                        ESP_LOGW(TAG, "Impact burst detected (%.2fg); buffering 1.8s post-impact for Hub Dual-AI",
-                                 (double)mag_g);
-                    }
-                    if (s_pending_impact_eval &&
-                        (now_ms - s_pending_impact_ms) >= 1800ULL &&
-                        lumo_ai_buffer_ready()) {
-                        lumo_ai_dual_result_t ai_res;
-                        s_pending_impact_eval = false;
-                        if (lumo_ai_evaluate_ring(&ai_res)) {
-                            char ai_metrics[160];
-                            band_state_update_ai(&ai_res);
-                            lumo_ai_format_metrics(&ai_res, ai_metrics, sizeof(ai_metrics));
-                            ESP_LOGW(TAG, "[LUMO_AI] %s", ai_metrics);
-                            device_control_log(
-                                ai_res.should_trigger_voice_check ? 'E' : 'I',
-                                "LUMO_AI",
-                                ai_res.commentary
-                            );
-                        }
-                    }
-                }
-                return 0;
-            }
-            if (version != BLE_PAYLOAD_VERSION || length != SAMPLE_SIZE || state > 4) {
-                ESP_LOGW(TAG, "Unsupported BLE sample: version=0x%02X length=%u state=%u",
-                         version, length, state);
-                return 0;
-            }
-            const uint16_t magnitude_x100 = read_u16_le(&payload[2]);
-            const uint16_t peak1s_x100 = read_u16_le(&payload[4]);
-            const uint8_t heart_rate = payload[6];
-            const uint16_t steps = read_u16_le(&payload[7]);
-            const uint8_t battery = payload[9];
-            const uint8_t band_ai_cls = payload[10];
-            const uint8_t band_ai_conf = payload[11];
-
-            /* Update shared state — consumed by main task's alert evaluator */
-            band_state_update(state, heart_rate, steps, battery,
-                             magnitude_x100, peak1s_x100);
-            if (band_ai_cls < LUMO_AI_NUM_CLASSES && band_ai_conf > 0) {
-                ESP_LOGI(TAG, "Band edge AI tag: %s (%u%%)",
-                         lumo_ai_class_name((lumo_ai_class_t)band_ai_cls),
-                         (unsigned)band_ai_conf);
-            }
-            portENTER_CRITICAL(&s_diagnostic_lock);
-            s_diagnostic.has_sample = true;
-            if (!s_diagnostic.has_diagnostic) {
-                s_diagnostic.state = state;
-                s_diagnostic.magnitude_x100 = magnitude_x100;
-            }
-            s_diagnostic.peak_x100 = peak1s_x100;
-            s_diagnostic.received_at_ms = esp_timer_get_time() / 1000ULL;
-            portEXIT_CRITICAL(&s_diagnostic_lock);
-
-            /* Log level theo mức nghiêm trọng của state */
-            switch (state) {
-            case 0: /* IDLE — bình thường */
-                ESP_LOGI(TAG,
-                         "RECV: v=%u st=IDLE      |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u",
-                         (unsigned)version,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            case 1: /* MOVE — bình thường */
-                ESP_LOGI(TAG,
-                         "RECV: v=%u st=MOVE      |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u",
-                         (unsigned)version,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            case 2: /* IMPACT_WAIT — cảnh báo: có thể ngã */
-                ESP_LOGW(TAG,
-                         "RECV: v=%u st=IMPACT_WAIT |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u  ⚠️ CHECKING FALL",
-                         (unsigned)version,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            case 3: /* FALL_CONFIRMED — nguy hiểm: ngã đã xác nhận */
-                ESP_LOGE(TAG,
-                         "RECV: v=%u st=FALL_CONFIRMED |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u  🚨 FALL DETECTED!",
-                         (unsigned)version,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            case 4: /* SENSOR_OFFLINE — cảnh báo: mất kết nối wearable */
-                ESP_LOGW(TAG,
-                         "RECV: v=%u st=SENSOR_OFFLINE |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u  ⚠️ WEARABLE DISCONNECTED",
-                         (unsigned)version,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            default:
-                ESP_LOGW(TAG,
-                         "RECV: v=%u st=UNKNOWN(0x%02X) |a|=%.2fg peak=%.2fg hr=%u steps=%u bat=%u",
-                         (unsigned)version,
-                         (unsigned)state,
-                         (double)magnitude_x100 / 100.0,
-                         (double)peak1s_x100 / 100.0,
-                         (unsigned)heart_rate,
-                         (unsigned)steps,
-                         (unsigned)battery);
-                break;
-            }
-        } else {
-            ESP_LOGW(TAG, "Cannot copy notification: %d", rc);
-        }
+        portENTER_CRITICAL(&s_lock);
+        lumo_ble_sec_action_t act = lumo_ble_sec_on_enc_change(
+            &s_slot_sec[slot], event->enc_change.status, enc, bonded, LUMO_REQUIRE_BONDING);
+        band_slot_set_bonded((uint8_t)slot, event->enc_change.status == 0 && enc && bonded);
+        portEXIT_CRITICAL(&s_lock);
+        handle_sec_action((uint8_t)slot, act, event->enc_change.conn_handle);
         return 0;
-
-    default:
+    }
+    case BLE_GAP_EVENT_REPEAT_PAIRING: {
+        struct ble_gap_conn_desc desc;
+        if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) (void)ble_store_util_delete_peer(&desc.peer_id_addr);
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    }
+    case BLE_GAP_EVENT_DISCONNECT: {
+        int slot = find_slot_by_conn_handle(event->disconnect.conn.conn_handle);
+        if (slot >= 0) {
+            ESP_LOGW(TAG, "Slot %d disconnected (reason=%d)", slot + 1, event->disconnect.reason);
+            reset_slot_conn((uint8_t)slot);
+            portENTER_CRITICAL(&s_lock); band_slot_set_connected((uint8_t)slot, false); portEXIT_CRITICAL(&s_lock);
+        }
+        ensure_scanning();
         return 0;
+    }
+    case BLE_GAP_EVENT_NOTIFY_RX: {
+        int slot = find_slot_by_conn_handle(event->notify_rx.conn_handle);
+        if (slot < 0 || event->notify_rx.attr_handle != s_conns[slot].sample_handle) return 0;
+        portENTER_CRITICAL(&s_lock);
+        bool ok = lumo_ble_sec_can_accept_notify(
+            &s_slot_sec[slot], (uint8_t)slot, g_band_slots[slot].mac, g_band_slots[slot].whitelisted, LUMO_REQUIRE_BONDING);
+        portEXIT_CRITICAL(&s_lock);
+        if (!ok) return 0;
+        uint16_t length = (uint16_t)OS_MBUF_PKTLEN(event->notify_rx.om);
+        if (length != LUMO_BAND_PKT_SAMPLE_LEN && length != LUMO_BAND_PKT_DIAG_LEN) return 0;
+        uint8_t payload[LUMO_BAND_PKT_DIAG_LEN];
+        if (os_mbuf_copydata(event->notify_rx.om, 0, length, payload) == 0) lumo_band_gatt_handle_notify((uint8_t)slot, payload, length, &s_lock);
+        return 0;
+    }
+    default: return 0;
     }
 }
 
-static void on_reset(int reason)
-{
-    ESP_LOGE(TAG, "NimBLE reset; reason=%d", reason);
-}
-
+static void on_reset(int reason) { ESP_LOGE(TAG, "NimBLE reset; reason=%d", reason); }
 static void on_sync(void)
 {
-    int rc = ble_hs_util_ensure_addr(0);
-    if (rc == 0) {
-        rc = ble_hs_id_infer_auto(0, &own_addr_type);
-    }
-    if (rc == 0) {
-        restart_scan();
-    } else {
-        ESP_LOGE(TAG, "Cannot prepare local BLE address: %d", rc);
+    if (ble_hs_util_ensure_addr(0) == 0 && ble_hs_id_infer_auto(0, &s_own_addr_type) == 0) {
+        s_ble_ready = true;
+        ensure_scanning();
     }
 }
-
-static void host_task(void *param)
-{
-    (void)param;
-    nimble_port_run();
-    nimble_port_freertos_deinit();
-}
+static void host_task(void *param) { (void)param; nimble_port_run(); nimble_port_freertos_deinit(); }
 
 esp_err_t lumo_band_central_start(void)
 {
-    lumo_ai_init();
     lumo_ai_run_self_test();
-    esp_err_t err = nvs_flash_init();
-
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES ||
-        err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        err = nvs_flash_erase();
-        if (err == ESP_OK) {
-            err = nvs_flash_init();
-        }
-    }
-    if (err != ESP_OK) {
-        return err;
-    }
-
-    err = nimble_port_init();
-    if (err != ESP_OK) {
-        return err;
-    }
-
+    lumo_pair_session_init(&s_pair_sess);
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) reset_slot_conn(i);
+    lumo_band_gatt_init_conns(s_conns, ensure_scanning, on_gatt_subscribed);
+    esp_err_t err = nimble_port_init();
+    if (err != ESP_OK) return err;
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.sm_io_cap = BLE_SM_IO_CAP_NO_IO;
+    ble_hs_cfg.sm_bonding = 1;
+    ble_hs_cfg.sm_mitm = 0;
+    ble_hs_cfg.sm_sc = 1;
+    ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+    ble_store_config_init();
     nimble_port_freertos_init(host_task);
-    ESP_LOGI(TAG, "ESP32-S3 BLE central started");
+    ESP_LOGI(TAG, "NimBLE 2-slot central started (MAX_CONN=%d bonding=%d)", CONFIG_BT_NIMBLE_MAX_CONNECTIONS, (int)LUMO_REQUIRE_BONDING);
     return ESP_OK;
+}
+
+void lumo_band_central_apply_whitelist(const lumo_band_whitelist_entry_t *entries, size_t count)
+{
+    uint8_t old_mac[LUMO_BAND_MAX_SLOTS][6];
+    bool old_cfg[LUMO_BAND_MAX_SLOTS];
+    portENTER_CRITICAL(&s_lock);
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        old_cfg[i] = g_band_slots[i].configured;
+        memcpy(old_mac[i], g_band_slots[i].mac, 6);
+    }
+    uint8_t changed = band_slots_apply_whitelist(entries, count);
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) if ((changed & (1U << i)) != 0) lumo_ble_sec_reset(&s_slot_sec[i]);
+    portEXIT_CRITICAL(&s_lock);
+
+    for (uint8_t i = 0; i < LUMO_BAND_MAX_SLOTS; i++) {
+        if ((changed & (1U << i)) == 0) continue;
+        if (s_conns[i].conn_handle != BLE_HS_CONN_HANDLE_NONE) (void)ble_gap_terminate(s_conns[i].conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+        if (s_ble_ready && old_cfg[i]) lumo_band_gatt_delete_peer_bonds(old_mac[i]);
+    }
+    ensure_scanning();
+}
+
+bool lumo_band_central_start_pair_mode(uint32_t duration_ms)
+{
+    int free_slot = band_slots_find_free_slot();
+    if (free_slot < 0) return false;
+    portENTER_CRITICAL(&s_lock);
+    s_has_discovered = false;
+    bool ok = lumo_pair_session_start(&s_pair_sess, now_ms(), duration_ms, free_slot);
+    portEXIT_CRITICAL(&s_lock);
+    if (ok) ensure_scanning();
+    return ok;
+}
+
+void lumo_band_central_stop_pair_mode(void)
+{
+    portENTER_CRITICAL(&s_lock); lumo_pair_session_stop(&s_pair_sess); portEXIT_CRITICAL(&s_lock);
+}
+
+bool lumo_band_central_is_pairing(void) { return lumo_pair_session_is_active(&s_pair_sess, now_ms()); }
+
+bool lumo_band_central_consume_discovered(lumo_band_discovered_t *out)
+{
+    if (out == NULL) return false;
+    portENTER_CRITICAL(&s_lock);
+    bool hit = s_has_discovered;
+    if (hit) { *out = s_last_discovered; s_has_discovered = false; }
+    portEXIT_CRITICAL(&s_lock);
+    return hit;
+}
+
+uint8_t lumo_band_central_paired_count(void) { return band_slots_configured_count(); }
+
+void lumo_band_get_diagnostic(uint8_t slot_idx, lumo_band_diagnostic_t *snapshot)
+{
+    if (snapshot == NULL || slot_idx >= LUMO_BAND_MAX_SLOTS) return;
+    portENTER_CRITICAL(&s_lock); *snapshot = g_band_slots[slot_idx].diagnostic; portEXIT_CRITICAL(&s_lock);
 }

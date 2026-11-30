@@ -1,0 +1,172 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #F7FAFF;
+  --color-bg-muted: #EAF3FF;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #F2F8FF;
+
+  --color-border: #CFE4FF;
+  --color-border-strong: #9EC5F8;
+
+  --color-text: #172554;
+  --color-text-secondary: #3B5284;
+  --color-text-muted: #5B73A3;
+
+  --color-accent: #2558D9;
+  --color-accent-hover: #1D47B8;
+  --color-accent-soft: #D6EBFF;
+
+  --color-safe: #059669;
+  --color-safe-soft: #D1FAE5;
+
+  --color-warn: #D97706;
+  --color-warn-soft: #FEF3C7;
+
+  --color-danger: #E11D48;
+  --color-danger-soft: #FFE4E6;
+
+  --color-offline: #64748B;
+  --color-offline-soft: #F1F5F9;
+
+  --radius-card: 20px;
+  --radius-subcard: 14px;
+  --radius-button: 12px;
+  --radius-pill: 9999px;
+
+  --shadow-card: 0 8px 24px -4px rgba(23, 37, 84, 0.06);
+
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-num: "Manrope", "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.24;
+    letter-spacing: -0.005em;
+    color: var(--color-text);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Lock extrabold to 700 so Vietnamese stacked diacritics stay crisp */
+.font-extrabold {
+  font-weight: 700;
+}
+
+.tabular-nums {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.lumo-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.lumo-subcard {
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-subcard);
+}
+
+.lumo-nav-glass {
+  background-color: rgba(247, 250, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-color: var(--color-border);
+}
+
+.lumo-pressable {
+  transition: transform 100ms ease-out, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.lumo-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lumo-pulse-dot {
+  animation: lumo-soft-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes lumo-soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .lumo-pressable:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .lumo-pulse-dot {
+    animation: none !important;
+  }
+}

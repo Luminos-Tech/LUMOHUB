@@ -1,0 +1,66 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { X } from "lucide-react";
+
+interface SettingsSheetProps {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+export function SettingsSheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+}: SettingsSheetProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lumo-sheet-title"
+      className="fixed inset-0 z-40 bg-ink/45 p-0 sm:p-4 flex items-end sm:items-center justify-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="lumo-card w-full sm:max-w-xl max-h-[88dvh] flex flex-col overflow-hidden rounded-b-none sm:rounded-card">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border bg-surface shrink-0">
+          <div className="min-w-0">
+            <h2 id="lumo-sheet-title" className="text-lg font-bold text-ink truncate">
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className="text-xs text-ink-secondary mt-0.5 truncate">{subtitle}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            aria-label={`Đóng ${title}`}
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted shrink-0"
+          >
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto px-5 py-5 space-y-4">{children}</div>
+      </div>
+    </div>
+  );
+}

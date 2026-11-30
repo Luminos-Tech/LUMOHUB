@@ -469,7 +469,7 @@ async def lumo_wakeword_verify(audio: UploadFile = File(...)):
             os.unlink(tmp_in)
 
 
-@router.post("/audio/", tags=["LUMO Audio"])
+@router.post("/audio/", tags=["LUMO Audio"], dependencies=[Depends(get_current_active_user)])
 async def lumo_audio(request: Request, audio: UploadFile = File(...)):
     """Voice pipeline: STT (Groq Whisper) → TTT (Gemini) → Fast TTS + SHA-256 Cache.
 

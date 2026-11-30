@@ -15,7 +15,7 @@ extern "C"
      */
     typedef struct
     {
-        const char *output_path; // VD: "/spiffs/record.wav"
+        const char *output_path; // VD: "/littlefs/tmp/record.wav"
         int sample_rate;         // Phải khớp với mic_config_t.sample_rate, VD: 16000
         int duration_ms;         // > 0: tự dừng sau N ms | 0: chạy đến khi recorder_stop()
     } recorder_config_t;

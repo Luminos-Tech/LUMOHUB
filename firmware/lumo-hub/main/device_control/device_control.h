@@ -1,17 +1,12 @@
 #pragma once
 
-#include "esp_err.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-esp_err_t device_control_start(const char *device_code, const char *firmware_version);
-
-/* Non-blocking technical events only; never pass credentials or audio content. */
-#ifdef LUMO_DEVICE_CONTROL_ENABLED
+/* Local ESP_LOG technical trace shim (no legacy v1 WebSocket or shared server log). */
 void device_control_log(char level, const char *tag, const char *message);
-#else
-static inline void device_control_log(char level, const char *tag, const char *message)
-{
-    (void)level;
-    (void)tag;
-    (void)message;
+
+#ifdef __cplusplus
 }
 #endif

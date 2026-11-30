@@ -1,7 +1,6 @@
 # Lumo-Band BLE protocol
 
-The ESP32-C3 advertises `LUMO-TEST-C3` and keeps the existing 128-bit service
-and sample characteristic. The characteristic remains `READ | NOTIFY`.
+Both the `ESP32-C3` prototype (`LUMO-TEST-C3`) and the standardized `nRF52840` Zephyr target (`LUMO Band v2`) share the exact same 128-bit GATT UUIDs (`12345678-1234-5678-1234-56789abcdef0` / `...f1`) and binary wire payloads (`0x02` 12 bytes and `0x03` 20 bytes) implemented once in `src/lumo_band_proto.c`. This allows `lumo-hub` (`g_ai_slots[2]`) to recognize, bond, and stream both targets uniformly. The characteristic remains `READ | NOTIFY`.
 
 - Service UUID: `12345678-1234-5678-1234-56789abcdef0`
 - Characteristic UUID: `12345678-1234-5678-1234-56789abcdef1`
@@ -16,9 +15,9 @@ Every payload is exactly 12 bytes. Multi-byte fields are little-endian.
 | 1 | state | uint8 | `0=IDLE`, `1=MOVE`, `2=IMPACT_WAIT`, `3=FALL_CONFIRMED`, `4=SENSOR_OFFLINE` |
 | 2-3 | mag_x100 | uint16 LE | Current acceleration magnitude in g multiplied by 100 |
 | 4-5 | peak1s_x100 | uint16 LE | Maximum acceleration magnitude in the latest 1 second multiplied by 100 |
-| 6 | hr | uint8 | Test heart-rate value, range 60-100 |
-| 7-8 | steps | uint16 LE | Test step value, range 1000-9999 |
-| 9 | battery | uint8 | Test battery value, range 50-100 |
+| 6 | hr | uint8 | Heart rate BPM (`0` when sensor not fitted) |
+| 7-8 | steps | uint16 LE | Monotonic 10 Hz hysteresis step counter from MPU6050 magnitude |
+| 9 | battery | uint8 | Battery percentage (`0..100`; reference CR2450 LUT via SAADC on `nRF52840`, `100` on USB `ESP32-C3` prototype) |
 | 10 | reserved | uint8 | `0x00` |
 | 11 | reserved | uint8 | `0x00` |
 
@@ -56,5 +55,7 @@ diagnostic cadence the counter normally advances by roughly 20.
 The Hub sends a `MPU6050` log line every ~2 seconds through its existing
 WebSocket, including axes, magnitude, latest v2 peak, sequence and age.
 If no BLE samples/diagnostics arrive for 6 seconds, it reports stale data.
-Raw axes are withheld when offline/stale. These are diagnostics, not a claim
-that the MPU is calibrated or fall detection has been validated.
+Raw axes are withheld when offline/stale. These diagnostics, the reference
+CR2450 LUT, and the 3-phase fall FSM are prototype / design-target implementations —
+not a claim that MPU calibration, CR2450 battery life, IP67 sealing, or
+fall-detection accuracy have been field-validated.

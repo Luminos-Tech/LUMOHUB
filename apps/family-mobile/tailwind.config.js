@@ -1,0 +1,46 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ["./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  presets: [require("nativewind/preset")],
+  theme: {
+    extend: {
+      colors: {
+        bg: "#F7FAFF",
+        "bg-muted": "#EAF3FF",
+        surface: "#FFFFFF",
+        "surface-elevated": "#F2F8FF",
+        border: "#CFE4FF",
+        "border-strong": "#9EC5F8",
+        ink: "#172554",
+        "ink-secondary": "#3B5284",
+        "ink-muted": "#5B73A3",
+        accent: "#2558D9",
+        "accent-hover": "#1D47B8",
+        "accent-soft": "#D6EBFF",
+        safe: "#059669",
+        "safe-soft": "#D1FAE5",
+        warn: "#D97706",
+        "warn-soft": "#FEF3C7",
+        danger: "#E11D48",
+        "danger-soft": "#FFE4E6",
+        offline: "#64748B",
+        "offline-soft": "#F1F5F9",
+      },
+      borderRadius: {
+        card: "20px",
+        subcard: "14px",
+        btn: "12px",
+        pill: "9999px",
+      },
+      fontFamily: {
+        sans: ["BeVietnamPro_400Regular"],
+        "sans-medium": ["BeVietnamPro_500Medium"],
+        "sans-semibold": ["BeVietnamPro_600SemiBold"],
+        "sans-bold": ["BeVietnamPro_700Bold"],
+        num: ["Manrope_600SemiBold"],
+        "num-bold": ["Manrope_700Bold"],
+      },
+    },
+  },
+  plugins: [],
+};

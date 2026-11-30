@@ -8,13 +8,13 @@ This repository contains the current software platform and an ESP32 Hub prototyp
 
 Implemented in this repository:
 
-- FastAPI REST API with PostgreSQL/SQLAlchemy models, Alembic migrations, JWT authentication, and admin operations.
-- Events, calendar views, reminders, in-app notifications, Web Push subscriptions, devices, and physical event-button records.
-- AI text/audio endpoints and LUMO WebSockets for text, STT, LLM, and TTS flows.
-- Next.js dashboard for calendar, events, notifications, devices, settings, and administration.
-- ESP-IDF firmware for both prototypes:
-  - `firmware/lumo-hub/`: ESP32-S3 Hub (`v0.6.0-dsoft-stream-tts`) with Wi-Fi, I2S mic/audio streaming, physical button check-in, NimBLE Central (`0x02` telemetry + `0x03` 10 Hz IMU stream), and compile-time selectable on-device IMU TinyML (defaults to `LumoEventMLP` only for minimal Flash/RAM; switchable in 1 line to `Compact RF-25`, `LumoBurst1DCNN`, or 3-model ensemble).
-  - `firmware/lumo-band/`: ESP32-C3 + MPU6050 pure BLE wearable sensor node (`v0.4.1-mpu-ble-stream`) with no on-device ML weights — reads the IMU at `10 Hz`, tracks the baseline fall state machine (`IDLE -> IMPACT_WAIT -> FALL_CONFIRMED`), and streams `0x02` telemetry plus high-rate `10 Hz` raw IMU burst packets (`0x03`) upon impact (`|a| >= 2.5g` or `|a| < 0.65g`) to `lumo-hub`.
+- FastAPI v2.1 API (`backend/app/routes/v2/`) with PostgreSQL 16 (`lumo_app` / `lumo_migrator` dual-role RBAC), Redis 7 multi-worker state/pub-sub, Alembic migrations, JWT session-bound authentication (`sid`), encrypted voice storage (AES-256-GCM + HKDF), HMAC-SHA256 Hub authentication, FCM/APNs/Expo/Web Push, and admin/B2B operations.
+- Monorepo client apps sharing `@lumohub/family-shared` (`packages/family-shared/`):
+  - `apps/family-web/`: Next.js 14 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived on Git branch `archive/legacy-frontend-web`.
+  - `apps/family-mobile/`: Expo React Native companion app with `expo-secure-store` tokens, BLE Sec1 provisioning, push notifications, and offline voice caching.
+- ESP-IDF firmware for both prototypes (Zero-UI — OLED module permanently removed since `v0.5.1`):
+  - `firmware/lumo-hub/`: ESP32-S3 Hub (`2.1.0-phase3.1`) with Wi-Fi + BLE Sec1 Curve25519/PoP provisioning + Captive Portal fallback, I2S mic/audio streaming, GPIO42 physical button gestures, LittleFS + atomic WAV SHA-256 voice sync, signed HTTPS OTA, NimBLE Central 2-band whitelist bonding (`0x02` telemetry + `0x03` 10 Hz IMU stream), optional 4G LTE PPPoS failover scaffolding, and compile-time selectable on-device IMU TinyML (`LumoEventMLP` default; switchable to `Compact RF-25`, `LumoBurst1DCNN`, or ensemble).
+  - `firmware/lumo-band/`: ESP32-C3 (`v0.6.0-phase3.1-unified`) + MPU6050 BLE wearable sensor node (plus initial nRF52840/Zephyr scaffold under `firmware/lumo-band/nrf52840/`).
 - `ml_pipeline/`: Dataset builder (combining real SisFall, Kaggle ADL, and 3D biomechanics), training, stress-testing, Hugging Face publishing, and zero-dependency C99 weight export (`Compact RF-25`, `LumoEventMLP`, `LumoBurst1DCNN`).
 
 Roadmap or proposal-level capabilities include the production 4G Hub, nRF52840 + MPU6050 BLE fall-detection wearable, activity trend analytics, abnormal-silence escalation, self-hosted private LLM infrastructure, clinical validation, and insurance integration.
@@ -30,49 +30,48 @@ The proposal positions the product for B2C, B2B, and B2B2C distribution through 
 ## Architecture
 
 ```text
-ESP32 LUMO Hub / future wearable
-          | WebSocket, HTTP, BLE (roadmap)
+ESP32-S3 LUMO Hub + LUMO Band (BLE 5.0)
+          | WSS (/ws/lumo), HTTPS + HMAC (/api/v2/lumo/*, /api/v2/device/*)
           v
-FastAPI backend :8000 ---- PostgreSQL :5432
+FastAPI backend :8000 ---- PostgreSQL 16 :5432 + Redis 7 :6379
           |
-          +-- REST API (/api/v1)
-          +-- LUMO AI and audio pipelines
-          +-- WebSockets (/ws/lumo, /ws/stream)
-          +-- APScheduler reminder/session jobs
-          +-- Web Push and device delivery
+          +-- REST API v2 (/api/v2/*)
+          +-- Realtime WebSockets (/ws/lumo for Hub HMAC, /ws/family for JWT)
+          +-- AES-256-GCM Voice Vault + Signed OTA + Push (Web/FCM/APNs/Expo)
           ^
-Next.js frontend :3000
-  same-origin /api/v1 proxy -> INTERNAL_API_URL
+Next.js BFF + Web (:3000) / Expo Mobile
+  same-origin /api/v2 proxy -> INTERNAL_API_URL (HttpOnly refresh cookie)
 ```
 
-Backend entry point: `backend/app/main.py` (`app.main:app`). The application creates database tables and starts APScheduler in its lifespan.
+Backend entry point: `backend/app/main.py` (`app.main:app`). Production enforces `V2_STRICT_SECRETS=true` and `DEV_CREATE_ALL=false` (migrations via Alembic `lumo_migrator`). Legacy v1 `frontend-web/` was archived to branch `archive/legacy-frontend-web`.
 
-Firmware entry point: `firmware/lumo-hub/main/Lumo-LuminosTech.c` with modules under `main/{wifi,http_api,mic,record,audio,ble,device_control,button}`. Band wearable firmware is under `firmware/lumo-band/`.
+Firmware entry point: `firmware/lumo-hub/main/Lumo-LuminosTech.c` with modules under `main/{wifi,ble,hw,audio,button,mic,record,storage,net,ota,fsm,device_control}`. Band firmware is under `firmware/lumo-band/`.
 
 ## Repository Layout
 
 ```text
+apps/
+  family-web/                    Next.js 14 Family / Org / Admin BFF & dashboard
+  family-mobile/                 Expo React Native mobile companion app
+packages/
+  family-shared/                 Shared TypeScript schemas, HTTP/WS client & Zustand store
 backend/                         FastAPI application
-  app/routes/                    REST routes
-  app/models/                    SQLAlchemy models
-  app/schemas/                   Pydantic schemas
-  app/crud/                      Database operations
-  app/tasks/scheduler.py        Reminder and session jobs
-  app/websocket/                 Device and TTS WebSockets
+  app/routes/v2/                 v2.1 REST & WebSocket endpoints
+  app/models/                    SQLAlchemy models (v1 + v2)
+  app/schemas/v2/                Pydantic v2 contracts
+  app/services/v2/               AES-GCM voice vault, Redis state, Pub/Sub, Push, AI
+  app/crud/v2/                   Database & atomic quota/session operations
   alembic/                       Database migrations
-  tests/                         Backend unit tests
-frontend-web/                    Next.js application
-  src/app/                       App Router pages and proxy routes
-  src/features/                  API modules
-  src/store/                     Zustand stores
-  src/components/                UI components
+  tests/                         Backend unit & PostgreSQL/Redis security test suites
+deploy/                          Nginx, Caddy, and pilot systemd/TLS reverse-proxy configs
 firmware/
-  lumo-hub/                      ESP32-S3 Hub ESP-IDF firmware (+ 3-model IMU TinyML)
-  lumo-band/                     ESP32-C3 + MPU6050 BLE wearable ESP-IDF firmware
+  lumo-hub/                      ESP32-S3 Hub ESP-IDF firmware (Zero-UI, TinyML, HMAC/OTA)
+  lumo-band/                     ESP32-C3 + MPU6050 BLE wearable (+ nRF52840 scaffold)
 ml_pipeline/                     5-class IMU TinyML dataset, training, C99 export & HF tools
 docs/                            Guides, hardware-flow diagrams & PDF, engineering notes
-scripts/                         Diagnostic, audio test, QR, and serial utility scripts
-docker-compose.yml               Local development stack (PostgreSQL, FastAPI, Next.js)
+scripts/                         Pilot preflight, backup/restore, OTA signing & Hub sim
+docker-compose.yml               Local development stack (PostgreSQL, Redis, FastAPI, Web)
+docker-compose.prod.yml          Hardened pilot/prod compose (read-only rootfs, least privilege)
 AGENTS.md                        Agent and architecture guidance
 LICENSE                          Apache License 2.0
 ```
@@ -109,132 +108,45 @@ The Hub evaluates `3.0s` windows (`30 samples x 6 IMU channels` @ `10 Hz`) train
   - Approach 2 (`Physics-MLP` + `lumo_hub_rf_model.h`): https://huggingface.co/fragilov/lumohub-imu-event-mlp
   - 5-Class Benchmark Dataset: https://huggingface.co/datasets/fragilov/lumohub-imu-fall-5class-dataset
 
-## Backend API
+## Backend API & Realtime (v2.1)
 
-All REST routes use the `/api/v1` prefix and Bearer JWT authentication unless noted.
+Production (`V2_STRICT_SECRETS=true`) exposes `/api/v2/*` and `/ws/{family,lumo}` (legacy `/api/v1` and `/ws/stream` are disabled in strict v2 mode):
 
-| Area | Routes |
+| Area | Primary Routes |
 | --- | --- |
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`; `GET /auth/me` |
-| Users | `GET/PATCH /users/me`; `PATCH /users/me/password` |
-| Events | CRUD `/events`; `GET /calendar`; `POST /events/extract` |
-| Reminders | `GET /reminders`; CRUD reminder routes under `/events/{event_id}/reminders` and `/reminders/{reminder_id}` |
-| Notifications | `GET /notifications`; read-one and read-all patches |
-| Devices | CRUD `/devices`; `GET /devices/qr` |
-| Event buttons | `POST/GET /event-buttons`; `GET /event-buttons/today` |
-| Push | `/push/public-key`, subscribe/unsubscribe, send, and status |
-| Admin | User, password, lock, role, logs, events, and device commands under `/admin` |
-| LUMO | `/lumo/`, `version1`, `version2`, `version3`, wake-word verification, and `/lumo/audio/` |
-| Check notifications | CRUD `/check-noti` |
+| Auth & Account | `POST /api/v2/auth/{register,login,refresh,logout}`, `GET /api/v2/auth/me`, `/api/v2/account/*` |
+| Households | `GET/POST /api/v2/households`, `POST /api/v2/households/join`, `GET/PATCH /api/v2/households/{id}` |
+| Family Care | `/api/v2/incidents`, `/api/v2/households/*/schedules`, `/api/v2/schedules/*`, `/api/v2/households/*/voice-messages` |
+| Hub Devices (HMAC) | `/api/v2/{time,checkins}`, `/api/v2/lumo/{telemetry,audio}`, `/api/v2/device/{tts/{job_id},voice-messages*}` |
+| Push & Orgs & Admin | `/api/v2/push/*`, `/api/v2/orgs/*`, `/api/v2/admin/*` |
+| Realtime WebSockets | `/ws/family` (cookie/Bearer JWT), `/ws/lumo` (HMAC-SHA256 Hub headers) |
 
 Health check: `GET /health` returns `{"status":"ok","service":"LumoHub API"}`.
 
-## Reminder Flow
-
-1. A user creates an event and optional reminder.
-2. `check_reminders` runs every minute and evaluates `event.start_time - remind_before_minutes`.
-3. A triggered reminder creates a notification and is marked sent.
-4. `lumo` reminders are forwarded through the WebSocket manager to connected devices.
-5. `cleanup_expired_sessions` removes expired refresh sessions hourly.
-
-## LUMO WebSocket Protocol
-
-Basic device connection:
-
-```text
-ws://localhost:8000/ws/lumo?device_id=<device-id>
-```
-
-Audio/TTS stream:
-
-```text
-ws://localhost:8000/ws/stream?device_id=<device-id>
-```
-
-The stream accepts JSON text or binary UTF-8 frames:
-
-```json
-{"action":"tts","text":"Your reminder text"}
-{"action":"stt_tts","audio_b64":"<base64 WAV>"}
-```
-
-Responses include binary WAV audio and JSON messages such as `{"type":"done"}` or `{"type":"error","message":"..."}`. The current implementation uses a 24 kHz mono 16-bit WAV output for TTS.
-
 ## Technology
 
-Backend: Python, FastAPI 0.111, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Alembic, Pydantic 2, JWT, bcrypt, APScheduler, Google GenAI, Groq, HTTPX, pywebpush, Pillow, and qrcode.
+Backend: Python, FastAPI 0.111, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Redis 7, Alembic, Pydantic 2, JWT (`HS256`), bcrypt, cryptography (AES-GCM/HKDF/Ed25519), APScheduler, Google GenAI, Groq, HTTPX (HTTP/2 APNs), and pywebpush.
 
-Frontend: Next.js 14, React 18, TypeScript, Tailwind CSS, Zustand, Axios, FullCalendar, Zod, react-hook-form, Sonner, Lucide React, date-fns, and html5-qrcode.
+Frontend & Mobile: pnpm workspaces, Turbo, TypeScript, Next.js 14 (`apps/family-web`), Expo React Native (`apps/family-mobile`), `expo-secure-store`, Tailwind CSS, Zustand, Zod, and Lucide.
 
-Firmware: ESP-IDF/C, FreeRTOS, Wi-Fi, HTTP client/server, I2S audio, OLED, GPIO buttons, SNTP, and cJSON. The planned wearable is based on nRF52840 + MPU6050, but it is not part of the current firmware tree.
+Firmware: ESP-IDF/C, FreeRTOS, Wi-Fi + BLE Sec1 Provisioning, NimBLE Central, I2S audio, LittleFS, GPIO42 buttons, SNTP, cJSON, and optional 4G PPPoS failover (OLED permanently removed). An experimental nRF52840 + Zephyr target lives in `firmware/lumo-band/nrf52840/` (unbuilt/untested on bench).
 
-## Configuration
+## Configuration & Running
 
-Backend variables are documented in `backend/.env.example`:
-
-```env
-DATABASE_URL=postgresql://lumohub:lumohub123@localhost:5432/lumohub_db
-SECRET_KEY=replace-with-a-long-random-secret
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-REFRESH_TOKEN_EXPIRE_DAYS=7
-CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-GEMINI_API_KEY=
-GROQ_API_KEY=
-PERPLEXITY_API_KEY=
-GOOGLE_API_KEY=
-TAVILY_API_KEY=
-VAPID_PUBLIC_KEY=
-VAPID_PRIVATE_KEY=
-VAPID_SUBJECT=mailto:admin@example.com
-```
-
-The frontend proxy uses `INTERNAL_API_URL`; see `frontend-web/.env.local.example`. WebSocket clients use `NEXT_PUBLIC_WS_URL` when configured.
-
-Never commit `.env` files or real credentials.
-
-## Running with Docker
-
-```bash
-docker compose up --build
-```
-
-Open `http://localhost:3000`, backend docs at `http://localhost:8000/docs`, and health at `http://localhost:8000/health`.
-
-## Running Without Docker
-
-Backend (PowerShell):
+See `backend/.env.example` and `apps/family-web/.env.local.example` (never commit `.env*` secrets or keys). For pilot deployment runbooks, see [docs/PILOT_OPERATIONS_RUNBOOK.md](docs/PILOT_OPERATIONS_RUNBOOK.md) and `deploy/`.
 
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-uvicorn app.main:app --reload --port 8000
+# Monorepo workspace verification (repo root)
+pnpm install --frozen-lockfile
+pnpm --filter @lumohub/family-shared run typecheck
+pnpm --filter @lumohub/family-shared run test:contracts
+pnpm --filter @lumohub/family-web run build
+pnpm --filter @lumohub/family-mobile run test
+
+# Pilot preflight & firmware C <-> backend parity
+python scripts/pilot_preflight.py --compose-file docker-compose.prod.yml --check-copy
+python firmware/lumo-hub/tests/host_verify/verify_protocol_parity.py
 ```
-
-Frontend:
-
-```powershell
-cd frontend-web
-npm ci
-Copy-Item .env.local.example .env.local
-npm run dev
-```
-
-PostgreSQL must be available and `DATABASE_URL` must point to it. The application creates tables at startup; use Alembic explicitly when applying migrations to an existing database.
-
-## Validation
-
-```powershell
-python -m compileall -q backend\app
-cd frontend-web
-npm run lint
-npm run build
-```
-
-Firmware requires an installed ESP-IDF toolchain and the correct board configuration. API-dependent AI, Web Push, database, and device tests require their respective services and credentials.
 
 ## Security and Product Limits
 

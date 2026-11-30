@@ -1,0 +1,273 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, PhoneCall, ShieldAlert } from "lucide-react";
+import { ActiveIncidentOverview, Resolution } from "@lumohub/family-shared";
+import { apiClient, ApiError } from "@/lib/api-client";
+import { formatTimeHHMM, incidentLabelVi } from "@/lib/format";
+import { useFamilyStore } from "@/store/family-store";
+import { TouchButton } from "@/components/ui/TouchButton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+
+export function EmergencyTakeoverModal() {
+  const overview = useFamilyStore((s) => s.overview);
+  const elders = useFamilyStore((s) => s.elders);
+  const refreshOverview = useFamilyStore((s) => s.refreshOverview);
+
+  const activeIncident = overview?.active_incident ?? null;
+  const tz = overview?.household.timezone ?? "Asia/Ho_Chi_Minh";
+
+  const [resolvedResult, setResolvedResult] = useState<{
+    incident: ActiveIncidentOverview;
+    resolution: Resolution;
+  } | null>(null);
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeIncident) {
+      setErrorMsg(null);
+    }
+  }, [activeIncident]);
+
+  useEffect(() => {
+    if (!resolvedResult) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setResolvedResult(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [resolvedResult]);
+
+  if (!activeIncident && !resolvedResult) {
+    return null;
+  }
+
+  const elderPhones = elders.filter((e) => Boolean(e.phone?.trim()));
+  const bandPhones = (overview?.bands ?? []).filter((b) => Boolean(b.elder_phone?.trim()));
+
+  const handleClaimCheck = async () => {
+    if (!activeIncident) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await apiClient.claimCheckIncident(activeIncident.id);
+      await refreshOverview();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "INCIDENT_ALREADY_CLAIMED") {
+        setErrorMsg(err.message);
+        await refreshOverview();
+      } else {
+        setErrorMsg(
+          err instanceof ApiError ? err.message : "Không thể nhận kiểm tra sự cố."
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResolve = async (resolution: Resolution) => {
+    if (!activeIncident) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await apiClient.resolveIncident(activeIncident.id, {
+        status: resolution,
+        resolution_note: note.trim() ? note.trim() : null,
+      });
+      setResolvedResult({ incident: activeIncident, resolution });
+      setNote("");
+      await refreshOverview();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : "Không thể cập nhật kết quả xử lý."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const isStep3 = resolvedResult !== null && activeIncident === null;
+  const isChecking = activeIncident?.status === "checking";
+
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="emergency-modal-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-ink/55 p-4 flex items-center justify-center"
+    >
+      <div className="lumo-card w-full max-w-lg p-6 space-y-5 bg-surface">
+        {isStep3 && resolvedResult ? (
+          <>
+            <div className="flex items-start gap-3">
+              <div className="h-12 w-12 rounded-full bg-safe-soft text-safe flex items-center justify-center shrink-0">
+                <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <StatusBadge
+                  tone="safe"
+                  label={
+                    resolvedResult.resolution === "resolved"
+                      ? "Đã xác nhận an toàn"
+                      : "Đã ghi nhận báo động giả"
+                  }
+                />
+                <h2 id="emergency-modal-title" className="text-xl font-bold text-ink">
+                  Đã đóng cảnh báo và tắt còi trên LUMO Hub
+                </h2>
+                <p className="text-sm text-ink-secondary">
+                  Sự cố {incidentLabelVi(resolvedResult.incident.incident_type).toLowerCase()} lúc{" "}
+                  <span className="tabular-nums font-semibold">
+                    {formatTimeHHMM(resolvedResult.incident.occurred_at, tz)}
+                  </span>{" "}
+                  đã được lưu vào nhật ký gia đình.
+                </p>
+              </div>
+            </div>
+            <TouchButton
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => setResolvedResult(null)}
+            >
+              Quay lại màn hình Bình An
+            </TouchButton>
+          </>
+        ) : activeIncident ? (
+          <>
+            <div
+              className={
+                isChecking
+                  ? "rounded-subcard bg-warn-soft border border-warn/40 p-4 flex items-start gap-3"
+                  : "rounded-subcard bg-danger-soft border border-danger/40 p-4 flex items-start gap-3"
+              }
+            >
+              {isChecking ? (
+                <AlertTriangle aria-hidden="true" className="h-6 w-6 text-warn shrink-0 mt-0.5" />
+              ) : (
+                <ShieldAlert aria-hidden="true" className="h-6 w-6 text-danger shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1.5">
+                <StatusBadge
+                  tone={isChecking ? "warn" : "danger"}
+                  pulse={!isChecking}
+                  label={isChecking ? "Đang kiểm tra" : "Cần kiểm tra ngay"}
+                />
+                <h2 id="emergency-modal-title" className="text-xl font-bold text-ink">
+                  {incidentLabelVi(activeIncident.incident_type)}
+                </h2>
+                <p className="text-sm text-ink-secondary">
+                  Ghi nhận lúc{" "}
+                  <span className="tabular-nums font-semibold text-ink">
+                    {formatTimeHHMM(activeIncident.occurred_at, tz)}
+                  </span>
+                  {isChecking && activeIncident.checking_by_name
+                    ? ` · ${activeIncident.checking_by_name} đang gọi kiểm tra`
+                    : ""}
+                </p>
+              </div>
+            </div>
+
+            {errorMsg ? (
+              <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
+                {errorMsg}
+              </p>
+            ) : null}
+
+            {(elderPhones.length > 0 || bandPhones.length > 0) ? (
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-ink-secondary">
+                  Gọi nhanh cho ba mẹ:
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {elderPhones.map((el) => (
+                    <a
+                      key={`elder-${el.id}`}
+                      href={`tel:${el.phone}`}
+                      className="lumo-pressable min-h-[56px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
+                    >
+                      <PhoneCall aria-hidden="true" className="h-5 w-5" />
+                      <span>Gọi {el.display_name}</span>
+                    </a>
+                  ))}
+                  {elderPhones.length === 0 &&
+                    bandPhones.map((b) => (
+                      <a
+                        key={`band-${b.id}`}
+                        href={`tel:${b.elder_phone}`}
+                        className="lumo-pressable min-h-[56px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
+                      >
+                        <PhoneCall aria-hidden="true" className="h-5 w-5" />
+                        <span>Gọi {b.elder_name}</span>
+                      </a>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                Mẹo: bạn có thể thêm số điện thoại ba mẹ trong mục Thiết bị để hiện nút gọi nhanh tại đây.
+              </p>
+            )}
+
+            {!isChecking ? (
+              <TouchButton
+                variant="danger"
+                size="lg"
+                fullWidth
+                loading={submitting}
+                onClick={() => void handleClaimCheck()}
+              >
+                Tôi đang gọi kiểm tra
+              </TouchButton>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="incident-resolution-note"
+                    className="block text-sm font-semibold text-ink mb-1.5"
+                  >
+                    Ghi chú tình hình cho cả nhà (không bắt buộc)
+                  </label>
+                  <textarea
+                    id="incident-resolution-note"
+                    rows={2}
+                    maxLength={300}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Ví dụ: Ba đã nghe máy, đang nghỉ ngơi bình thường."
+                    className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink"
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TouchButton
+                    variant="safe"
+                    size="lg"
+                    fullWidth
+                    loading={submitting}
+                    onClick={() => void handleResolve("resolved")}
+                  >
+                    Xác nhận đã an toàn
+                  </TouchButton>
+                  <TouchButton
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    loading={submitting}
+                    onClick={() => void handleResolve("false_alarm")}
+                  >
+                    Báo động giả
+                  </TouchButton>
+                </div>
+              </div>
+            )}
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

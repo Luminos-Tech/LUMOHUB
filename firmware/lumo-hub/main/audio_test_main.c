@@ -15,7 +15,7 @@
  *
  * Stop: nhấn nút RESET trên board (hoặc ngắt nguồn).
  *
- * File test: /spiffs/checkLife.wav (có sẵn trong SPIFFS partition 2.5MB)
+ * File test: /littlefs/checkLife.wav (LittleFS partition)
  * ============================================================================ */
 
 #include <stdio.h>
@@ -34,10 +34,10 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "nvs_flash.h"
-#include "esp_spiffs.h"
 #include "esp_timer.h"
 
 #include "audio/audio_player.h"
+#include "storage/lumo_storage.h"
 
 static const char *TAG = "AUDIO_TEST";
 
@@ -46,8 +46,8 @@ static const char *TAG = "AUDIO_TEST";
 #define AUDIO_LRCK_GPIO 4
 #define AUDIO_DATA_GPIO 6
 
-/* File WAV trong SPIFFS */
-#define AUDIO_TEST_FILE "/spiffs/checkLife.wav"
+/* File WAV trong LittleFS */
+#define AUDIO_TEST_FILE LUMO_SYS_WAV_CHECK_LIFE
 
 /* Khoảng nghỉ giữa mỗi lần phát (ms) — để CPU/heap không bị stress */
 #define PLAY_INTERVAL_MS 500
@@ -62,6 +62,8 @@ static const char *TAG = "AUDIO_TEST";
 static void print_firmware_version(void)
 {
     const esp_app_desc_t *app_desc = esp_app_get_description();
+    char elf_hex[17] = {0};
+    (void)esp_app_get_elf_sha256(elf_hex, sizeof(elf_hex));
 
     ESP_LOGI(TAG, "=========================================================");
     ESP_LOGI(TAG, "  LUMO AUDIO TEST FIRMWARE");
@@ -70,7 +72,7 @@ static void print_firmware_version(void)
     ESP_LOGI(TAG, "  App version   : %s", app_desc->version);
     ESP_LOGI(TAG, "  IDF version   : %s", app_desc->idf_ver);
     ESP_LOGI(TAG, "  Compile time  : %s %s", app_desc->date, app_desc->time);
-    ESP_LOGI(TAG, "  ELF SHA256    : %s...", app_desc->app_elf_sha256);
+    ESP_LOGI(TAG, "  ELF SHA256    : %s...", elf_hex);
     ESP_LOGI(TAG, "");
     ESP_LOGI(TAG, "  >>> LUMO FW VERSION: %s <<<", LUMO_FW_VERSION_STRING);
     ESP_LOGI(TAG, "  >>> BUILD DATE/TIME: %s %s <<<",
@@ -81,53 +83,6 @@ static void print_firmware_version(void)
     ESP_LOGI(TAG, "  I2S PINS: BCLK=%d LRCK=%d DOUT=%d",
              AUDIO_BCLK_GPIO, AUDIO_LRCK_GPIO, AUDIO_DATA_GPIO);
     ESP_LOGI(TAG, "=========================================================");
-}
-
-/* SPIFFS init — chỉ cần thiết để firmware có thể đọc file wav */
-static esp_err_t spiffs_init(void)
-{
-    ESP_LOGI(TAG, "Mounting SPIFFS...");
-    esp_vfs_spiffs_conf_t conf = {
-        .base_path = "/spiffs",
-        .partition_label = "storage",
-        .max_files = 5,
-        .format_if_mount_failed = true,
-    };
-    esp_err_t ret = esp_vfs_spiffs_register(&conf);
-    if (ret != ESP_OK)
-    {
-        ESP_LOGE(TAG, "Failed to mount SPIFFS: %s", esp_err_to_name(ret));
-        return ret;
-    }
-
-    size_t total = 0, used = 0;
-    ret = esp_spiffs_info(conf.partition_label, &total, &used);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "SPIFFS total=%u, used=%u", (unsigned)total, (unsigned)used);
-    }
-
-    /* Liệt kê file để verify checkLife.wav tồn tại */
-    DIR *dir = opendir("/spiffs");
-    if (dir != NULL)
-    {
-        ESP_LOGI(TAG, "Files in /spiffs:");
-        struct dirent *entry;
-        while ((entry = readdir(dir)) != NULL)
-        {
-            if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0)
-            {
-                ESP_LOGI(TAG, "  - %s", entry->d_name);
-            }
-        }
-        closedir(dir);
-    }
-    else
-    {
-        ESP_LOGW(TAG, "Cannot open /spiffs directory");
-    }
-
-    return ESP_OK;
 }
 
 void app_main(void)
@@ -144,11 +99,11 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
-    /* Mount SPIFFS */
-    err = spiffs_init();
+    /* Mount LittleFS */
+    err = lumo_storage_init();
     if (err != ESP_OK)
     {
-        ESP_LOGE(TAG, "SPIFFS init failed — cannot play audio");
+        ESP_LOGE(TAG, "LittleFS init failed — cannot play audio");
         ESP_LOGE(TAG, "Rebooting in 5s...");
         vTaskDelay(pdMS_TO_TICKS(5000));
         esp_restart();
@@ -159,7 +114,7 @@ void app_main(void)
     if (test == NULL)
     {
         ESP_LOGE(TAG, "Cannot find %s", AUDIO_TEST_FILE);
-        ESP_LOGE(TAG, "Make sure SPIFFS partition has checkLife.wav");
+        ESP_LOGE(TAG, "Make sure LittleFS partition has checkLife.wav");
         ESP_LOGE(TAG, "Rebooting in 5s...");
         vTaskDelay(pdMS_TO_TICKS(5000));
         esp_restart();

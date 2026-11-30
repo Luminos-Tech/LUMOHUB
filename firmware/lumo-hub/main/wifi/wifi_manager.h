@@ -26,6 +26,9 @@ void wifi_factory_reset(void);
 void wifi_start_config_portal(void);
 void wifi_connect_new_credentials(const char *ssid, const char *pass);
 bool wifi_is_connected(void);
+void wifi_manager_ensure_init(void);
+void wifi_manager_set_ble_prov_active(bool active);
+bool wifi_manager_sync_provisioned_credentials(const char *ssid, const char *pass);
 
 /* Scan for nearby networks. Returns count, fills out[] up to max.
  * Networks with SSID hidden (ssid_len == 0) are skipped. */

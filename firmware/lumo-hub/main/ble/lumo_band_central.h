@@ -1,23 +1,26 @@
 #pragma once
 
-#include "esp_err.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
-    bool connected;
-    bool has_sample;
-    bool has_diagnostic;
-    uint8_t state;
-    uint16_t magnitude_x100;
-    uint16_t peak_x100;
-    uint64_t received_at_ms;
-    uint64_t diagnostic_at_ms;
-    uint16_t sequence;
-    uint16_t sensor_age_ms;
-    int16_t accel_raw[3];
-    int16_t gyro_raw[3];
-} lumo_band_diagnostic_t;
+#include "esp_err.h"
+#include "lumo_band_policy.h"
+#include "lumo_band_state.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 esp_err_t lumo_band_central_start(void);
-void lumo_band_get_diagnostic(lumo_band_diagnostic_t *snapshot);
+void lumo_band_central_apply_whitelist(const lumo_band_whitelist_entry_t *entries, size_t count);
+bool lumo_band_central_start_pair_mode(uint32_t duration_ms);
+void lumo_band_central_stop_pair_mode(void);
+bool lumo_band_central_is_pairing(void);
+bool lumo_band_central_consume_discovered(lumo_band_discovered_t *out);
+uint8_t lumo_band_central_paired_count(void);
+void lumo_band_get_diagnostic(uint8_t slot_idx, lumo_band_diagnostic_t *snapshot);
+
+#ifdef __cplusplus
+}
+#endif

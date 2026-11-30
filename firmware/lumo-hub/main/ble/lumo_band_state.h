@@ -1,290 +1,135 @@
 /**
  * @file lumo_band_state.h
- * @brief Shared state & threshold definitions for LumoBand BLE sensor data.
- *
- * Exported symbols (all defined in lumo_band_central.c):
- *   - Current sensor snapshot (atomic reads via volatile)
- *   - Alert flags / counters (written by BLE task, read by main task)
- *
- * Usage from any task:
- *   #include "ble/lumo_band_state.h"
- *   if (s_band_data.heart_rate > 120) { ... }
+ * @brief Multi-slot (2-Band) shared state, MAC whitelist, and fall signal aggregation.
  */
-
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
-#include "esp_timer.h"           /* esp_timer_get_time() used by static inlines */
+
 #include "lumo_imu_ai.h"
 
-/* ========================================================================
- * Alert types — ordered by severity
- * ======================================================================== */
-typedef enum {
-    BAND_ALERT_NONE = 0,         /* Normal, no action needed */
-    BAND_ALERT_STEPS_GOAL,       /* Daily step goal reached      — INFO  */
-    BAND_ALERT_HIGH_HEART_RATE,  /* HR > threshold               — WARN  */
-    BAND_ALERT_LOW_HEART_RATE,   /* HR < threshold               — WARN  */
-    BAND_ALERT_FALL_SUSPECT,     /* IMPACT_WAIT: possible fall   — WARN  */
-    BAND_ALERT_FALL_CONFIRMED,   /* FALL_CONFIRMED: confirmed    — CRITICAL */
-    BAND_ALERT_HIGH_ACTIVITY,    /* peak > 6g: heavy impact      — WARN  */
-    BAND_ALERT_BATTERY_LOW,      /* battery < 20 %               — WARN  */
-    BAND_ALERT_BATTERY_CRITICAL, /* battery < 5 %                — CRITICAL */
-    BAND_ALERT_SENSOR_OFFLINE,   /* No BLE data > 15 s           — WARN  */
-    BAND_ALERT_FALL_CANCELLED,   /* User cancelled fall alert    — INFO  */
-    BAND_ALERT__MAX,
-} band_alert_type_t;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-/* Severity levels used to gate audio/notification behaviour */
-typedef enum {
-    BAND_SEVERITY_INFO      = 0,  /* Log only, no audio          */
-    BAND_SEVERITY_WARN      = 1,  /* Soft alert: short beep       */
-    BAND_SEVERITY_CRITICAL  = 2,  /* Loud alert: repeated beep    */
-} band_severity_t;
+#define LUMO_BAND_MAX_SLOTS          2U
+#define LUMO_BAND_OFFLINE_TIMEOUT_MS 15000U
 
-/* Raw band state codes (from LumoBand BLE payload byte[1]) */
 typedef enum {
     BAND_STATE_IDLE           = 0,
     BAND_STATE_MOVE           = 1,
-    BAND_STATE_IMPACT_WAIT    = 2,   /* Possible fall — waiting 30 s */
+    BAND_STATE_IMPACT_WAIT    = 2,
     BAND_STATE_FALL_CONFIRMED = 3,
     BAND_STATE_SENSOR_OFFLINE = 4,
 } band_state_t;
 
-/* ========================================================================
- * Threshold definitions
- * Adjust these to suit your application's needs.
- * All timeouts are in milliseconds.
- * ======================================================================== */
-
-/* Heart-rate thresholds (BPM) */
-#define THRESHOLD_HR_HIGH    120   /* > 120 bpm → high HR alert   */
-#define THRESHOLD_HR_LOW     45    /* < 45 bpm  → low  HR alert   */
-
-/* Impact / activity thresholds (×100 units, e.g. 600 = 6.00 g) */
-#define THRESHOLD_PEAK_FALL  500   /* >= 8.00 g → trigger beep (demo mode) */
-
-/* Hysteresis band for high-activity alerts — enter at PEAK_FALL,
- * exit at PEAK_REST. Prevents chattering around the threshold.
- *
- * Demo mode: enter at 8g (impact), exit at 1.4g — gives margin above
- * the band sensor's idle noise floor (~1.05-1.30g). */
-#define THRESHOLD_PEAK_REST  140   /* < 1.40 g → stop beep (demo mode) */
-
-/* How often to repeat the beep while still in the danger zone */
-#define ACTIVITY_BEEP_INTERVAL_MS 1500  /* 1.5 s between beeps       */
-
-/* ----------------------------------------------------------------
- * Fall classifier — distinguishes "real fall" from "soft fall"
- *
- * Real fall:   peak ≥ 8g, then magnitude stabilises at 0.97-1.0g
- *              (subject still, motionless on the ground)
- * Soft fall:   peak ≥ 8g, then magnitude keeps fluctuating above
- *              STILLNESS_MAGNITUDE_MAX (subject still moving/
- *              recovering from the fall)
- *
- * After IMPACT, we watch the magnitude for FALL_WATCH_WINDOW_MS.
- * If magnitude stays < STILLNESS_MAGNITUDE_MAX for
- * STILLNESS_REQUIRED_MS, → real fall → start beeping forever.
- * If magnitude goes above STILLNESS_MAGNITUDE_MAX during the
- * window → soft fall → silence.
- * ---------------------------------------------------------------- */
-#define FALL_WATCH_WINDOW_MS       6000  /* 6 s window to watch motion */
-#define STILLNESS_REQUIRED_MS      3000  /* 3 s of stillness = real fall */
-#define STILLNESS_MAGNITUDE_MAX    105   /* |a| < 1.05g = "still"       */
-
-/* Step goal (daily) */
-#define THRESHOLD_STEPS_GOAL 10000  /* steps per day goal           */
-
-/* Battery thresholds (%) */
-#define THRESHOLD_BAT_WARN   20     /* < 20 % → low battery warning */
-#define THRESHOLD_BAT_CRIT    5     /* < 5  % → critical battery    */
-
-/* Offline timeout — how long without BLE data before SENSOR_OFFLINE */
-#define THRESHOLD_OFFLINE_TIMEOUT_MS 15000
-
-/* Impact-Wait (possible fall) window — LumoBand sends this automatically
- * but we also enforce it locally in case the band stops sending. */
-#define THRESHOLD_IMPACT_WAIT_MS 30000
-
-/* Minimum interval between repeated audio alerts of the same type */
-#define ALERT_COOLDOWN_MS    60000  /* 60 s between repeated beeps  */
-
-/* ========================================================================
- * Shared sensor data struct
- *
- * Written by BLE NimBLE host task (high priority).
- * Read by main app_main task (medium priority).
- *
- * Only simple fields (int/bool) are used — safe to read without mutex
- * on ESP32 as int reads/writes are atomic for aligned 32-bit values.
- * For 64-bit timestamp we use volatile + memory barriers are implicit.
- * ======================================================================== */
 typedef struct {
-    /* --- Raw sensor fields --- */
-    band_state_t  state;           /* 0=IDLE 1=MOVE 2=IMPACT_WAIT 3=FALL 4=OFFLINE */
-    uint8_t       heart_rate;      /* BPM, 0 = no data              */
-    uint16_t      steps;           /* Daily step counter            */
-    uint8_t       battery;         /* Battery %, 0 = no data        */
-    uint16_t      magnitude_x100;  /* |a| × 100 (e.g. 101 = 1.01g)  */
-    uint16_t      peak_x100;       /* 1-second peak × 100           */
-    uint64_t      last_update_ms;  /* Timestamp (esp_timer_get_time) */
+    uint8_t slot; /* 1 or 2 */
+    uint8_t mac[6];
+    lumo_wear_mode_t wear_mode;
+    bool active;
+} lumo_band_whitelist_entry_t;
 
-    /* --- Derived / alert fields --- */
-    band_alert_type_t  last_alert;     /* Most recent alert raised       */
-    band_severity_t    last_alert_sev; /* Severity of last_alert         */
-    uint64_t           last_alert_ms;   /* Timestamp of last_alert        */
-    bool               fall_alert_active;  /* True once FALL_CONFIRMED     */
-    bool               fall_alert_acknowledged; /* User confirmed/responded  */
-    uint64_t           fall_confirmed_ms;     /* When fall was confirmed     */
+typedef struct {
+    bool has_diagnostic;
+    bool has_sample;
+    uint8_t state;
+    uint16_t sequence;
+    uint16_t sensor_age_ms;
+    int16_t accel_raw[3];
+    int16_t gyro_raw[3];
+    uint16_t magnitude_x100;
+    uint16_t peak_x100;
+    uint64_t received_at_ms;
+    uint64_t diagnostic_at_ms;
+} lumo_band_diagnostic_t;
 
-    /* --- Counters --- */
-    uint32_t  high_hr_count;        /* # samples with HR > THRESHOLD_HR_HIGH  */
-    uint32_t  low_hr_count;         /* # samples with HR < THRESHOLD_HR_LOW   */
-    uint32_t  high_impact_count;    /* # samples with peak > THRESHOLD_PEAK   */
+typedef struct {
+    uint8_t slot_index; /* 1-based (1 or 2) */
+    bool configured;
+    bool whitelisted;
+    bool ble_connected;
+    bool ble_bonded;
+    uint8_t mac[6];
+    lumo_wear_mode_t wear_mode;
 
-    /* --- Step goal tracking --- */
-    bool      steps_goal_reached;   /* Set once daily goal is hit         */
-    uint16_t  prev_steps;          /* Previous steps value (for delta)    */
+    /* Telemetry from 0x02 packet */
+    band_state_t state;
+    uint8_t heart_rate;
+    uint16_t steps;
+    uint16_t prev_steps;
+    uint64_t active_ms;
+    uint16_t activity_minutes;
+    uint8_t battery;
+    uint16_t magnitude_x100;
+    uint16_t peak_x100;
+    uint64_t last_update_ms;
+    uint64_t last_move_sample_ms;
 
-    /* --- Continuous-beep state (for HIGH_ACTIVITY / HR alerts) --- */
-    bool               in_danger_zone;        /* True while threshold breached   */
-    uint64_t           last_beep_ms;          /* When last beep was played       */
+    /* TinyML & fall output */
+    bool ai_ready;
+    bool ai_pending;
+    bool ai_suppressed;
+    uint8_t ai_class;
+    uint8_t ai_confidence_pct;
+    uint64_t ai_pending_ms;
+    uint64_t ai_evaluated_ms;
+    char ai_commentary[188];
 
-    /* --- Fall classifier state machine ---
-     *
-     * Tracks whether an impact was detected and watches for stillness.
-     * Stage transitions:
-     *   IDLE
-     *     └─ peak >= 8g ──► IMPACT (just detected)
-     *                          └─ magnitude stays < 1.05g for 3s
-     *                              ─► REAL_FALL (beep forever)
-     *                          └─ magnitude spikes > 1.05g
-     *                              ─► SOFT_FALL (silence, no alert)
-     *   REAL_FALL ──── magnitude > 1.05g ──► SOFT_FALL (recovered)
-     */
-    uint64_t           impact_ms;             /* When 8g spike happened          */
-    uint64_t           stillness_start_ms;    /* When magnitude stayed below 1.05g */
-    bool               real_fall;             /* True = real fall → keep beeping */
-    bool               soft_fall;             /* True = soft fall → silenced     */
+    /* Latched fall trigger for Hub FSM */
+    bool pending_fall;
+    bool pending_fall_is_critical;
+    uint8_t pending_fall_class;
+    uint8_t pending_fall_conf;
+    uint64_t last_fall_trigger_ms;
 
-    /* --- Dual TinyML Hub AI fields (1D-CNN + Physics MLP) --- */
-    bool               ai_ready;              /* True once AI evaluated recent impact */
-    bool               ai_pending;            /* True while buffering 1.8s for AI    */
-    bool               ai_suppressed;         /* True = AI filtered false alert      */
-    uint8_t            ai_class;              /* lumo_ai_class_t fused prediction    */
-    uint8_t            ai_cnn_class;          /* Approach 1 1D-CNN class             */
-    uint8_t            ai_mlp_class;          /* Approach 2 Physics-MLP class        */
-    uint8_t            ai_confidence_pct;     /* Ensemble confidence 0..100%         */
-    uint64_t           ai_pending_ms;         /* Timestamp when impact burst started */
-    uint64_t           ai_evaluated_ms;       /* Timestamp of last AI evaluation     */
-    char               ai_commentary[188];    /* Vietnamese AI diagnostic summary    */
-} lumo_band_shared_t;
+    lumo_band_diagnostic_t diagnostic;
+} lumo_band_slot_t;
 
-/* ========================================================================
- * Global shared instance — defined once in lumo_band_central.c
- * ======================================================================== */
-extern volatile lumo_band_shared_t g_band_state;
+extern lumo_band_slot_t g_band_slots[LUMO_BAND_MAX_SLOTS];
 
-/* ========================================================================
- * Public API
- * ======================================================================== */
+void lumo_band_slots_init(void);
 
-/**
- * @brief Check if the band sensor is considered online (recent data).
- * @return true if data received within THRESHOLD_OFFLINE_TIMEOUT_MS.
- */
-static inline bool band_is_online(void)
-{
-    return (esp_timer_get_time() / 1000ULL) - g_band_state.last_update_ms
-           < THRESHOLD_OFFLINE_TIMEOUT_MS;
-}
+bool lumo_ble_mac_parse(const char *str, uint8_t out_mac[6]);
+void lumo_ble_mac_format(const uint8_t mac[6], char out_str[18]);
+void lumo_ble_mac_from_nimble(const uint8_t nimble_val[6], uint8_t out_mac[6]);
 
-/**
- * @brief Check if a fresh alert of the given type can be raised.
- * Enforces ALERT_COOLDOWN_MS between repeated alerts of the same type.
- */
-static inline bool band_alert_can_fire(band_alert_type_t type)
-{
-    if (g_band_state.last_alert != type) {
-        return true;
-    }
-    return ((esp_timer_get_time() / 1000ULL) - g_band_state.last_alert_ms)
-           >= ALERT_COOLDOWN_MS;
-}
+/* Apply 0..2 whitelist entries; returns bitmask of slot indices (bit 0/1) whose MAC changed/removed. */
+uint8_t band_slots_apply_whitelist(const lumo_band_whitelist_entry_t *entries, size_t count);
+int band_slots_find_by_mac(const uint8_t mac[6]);
+int band_slots_find_free_slot(void);
 
-/**
- * @brief Get a human-readable string for an alert type.
- */
-const char *band_alert_type_str(band_alert_type_t type);
+void band_slot_set_connected(uint8_t slot_idx, bool connected);
+void band_slot_set_bonded(uint8_t slot_idx, bool bonded);
+void band_slot_update_telemetry(uint8_t slot_idx,
+                                uint8_t state,
+                                uint8_t heart_rate,
+                                uint16_t steps,
+                                uint8_t battery,
+                                uint16_t magnitude_x100,
+                                uint16_t peak_x100,
+                                uint64_t now_ms);
+void band_slot_update_diagnostic(uint8_t slot_idx,
+                                 uint8_t state,
+                                 uint16_t seq,
+                                 uint16_t age_ms,
+                                 const int16_t accel[3],
+                                 const int16_t gyro[3],
+                                 uint16_t mag_x100,
+                                 uint64_t now_ms);
+void band_slot_mark_impact_pending(uint8_t slot_idx, uint64_t now_ms);
+void band_slot_update_ai(uint8_t slot_idx, const lumo_ai_dual_result_t *res, uint64_t now_ms);
 
-/**
- * @brief Get a human-readable string for a band state.
- */
+bool band_slot_consume_pending_fall(uint8_t slot_idx,
+                                    bool *out_is_critical,
+                                    uint8_t *out_ai_class,
+                                    uint8_t *out_ai_conf);
+void band_slots_clear_all_pending_falls(void);
+uint8_t band_slots_configured_count(void);
 const char *band_state_str(band_state_t state);
 
-/**
- * @brief Update the shared band state from parsed BLE payload bytes.
- * Called from within the BLE NimBLE host task.
- *
- * @param state             Band state byte (0-4)
- * @param heart_rate        Heart rate BPM
- * @param steps             Daily steps
- * @param battery           Battery percent
- * @param magnitude_x100    |acceleration| × 100
- * @param peak_x100         1-second peak × 100
- */
-void band_state_update(uint8_t  state,
-                       uint8_t  heart_rate,
-                       uint16_t steps,
-                       uint8_t  battery,
-                       uint16_t magnitude_x100,
-                       uint16_t peak_x100);
-
-/**
- * @brief Update shared band state with Dual TinyML (CNN + MLP) Hub evaluation.
- */
-void band_state_update_ai(const lumo_ai_dual_result_t *res);
-
-/**
- * @brief Called by main task to evaluate alert thresholds.
- * Returns the highest-severity alert that should be acted upon,
- * or BAND_ALERT_NONE if nothing needs action.
- *
- * Only fires new alerts; respects cooldown.
- */
-band_alert_type_t band_evaluate_alerts(void);
-
-/**
- * @brief Call when user acknowledges a fall alert.
- * Silences the fall alarm and marks the alert as acknowledged.
- */
-void band_acknowledge_fall(void);
-
-/**
- * @brief Returns true if a continuous-beep alert is currently active AND
- *        enough time has passed since the last beep to fire another.
- *
- * Used by the main loop to decide whether to keep playing beep.wav every
- * ACTIVITY_BEEP_INTERVAL_MS while the condition holds.
- *
- * Example (high-activity):
- *   while (band_should_beep(BAND_ALERT_HIGH_ACTIVITY)) {
- *       audio_play("/spiffs/beep.wav");
- *       band_mark_beep();
- *   }
- */
-bool band_should_beep(band_alert_type_t alert);
-
-/**
- * @brief Mark that a beep was just played — updates last_beep_ms.
- * Call after each successful audio_play() inside the beep loop.
- */
-void band_mark_beep(void);
-
-/**
- * @brief True if the sensor reading is still in the danger zone for the
- *        given alert type (uses hysteresis).
- */
-bool band_in_danger_zone(band_alert_type_t alert);
+#ifdef __cplusplus
+}
+#endif

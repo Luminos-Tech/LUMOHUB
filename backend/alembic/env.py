@@ -16,7 +16,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 from app.core.config import settings
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+if not settings.MIGRATOR_DATABASE_URL:
+    raise RuntimeError("MIGRATOR_DATABASE_URL is required to run Alembic")
+config.set_main_option("sqlalchemy.url", settings.MIGRATOR_DATABASE_URL.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:

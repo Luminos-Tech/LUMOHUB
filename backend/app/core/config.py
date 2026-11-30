@@ -7,8 +7,38 @@ Config file for the backend
 """
 
 import base64
+import string
+from urllib.parse import urlparse
 from pydantic_settings import BaseSettings
 from typing import List
+
+
+class ConfigError(RuntimeError):
+    """Raised (fail-fast) when a v2 secret is missing or malformed. Never contains secret values."""
+
+
+PRODUCTION_ENVS = {"prod", "production", "staging"}
+
+
+def decode_key32(value: str, name: str) -> bytes:
+    """Decode a 32-byte key from 64 hex chars or base64/base64url. Fail-fast, no defaults."""
+    v = (value or "").strip()
+    if not v:
+        raise ConfigError(f"{name} is required (32 bytes: base64 or 64 hex chars)")
+    if len(v) == 64 and all(c in string.hexdigits for c in v):
+        raw = bytes.fromhex(v)
+    else:
+        try:
+            padded = v + "=" * (-len(v) % 4)
+            alt = b"-_" if ("-" in padded or "_" in padded) else None
+            raw = base64.b64decode(padded, altchars=alt, validate=True)
+        except Exception as exc:
+            raise ConfigError(f"{name} is not valid base64/hex") from exc
+    if len(raw) != 32:
+        raise ConfigError(f"{name} must decode to exactly 32 bytes (got {len(raw)})")
+    if len(set(raw)) < 4:
+        raise ConfigError(f"{name} looks like a placeholder key (repeated bytes)")
+    return raw
 
 
 def _generate_vapid_keys():
@@ -47,11 +77,12 @@ def _generate_vapid_keys():
 
 class Settings(BaseSettings):
     DATABASE_URL: str = ""
+    MIGRATOR_DATABASE_URL: str = ""
     SECRET_KEY: str = ""
     ALGORITHM: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-    CORS_ORIGINS: str = "https://lumohub.luminostech.tech, https://api.luminostech.tech"
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     APP_ENV: str = ""
     APP_VERSION: str = "0.12.0"
     DEVICE_LOGS_ENABLED: bool = True
@@ -82,7 +113,89 @@ class Settings(BaseSettings):
     # Production nên set cố định trong .env
     VAPID_PUBLIC_KEY: str = ""
     VAPID_PRIVATE_KEY: str = ""
-    VAPID_SUBJECT: str = "mailto:admin@luminostech.tech"
+    VAPID_SUBJECT: str = "mailto:ops@luminostech.pro.vn"
+
+    # ── v2 security (Phase 1.2). No defaults for secrets: missing => fail-fast at use. ──
+    MASTER_VOICE_ENC_KEY: str = ""        # AES-256-GCM for voice_messages only
+    MASTER_DEVICE_SECRET_KEY: str = ""    # AES-256-GCM for lumo_hubs.device_secret_enc only
+    INTERNAL_PROXY_TOKEN: str = ""        # BFF -> API shared token (>= 32 chars)
+    VOICE_STORAGE_DIR: str = "data/voices"
+    V2_STRICT_SECRETS: bool = False       # force startup validation outside production
+    DEV_CREATE_ALL: bool = False          # explicit dev-only opt-in, refused when strict/prod
+
+    # ── Mobile Push (Phase 2: FCM HTTP v1 / APNs Time-Sensitive / Expo) ──
+    FCM_PROJECT_ID: str = ""
+    FCM_ACCESS_TOKEN: str = ""
+    FCM_API_URL: str = ""
+    APNS_BUNDLE_ID: str = "vn.luminostech.lumofamily"
+    APNS_AUTH_TOKEN: str = ""
+    APNS_USE_SANDBOX: bool = True
+    APNS_CRITICAL_ALERTS_ENABLED: bool = False
+    APNS_CRITICAL_ALERTS_VOLUME: float = 1.0
+    APNS_CRITICAL_ALERTS_SOUND: str = "default"
+    EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"
+    EXPO_ACCESS_TOKEN: str = ""
+
+    # ── Multi-Worker Redis Scale (Phase 3.2) ──
+    REDIS_URL: str = ""
+    REDIS_KEY_PREFIX: str = "lumo:v2"
+    UVICORN_WORKERS: int = 1
+    SCHEDULER_LOCK_TTL_SECONDS: int = 90
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV.strip().lower() in PRODUCTION_ENVS
+
+    @property
+    def v2_strict(self) -> bool:
+        return self.is_production or self.V2_STRICT_SECRETS
+
+    def voice_key_bytes(self) -> bytes:
+        return decode_key32(self.MASTER_VOICE_ENC_KEY, "MASTER_VOICE_ENC_KEY")
+
+    def device_key_bytes(self) -> bytes:
+        return decode_key32(self.MASTER_DEVICE_SECRET_KEY, "MASTER_DEVICE_SECRET_KEY")
+
+    def proxy_token_value(self) -> str:
+        token = (self.INTERNAL_PROXY_TOKEN or "").strip()
+        if len(token) < 32 or len(set(token)) < 8:
+            raise ConfigError("INTERNAL_PROXY_TOKEN must be at least 32 chars of random data")
+        return token
+
+    def validate_v2_secrets(self) -> None:
+        """Collect every v2 config problem and raise one ConfigError (no secret values leaked)."""
+        problems: list[str] = []
+        voice = device = None
+        for label, fn in (("voice", self.voice_key_bytes), ("device", self.device_key_bytes),
+                          ("proxy", self.proxy_token_value)):
+            try:
+                value = fn()
+                voice = value if label == "voice" else voice
+                device = value if label == "device" else device
+            except ConfigError as exc:
+                problems.append(str(exc))
+        if voice is not None and voice == device:
+            problems.append("MASTER_VOICE_ENC_KEY and MASTER_DEVICE_SECRET_KEY must be different (key separation)")
+        jwt_secret = (self.SECRET_KEY or "").strip()
+        if len(jwt_secret) < 32 or len(set(jwt_secret)) < 8:
+            problems.append("SECRET_KEY must be at least 32 chars of random data")
+        if (self.ALGORITHM or "").strip() != "HS256":
+            problems.append("ALGORITHM must be HS256")
+        if not self.DATABASE_URL:
+            problems.append("DATABASE_URL (runtime role lumo_app) is required")
+        runtime_user = urlparse(self.DATABASE_URL).username if self.DATABASE_URL else None
+        if self.DATABASE_URL and self.DATABASE_URL == self.MIGRATOR_DATABASE_URL:
+            problems.append("DATABASE_URL must differ from MIGRATOR_DATABASE_URL (runtime must not own DDL)")
+        elif runtime_user and self.MIGRATOR_DATABASE_URL and runtime_user == urlparse(self.MIGRATOR_DATABASE_URL).username:
+            problems.append("DATABASE_URL and MIGRATOR_DATABASE_URL must use different DB roles")
+        if self.v2_strict and self.DEV_CREATE_ALL:
+            problems.append("DEV_CREATE_ALL is forbidden when v2 strict/production mode is on")
+        if self.UVICORN_WORKERS < 1:
+            problems.append("UVICORN_WORKERS must be >= 1")
+        elif self.UVICORN_WORKERS > 1 and not self.REDIS_URL.strip():
+            problems.append("REDIS_URL is required when UVICORN_WORKERS > 1 (multi-worker mode)")
+        if problems:
+            raise ConfigError("Invalid v2 configuration: " + "; ".join(problems))
 
     @property
     def cors_origins_list(self) -> List[str]:
@@ -90,8 +203,11 @@ class Settings(BaseSettings):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        # Auto-generate VAPID keys nếu chưa có
-        if not self.VAPID_PUBLIC_KEY or not self.VAPID_PRIVATE_KEY:
+        # Auto-generate VAPID keys chỉ cho dev; production không bao giờ tự sinh secret.
+        if self.is_production:
+            if not self.VAPID_PUBLIC_KEY or not self.VAPID_PRIVATE_KEY:
+                print("⚠️  VAPID keys missing in production. Web Push is disabled (keys are never auto-generated).")
+        elif not self.VAPID_PUBLIC_KEY or not self.VAPID_PRIVATE_KEY:
             pub, priv = _generate_vapid_keys()
             if pub and priv:
                 self.VAPID_PUBLIC_KEY = pub

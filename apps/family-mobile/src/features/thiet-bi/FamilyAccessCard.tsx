@@ -1,0 +1,174 @@
+import React, { useState } from "react";
+import { Share, Switch, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
+import { QrCode, Share2, UserPlus } from "lucide-react-native";
+import {
+  HouseholdPatchSchema,
+  JoinInviteRequestSchema,
+  LUMO_COLORS,
+  LUMO_RADIUS,
+} from "@lumohub/family-shared";
+import { AppText } from "@/components/ui/AppText";
+import { AppTextInput } from "@/components/ui/AppTextInput";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { TouchButton } from "@/components/ui/TouchButton";
+import { ApiError, apiClient } from "@/lib/api-client";
+
+interface FamilyAccessCardProps {
+  householdId: number;
+  onChanged: () => Promise<void>;
+}
+
+export function FamilyAccessCard({ householdId, onChanged }: FamilyAccessCardProps) {
+  const [quietEnabled, setQuietEnabled] = useState(true);
+  const [quietStart, setQuietStart] = useState("21:30");
+  const [quietEnd, setQuietEnd] = useState("06:00");
+  const [silenceHours, setSilenceHours] = useState("12");
+  const [neighborName, setNeighborName] = useState("");
+  const [neighborPhone, setNeighborPhone] = useState("");
+
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [joinCode, setJoinCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  const handleSaveQuietHours = async () => {
+    setFeedback(null);
+    const parsed = HouseholdPatchSchema.safeParse({
+      quiet_hours_enabled: quietEnabled,
+      quiet_start_time: quietStart.trim(),
+      quiet_end_time: quietEnd.trim(),
+      silence_threshold_hours: Number(silenceHours),
+      neighbor_name: neighborName.trim() || null,
+      neighbor_phone: neighborPhone.trim() || null,
+    });
+    if (!parsed.success) {
+      setFeedback({ type: "err", msg: "Giờ yên tĩnh (HH:MM) hoặc ngưỡng im lặng (4-24 giờ) chưa đúng." });
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiClient.patchHousehold(householdId, parsed.data);
+      setFeedback({ type: "ok", msg: "Đã lưu Giờ yên tĩnh và ngưỡng theo dõi im lặng." });
+    } catch (err) {
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateInvite = async () => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await apiClient.createInvite(householdId);
+      setInviteCode(res.invite_code);
+    } catch (err) {
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleJoin = async () => {
+    setFeedback(null);
+    const parsed = JoinInviteRequestSchema.safeParse({ invite_code: joinCode });
+    if (!parsed.success) {
+      setFeedback({ type: "err", msg: "Mã mời gồm đúng 6 chữ số." });
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiClient.joinHousehold(parsed.data);
+      setJoinCode("");
+      await onChanged();
+      setFeedback({ type: "ok", msg: "Đã tham gia ngôi nhà mới." });
+    } catch (err) {
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SurfaceCard style={{ gap: 14 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="h2">Giờ yên tĩnh & Cảnh báo im lặng</AppText>
+          <AppText variant="secondary">
+            Tạm tắt lời nhắc ban đêm trên loa Hub (vẫn giữ báo động khẩn cấp).
+          </AppText>
+        </View>
+        <Switch
+          value={quietEnabled}
+          onValueChange={setQuietEnabled}
+          trackColor={{ false: LUMO_COLORS.borderStrong, true: LUMO_COLORS.accent }}
+          thumbColor={LUMO_COLORS.surface}
+        />
+      </View>
+
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <AppTextInput flex={1} label="Từ giờ" numeric value={quietStart} onChangeText={setQuietStart} maxLength={5} placeholder="21:30" />
+        <AppTextInput flex={1} label="Đến giờ" numeric value={quietEnd} onChangeText={setQuietEnd} maxLength={5} placeholder="06:00" />
+        <AppTextInput flex={1} label="Im lặng (4-24h)" numeric value={silenceHours} onChangeText={(t) => setSilenceHours(t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} />
+      </View>
+
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <AppTextInput flex={1} value={neighborName} onChangeText={setNeighborName} placeholder="Tên hàng xóm hỗ trợ" />
+        <AppTextInput flex={1} numeric value={neighborPhone} onChangeText={setNeighborPhone} keyboardType="phone-pad" placeholder="SĐT hàng xóm" />
+      </View>
+
+      <TouchButton fullWidth loading={busy} onPress={() => void handleSaveQuietHours()}>
+        Lưu cấu hình ngôi nhà
+      </TouchButton>
+
+      <View style={{ borderTopWidth: 1, borderTopColor: LUMO_COLORS.border, paddingTop: 12, gap: 10 }}>
+        <AppText variant="h2">Mời anh chị em vào cùng ngôi nhà</AppText>
+        <AppText variant="secondary">Mã mời 6 số và mã QR có hiệu lực trong 15 phút.</AppText>
+        <TouchButton variant="secondary" fullWidth disabled={busy} icon={<QrCode size={18} color={LUMO_COLORS.accent} />} onPress={() => void handleCreateInvite()}>
+          Tạo mã mời 6 số / QR
+        </TouchButton>
+
+        {inviteCode ? (
+          <SurfaceCard elevated style={{ alignItems: "center", gap: 10 }}>
+            <QRCode value={inviteCode} size={140} color={LUMO_COLORS.text} backgroundColor={LUMO_COLORS.surface} />
+            <AppText variant="hero" color={LUMO_COLORS.accent} style={{ fontFamily: "Manrope_700Bold", letterSpacing: 6 }}>
+              {inviteCode}
+            </AppText>
+            <TouchButton
+              variant="secondary"
+              fullWidth
+              icon={<Share2 size={16} color={LUMO_COLORS.text} />}
+              onPress={() => void Share.share({ message: `Mã mời LUMO Gia đình: ${inviteCode}` }).catch(() => {})}
+            >
+              Chia sẻ mã mời
+            </TouchButton>
+          </SurfaceCard>
+        ) : null}
+
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+          <AppTextInput
+            flex={1}
+            numeric
+            value={joinCode}
+            onChangeText={(t) => setJoinCode(t.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            maxLength={6}
+            placeholder="Nhập mã 6 số để vào nhà khác"
+          />
+          <TouchButton variant="secondary" disabled={busy} icon={<UserPlus size={16} color={LUMO_COLORS.text} />} onPress={() => void handleJoin()}>
+            Vào nhà
+          </TouchButton>
+        </View>
+      </View>
+
+      {feedback ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={feedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}>
+            {feedback.msg}
+          </AppText>
+        </View>
+      ) : null}
+    </SurfaceCard>
+  );
+}

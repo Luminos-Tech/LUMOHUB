@@ -2,6 +2,7 @@
 #define BUTTON_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "driver/gpio.h"
 #include "esp_err.h"
 

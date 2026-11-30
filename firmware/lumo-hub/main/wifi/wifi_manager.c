@@ -13,6 +13,7 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_system.h"
 
@@ -41,12 +42,12 @@ static int                s_fast_max_retry   = 5;
 static int64_t            s_backoff_s        = WIFI_BACKOFF_BASE_S;
 static bool              s_backoff_scheduled = false;
 static bool              s_have_credentials  = false;
+static volatile bool     s_ble_prov_active   = false;
 static char              s_saved_ssid[33]   = {0};
 static char              s_saved_pass[65]   = {0};
 
 /* Forward declarations */
 static void schedule_reconnect(int64_t delay_ms);
-static void reconnect_timer_cb(void *arg);
 
 /* ── Timer handle — allocated once and reused ─────────────────── */
 static esp_timer_handle_t s_reconnect_timer;
@@ -72,9 +73,21 @@ static int64_t backoff_duration_ms(void)
     return delay;
 }
 
+static void reconnect_timer_cb(void *arg)
+{
+    (void)arg;
+    BaseType_t ret = xTaskCreate(&reconnect_task, "wifi_reconnect",
+                                 4096, NULL, 3, NULL);
+    if (ret != pdPASS)
+    {
+        s_backoff_scheduled = false;
+        ESP_LOGE(TAG, "Failed to spawn reconnect task");
+    }
+}
+
 static void schedule_reconnect(int64_t delay_ms)
 {
-    if (s_backoff_scheduled)
+    if (s_backoff_scheduled || s_reconnect_timer == NULL)
         return; // already pending
 
     int64_t backoff = backoff_duration_ms();
@@ -84,26 +97,19 @@ static void schedule_reconnect(int64_t delay_ms)
     ESP_LOGI(TAG, "Scheduling reconnect in %lld ms (backoff now %lld s)",
              backoff, s_backoff_s);
 
-    BaseType_t ret = xTaskCreate(&reconnect_task, "wifi_reconnect",
-                                 4096, NULL, 3, NULL);
-    if (ret != pdPASS)
-    {
-        ESP_LOGE(TAG, "Failed to spawn reconnect task");
-        return;
-    }
     s_backoff_scheduled = true;
-}
-
-static void schedule_reconnect_from_timer(void *arg)
-{
-    (void)arg;
-    schedule_reconnect(-1);
+    esp_err_t err = esp_timer_start_once(s_reconnect_timer, (uint64_t)backoff * 1000ULL);
+    if (err != ESP_OK)
+    {
+        s_backoff_scheduled = false;
+        ESP_LOGE(TAG, "Failed to start reconnect timer: %s", esp_err_to_name(err));
+    }
 }
 
 static esp_timer_handle_t make_reconnect_timer(void)
 {
     const esp_timer_create_args_t args = {
-        .callback = &schedule_reconnect_from_timer,
+        .callback = &reconnect_timer_cb,
         .arg      = NULL,
         .name     = "wifi_reconnect",
         .skip_unhandled_events = true,
@@ -115,6 +121,8 @@ static esp_timer_handle_t make_reconnect_timer(void)
 
 static void disarm_backoff(void)
 {
+    if (s_reconnect_timer != NULL)
+        (void)esp_timer_stop(s_reconnect_timer);
     s_backoff_s        = WIFI_BACKOFF_BASE_S;
     s_backoff_scheduled = false;
     s_fast_retry_num   = 0;
@@ -129,12 +137,20 @@ static void IRAM_ATTR wifi_event_handler(void *arg,
 
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START)
     {
-        esp_wifi_connect();
+        if (s_have_credentials && !s_ble_prov_active)
+        {
+            esp_wifi_connect();
+        }
     }
     else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED)
     {
         device_control_log('W', "WIFI", "WiFi disconnected");
         xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
+
+        if (s_ble_prov_active)
+        {
+            return;
+        }
 
         /* FIX: chỉ stop portal khi STA thật sự đang connected mà bị mất.
          * Nếu vừa mới bật AP mode (config portal) thì KHÔNG stop,
@@ -340,10 +356,10 @@ bool wifi_try_connect_saved(int timeout_ms)
     s_have_credentials = true;
 
     wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, s_saved_ssid, sizeof(wifi_config.sta.ssid));
-    strncpy((char *)wifi_config.sta.password, s_saved_pass, sizeof(wifi_config.sta.password));
+    strncpy((char *)wifi_config.sta.ssid, s_saved_ssid, sizeof(wifi_config.sta.ssid) - 1);
+    strncpy((char *)wifi_config.sta.password, s_saved_pass, sizeof(wifi_config.sta.password) - 1);
 
-    wifi_config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+    wifi_config.sta.threshold.authmode = (s_saved_pass[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
     wifi_config.sta.pmf_cfg.capable    = true;
     wifi_config.sta.pmf_cfg.required   = false;
 
@@ -368,20 +384,45 @@ bool wifi_try_connect_saved(int timeout_ms)
     return false;
 }
 
+static void resolve_softap_pass(const uint8_t mac[6], char *out, size_t out_sz)
+{
+    nvs_handle_t nvs;
+    if (nvs_open("lumo_sec", NVS_READONLY, &nvs) == ESP_OK)
+    {
+        size_t sz = out_sz;
+        esp_err_t err = nvs_get_str(nvs, "claim_pin", out, &sz);
+        nvs_close(nvs);
+        if (err == ESP_OK && strlen(out) >= 8U)
+            return;
+    }
+    snprintf(out, out_sz, "LUMO%02X%02X", mac[4], mac[5]);
+}
+
 void wifi_start_config_portal(void)
 {
     wifi_init_common();
 
+    uint8_t mac[6] = {0};
+    char ap_ssid[32] = "LUMO-SETUP-0000";
+    if (esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP) == ESP_OK)
+    {
+        snprintf(ap_ssid, sizeof(ap_ssid), "LUMO-SETUP-%02X%02X", mac[4], mac[5]);
+    }
+
+    char ap_pass[16] = {0};
+    resolve_softap_pass(mac, ap_pass, sizeof(ap_pass));
+
     wifi_config_t ap_config = {
         .ap = {
-            .ssid            = "LUMO_SETUP",
-            .ssid_len        = 10,
             .channel         = 1,
-            .password        = "12345678",
             .max_connection  = 4,
             .authmode        = WIFI_AUTH_WPA_WPA2_PSK,
         },
     };
+    size_t ssid_len = strlen(ap_ssid);
+    memcpy(ap_config.ap.ssid, ap_ssid, ssid_len);
+    ap_config.ap.ssid_len = (uint8_t)ssid_len;
+    strncpy((char *)ap_config.ap.password, ap_pass, sizeof(ap_config.ap.password) - 1);
 
     if (strlen((char *)ap_config.ap.password) == 0)
     {
@@ -393,8 +434,8 @@ void wifi_start_config_portal(void)
     ESP_ERROR_CHECK(esp_wifi_start());
 
     ESP_LOGI(TAG, "Config portal started");
-    ESP_LOGI(TAG, "AP SSID: LUMO_SETUP");
-    ESP_LOGI(TAG, "AP PASS: 12345678");
+    ESP_LOGI(TAG, "AP SSID: %s", ap_ssid);
+    ESP_LOGI(TAG, "AP PASS: claim_pin/MAC-key (len=%u)", (unsigned)strlen(ap_pass));
     ESP_LOGI(TAG, "AP IP: 192.168.4.1");
 
     web_portal_start();
@@ -402,21 +443,26 @@ void wifi_start_config_portal(void)
 
 void wifi_connect_new_credentials(const char *ssid, const char *pass)
 {
+    if (ssid == NULL || ssid[0] == '\0')
+        return;
+    const char *safe_pass = (pass != NULL) ? pass : "";
     ESP_LOGI(TAG, "Saving new WiFi credentials: %s", ssid);
 
-    wifi_save_credentials(ssid, pass);
+    wifi_save_credentials(ssid, safe_pass);
     strncpy(s_saved_ssid, ssid, sizeof(s_saved_ssid) - 1);
-    strncpy(s_saved_pass, pass, sizeof(s_saved_pass) - 1);
+    s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
+    strncpy(s_saved_pass, safe_pass, sizeof(s_saved_pass) - 1);
+    s_saved_pass[sizeof(s_saved_pass) - 1] = '\0';
     s_have_credentials = true;
 
     /* Reset backoff so the next reconnect is fast */
     disarm_backoff();
 
     wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid));
-    strncpy((char *)wifi_config.sta.password, pass, sizeof(wifi_config.sta.password));
+    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid) - 1);
+    strncpy((char *)wifi_config.sta.password, safe_pass, sizeof(wifi_config.sta.password) - 1);
 
-    wifi_config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+    wifi_config.sta.threshold.authmode = (safe_pass[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
     wifi_config.sta.pmf_cfg.capable    = true;
     wifi_config.sta.pmf_cfg.required   = false;
 
@@ -433,6 +479,33 @@ bool wifi_is_connected(void)
 
     EventBits_t bits = xEventGroupGetBits(s_wifi_event_group);
     return (bits & WIFI_CONNECTED_BIT) != 0;
+}
+
+void wifi_manager_ensure_init(void)
+{
+    wifi_init_common();
+}
+
+void wifi_manager_set_ble_prov_active(bool active)
+{
+    s_ble_prov_active = active;
+}
+
+bool wifi_manager_sync_provisioned_credentials(const char *ssid, const char *pass)
+{
+    if (ssid == NULL || ssid[0] == '\0')
+    {
+        return false;
+    }
+    const char *safe_pass = (pass != NULL) ? pass : "";
+    bool saved = wifi_save_credentials(ssid, safe_pass);
+    strncpy(s_saved_ssid, ssid, sizeof(s_saved_ssid) - 1);
+    s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
+    strncpy(s_saved_pass, safe_pass, sizeof(s_saved_pass) - 1);
+    s_saved_pass[sizeof(s_saved_pass) - 1] = '\0';
+    s_have_credentials = true;
+    disarm_backoff();
+    return saved;
 }
 
 /* Compare two SSIDs against saved credentials in NVS. */

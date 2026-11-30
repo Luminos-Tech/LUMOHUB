@@ -1,0 +1,72 @@
+export function formatTimeHHMM(
+  iso: string | null | undefined,
+  timeZone = "Asia/Ho_Chi_Minh"
+): string {
+  if (!iso) return "--:--";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "--:--";
+  try {
+    return new Intl.DateTimeFormat("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone,
+    }).format(date);
+  } catch {
+    return date.toTimeString().slice(0, 5);
+  }
+}
+
+export function formatShortDate(
+  isoDate: string | null | undefined,
+  timeZone = "Asia/Ho_Chi_Minh"
+): string {
+  if (!isoDate) return "";
+  const parsed = new Date(isoDate.length === 10 ? `${isoDate}T12:00:00Z` : isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  try {
+    return new Intl.DateTimeFormat("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      timeZone,
+    }).format(parsed);
+  } catch {
+    return isoDate;
+  }
+}
+
+const WEEKDAY_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
+
+export function getShortWeekdayVi(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return "--";
+  return WEEKDAY_VI[parsed.getUTCDay()] ?? "--";
+}
+
+export function formatDurationSec(ms: number): string {
+  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+export function incidentLabelVi(incidentType: string): string {
+  switch (incidentType) {
+    case "critical_fall":
+      return "Phát hiện nghi ngờ té ngã";
+    case "soft_fall":
+      return "Cảnh báo va chạm nhẹ";
+    case "sos_button":
+      return "Ba mẹ vừa nhấn giữ nút SOS";
+    case "abnormal_silence":
+      return "Chưa thấy sinh hoạt quá ngưỡng";
+    case "hub_offline":
+      return "LUMO Hub mất kết nối";
+    case "hub_power_lost":
+      return "Nhà mất điện AC, Hub dùng pin";
+    case "band_battery_low":
+      return "Pin vòng đeo dưới 20%";
+    default:
+      return "Cảnh báo an toàn gia đình";
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "cli": {
+    "version": ">= 13.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": false
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "development",
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.50:8000",
+        "EXPO_PUBLIC_WS_URL": "ws://192.168.1.50:8000",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": ""
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_API_URL": "https://staging-api.luminostech.pro.vn",
+        "EXPO_PUBLIC_WS_URL": "wss://staging-api.luminostech.pro.vn",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": ""
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_API_URL": "https://api.luminostech.pro.vn",
+        "EXPO_PUBLIC_WS_URL": "wss://api.luminostech.pro.vn",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": ""
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

@@ -1,8 +1,130 @@
-menu "LUMO device control"
-    config LUMO_CONTROL_WS_URL
-        string "Device command WebSocket URL (without query string)"
-        default "wss://api.luminostech.tech/ws/lumo"
+menu "LUMO Hub v2 Configuration"
+    config LUMO_BACKEND_BASE_URL
+        string "Backend HTTP base URL (LAN/local dev or HTTPS)"
+        default "http://192.168.1.50:8000"
         help
-            The firmware adds device_id to this URL. Use wss:// for public
-            servers. A ws:// LAN address may be used for local development.
+            Base URL for /api/v2/* and derived /ws/lumo WebSocket connection.
+            Examples: http://192.168.1.50:8000 or https://family.example.com
+
+    config LUMO_DEVICE_SERIAL
+        string "Default Hub serial code (used when NVS lumo_cfg is empty)"
+        default "LH2-DEV00001"
+        help
+            Unique serial code matching lumo_hubs.serial_code in the backend DB.
+
+    config LUMO_DEVICE_SECRET_HEX
+        string "Dev-only 64-hex device secret (leave blank in production)"
+        default ""
+        help
+            Optional 32-byte HMAC secret encoded as 64 hex chars for bench testing.
+            Leave empty in production so secret is loaded from encrypted NVS lumo_sec.
+
+    config LUMO_CLAIM_PIN
+        string "Dev-only 8-char claim_pin PoP fallback (leave blank in production)"
+        default ""
+        help
+            Optional 8-char uppercase alphanumeric [A-Z0-9]{8} PoP for BLE Provisioning Sec1.
+            Leave empty in production so claim_pin is loaded from NVS lumo_sec.
+
+    config LUMO_BLE_PROV_ENABLED
+        bool "Enable BLE Provisioning Security 1 (Curve25519 + PoP) before Captive Portal fallback"
+        default y
+
+    config LUMO_BLE_PROV_TIMEOUT_SEC
+        int "BLE Provisioning timeout before Captive Portal fallback (seconds)"
+        default 180
+        range 30 600
+
+    config LUMO_MIC_MUTE_GPIO
+        int "Hardware mic mute switch GPIO"
+        default 38
+        range 0 48
+
+    config LUMO_MIC_MUTE_ACTIVE_LEVEL
+        int "Hardware mic mute switch active logic level (0=LOW, 1=HIGH)"
+        default 0
+        range 0 1
+
+    config LUMO_LED_HALO_GPIO
+        int "Halo WS2812B data GPIO"
+        default 48
+        range 0 48
+
+    config LUMO_LED_BASE_GPIO
+        int "Base 16-LED ring data GPIO"
+        default 47
+        range 0 48
+
+    config LUMO_LED_RMT_ENABLED
+        bool "Enable physical WS2812B RMT LED driver"
+        default n
+        help
+            Enable when WS2812B LED rings are wired to GPIO48/GPIO47.
+
+    config LUMO_POWER_SENSE_ENABLED
+        bool "Enable 1S2P 18650 ADC battery & VBUS sense GPIOs"
+        default n
+        help
+            Enable when 100k/100k battery divider (GPIO1) and VBUS sense (GPIO2) are wired.
+
+    config LUMO_BAT_ADC_GPIO
+        int "Battery ADC sense GPIO (ADC1 channel)"
+        default 1
+        range 1 10
+
+    config LUMO_VBUS_GPIO
+        int "AC/VBUS 5V detect GPIO"
+        default 2
+        range 0 48
+
+    config LUMO_LED_HALO_COUNT
+        int "Halo WS2812B LED count"
+        default 12
+        range 1 24
+
+    config LUMO_LED_BASE_COUNT
+        int "Base ring WS2812B LED count"
+        default 16
+        range 1 24
+
+    config LUMO_PROD_STRICT_TLS
+        bool "Production: force HTTPS/WSS only (disable http/ws LAN fallback)"
+        default n
+
+    config LUMO_LTE_ENABLED
+        bool "Enable 4G LTE (A7670C/Air780E) PPPoS failover"
+        default n
+
+    config LUMO_LTE_TX_GPIO
+        int "LTE modem UART TX GPIO (ESP32 -> modem)"
+        default 18
+        range 0 48
+
+    config LUMO_LTE_RX_GPIO
+        int "LTE modem UART RX GPIO (modem -> ESP32)"
+        default 19
+        range 0 48
+
+    config LUMO_LTE_PWRKEY_GPIO
+        int "LTE modem PWRKEY GPIO"
+        default 20
+        range 0 48
+
+    config LUMO_LTE_UART_BAUD
+        int "LTE modem UART baud rate"
+        default 115200
+
+    config LUMO_LTE_APN
+        string "LTE APN"
+        default "v-internet"
+
+    config LUMO_BLE_REQUIRE_BONDING
+        bool "Require BLE bonding for whitelisted Band v2 peers"
+        default y
+
+    config LUMO_BLE_DEV_AUTO_CONNECT
+        bool "Dev fallback: allow LUMO-TEST-C3 auto-connect when whitelist is empty"
+        default n
+        help
+            Keep disabled in production so Hub only connects to whitelisted MACs or Pair Mode.
 endmenu

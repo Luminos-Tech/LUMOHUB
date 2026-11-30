@@ -14,7 +14,7 @@ from app.crud.push_subscription import (
     deactivate_subscription,
 )
 from app.crud.user import get_user_by_id
-from app.services.deps import get_current_active_user
+from app.services.deps import get_current_active_user, get_current_admin
 from app.models.user import User
 from app.websocket.notification_manager import (
     NOTIFICATION_EVENT_VERSION,
@@ -161,6 +161,7 @@ def unsubscribe_push(
 @router.post("/send")
 async def send_push(
     body: AdminPushRequest,
+    _admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     if body.user_id is not None:
@@ -217,6 +218,7 @@ async def send_push(
 
 @router.get("/status")
 def push_status(
+    _admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     all_subs = get_all_active_subscriptions(db)
