@@ -33,20 +33,22 @@ export default function TaiKhoanPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-ink">Tài khoản cá nhân</h1>
-          <p className="text-sm text-ink-secondary">
+          <h1 className="text-xl sm:text-[22px] font-bold text-ink leading-snug text-balance">
+            Tài khoản cá nhân
+          </h1>
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Cập nhật tên gọi, số điện thoại liên hệ, mật khẩu và các thiết bị đã đăng nhập.
           </p>
         </div>
 
         <Link
           href="/binh-an"
-          className="lumo-pressable min-h-[44px] inline-flex items-center gap-2 rounded-btn border border-border bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-bg-muted"
+          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap shrink-0"
         >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Về Bình An</span>
         </Link>
       </div>

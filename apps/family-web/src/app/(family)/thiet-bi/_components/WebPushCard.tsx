@@ -145,14 +145,16 @@ export function WebPushCard() {
 
   return (
     <div className="lumo-card p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="h-10 w-10 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
-            <Bell aria-hidden="true" className="h-5 w-5" />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+            <Bell aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-base font-semibold text-ink">Thông báo trình duyệt (Web Push)</p>
-            <p className="text-sm text-ink-secondary truncate">
+            <p className="text-sm sm:text-[15px] font-semibold text-ink">
+              Thông báo trình duyệt (Web Push)
+            </p>
+            <p className="text-xs text-ink-secondary leading-relaxed mt-0.5">
               Nhận cảnh báo khẩn cấp và điểm danh ngay cả khi đóng tab.
             </p>
           </div>

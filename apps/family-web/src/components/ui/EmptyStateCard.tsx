@@ -17,20 +17,20 @@ export function EmptyStateCard({
   icon,
 }: EmptyStateCardProps) {
   return (
-    <section className="lumo-card p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+    <section className="lumo-card p-5 sm:p-7 text-center flex flex-col items-center gap-3.5">
       {icon ? (
         <div
           aria-hidden="true"
-          className="h-12 w-12 rounded-full bg-accent-soft text-accent flex items-center justify-center"
+          className="h-11 w-11 rounded-full bg-accent-soft text-accent flex items-center justify-center"
         >
           {icon}
         </div>
       ) : null}
       <div className="space-y-1.5 max-w-md">
-        <h2 className="text-lg font-bold text-ink">{title}</h2>
-        <p className="text-base text-ink-secondary">{description}</p>
+        <h2 className="text-base font-bold text-ink text-balance">{title}</h2>
+        <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{description}</p>
       </div>
-      <TouchButton size="lg" onClick={onAction}>
+      <TouchButton size="md" onClick={onAction}>
         {ctaLabel}
       </TouchButton>
     </section>

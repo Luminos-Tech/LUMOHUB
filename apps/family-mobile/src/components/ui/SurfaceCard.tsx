@@ -38,7 +38,7 @@ export function SurfaceCard({
           borderColor: colors.border,
           borderWidth: 1,
           borderRadius: elevated ? LUMO_RADIUS.subcard : LUMO_RADIUS.card,
-          padding: elevated ? 14 : 18,
+          padding: elevated ? 12 : 16,
           shadowColor: LUMO_COLORS.text,
           shadowOffset: { width: 0, height: 6 },
           shadowOpacity: elevated ? 0.03 : 0.06,

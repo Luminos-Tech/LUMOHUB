@@ -72,6 +72,7 @@ const BandPairReadSchema = z.object({
   slot_index: z.number(),
   ble_mac: z.string(),
   wear_mode: z.string(),
+  elder_profile_id: z.number().nullable().optional(),
 });
 const BandPatchReadSchema = z.object({
   id: z.number(),

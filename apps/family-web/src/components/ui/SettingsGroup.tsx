@@ -13,7 +13,7 @@ interface SettingsGroupProps {
 export function SettingsGroup({ title, children }: SettingsGroupProps) {
   return (
     <section className="space-y-2">
-      <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+      <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
         {title}
       </h2>
       <div className="lumo-card overflow-hidden divide-y divide-border">{children}</div>
@@ -43,18 +43,18 @@ export function SettingsRow({
       type="button"
       onClick={onClick}
       className={clsx(
-        "lumo-pressable w-full min-h-[64px] px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors hover:bg-surface-elevated",
+        "lumo-pressable w-full min-h-[58px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors hover:bg-surface-elevated",
         highlight && "bg-accent-soft/35"
       )}
     >
-      <div className="flex items-center gap-3.5 min-w-0">
-        <span className="h-10 w-10 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
           {icon}
         </span>
         <div className="min-w-0">
-          <p className="text-base font-semibold text-ink truncate">{title}</p>
+          <p className="text-sm sm:text-[15px] font-semibold text-ink truncate">{title}</p>
           {subtitle ? (
-            <p className="text-sm text-ink-secondary truncate">{subtitle}</p>
+            <p className="text-xs sm:text-[13px] text-ink-secondary truncate">{subtitle}</p>
           ) : null}
         </div>
       </div>

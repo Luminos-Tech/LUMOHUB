@@ -1,23 +1,30 @@
 import React, { useCallback, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MessageSquareHeart, Phone } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight, MessageSquareHeart, Mic, Phone } from "lucide-react-native";
 import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { BandsSummaryCard } from "@/features/binh-an/BandsSummaryCard";
+import {
+  type BinhAnDeviceSheet,
+  DeviceControlModals,
+} from "@/features/binh-an/DeviceControlModals";
+import { DevicesCompanionPanel } from "@/features/binh-an/DevicesCompanionPanel";
 import { HeroStatusCard } from "@/features/binh-an/HeroStatusCard";
-import { HomeHardwareGlanceCard } from "@/features/binh-an/HomeHardwareGlanceCard";
 import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
+import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function BinhAnScreen() {
+  const router = useRouter();
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
@@ -30,10 +37,15 @@ export default function BinhAnScreen() {
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
+  const refreshElders = useFamilyStore((s) => s.refreshElders);
   const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
 
   const [refreshing, setRefreshing] = useState(false);
   const [speakOpen, setSpeakOpen] = useState(false);
+  const [deviceSheet, setDeviceSheet] = useState<BinhAnDeviceSheet>(null);
+  const [bannerFeedback, setBannerFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(
+    null
+  );
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -43,6 +55,10 @@ export default function BinhAnScreen() {
       setRefreshing(false);
     }
   }, [bootstrap]);
+
+  const refreshHardware = useCallback(async () => {
+    await Promise.all([refreshOverview(), refreshElders()]);
+  }, [refreshElders, refreshOverview]);
 
   const callableElders = elders.filter((e) => Boolean(e.phone?.trim())).slice(0, 2);
 
@@ -113,7 +129,34 @@ export default function BinhAnScreen() {
           )
         ) : (
           <View style={{ gap: 14 }}>
-            <HeroStatusCard overview={overview} />
+            {overview.hub ? (
+              <NearFieldBandBanner
+                hubId={overview.hub.id}
+                occupiedSlots={overview.bands.map((b) => b.slot_index)}
+                onPaired={refreshHardware}
+                onFeedback={setBannerFeedback}
+              />
+            ) : null}
+
+            {bannerFeedback ? (
+              <View
+                style={{
+                  borderRadius: LUMO_RADIUS.subcard,
+                  backgroundColor:
+                    bannerFeedback.type === "ok" ? LUMO_COLORS.safeSoft : LUMO_COLORS.dangerSoft,
+                  padding: 10,
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  color={bannerFeedback.type === "ok" ? LUMO_COLORS.safe : LUMO_COLORS.danger}
+                >
+                  {bannerFeedback.msg}
+                </AppText>
+              </View>
+            ) : null}
+
+            <HeroStatusCard overview={overview} onOpenHubSheet={() => setDeviceSheet("hub")} />
 
             <View style={{ gap: 10 }}>
               <TouchButton
@@ -143,9 +186,38 @@ export default function BinhAnScreen() {
               ) : null}
             </View>
 
-            <BandsSummaryCard bands={overview.bands} />
-            <HomeHardwareGlanceCard overview={overview} voices={voices} />
+            <DevicesCompanionPanel
+              overview={overview}
+              onOpenHubSheet={() => setDeviceSheet("hub")}
+              onManageBands={() => setDeviceSheet("band")}
+              onHardwareChanged={refreshHardware}
+            />
+
             <TodayScheduleGlanceCard schedules={schedules} />
+
+            <SurfaceCard style={{ padding: 14 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(tabs)/loi-nhan")}
+                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: LUMO_COLORS.accentSoft, alignItems: "center", justifyContent: "center" }}>
+                    <Mic size={18} color={LUMO_COLORS.accent} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="label">Lời nhắn giọng gia đình</AppText>
+                    <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
+                      {voices.length > 0 ? `Đã thu ${voices.length}/4 ô sẵn sàng phát` : "Chạm để thu câu hỏi thăm đầu tiên"}
+                    </AppText>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <AppText variant="num" color={LUMO_COLORS.accent}>{voices.length}/4</AppText>
+                  <ChevronRight size={16} color={LUMO_COLORS.accent} />
+                </View>
+              </Pressable>
+            </SurfaceCard>
           </View>
         )}
       </ScrollView>
@@ -155,6 +227,17 @@ export default function BinhAnScreen() {
         hubId={overview?.hub?.id ?? null}
         voices={voices}
         onClose={() => setSpeakOpen(false)}
+      />
+
+      <DeviceControlModals
+        activeSheet={deviceSheet}
+        setActiveSheet={setDeviceSheet}
+        householdId={activeHouseholdId}
+        timezone={overview?.household.timezone ?? "Asia/Ho_Chi_Minh"}
+        hub={overview?.hub ?? null}
+        bands={overview?.bands ?? []}
+        elders={elders}
+        onChanged={refreshHardware}
       />
     </SafeAreaView>
   );

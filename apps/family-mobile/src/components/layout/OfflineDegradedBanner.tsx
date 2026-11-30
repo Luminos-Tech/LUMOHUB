@@ -61,24 +61,27 @@ export function OfflineDegradedBanner() {
         borderWidth: 1,
         borderColor: LUMO_COLORS.warn,
         backgroundColor: LUMO_COLORS.warnSoft,
-        padding: 14,
-        gap: 10,
+        padding: 12,
+        gap: 8,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-        <WifiOff size={20} color={LUMO_COLORS.warn} style={{ marginTop: 2 }} />
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <WifiOff size={17} color={LUMO_COLORS.warn} style={{ marginTop: 2 }} />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="label" color={LUMO_COLORS.text}>
             {title}
           </AppText>
-          <AppText variant="secondary">{detail}</AppText>
+          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
+            {detail}
+          </AppText>
         </View>
       </View>
       <TouchButton
         variant="secondary"
+        size="sm"
         loading={loadingOverview}
         disabled={!isOnlineBrowser}
-        icon={<RefreshCw size={16} color={LUMO_COLORS.text} />}
+        icon={<RefreshCw size={14} color={LUMO_COLORS.text} />}
         onPress={() => void refreshOverview()}
       >
         Cập nhật lại

@@ -50,19 +50,21 @@ export function SessionsCard() {
   };
 
   return (
-    <section className="lumo-card p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <ShieldCheck aria-hidden="true" className="h-5 w-5 text-accent" />
-          <div>
-            <h2 className="text-lg font-bold text-ink">Tài khoản & Phiên đăng nhập</h2>
-            <p className="text-sm text-ink-secondary">
+    <section className="lumo-card p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-accent shrink-0" />
+          <div className="min-w-0">
+            <h2 className="text-[15px] sm:text-base font-bold text-ink">
+              Tài khoản & Phiên đăng nhập
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-secondary truncate">
               {user ? `${user.full_name} (${user.email})` : "Đang xác thực tài khoản"}
             </p>
           </div>
         </div>
-        <TouchButton variant="secondary" onClick={() => void handleLogout()}>
-          <LogOut aria-hidden="true" className="h-4 w-4" />
+        <TouchButton variant="secondary" size="sm" className="min-h-[40px]" onClick={() => void handleLogout()}>
+          <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Đăng xuất</span>
         </TouchButton>
       </div>

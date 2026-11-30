@@ -25,31 +25,31 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
   }, [schedules]);
 
   return (
-    <section className="lumo-card p-5 space-y-3.5">
+    <section className="lumo-card p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CalendarClock aria-hidden="true" className="h-4 w-4 text-accent" />
-          <h2 className="text-base font-bold text-ink">
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">
             Lịch nhắc hôm nay ({enabledCount})
           </h2>
         </div>
         <Link
           href="/lich-nhac"
-          className="min-h-[44px] inline-flex items-center gap-1 rounded-btn px-2 text-sm font-semibold text-accent hover:bg-bg-muted"
+          className="min-h-[36px] inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-semibold text-accent hover:bg-bg-muted shrink-0 whitespace-nowrap"
         >
           <span>Quản lý</span>
-          <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {upcoming.length === 0 ? (
         <div className="lumo-subcard p-3.5 flex items-center justify-between gap-3">
-          <p className="text-sm text-ink-secondary">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Chưa có lịch nhắc đang bật hôm nay.
           </p>
           <Link
             href="/lich-nhac"
-            className="min-h-[44px] inline-flex items-center rounded-btn bg-accent-soft px-3 text-sm font-semibold text-accent shrink-0"
+            className="min-h-[36px] inline-flex items-center rounded-btn bg-accent-soft px-3 text-xs sm:text-sm font-semibold text-accent shrink-0 whitespace-nowrap"
           >
             Thêm lịch
           </Link>
@@ -61,14 +61,14 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
             return (
               <li
                 key={item.id}
-                className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
+                className="py-2 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-2.5"
               >
-                <div className="min-w-0 flex items-center gap-3">
+                <div className="min-w-0 flex items-center gap-2.5">
                   <span
                     className={
                       isNext
-                        ? "rounded-btn bg-accent-soft px-2.5 py-1 text-sm font-bold text-accent tabular-nums shrink-0"
-                        : "rounded-btn bg-bg-muted px-2.5 py-1 text-sm font-semibold text-ink-secondary tabular-nums shrink-0"
+                        ? "rounded-btn bg-accent-soft px-2 py-0.5 text-xs sm:text-sm font-bold text-accent tabular-nums shrink-0"
+                        : "rounded-btn bg-bg-muted px-2 py-0.5 text-xs sm:text-sm font-semibold text-ink-secondary tabular-nums shrink-0"
                     }
                   >
                     {item.time_of_day}
@@ -78,7 +78,7 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
                   </span>
                 </div>
                 {isNext ? (
-                  <span className="text-xs font-bold text-accent shrink-0">Sắp tới</span>
+                  <span className="text-xs font-bold text-accent shrink-0 whitespace-nowrap">Sắp tới</span>
                 ) : null}
               </li>
             );

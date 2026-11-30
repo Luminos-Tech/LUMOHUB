@@ -56,25 +56,29 @@ export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
         alignSelf: "flex-start",
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: 5,
         backgroundColor: palette.bg,
         borderColor: palette.border,
         borderWidth: 1,
         borderRadius: LUMO_RADIUS.pill,
-        paddingHorizontal: 12,
-        paddingVertical: 5,
+        paddingHorizontal: 9,
+        paddingVertical: 4,
       }}
     >
       <Animated.View
         style={{
-          width: 8,
-          height: 8,
+          width: 6,
+          height: 6,
           borderRadius: LUMO_RADIUS.pill,
           backgroundColor: palette.fg,
           opacity: pulse && !reducedMotion ? pulseAnim : 1,
         }}
       />
-      <AppText variant="caption" color={palette.fg} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+      <AppText
+        variant="caption"
+        color={palette.fg}
+        style={{ fontFamily: "BeVietnamPro_600SemiBold", fontSize: 11.5, lineHeight: 14 }}
+      >
         {label}
       </AppText>
     </View>

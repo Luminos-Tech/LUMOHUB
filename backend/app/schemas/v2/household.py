@@ -28,6 +28,12 @@ class HouseholdCreate(Contract):
 
 class HouseholdRead(HouseholdCreate):
     id: int
+    quiet_hours_enabled: bool = True
+    quiet_start_time: str = "21:30"
+    quiet_end_time: str = "06:00"
+    silence_threshold_hours: int = 12
+    neighbor_name: str | None = None
+    neighbor_phone: str | None = None
     ios_critical_alerts_enabled: bool = False
 
 

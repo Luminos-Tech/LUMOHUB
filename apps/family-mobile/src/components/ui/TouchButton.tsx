@@ -6,7 +6,7 @@ import { AppText } from "@/components/ui/AppText";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 export type TouchButtonVariant = "primary" | "secondary" | "danger" | "safe" | "ghost";
-export type TouchButtonSize = "md" | "lg";
+export type TouchButtonSize = "sm" | "md" | "lg";
 
 interface TouchButtonProps {
   children: ReactNode;
@@ -44,7 +44,11 @@ export function TouchButton({
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   const palette = VARIANT_MAP[variant];
-  const minHeight = size === "lg" ? LUMO_TOUCH_TARGETS.cta : LUMO_TOUCH_TARGETS.min;
+  const minHeight =
+    size === "sm" ? 38 : size === "lg" ? 48 : LUMO_TOUCH_TARGETS.min;
+  const paddingHorizontal = size === "sm" ? 12 : size === "lg" ? 18 : 14;
+  const paddingVertical = size === "sm" ? 7 : size === "lg" ? 10 : 9;
+  const labelFontSize = size === "sm" ? 13 : size === "lg" ? 15 : 14;
   const isDisabled = disabled || loading;
 
   const handlePress = () => {
@@ -76,12 +80,12 @@ export function TouchButton({
           backgroundColor: palette.bg,
           borderColor: palette.border,
           borderWidth: variant === "ghost" ? 0 : 1,
-          paddingHorizontal: size === "lg" ? 20 : 16,
-          paddingVertical: 10,
+          paddingHorizontal,
+          paddingVertical,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 8,
+          gap: 6,
           opacity: isDisabled ? 0.55 : 1,
           width: fullWidth ? "100%" : undefined,
           transform: [{ scale: pressed && !reducedMotion && !isDisabled ? 0.97 : 1 }],
@@ -100,7 +104,7 @@ export function TouchButton({
           color={palette.fg}
           style={{
             fontFamily: "BeVietnamPro_700Bold",
-            fontSize: size === "lg" ? 16 : 15,
+            fontSize: labelFontSize,
             textAlign: "center",
           }}
         >

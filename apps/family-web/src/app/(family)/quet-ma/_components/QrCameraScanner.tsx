@@ -1,0 +1,273 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import jsQR from "jsqr";
+import { CameraOff, ImageUp, RefreshCw, ShieldCheck } from "lucide-react";
+import { TouchButton } from "@/components/ui/TouchButton";
+
+type CamState = "starting" | "active" | "denied" | "unavailable";
+
+interface BarcodeDetectorLike {
+  detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>;
+}
+
+interface QrCameraScannerProps {
+  paused: boolean;
+  onDetected: (rawText: string) => void;
+}
+
+export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [camState, setCamState] = useState<CamState>("starting");
+  const [helperMsg, setHelperMsg] = useState<string | null>(null);
+  const [retrySeq, setRetrySeq] = useState(0);
+
+  const stopCamera = useCallback(() => {
+    const stream = streamRef.current;
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (paused) {
+      stopCamera();
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    let lastScanMs = 0;
+    let detector: BarcodeDetectorLike | null = null;
+
+    if (typeof window !== "undefined" && "BarcodeDetector" in window) {
+      try {
+        const Ctor = (window as unknown as {
+          BarcodeDetector: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+        }).BarcodeDetector;
+        detector = new Ctor({ formats: ["qr_code"] });
+      } catch {
+        detector = null;
+      }
+    }
+
+    const tick = async () => {
+      if (cancelled || paused) return;
+      const now = performance.now();
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && now - lastScanMs >= 180) {
+        lastScanMs = now;
+        try {
+          if (detector) {
+            const found = await detector.detect(video);
+            const raw = found[0]?.rawValue?.trim();
+            if (raw && !cancelled) {
+              onDetected(raw);
+              return;
+            }
+          }
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          if (vw > 0 && vh > 0) {
+            const canvas = canvasRef.current ?? document.createElement("canvas");
+            canvasRef.current = canvas;
+            const scale = Math.min(1, 720 / Math.max(vw, vh));
+            canvas.width = Math.max(1, Math.round(vw * scale));
+            canvas.height = Math.max(1, Math.round(vh * scale));
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const decoded = jsQR(imgData.data, canvas.width, canvas.height, {
+                inversionAttempts: "attemptBoth",
+              });
+              if (decoded?.data?.trim() && !cancelled) {
+                onDetected(decoded.data.trim());
+                return;
+              }
+            }
+          }
+        } catch {
+          // Ignore transient frame decode failure
+        }
+      }
+      if (!cancelled && !paused) {
+        rafId = requestAnimationFrame(() => void tick());
+      }
+    };
+
+    const startCamera = async () => {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        setCamState("unavailable");
+        setHelperMsg("Thiết bị hoặc trình duyệt chưa hỗ trợ camera trực tiếp. Hãy chọn ảnh QR hoặc nhập mã bên dưới.");
+        return;
+      }
+      setCamState("starting");
+      setHelperMsg(null);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+        }
+        setCamState("active");
+        rafId = requestAnimationFrame(() => void tick());
+      } catch (err) {
+        const name = err instanceof DOMException ? err.name : "";
+        if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+          setCamState("denied");
+          setHelperMsg("Quyền Camera đang bị chặn. Bạn có thể mở lại quyền Camera ở trình duyệt, hoặc chọn ảnh mã QR / nhập tay.");
+        } else {
+          setCamState("unavailable");
+          setHelperMsg("Không tìm thấy camera sau trên máy này. Hãy chọn ảnh tem QR hoặc nhập mã bằng tay.");
+        }
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) stopCamera();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      stopCamera();
+    };
+  }, [onDetected, paused, retrySeq, stopCamera]);
+
+  const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setHelperMsg(null);
+
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("IMAGE_LOAD_FAILED"));
+        el.src = url;
+      });
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = canvasRef.current ?? document.createElement("canvas");
+      canvasRef.current = canvas;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) {
+        setHelperMsg("Không thể xử lý ảnh trên trình duyệt này.");
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const decoded = jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
+      if (decoded?.data?.trim()) {
+        onDetected(decoded.data.trim());
+      } else {
+        setHelperMsg("Không tìm thấy mã QR rõ nét trong ảnh vừa chọn. Hãy chụp gần tem QR hơn.");
+      }
+    } catch {
+      setHelperMsg("Không đọc được tệp ảnh đã chọn.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const isLive = camState === "active" && !paused;
+
+  return (
+    <div className="space-y-3 min-w-0">
+      <div
+        className={clsx(
+          "relative w-full overflow-hidden rounded-card border border-border bg-surface-elevated flex items-center justify-center",
+          isLive ? "aspect-[4/3] sm:aspect-video" : "min-h-[210px] sm:aspect-video"
+        )}
+      >
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          className={isLive ? "h-full w-full object-cover" : "hidden"}
+        />
+
+        {isLive ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="h-44 w-44 sm:h-52 sm:w-52 rounded-card border-2 border-accent bg-transparent shadow-lumo-card" />
+          </div>
+        ) : (
+          <div className="w-full p-5 text-center max-w-sm space-y-2.5">
+            <div className="mx-auto h-11 w-11 rounded-full bg-offline-soft text-offline flex items-center justify-center">
+              <CameraOff aria-hidden="true" className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-bold text-ink">
+              {camState === "starting"
+                ? "Đang khởi động camera sau..."
+                : camState === "denied"
+                  ? "Trình duyệt chưa cấp quyền Camera"
+                  : "Chưa sẵn sàng camera trực tiếp"}
+            </p>
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              {helperMsg ?? "Đưa tem QR LUMO2 hoặc LUMOBAND vào khung quét."}
+            </p>
+            {camState !== "starting" ? (
+              <TouchButton variant="secondary" size="sm" onClick={() => setRetrySeq((s) => s + 1)}>
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>Thử mở lại Camera</span>
+              </TouchButton>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          aria-label="Chọn ảnh chứa mã QR thiết bị LUMO"
+          onChange={(e) => void handleImagePick(e)}
+        />
+        <TouchButton variant="secondary" size="sm" className="min-h-[40px]" onClick={() => fileInputRef.current?.click()}>
+          <ImageUp aria-hidden="true" className="h-4 w-4 text-accent" />
+          <span>Chọn ảnh mã QR từ máy</span>
+        </TouchButton>
+
+        <span className="inline-flex items-start gap-1.5 text-xs text-ink-muted min-w-0">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe shrink-0 mt-0.5" />
+          <span>Camera chỉ đọc QR cục bộ trên trình duyệt, không lưu hay gửi ảnh.</span>
+        </span>
+      </div>
+
+      {camState === "active" && helperMsg ? (
+        <p role="status" className="text-sm font-semibold text-danger">
+          {helperMsg}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ from app.models.v2 import (
     LumoHub,
     SafetyIncident,
 )
+from app.routes.v2._deps import V2ApiError
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 from app.schemas.v2.incident import BandDiscoveredEvent
 from app.services.v2.push_service import IncidentAlert
@@ -74,6 +75,11 @@ def serialize_hub(hub: LumoHub, now: datetime | None = None) -> dict:
         "battery_pct": hub.battery_pct,
         "mic_muted_hw": bool(hub.mic_muted_hw),
         "last_heartbeat_at": hub.last_heartbeat_at.isoformat() if hub.last_heartbeat_at else None,
+        "speaker_volume": hub.speaker_volume,
+        "led_brightness": hub.led_brightness,
+        "grace_period_sec": hub.grace_period_sec,
+        "rssi_dbm": hub.rssi_dbm,
+        "firmware_version": hub.firmware_version,
     }
 
 
@@ -98,8 +104,10 @@ def serialize_bands(db: Session, hub_id: int) -> list[dict]:
             {
                 "id": b.id,
                 "slot_index": b.slot_index,
+                "elder_profile_id": b.elder_profile_id,
                 "elder_name": ep.display_name if ep else f"Vòng {b.slot_index}",
                 "elder_phone": ep.phone if ep else None,
+                "ble_mac": b.ble_mac,
                 "wear_mode": b.wear_mode,
                 "is_ble_connected": bool(b.is_ble_connected),
                 "battery_pct": b.battery_pct,
@@ -109,6 +117,32 @@ def serialize_bands(db: Session, hub_id: int) -> list[dict]:
             }
         )
     return result
+
+
+def resolve_band_elder_id(
+    db: Session, household_id: int, elder_profile_id: int, *, exclude_band_id: int | None = None
+) -> int:
+    ep = db.get(ElderProfile, elder_profile_id)
+    if ep is None or ep.household_id != household_id:
+        raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân trong hộ.")
+    stmt = select(LumoBand.id).where(LumoBand.elder_profile_id == ep.id)
+    if exclude_band_id is not None:
+        stmt = stmt.where(LumoBand.id != exclude_band_id)
+    if db.scalar(stmt) is not None:
+        raise V2ApiError(409, "ELDER_ALREADY_ASSIGNED", "Hồ sơ người thân này đã được gán cho một vòng đeo khác.")
+    return ep.id
+
+
+def build_telemetry_snapshot(db: Session, hub: LumoHub, now: datetime | None = None) -> dict | None:
+    if hub.household_id is None:
+        return None
+    ref = now or datetime.now(timezone.utc)
+    return {
+        "type": "telemetry.updated",
+        "household_id": hub.household_id,
+        "hub": serialize_hub(hub, ref),
+        "bands": serialize_bands(db, hub.id),
+    }
 
 
 def serialize_checkin_summary(db: Session, household: Household, now: datetime | None = None) -> dict | None:
@@ -240,14 +274,7 @@ def apply_hub_telemetry(
                 band.activity_minutes_today = max(0, bact)
             band.last_seen_at = now
     db.flush()
-    if hub.household_id is None:
-        return None
-    return {
-        "type": "telemetry.updated",
-        "household_id": hub.household_id,
-        "hub": serialize_hub(hub, now),
-        "bands": serialize_bands(db, hub.id),
-    }
+    return build_telemetry_snapshot(db, hub, now)
 
 
 def build_band_discovered_event(hub_id: int, household_id: int | None, frame: dict) -> dict | None:

@@ -35,7 +35,7 @@ export function StatusBadge({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold leading-none",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap shrink-0",
         TONE_CLASSES[tone],
         className
       )}
@@ -43,7 +43,7 @@ export function StatusBadge({
       <span
         aria-hidden="true"
         className={clsx(
-          "h-2 w-2 shrink-0 rounded-full",
+          "h-1.5 w-1.5 shrink-0 rounded-full",
           DOT_CLASSES[tone],
           pulse && "lumo-pulse-dot"
         )}

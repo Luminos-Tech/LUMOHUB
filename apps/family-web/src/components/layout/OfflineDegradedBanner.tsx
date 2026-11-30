@@ -54,22 +54,22 @@ export function OfflineDegradedBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-subcard border border-warn/40 bg-warn-soft px-4 py-3 text-ink flex flex-wrap items-center justify-between gap-3"
+      className="rounded-subcard border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-ink flex flex-wrap items-center justify-between gap-2.5"
     >
-      <div className="flex items-start gap-3 min-w-0">
-        <WifiOff aria-hidden="true" className="h-5 w-5 text-warn shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <WifiOff aria-hidden="true" className="h-4 w-4 text-warn shrink-0 mt-0.5" />
         <div className="min-w-0">
-          <p className="text-sm font-bold text-ink">{title}</p>
-          <p className="text-sm text-ink-secondary">{detail}</p>
+          <p className="text-xs sm:text-sm font-bold text-ink">{title}</p>
+          <p className="text-xs text-ink-secondary leading-snug">{detail}</p>
         </div>
       </div>
       <button
         type="button"
         onClick={() => void refreshOverview()}
         disabled={loadingOverview || !isOnlineBrowser}
-        className="lumo-pressable min-h-[44px] inline-flex items-center gap-2 rounded-btn border border-warn/40 bg-surface px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg-muted disabled:opacity-55"
+        className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-btn border border-warn/40 bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-bg-muted shrink-0 whitespace-nowrap disabled:opacity-55"
       >
-        <RefreshCw aria-hidden="true" className="h-4 w-4" />
+        <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
         <span>Cập nhật lại</span>
       </button>
     </div>

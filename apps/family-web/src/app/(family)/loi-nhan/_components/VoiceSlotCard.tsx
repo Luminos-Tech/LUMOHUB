@@ -69,18 +69,18 @@ export function VoiceSlotCard({
       : `Đang đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
-    <article className="lumo-card p-5 flex flex-col justify-between gap-4">
-      <div className="space-y-3">
+    <article className="lumo-card p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+      <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
-          <span className="h-10 w-10 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
+          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent flex items-center justify-center shrink-0">
             {SLOT_ICONS[slot.slot_key]}
           </span>
           <StatusBadge tone={syncTone} label={syncLabel} />
         </div>
 
         <div className="space-y-1">
-          <h2 className="text-lg font-bold text-ink">{slot.defaultTitle}</h2>
-          <p className="text-sm text-ink-secondary">{slot.hint}</p>
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">{slot.defaultTitle}</h2>
+          <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">{slot.hint}</p>
         </div>
       </div>
 
@@ -90,10 +90,10 @@ export function VoiceSlotCard({
             Đang trong Giờ yên tĩnh. Vẫn phát ngay?
           </p>
           <div className="flex flex-wrap gap-2">
-            <TouchButton loading={busy} onClick={() => void handleQuickPlay(true)}>
+            <TouchButton size="sm" loading={busy} onClick={() => void handleQuickPlay(true)}>
               Phát ngay
             </TouchButton>
-            <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>
+            <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(false)}>
               Để sau
             </TouchButton>
           </div>

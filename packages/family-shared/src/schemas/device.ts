@@ -44,6 +44,11 @@ export const HubOverviewSchema = z.object({
   battery_pct: z.number().int().min(0).max(100).nullable(),
   mic_muted_hw: z.boolean(),
   last_heartbeat_at: z.string().nullable(),
+  speaker_volume: z.number().int().min(0).max(100).optional(),
+  led_brightness: z.number().int().min(0).max(100).optional(),
+  grace_period_sec: z.number().int().min(10).max(30).optional(),
+  rssi_dbm: z.number().int().nullable().optional(),
+  firmware_version: z.string().nullable().optional(),
 });
 
 export const SpeakNowRequestSchema = z
@@ -75,6 +80,7 @@ export const BandPairRequestSchema = z.object({
     .trim()
     .regex(/^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/, "Địa chỉ MAC phải có dạng AA:BB:CC:DD:EE:01."),
   wear_mode: WearModeSchema.default("wrist_band"),
+  elder_profile_id: z.number().int().positive().nullable().optional(),
 });
 
 export const BandPatchSchema = z.object({
@@ -85,8 +91,10 @@ export const BandPatchSchema = z.object({
 export const BandOverviewSchema = z.object({
   id: z.number().int().positive(),
   slot_index: z.union([z.literal(1), z.literal(2)]),
+  elder_profile_id: z.number().int().positive().nullable().optional(),
   elder_name: z.string(),
   elder_phone: z.string().nullable(),
+  ble_mac: z.string().optional(),
   wear_mode: WearModeSchema,
   is_ble_connected: z.boolean(),
   battery_pct: z.number().int().min(0).max(100).nullable(),

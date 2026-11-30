@@ -40,9 +40,9 @@ export function SettingsSheet({
       }}
     >
       <div className="lumo-card w-full sm:max-w-xl max-h-[88dvh] flex flex-col overflow-hidden rounded-b-none sm:rounded-card">
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border bg-surface shrink-0">
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-border bg-surface shrink-0">
           <div className="min-w-0">
-            <h2 id="lumo-sheet-title" className="text-lg font-bold text-ink truncate">
+            <h2 id="lumo-sheet-title" className="text-base sm:text-lg font-bold text-ink truncate">
               {title}
             </h2>
             {subtitle ? (
@@ -59,7 +59,7 @@ export function SettingsSheet({
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-5 space-y-4">{children}</div>
+        <div className="overflow-y-auto px-4 sm:px-5 py-4 space-y-4">{children}</div>
       </div>
     </div>
   );

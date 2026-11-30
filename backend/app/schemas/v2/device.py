@@ -4,10 +4,12 @@ from . import Contract
 
 OFFLINE_THRESHOLD_SECONDS = 300
 
+
 class HubClaim(Contract):
     household_id: int = Field(gt=0)
     serial_code: str = Field(min_length=1, max_length=32)
     claim_pin: str = Field(pattern=r"^[A-Z0-9]{8}$")
+
 
 class SpeakNow(Contract):
     mode: Literal["tts", "voice_slot"]
@@ -23,7 +25,9 @@ class SpeakNow(Contract):
             raise ValueError("Voice playback requires a message ID")
         return self
 
+
 class BandPair(Contract):
     slot_index: Literal[1, 2]
     ble_mac: str = Field(pattern=r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
     wear_mode: Literal["wrist_band", "chest_pendant"] = "wrist_band"
+    elder_profile_id: int | None = Field(None, gt=0)

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Device from "expo-device";
-import { HeartHandshake, ShieldCheck } from "lucide-react-native";
+import { ShieldCheck } from "lucide-react-native";
 import {
   LoginRequestSchema,
   LUMO_COLORS,
@@ -101,15 +102,23 @@ export default function DangNhapScreen() {
           <View style={{ gap: 8 }}>
             <View
               style={{
-                width: 52,
-                height: 52,
+                width: 56,
+                height: 56,
                 borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor: LUMO_COLORS.accentSoft,
+                backgroundColor: LUMO_COLORS.surface,
+                borderWidth: 1,
+                borderColor: LUMO_COLORS.border,
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 6,
               }}
             >
-              <HeartHandshake size={28} color={LUMO_COLORS.accent} />
+              <Image
+                source={require("../../assets/images/logo-luminostech.png")}
+                accessibilityLabel="Logo Luminos Tech"
+                style={{ width: 42, height: 42 }}
+                resizeMode="contain"
+              />
             </View>
             <AppText variant="hero">LUMO Gia đình</AppText>
             <AppText variant="secondary">

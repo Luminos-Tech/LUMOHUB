@@ -125,10 +125,12 @@ export default function LichNhacPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-ink">Lịch nhắc chăm sóc</h1>
-          <p className="text-sm text-ink-secondary">
+      <div className="flex flex-wrap items-end justify-between gap-2.5">
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-xl sm:text-[22px] font-bold text-ink leading-snug text-balance">
+            Lịch nhắc chăm sóc
+          </h1>
+          <p className="text-xs sm:text-sm text-ink-secondary">
             {nextSchedule
               ? `Sắp tới lúc ${nextSchedule.time_of_day} · ${nextSchedule.title}`
               : "Chưa có lịch nhắc nào đang bật"}
@@ -136,6 +138,8 @@ export default function LichNhacPage() {
         </div>
 
         <TouchButton
+          size="sm"
+          className="min-h-[40px] whitespace-nowrap shrink-0"
           onClick={() => {
             setEditing(null);
             setModalOpen(true);
@@ -146,7 +150,7 @@ export default function LichNhacPage() {
         </TouchButton>
       </div>
 
-      <div className="lumo-subcard px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="lumo-subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <span className="text-xs font-semibold text-ink-secondary">
           Nhắc điểm danh nhanh:
         </span>
@@ -162,7 +166,7 @@ export default function LichNhacPage() {
                 aria-pressed={Boolean(matched)}
                 onClick={() => void handleQuickCheckinHour(hhmm)}
                 className={clsx(
-                  "lumo-pressable min-h-[44px] rounded-full border px-4 text-sm font-semibold tabular-nums",
+                  "lumo-pressable min-h-[38px] rounded-full border px-3.5 text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap",
                   matched
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-border bg-surface text-ink-secondary hover:bg-bg-muted"
@@ -196,7 +200,7 @@ export default function LichNhacPage() {
         <div className="space-y-4">
           {grouped.map((sec) => (
             <section key={sec.key} className="space-y-2">
-              <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+              <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                 {sec.title}
               </h2>
               <div className="lumo-card overflow-hidden divide-y divide-border">
@@ -211,13 +215,13 @@ export default function LichNhacPage() {
                         setEditing(item);
                         setModalOpen(true);
                       }}
-                      className="min-h-[48px] flex-1 min-w-0 flex items-center gap-3 text-left rounded-btn hover:bg-surface-elevated px-2 -mx-2 py-1"
+                      className="min-h-[44px] flex-1 min-w-0 flex items-center gap-3 text-left rounded-btn hover:bg-surface-elevated px-2 -mx-2 py-1"
                     >
-                      <span className="text-lg font-bold text-accent tabular-nums shrink-0">
+                      <span className="text-base font-bold text-accent tabular-nums shrink-0">
                         {item.time_of_day}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-semibold text-ink truncate">
+                        <p className="text-sm sm:text-[15px] font-semibold text-ink truncate">
                           {item.title}
                         </p>
                         <p className="text-xs text-ink-secondary truncate">
@@ -237,7 +241,7 @@ export default function LichNhacPage() {
                       disabled={busyId === item.id}
                       onClick={() => void handleToggle(item)}
                       className={clsx(
-                        "min-h-[44px] min-w-[72px] rounded-full border px-3 text-xs font-bold shrink-0",
+                        "min-h-[36px] min-w-[60px] rounded-full border px-2.5 text-xs font-bold shrink-0 whitespace-nowrap",
                         item.is_enabled
                           ? "border-safe/35 bg-safe-soft text-safe"
                           : "border-border bg-offline-soft text-offline"

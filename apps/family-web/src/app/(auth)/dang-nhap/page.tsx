@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { LoginRequestSchema, RegisterRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -70,18 +71,39 @@ export default function DangNhapPage() {
 
   return (
     <main className="min-h-dvh bg-bg flex items-center justify-center px-4 py-8">
-      <section className="lumo-card w-full max-w-md p-6 sm:p-8 space-y-6">
+      <section className="lumo-card w-full max-w-md p-5 sm:p-7 space-y-5">
         <div className="space-y-2 text-center">
-          <div className="mx-auto h-12 w-12 rounded-subcard bg-accent text-surface font-bold text-xl flex items-center justify-center">
-            L
+          <div className="mx-auto h-12 w-12 rounded-subcard border border-border bg-surface p-1.5 flex items-center justify-center">
+            <Image
+              src="/brand/logo-luminostech.png"
+              alt="Logo Luminos Tech"
+              width={36}
+              height={36}
+              className="h-9 w-9 object-contain"
+              priority
+            />
           </div>
-          <h1 className="text-2xl font-bold text-ink">LUMO Gia Đình</h1>
-          <p className="text-sm text-ink-secondary">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink text-balance">LUMO Gia Đình</h1>
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Theo dõi điểm danh bình an và gửi lời nhắn ấm áp về nhà ba mẹ.
           </p>
         </div>
 
-        <div role="tablist" aria-label="Chọn hình thức truy cập" className="grid grid-cols-2 gap-2 rounded-subcard bg-bg-muted p-1">
+        <div className="overflow-hidden rounded-subcard border border-border bg-surface-elevated">
+          <Image
+            src="/images/products/hub-on-shelf.webp"
+            alt="LUMO Hub v2 đặt trên kệ gỗ gia đình, thiết kế không camera và không màn hình"
+            width={600}
+            height={220}
+            className="h-28 w-full object-cover"
+            priority
+          />
+          <p className="px-3 py-2 text-xs font-medium text-ink-secondary text-center">
+            LUMO Hub v2 · Đồng hành giọng nói không camera, không màn hình
+          </p>
+        </div>
+
+        <div role="tablist" aria-label="Chọn hình thức truy cập" className="grid grid-cols-2 gap-1.5 rounded-subcard bg-bg-muted p-1">
           <button
             type="button"
             role="tab"
@@ -92,8 +114,8 @@ export default function DangNhapPage() {
             }}
             className={
               mode === "login"
-                ? "min-h-[44px] rounded-btn bg-surface text-ink font-semibold text-sm shadow-lumo-card"
-                : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
+                ? "min-h-[40px] rounded-btn bg-surface text-ink font-semibold text-sm shadow-lumo-card"
+                : "min-h-[40px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
             }
           >
             Đăng nhập
@@ -108,18 +130,18 @@ export default function DangNhapPage() {
             }}
             className={
               mode === "register"
-                ? "min-h-[44px] rounded-btn bg-surface text-ink font-semibold text-sm shadow-lumo-card"
-                : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
+                ? "min-h-[40px] rounded-btn bg-surface text-ink font-semibold text-sm shadow-lumo-card"
+                : "min-h-[40px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
             }
           >
             Tạo tài khoản
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5" noValidate>
           {mode === "register" ? (
-            <div className="space-y-1.5">
-              <label htmlFor="auth-fullname" className="block text-sm font-semibold text-ink">
+            <div className="space-y-1">
+              <label htmlFor="auth-fullname" className="block text-xs sm:text-sm font-semibold text-ink">
                 Họ tên của bạn
               </label>
               <input
@@ -130,13 +152,13 @@ export default function DangNhapPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Ví dụ: Anh Hai"
-                className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink focus:border-border-strong"
+                className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
               />
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <label htmlFor="auth-email" className="block text-sm font-semibold text-ink">
+          <div className="space-y-1">
+            <label htmlFor="auth-email" className="block text-xs sm:text-sm font-semibold text-ink">
               Địa chỉ email
             </label>
             <input
@@ -147,12 +169,12 @@ export default function DangNhapPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="conchau@giadinh.vn"
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink focus:border-border-strong"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="auth-password" className="block text-sm font-semibold text-ink">
+          <div className="space-y-1">
+            <label htmlFor="auth-password" className="block text-xs sm:text-sm font-semibold text-ink">
               Mật khẩu
             </label>
             <input
@@ -163,7 +185,7 @@ export default function DangNhapPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Nhập mật khẩu của bạn"
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink focus:border-border-strong"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
             />
           </div>
 
@@ -173,7 +195,7 @@ export default function DangNhapPage() {
             </p>
           ) : null}
 
-          <TouchButton type="submit" size="lg" fullWidth loading={submitting}>
+          <TouchButton type="submit" size="md" fullWidth loading={submitting}>
             {mode === "login" ? "Vào trang gia đình" : "Tạo tài khoản gia đình"}
           </TouchButton>
         </form>

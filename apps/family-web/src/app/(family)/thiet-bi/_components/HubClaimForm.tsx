@@ -66,8 +66,8 @@ export function HubClaimForm({
 
   return (
     <form onSubmit={(e) => void handleClaim(e)} className="space-y-3">
-      <div className="space-y-1">
-        <label htmlFor="hub-qr" className="block text-sm font-semibold text-ink">
+      <div className="space-y-1 min-w-0">
+        <label htmlFor="hub-qr" className="block text-xs sm:text-sm font-semibold text-ink">
           Dán nhanh mã QR trên tem đáy Hub (nếu có)
         </label>
         <input
@@ -76,12 +76,12 @@ export function HubClaimForm({
           value={qrInput}
           onChange={(e) => handleQrChange(e.target.value)}
           placeholder="LUMO2:LH2-8F3K9A2B:7X9P2M4Q"
-          className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+          className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor="hub-serial" className="block text-sm font-semibold text-ink">
+        <div className="space-y-1 min-w-0">
+          <label htmlFor="hub-serial" className="block text-xs sm:text-sm font-semibold text-ink">
             Mã Serial Hub
           </label>
           <input
@@ -91,11 +91,11 @@ export function HubClaimForm({
             value={serialCode}
             onChange={(e) => setSerialCode(e.target.value)}
             placeholder="LH2-8F3K9A2B"
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+            className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
           />
         </div>
-        <div className="space-y-1">
-          <label htmlFor="hub-pin" className="block text-sm font-semibold text-ink">
+        <div className="space-y-1 min-w-0">
+          <label htmlFor="hub-pin" className="block text-xs sm:text-sm font-semibold text-ink">
             Mã PIN ghép nối (8 ký tự)
           </label>
           <input
@@ -106,11 +106,11 @@ export function HubClaimForm({
             value={claimPin}
             onChange={(e) => setClaimPin(e.target.value.toUpperCase())}
             placeholder="7X9P2M4Q"
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base tabular-nums text-ink"
+            className="w-full min-w-0 min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
           />
         </div>
       </div>
-      <TouchButton type="submit" size="lg" fullWidth loading={busy}>
+      <TouchButton type="submit" size="md" fullWidth loading={busy}>
         <Cpu aria-hidden="true" className="h-4 w-4" />
         <span>Ghép nối LUMO Hub</span>
       </TouchButton>

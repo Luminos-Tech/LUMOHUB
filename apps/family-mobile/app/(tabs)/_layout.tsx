@@ -1,8 +1,9 @@
 import React from "react";
+import { View } from "react-native";
 import { Tabs } from "expo-router";
-import { CalendarClock, Cpu, Mic, ShieldCheck } from "lucide-react-native";
+import { CalendarClock, Mic, Plus, ShieldCheck, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LUMO_COLORS } from "@lumohub/family-shared";
+import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
 
 export default function FamilyTabsLayout() {
   const insets = useSafeAreaInsets();
@@ -16,16 +17,17 @@ export default function FamilyTabsLayout() {
         tabBarInactiveTintColor: LUMO_COLORS.textMuted,
         tabBarLabelStyle: {
           fontFamily: "BeVietnamPro_600SemiBold",
-          fontSize: 12,
+          fontSize: 11,
           marginBottom: 2,
         },
         tabBarStyle: {
           backgroundColor: LUMO_COLORS.surface,
           borderTopColor: LUMO_COLORS.border,
           borderTopWidth: 1,
-          height: 58 + bottomPad,
+          height: 62 + bottomPad,
           paddingTop: 6,
           paddingBottom: bottomPad,
+          overflow: "visible",
         },
         tabBarItemStyle: {
           minHeight: 46,
@@ -47,6 +49,30 @@ export default function FamilyTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="quet-ma"
+        options={{
+          title: "Quét mã",
+          tabBarAccessibilityLabel: "Quét mã ghép nối thiết bị",
+          tabBarIcon: ({ focused }) => (
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                marginTop: -14,
+                borderRadius: LUMO_RADIUS.pill,
+                backgroundColor: focused ? LUMO_COLORS.accentHover : LUMO_COLORS.accent,
+                borderWidth: 3,
+                borderColor: LUMO_COLORS.bg,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Plus size={22} color={LUMO_COLORS.surface} strokeWidth={2.5} />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="lich-nhac"
         options={{
           title: "Lịch nhắc",
@@ -54,10 +80,10 @@ export default function FamilyTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="thiet-bi"
+        name="gia-dinh"
         options={{
-          title: "Thiết bị",
-          tabBarIcon: ({ color, size }) => <Cpu size={size} color={color} />,
+          title: "Gia đình",
+          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />
     </Tabs>

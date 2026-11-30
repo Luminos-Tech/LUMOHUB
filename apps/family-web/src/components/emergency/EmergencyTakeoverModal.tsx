@@ -133,6 +133,7 @@ export function EmergencyTakeoverModal() {
               variant="primary"
               size="lg"
               fullWidth
+              className="!min-h-[52px] !text-base"
               onClick={() => setResolvedResult(null)}
             >
               Quay lại màn hình Bình An
@@ -189,7 +190,7 @@ export function EmergencyTakeoverModal() {
                     <a
                       key={`elder-${el.id}`}
                       href={`tel:${el.phone}`}
-                      className="lumo-pressable min-h-[56px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
+                      className="lumo-pressable min-h-[52px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
                     >
                       <PhoneCall aria-hidden="true" className="h-5 w-5" />
                       <span>Gọi {el.display_name}</span>
@@ -200,7 +201,7 @@ export function EmergencyTakeoverModal() {
                       <a
                         key={`band-${b.id}`}
                         href={`tel:${b.elder_phone}`}
-                        className="lumo-pressable min-h-[56px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
+                        className="lumo-pressable min-h-[52px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-3 text-base font-bold text-accent hover:bg-bg-muted"
                       >
                         <PhoneCall aria-hidden="true" className="h-5 w-5" />
                         <span>Gọi {b.elder_name}</span>
@@ -210,7 +211,7 @@ export function EmergencyTakeoverModal() {
               </div>
             ) : (
               <p className="text-sm text-ink-muted">
-                Mẹo: bạn có thể thêm số điện thoại ba mẹ trong mục Thiết bị để hiện nút gọi nhanh tại đây.
+                Mẹo: bạn có thể thêm số điện thoại ba mẹ trong mục Gia đình để hiện nút gọi nhanh tại đây.
               </p>
             )}
 
@@ -219,6 +220,7 @@ export function EmergencyTakeoverModal() {
                 variant="danger"
                 size="lg"
                 fullWidth
+                className="!min-h-[52px] !text-base"
                 loading={submitting}
                 onClick={() => void handleClaimCheck()}
               >
@@ -240,7 +242,7 @@ export function EmergencyTakeoverModal() {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Ví dụ: Ba đã nghe máy, đang nghỉ ngơi bình thường."
-                    className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink"
+                    className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -248,6 +250,7 @@ export function EmergencyTakeoverModal() {
                     variant="safe"
                     size="lg"
                     fullWidth
+                    className="!min-h-[52px] !text-base"
                     loading={submitting}
                     onClick={() => void handleResolve("resolved")}
                   >
@@ -257,6 +260,7 @@ export function EmergencyTakeoverModal() {
                     variant="secondary"
                     size="lg"
                     fullWidth
+                    className="!min-h-[52px] !text-base"
                     loading={submitting}
                     onClick={() => void handleResolve("false_alarm")}
                   >

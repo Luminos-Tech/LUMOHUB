@@ -1,7 +1,7 @@
 {
   "name": "LUMO Gia Đình",
   "short_name": "LUMO",
-  "description": "Theo dõi bình an, gửi lời nhắn giọng nói và quản lý thiết bị LUMO cùng gia đình.",
+  "description": "Theo dõi bình an, gửi lời nhắn giọng nói và gắn kết gia đình cùng LUMO.",
   "start_url": "/binh-an",
   "display": "standalone",
   "background_color": "#F7FAFF",
@@ -34,15 +34,21 @@
       "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
     },
     {
+      "name": "Quét mã",
+      "short_name": "Quét mã",
+      "url": "/quet-ma",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
       "name": "Lịch nhắc",
       "short_name": "Lịch nhắc",
       "url": "/lich-nhac",
       "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
     },
     {
-      "name": "Thiết bị",
-      "short_name": "Thiết bị",
-      "url": "/thiet-bi",
+      "name": "Gia đình",
+      "short_name": "Gia đình",
+      "url": "/gia-dinh",
       "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
     }
   ],

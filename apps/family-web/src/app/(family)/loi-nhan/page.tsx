@@ -54,11 +54,13 @@ export default function LoiNhanPage() {
   const bySlot = new Map(voices.map((v) => [v.slot_key, v]));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-2.5">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-ink">Lời nhắn gia đình</h1>
-          <p className="text-sm text-ink-secondary tabular-nums">
+          <h1 className="text-xl sm:text-[22px] font-bold text-ink leading-snug text-balance">
+            Lời nhắn gia đình
+          </h1>
+          <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">
             Đã thu {voices.length} / 4 ô cố định để phát trực tiếp cho ba mẹ nghe qua loa Hub.
           </p>
         </div>
@@ -66,7 +68,7 @@ export default function LoiNhanPage() {
         <button
           type="button"
           onClick={() => setShowCodecOptions((v) => !v)}
-          className="min-h-[44px] inline-flex items-center gap-2 rounded-btn border border-border bg-surface px-3.5 text-sm font-semibold text-ink-secondary hover:bg-bg-muted"
+          className="min-h-[38px] inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink-secondary hover:bg-bg-muted whitespace-nowrap shrink-0"
         >
           <Settings2 aria-hidden="true" className="h-4 w-4 text-accent" />
           <span>{codec === "pcm_16k" ? "Bộ nhớ Dev 4MB" : "Bộ nhớ 16MB"}</span>
@@ -74,16 +76,16 @@ export default function LoiNhanPage() {
       </div>
 
       {showCodecOptions ? (
-        <div className="lumo-subcard p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-ink">Chọn cấu hình bộ nhớ LittleFS của Hub:</span>
+        <div className="lumo-subcard p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <span className="text-xs sm:text-sm font-semibold text-ink">Chọn cấu hình bộ nhớ LittleFS của Hub:</span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setCodec("pcm_24k")}
               className={
                 codec === "pcm_24k"
-                  ? "min-h-[44px] rounded-btn border border-accent bg-accent-soft px-3.5 text-sm font-semibold text-accent"
-                  : "min-h-[44px] rounded-btn border border-border bg-surface px-3.5 text-sm font-semibold text-ink-secondary"
+                  ? "min-h-[38px] rounded-btn border border-accent bg-accent-soft px-3 text-xs sm:text-sm font-semibold text-accent whitespace-nowrap"
+                  : "min-h-[38px] rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink-secondary whitespace-nowrap"
               }
             >
               Chuẩn 16MB (tối đa 30s)
@@ -93,8 +95,8 @@ export default function LoiNhanPage() {
               onClick={() => setCodec("pcm_16k")}
               className={
                 codec === "pcm_16k"
-                  ? "min-h-[44px] rounded-btn border border-accent bg-accent-soft px-3.5 text-sm font-semibold text-accent"
-                  : "min-h-[44px] rounded-btn border border-border bg-surface px-3.5 text-sm font-semibold text-ink-secondary"
+                  ? "min-h-[38px] rounded-btn border border-accent bg-accent-soft px-3 text-xs sm:text-sm font-semibold text-accent whitespace-nowrap"
+                  : "min-h-[38px] rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink-secondary whitespace-nowrap"
               }
             >
               Dev 4MB (tối đa 15s)

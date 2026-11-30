@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { Mic, MicOff, Volume2 } from "lucide-react";
 import {
@@ -29,12 +29,19 @@ export function HubDeviceCard({
   embedded = false,
   onChanged,
 }: HubDeviceCardProps) {
-  const [volume, setVolume] = useState(80);
-  const [brightness, setBrightness] = useState(70);
-  const [graceSec, setGraceSec] = useState(20);
+  const [volume, setVolume] = useState(hub?.speaker_volume ?? 80);
+  const [brightness, setBrightness] = useState(hub?.led_brightness ?? 70);
+  const [graceSec, setGraceSec] = useState(hub?.grace_period_sec ?? 20);
   const [confirmUnclaim, setConfirmUnclaim] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (!hub) return;
+    if (typeof hub.speaker_volume === "number") setVolume(hub.speaker_volume);
+    if (typeof hub.led_brightness === "number") setBrightness(hub.led_brightness);
+    if (typeof hub.grace_period_sec === "number") setGraceSec(hub.grace_period_sec);
+  }, [hub]);
 
   const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at) : false;
 
@@ -50,6 +57,7 @@ export function HubDeviceCard({
     setFeedback(null);
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
+      await onChanged();
       setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống LUMO Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được cài đặt Hub." });
@@ -89,18 +97,18 @@ export function HubDeviceCard({
   };
 
   return (
-    <div className={embedded ? "space-y-4" : "lumo-card p-5 space-y-4"}>
-      <div className="flex flex-wrap items-center gap-4">
+    <div className={embedded ? "space-y-4" : "lumo-card p-4 sm:p-5 space-y-4"}>
+      <div className="flex flex-wrap items-center gap-3.5">
         <Image
-          src="/images/hub-v2/lumo-hub-studio.webp"
-          alt="Thiết bị LUMO Hub v2 Warm Chalk không màn hình"
-          width={80}
-          height={80}
-          className="h-20 w-20 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
+          src={hub ? "/images/products/hub-front-hero.webp" : "/images/products/setup-qr-pairing.webp"}
+          alt={hub ? "Thiết bị LUMO Hub v2 Warm Chalk không màn hình" : "Mặt đáy LUMO Hub v2 có mã QR ghép nối"}
+          width={64}
+          height={64}
+          className="h-16 w-16 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
         />
-        <div className="space-y-1.5 min-w-0 flex-1">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-bold text-ink">LUMO Hub v2</h3>
+            <h3 className="text-[15px] sm:text-base font-bold text-ink">LUMO Hub v2</h3>
             {hub ? (
               <StatusBadge
                 tone={hubOnline ? "safe" : "offline"}
@@ -111,12 +119,14 @@ export function HubDeviceCard({
             )}
           </div>
           {hub ? (
-            <p className="text-sm text-ink-secondary tabular-nums">
-              Mã máy {hub.serial_code} · {hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"} · Nhịp cuối{" "}
+            <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">
+              Mã máy {hub.serial_code} · {hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"}
+              {typeof hub.rssi_dbm === "number" ? ` (${hub.rssi_dbm} dBm)` : ""} · Nhịp cuối{" "}
               {hub.last_heartbeat_at ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--"}
+              {hub.firmware_version ? ` · FW ${hub.firmware_version}` : ""}
             </p>
           ) : (
-            <p className="text-sm text-ink-secondary">
+            <p className="text-xs sm:text-sm text-ink-secondary">
               Nhập chuỗi QR hoặc mã serial + PIN 8 ký tự in ở mặt đáy thiết bị.
             </p>
           )}
@@ -134,21 +144,30 @@ export function HubDeviceCard({
                   : `Pin dự phòng 1S2P (${hub.battery_pct ?? "--"}%)`}
               </p>
             </div>
-            <div className="lumo-subcard p-3.5 space-y-1">
-              <p className="text-xs font-semibold text-ink-muted">Công tắc gạt Mic (GPIO38)</p>
-              <p className="text-sm font-bold text-ink flex items-center gap-1.5">
-                {hub.mic_muted_hw ? (
-                  <>
-                    <MicOff aria-hidden="true" className="h-4 w-4 text-offline" />
-                    <span>Đang gạt tắt cơ học</span>
-                  </>
-                ) : (
-                  <>
-                    <Mic aria-hidden="true" className="h-4 w-4 text-safe" />
-                    <span>Đang bật thu âm</span>
-                  </>
-                )}
-              </p>
+            <div className="lumo-subcard p-3.5 flex items-center gap-3">
+              <Image
+                src="/images/products/hub-rear-ports.webp"
+                alt="Cổng USB-C và công tắc gạt mic mặt sau LUMO Hub v2"
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-btn border border-border object-cover bg-surface shrink-0"
+              />
+              <div className="space-y-1 min-w-0">
+                <p className="text-xs font-semibold text-ink-muted">Công tắc gạt Mic (GPIO38)</p>
+                <p className="text-sm font-bold text-ink flex items-center gap-1.5">
+                  {hub.mic_muted_hw ? (
+                    <>
+                      <MicOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />
+                      <span>Đang gạt tắt cơ học</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic aria-hidden="true" className="h-4 w-4 text-safe shrink-0" />
+                      <span>Đang bật thu âm</span>
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
           </div>
 

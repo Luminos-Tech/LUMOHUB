@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import { Bluetooth, Mic, MicOff, Minus, Plus, Volume2 } from "lucide-react-native";
 import {
@@ -78,27 +78,31 @@ export function HubDeviceCard({
   onOpenHubScanner,
   onOpenBleProvision,
 }: HubDeviceCardProps) {
-  const [volume, setVolume] = useState(80);
-  const [brightness, setBrightness] = useState(70);
-  const [graceSec, setGraceSec] = useState(20);
+  const [volume, setVolume] = useState(hub?.speaker_volume ?? 80);
+  const [brightness, setBrightness] = useState(hub?.led_brightness ?? 70);
+  const [graceSec, setGraceSec] = useState(hub?.grace_period_sec ?? 20);
   const [busy, setBusy] = useState(false);
   const [confirmUnclaim, setConfirmUnclaim] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (!hub) return;
+    if (typeof hub.speaker_volume === "number") setVolume(hub.speaker_volume);
+    if (typeof hub.led_brightness === "number") setBrightness(hub.led_brightness);
+    if (typeof hub.grace_period_sec === "number") setGraceSec(hub.grace_period_sec);
+  }, [hub]);
 
   const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at) : false;
 
   const handleSaveSettings = async () => {
     if (!hub) return;
-    const parsed = HubSettingsPatchSchema.safeParse({
-      speaker_volume: volume,
-      led_brightness: brightness,
-      grace_period_sec: graceSec,
-    });
+    const parsed = HubSettingsPatchSchema.safeParse({ speaker_volume: volume, led_brightness: brightness, grace_period_sec: graceSec });
     if (!parsed.success) return;
     setBusy(true);
     setFeedback(null);
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
+      await onChanged();
       setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống LUMO Hub." });
     } catch (err) {
       setFeedback({
@@ -150,8 +154,14 @@ export function HubDeviceCard({
     <SurfaceCard style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Image
-          source={require("../../../assets/images/lumo-hub-studio.webp")}
-          accessibilityLabel="Thiết bị LUMO Hub v2 Warm Chalk không màn hình"
+          source={
+            hub
+              ? require("../../../assets/images/hub-front-hero.webp")
+              : require("../../../assets/images/setup-qr-pairing.webp")
+          }
+          accessibilityLabel={
+            hub ? "Thiết bị LUMO Hub v2 Warm Chalk không màn hình" : "Mặt đáy LUMO Hub v2 có mã QR ghép nối"
+          }
           style={{
             width: 82,
             height: 82,

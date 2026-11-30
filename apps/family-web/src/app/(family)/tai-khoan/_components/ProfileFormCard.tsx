@@ -47,13 +47,15 @@ export function ProfileFormCard() {
   };
 
   return (
-    <section className="lumo-card p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <UserAvatar fullName={user?.full_name} size="lg" />
+    <section className="lumo-card p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <UserAvatar fullName={user?.full_name} size="md" />
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-ink truncate">{user?.full_name || "Người dùng LUMO"}</h2>
-            <p className="text-sm text-ink-secondary truncate">{user?.email || "--"}</p>
+            <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">
+              {user?.full_name || "Người dùng LUMO"}
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-secondary truncate">{user?.email || "--"}</p>
           </div>
         </div>
         <StatusBadge
@@ -65,7 +67,7 @@ export function ProfileFormCard() {
       <form onSubmit={(e) => void handleSave(e)} className="space-y-3 pt-2 border-t border-border">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="profile-fullname" className="block text-sm font-semibold text-ink mb-1">
+            <label htmlFor="profile-fullname" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
               Họ và tên
             </label>
             <input
@@ -75,11 +77,11 @@ export function ProfileFormCard() {
               maxLength={120}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
             />
           </div>
           <div>
-            <label htmlFor="profile-phone" className="block text-sm font-semibold text-ink mb-1">
+            <label htmlFor="profile-phone" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
               Số điện thoại liên hệ
             </label>
             <input
@@ -89,7 +91,7 @@ export function ProfileFormCard() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="VD: 0901234567"
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base tabular-nums text-ink"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
             />
           </div>
         </div>

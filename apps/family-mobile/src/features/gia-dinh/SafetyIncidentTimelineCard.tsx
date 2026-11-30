@@ -1,0 +1,85 @@
+import React from "react";
+import { View } from "react-native";
+import { ShieldCheck } from "lucide-react-native";
+import { type IncidentRead, LUMO_COLORS } from "@lumohub/family-shared";
+import { AppText } from "@/components/ui/AppText";
+import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { formatShortDate, formatTimeHHMM, incidentLabelVi } from "@/lib/format";
+
+interface SafetyIncidentTimelineCardProps {
+  incidents: IncidentRead[];
+  timezone: string;
+}
+
+function mapIncidentBadge(status: IncidentRead["status"]): { tone: BadgeTone; label: string } {
+  switch (status) {
+    case "open":
+      return { tone: "danger", label: "Đang mở" };
+    case "checking":
+      return { tone: "warn", label: "Đang kiểm tra" };
+    case "resolved":
+      return { tone: "safe", label: "Đã xử lý" };
+    case "false_alarm":
+      return { tone: "offline", label: "Báo nhầm" };
+  }
+}
+
+export function SafetyIncidentTimelineCard({
+  incidents,
+  timezone,
+}: SafetyIncidentTimelineCardProps) {
+  const recent = [...incidents]
+    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
+    .slice(0, 8);
+
+  return (
+    <SurfaceCard style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <AppText variant="h2">Nhật ký an toàn gần đây</AppText>
+        <AppText variant="caption" color={LUMO_COLORS.textMuted}>
+          Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
+        </AppText>
+      </View>
+
+      {recent.length === 0 ? (
+        <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <ShieldCheck size={18} color={LUMO_COLORS.safe} />
+          <AppText variant="secondary" style={{ flex: 1 }}>
+            Chưa có cảnh báo bất thường nào được ghi nhận gần đây.
+          </AppText>
+        </SurfaceCard>
+      ) : (
+        <View style={{ gap: 8 }}>
+          {recent.map((inc) => {
+            const badge = mapIncidentBadge(inc.status);
+            return (
+              <SurfaceCard
+                key={inc.id}
+                elevated
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
+                  <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
+                    {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
+                    {formatShortDate(inc.occurred_at, timezone)}
+                    {inc.resolved_at
+                      ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}`
+                      : ""}
+                  </AppText>
+                </View>
+                <StatusBadge tone={badge.tone} label={badge.label} />
+              </SurfaceCard>
+            );
+          })}
+        </View>
+      )}
+    </SurfaceCard>
+  );
+}

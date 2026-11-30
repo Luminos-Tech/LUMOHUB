@@ -51,6 +51,22 @@ family.luminostech.pro.vn {
 		}
 	}
 
+	# Route-scoped camera permission strictly for optical QR pairing on /quet-ma
+	handle /quet-ma {
+		header Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		reverse_proxy 127.0.0.1:3000 {
+			header_up Host {host}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Host {host}
+			header_up -X-Internal-Proxy-Token
+			transport http {
+				dial_timeout 10s
+				read_timeout 60s
+				write_timeout 60s
+			}
+		}
+	}
+
 	# Web pages + /api/v2/* remain routed through Next.js BFF (:3000)
 	handle {
 		reverse_proxy 127.0.0.1:3000 {

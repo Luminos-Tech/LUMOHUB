@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Share, Switch, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { QrCode, Share2, UserPlus } from "lucide-react-native";
@@ -13,6 +13,7 @@ import { AppTextInput } from "@/components/ui/AppTextInput";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { useFamilyStore } from "@/store/family-store";
 
 interface FamilyAccessCardProps {
   householdId: number;
@@ -20,17 +21,34 @@ interface FamilyAccessCardProps {
 }
 
 export function FamilyAccessCard({ householdId, onChanged }: FamilyAccessCardProps) {
-  const [quietEnabled, setQuietEnabled] = useState(true);
-  const [quietStart, setQuietStart] = useState("21:30");
-  const [quietEnd, setQuietEnd] = useState("06:00");
-  const [silenceHours, setSilenceHours] = useState("12");
-  const [neighborName, setNeighborName] = useState("");
-  const [neighborPhone, setNeighborPhone] = useState("");
+  const households = useFamilyStore((s) => s.households);
+  const currentHh = households.find((h) => h.id === householdId);
+
+  const [quietEnabled, setQuietEnabled] = useState(currentHh?.quiet_hours_enabled ?? true);
+  const [quietStart, setQuietStart] = useState(currentHh?.quiet_start_time ?? "21:30");
+  const [quietEnd, setQuietEnd] = useState(currentHh?.quiet_end_time ?? "06:00");
+  const [silenceHours, setSilenceHours] = useState(
+    String(currentHh?.silence_threshold_hours ?? 12)
+  );
+  const [neighborName, setNeighborName] = useState(currentHh?.neighbor_name ?? "");
+  const [neighborPhone, setNeighborPhone] = useState(currentHh?.neighbor_phone ?? "");
 
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (!currentHh) return;
+    if (typeof currentHh.quiet_hours_enabled === "boolean") setQuietEnabled(currentHh.quiet_hours_enabled);
+    if (currentHh.quiet_start_time) setQuietStart(currentHh.quiet_start_time);
+    if (currentHh.quiet_end_time) setQuietEnd(currentHh.quiet_end_time);
+    if (typeof currentHh.silence_threshold_hours === "number") {
+      setSilenceHours(String(currentHh.silence_threshold_hours));
+    }
+    setNeighborName(currentHh.neighbor_name ?? "");
+    setNeighborPhone(currentHh.neighbor_phone ?? "");
+  }, [currentHh]);
 
   const handleSaveQuietHours = async () => {
     setFeedback(null);
@@ -49,6 +67,7 @@ export function FamilyAccessCard({ householdId, onChanged }: FamilyAccessCardPro
     setBusy(true);
     try {
       await apiClient.patchHousehold(householdId, parsed.data);
+      await onChanged();
       setFeedback({ type: "ok", msg: "Đã lưu Giờ yên tĩnh và ngưỡng theo dõi im lặng." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này." });

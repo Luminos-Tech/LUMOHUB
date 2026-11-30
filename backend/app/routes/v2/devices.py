@@ -16,9 +16,9 @@ from app.crud.v2.care import record_checkin
 from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
-from app.models.v2 import ElderProfile, Household, LumoBand, LumoHub, VoiceMessage
+from app.models.v2 import Household, LumoBand, LumoHub, VoiceMessage
 from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_member_or_403, time_limiter, verify_hub_hmac
-from app.routes.v2._hub_helpers import apply_hub_telemetry, build_sync_config, is_quiet_hours_active, serialize_checkin_summary
+from app.routes.v2._hub_helpers import apply_hub_telemetry, build_sync_config, build_telemetry_snapshot, is_quiet_hours_active, resolve_band_elder_id, serialize_checkin_summary
 from app.schemas.v2 import Contract
 from app.schemas.v2.device import BandPair, HubClaim, SpeakNow
 from app.services.tts_service import SAMPLE_RATE_HZ, cached_pcm, pcm_to_wav_bytes
@@ -71,6 +71,11 @@ def _owned_hub(db: Session, hub_id: int, user_id: int, *, owner: bool = False) -
     return hub
 
 
+async def _broadcast_telemetry(db: Session, hub: LumoHub) -> None:
+    if (ev := build_telemetry_snapshot(db, hub)) is not None:
+        await ws_manager_v2.broadcast_household(hub.household_id, ev)
+
+
 @router.get("/time")
 def get_server_time(request: Request):
     if not time_limiter.allow(f"time:{client_ip(request)}", 60, 60.0):
@@ -88,8 +93,7 @@ async def claim_hub(body: HubClaim, request: Request, user: User = Depends(get_c
     if hub is None or hub.household_id is not None:
         claim_fail_limiter.allow(user_rl, 5, 900.0, record=True)
         claim_fail_limiter.allow(ip_rl, 10, 900.0, record=True)
-        if hub is None:
-            raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị với mã serial này.")
+        if hub is None: raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị với mã serial này.")
         raise V2ApiError(409, "HUB_ALREADY_CLAIMED", "Thiết bị đã được ghép nối với hộ gia đình khác.")
     ok, new_pin_hash = await asyncio.to_thread(verify_and_lazy_rehash, body.claim_pin, hub.claim_pin_hash)
     if not ok:
@@ -107,6 +111,7 @@ async def claim_hub(body: HubClaim, request: Request, user: User = Depends(get_c
     db.commit()
     ws_manager_v2.update_hub_household(hub.id, hub.household_id)
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
+    await _broadcast_telemetry(db, hub)
     return {"id": hub.id, "serial_code": hub.serial_code, "household_id": hub.household_id}
 
 
@@ -136,6 +141,7 @@ async def patch_hub_settings(hub_id: int, body: HubSettingsPatch, user: User = D
     sync_msg = build_sync_config(db, hub)
     db.commit()
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
+    await _broadcast_telemetry(db, hub)
     return {"id": hub.id, "speaker_volume": hub.speaker_volume, "led_brightness": hub.led_brightness, "grace_period_sec": hub.grace_period_sec}
 
 
@@ -174,48 +180,44 @@ async def pair_band(hub_id: int, body: BandPair, user: User = Depends(get_curren
         raise V2ApiError(409, "BAND_ALREADY_PAIRED", "Vòng đeo đã được ghép nối trước đó.")
     if db.scalar(select(LumoBand.id).where(LumoBand.hub_id == hub.id, LumoBand.slot_index == body.slot_index)) is not None:
         raise V2ApiError(409, "BAND_SLOT_OCCUPIED", "Vị trí vòng đeo này đã có thiết bị.")
-    band = LumoBand(hub_id=hub.id, slot_index=body.slot_index, ble_mac=mac, wear_mode=body.wear_mode)
+    elder_id = resolve_band_elder_id(db, hub.household_id, body.elder_profile_id) if body.elder_profile_id is not None else None
+    band = LumoBand(hub_id=hub.id, slot_index=body.slot_index, ble_mac=mac, wear_mode=body.wear_mode, elder_profile_id=elder_id)
     db.add(band)
     db.flush()
     sync_msg = build_sync_config(db, hub)
     db.commit()
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
-    return {"id": band.id, "slot_index": band.slot_index, "ble_mac": band.ble_mac, "wear_mode": band.wear_mode}
+    await _broadcast_telemetry(db, hub)
+    return {"id": band.id, "slot_index": band.slot_index, "ble_mac": band.ble_mac, "wear_mode": band.wear_mode, "elder_profile_id": band.elder_profile_id}
 
 
 @router.patch("/bands/{bid}")
 async def patch_band(bid: int, body: BandPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     band = db.get(LumoBand, bid)
-    if band is None:
-        raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
+    if band is None: raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
     hub = _owned_hub(db, band.hub_id, user.id, owner=True)
     if "elder_profile_id" in body.model_fields_set:
-        if body.elder_profile_id is None:
-            band.elder_profile_id = None
-        else:
-            ep = db.get(ElderProfile, body.elder_profile_id)
-            if ep is None or ep.household_id != hub.household_id:
-                raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân trong hộ.")
-            band.elder_profile_id = ep.id
+        band.elder_profile_id = None if body.elder_profile_id is None else resolve_band_elder_id(db, hub.household_id, body.elder_profile_id, exclude_band_id=band.id)
     if body.wear_mode is not None:
         band.wear_mode = body.wear_mode
     sync_msg = build_sync_config(db, hub)
     db.commit()
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
+    await _broadcast_telemetry(db, hub)
     return {"id": band.id, "slot_index": band.slot_index, "wear_mode": band.wear_mode, "elder_profile_id": band.elder_profile_id}
 
 
 @router.delete("/bands/{bid}")
 async def delete_band(bid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     band = db.get(LumoBand, bid)
-    if band is None:
-        raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
+    if band is None: raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
     hub = _owned_hub(db, band.hub_id, user.id, owner=True)
     db.delete(band)
     db.flush()
     sync_msg = build_sync_config(db, hub)
     db.commit()
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
+    await _broadcast_telemetry(db, hub)
     return {"status": "deleted"}
 
 

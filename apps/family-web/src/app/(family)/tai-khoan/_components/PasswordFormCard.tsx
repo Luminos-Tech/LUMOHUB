@@ -54,12 +54,12 @@ export function PasswordFormCard() {
   };
 
   return (
-    <section className="lumo-card p-5 space-y-4">
+    <section className="lumo-card p-4 sm:p-5 space-y-4">
       <div className="flex items-center gap-2.5">
-        <KeyRound aria-hidden="true" className="h-5 w-5 text-accent" />
+        <KeyRound aria-hidden="true" className="h-4 w-4 text-accent shrink-0" />
         <div>
-          <h2 className="text-lg font-bold text-ink">Đổi mật khẩu</h2>
-          <p className="text-sm text-ink-secondary">
+          <h2 className="text-[15px] sm:text-base font-bold text-ink">Đổi mật khẩu</h2>
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Dùng tối thiểu 8 ký tự và giữ mật khẩu riêng cho gia đình.
           </p>
         </div>
@@ -67,7 +67,7 @@ export function PasswordFormCard() {
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
         <div>
-          <label htmlFor="pw-current" className="block text-sm font-semibold text-ink mb-1">
+          <label htmlFor="pw-current" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
             Mật khẩu hiện tại
           </label>
           <input
@@ -77,13 +77,13 @@ export function PasswordFormCard() {
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
           />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="pw-new" className="block text-sm font-semibold text-ink mb-1">
+            <label htmlFor="pw-new" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
               Mật khẩu mới (ít nhất 8 ký tự)
             </label>
             <input
@@ -94,11 +94,11 @@ export function PasswordFormCard() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
             />
           </div>
           <div>
-            <label htmlFor="pw-confirm" className="block text-sm font-semibold text-ink mb-1">
+            <label htmlFor="pw-confirm" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
               Nhập lại mật khẩu mới
             </label>
             <input
@@ -109,12 +109,12 @@ export function PasswordFormCard() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base text-ink"
+              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
             />
           </div>
         </div>
 
-        <label className="inline-flex items-center gap-2.5 text-sm text-ink-secondary min-h-[44px]">
+        <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-ink-secondary min-h-[40px]">
           <input
             type="checkbox"
             checked={revokeOthers}

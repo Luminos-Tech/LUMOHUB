@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { LUMO_COLORS, LUMO_RADIUS, LUMO_TOUCH_TARGETS } from "@lumohub/family-shared";
+import { LUMO_COLORS, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useFamilyStore } from "@/store/family-store";
 
@@ -35,22 +35,45 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
         gap: 12,
       }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="h1">{title}</AppText>
-        {subtitle ? (
-          <AppText variant="caption" color={LUMO_COLORS.textSecondary}>
-            {subtitle}
-          </AppText>
-        ) : null}
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: LUMO_RADIUS.button,
+            borderWidth: 1,
+            borderColor: LUMO_COLORS.border,
+            backgroundColor: LUMO_COLORS.surface,
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 4,
+          }}
+        >
+          <Image
+            source={require("../../../assets/images/logo-luminostech.png")}
+            accessibilityLabel="Biểu tượng Luminos Tech"
+            style={{ width: 26, height: 26 }}
+            resizeMode="contain"
+          />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="h1" numberOfLines={1}>{title}</AppText>
+          {subtitle ? (
+            <AppText variant="caption" numberOfLines={1} color={LUMO_COLORS.textSecondary}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
       </View>
 
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Mở tài khoản cá nhân"
+        hitSlop={4}
         onPress={() => router.push("/tai-khoan")}
         style={({ pressed }) => ({
-          minWidth: LUMO_TOUCH_TARGETS.min,
-          minHeight: LUMO_TOUCH_TARGETS.min,
+          minWidth: 40,
+          minHeight: 40,
           paddingHorizontal: 6,
           borderRadius: LUMO_RADIUS.pill,
           borderWidth: 1,

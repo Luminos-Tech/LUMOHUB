@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { BatteryCharging, BatteryWarning, CalendarDays, MicOff, X } from "lucide-react-native";
 import {
   isHubHeartbeatStale,
@@ -17,10 +16,10 @@ import { formatShortDate, formatTimeHHMM, getShortWeekdayVi } from "@/lib/format
 
 interface HeroStatusCardProps {
   overview: OverviewResponse;
+  onOpenHubSheet?: () => void;
 }
 
-export function HeroStatusCard({ overview }: HeroStatusCardProps) {
-  const router = useRouter();
+export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showWeekModal, setShowWeekModal] = useState(false);
 
@@ -39,7 +38,7 @@ export function HeroStatusCard({ overview }: HeroStatusCardProps) {
   let tone: BadgeTone = "offline";
   let badgeLabel = "Chưa ghép nối LUMO Hub";
   let headline = "Kết nối LUMO Hub để bắt đầu điểm danh cùng ba mẹ";
-  let subline = "Chạm vào mục Thiết bị để quét mã QR dưới đáy LUMO Hub.";
+  let subline = "Chạm Ghép nối LUMO Hub để quét mã QR dưới đáy thiết bị.";
 
   if (overview.active_incident) {
     tone = overview.active_incident.status === "checking" ? "warn" : "danger";
@@ -78,7 +77,7 @@ export function HeroStatusCard({ overview }: HeroStatusCardProps) {
   const weekDots = checkin?.week_dots ?? [];
 
   return (
-    <SurfaceCard style={{ gap: 16 }}>
+    <SurfaceCard style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
         <AppText variant="caption">{overview.household.name}</AppText>
@@ -141,26 +140,35 @@ export function HeroStatusCard({ overview }: HeroStatusCardProps) {
       ) : null}
 
       {!hub ? (
-        <TouchButton fullWidth onPress={() => router.push("/(tabs)/thiet-bi")}>
+        <TouchButton fullWidth onPress={() => onOpenHubSheet?.()}>
           Ghép nối LUMO Hub ngay
         </TouchButton>
       ) : null}
 
       {weekDots.length > 0 ? (
         <View style={{ borderTopWidth: 1, borderTopColor: LUMO_COLORS.border, paddingTop: 12, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <AppText variant="label" color={LUMO_COLORS.textSecondary}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <AppText variant="label" color={LUMO_COLORS.textSecondary} style={{ fontSize: 13 }}>
               Nhịp điểm danh 7 ngày gần nhất
             </AppText>
-            <TouchButton
-              variant="ghost"
-              icon={<CalendarDays size={16} color={LUMO_COLORS.accent} />}
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={6}
               onPress={() => setShowWeekModal(true)}
+              style={{
+                minHeight: 36,
+                paddingHorizontal: 8,
+                borderRadius: LUMO_RADIUS.button,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 5,
+              }}
             >
-              <AppText variant="label" color={LUMO_COLORS.accent}>
+              <CalendarDays size={14} color={LUMO_COLORS.accent} />
+              <AppText variant="label" color={LUMO_COLORS.accent} style={{ fontSize: 13 }}>
                 Chi tiết
               </AppText>
-            </TouchButton>
+            </Pressable>
           </View>
 
           <View style={{ flexDirection: "row", gap: 6 }}>

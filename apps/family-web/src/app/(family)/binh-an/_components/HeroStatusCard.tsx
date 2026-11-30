@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   BatteryCharging,
   BatteryWarning,
@@ -21,12 +20,14 @@ interface HeroStatusCardProps {
   overview: OverviewResponse;
   elders: ElderRead[];
   onSpeakClick: () => void;
+  onOpenHubSheet: () => void;
 }
 
 export function HeroStatusCard({
   overview,
   elders,
   onSpeakClick,
+  onOpenHubSheet,
 }: HeroStatusCardProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showWeekModal, setShowWeekModal] = useState(false);
@@ -44,7 +45,7 @@ export function HeroStatusCard({
   let tone: BadgeTone = "offline";
   let badgeLabel = "Chưa ghép nối LUMO Hub";
   let headline = "Kết nối LUMO Hub để bắt đầu điểm danh cùng ba mẹ";
-  let subline = "Chạm vào mục Thiết bị để quét mã QR dưới đáy LUMO Hub.";
+  let subline = "Chạm Ghép nối LUMO Hub để nhập mã QR dưới đáy thiết bị.";
 
   if (overview.active_incident) {
     tone = overview.active_incident.status === "checking" ? "warn" : "danger";
@@ -81,48 +82,63 @@ export function HeroStatusCard({
   const callableElders = elders.filter((e) => Boolean(e.phone?.trim()));
 
   return (
-    <section className="lumo-card p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="lumo-card p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-        <span className="text-sm font-medium text-ink-muted">
+        <span className="text-xs font-semibold text-ink-muted">
           {overview.household.name}
         </span>
       </div>
 
-      <div className="space-y-1.5">
-        <h1 className="text-2xl sm:text-3xl font-bold text-ink">{headline}</h1>
-        <p className="text-base text-ink-secondary">{subline}</p>
+      <div className="space-y-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
+          {headline}
+        </h1>
+        <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
       </div>
 
       {hub || callableElders.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pt-0.5">
           {hub ? (
-            <TouchButton size="lg" onClick={onSpeakClick}>
-              <MessageSquareHeart aria-hidden="true" className="h-5 w-5" />
+            <TouchButton
+              size="md"
+              className="w-full sm:w-auto whitespace-nowrap"
+              onClick={onSpeakClick}
+            >
+              <MessageSquareHeart aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>Gửi lời hỏi thăm về Loa</span>
             </TouchButton>
           ) : null}
-          {callableElders.slice(0, 2).map((elder) => (
-            <a
-              key={elder.id}
-              href={`tel:${elder.phone?.trim()}`}
-              className="lumo-pressable min-h-[48px] inline-flex items-center gap-2 rounded-btn border border-border bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink hover:bg-bg-muted"
+          {callableElders.length > 0 ? (
+            <div
+              className={clsx(
+                "grid gap-2 sm:flex sm:items-center",
+                callableElders.length > 1 ? "grid-cols-2" : "grid-cols-1"
+              )}
             >
-              <Phone aria-hidden="true" className="h-4 w-4 text-accent" />
-              <span>Gọi {elder.display_name}</span>
-            </a>
-          ))}
+              {callableElders.slice(0, 2).map((elder) => (
+                <a
+                  key={elder.id}
+                  href={`tel:${elder.phone?.trim()}`}
+                  className="lumo-pressable min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-btn border border-border bg-surface-elevated px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap"
+                >
+                  <Phone aria-hidden="true" className="h-4 w-4 text-accent shrink-0" />
+                  <span className="truncate">Gọi {elder.display_name}</span>
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
         <div className="flex flex-wrap gap-2">
           {!hub.is_charging_ac ? (
-            <span className="inline-flex items-center gap-2 rounded-subcard border border-warn/35 bg-warn-soft px-3.5 py-2 text-sm font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-subcard border border-warn/35 bg-warn-soft px-3 py-1.5 text-xs font-semibold text-ink">
               {hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                <BatteryWarning aria-hidden="true" className="h-4 w-4 text-warn" />
+                <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-warn shrink-0" />
               ) : (
-                <BatteryCharging aria-hidden="true" className="h-4 w-4 text-warn" />
+                <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-warn shrink-0" />
               )}
               <span>
                 Mất điện nhà · Đang dùng pin dự phòng 1S2P
@@ -131,8 +147,8 @@ export function HeroStatusCard({
             </span>
           ) : null}
           {hub.mic_muted_hw ? (
-            <span className="inline-flex items-center gap-2 rounded-subcard border border-border bg-offline-soft px-3.5 py-2 text-sm font-semibold text-ink">
-              <MicOff aria-hidden="true" className="h-4 w-4 text-offline" />
+            <span className="inline-flex items-center gap-1.5 rounded-subcard border border-border bg-offline-soft px-3 py-1.5 text-xs font-semibold text-ink">
+              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
               <span>Công tắc mic mặt sau (GPIO38) đang gạt tắt</span>
             </span>
           ) : null}
@@ -141,31 +157,28 @@ export function HeroStatusCard({
 
       {!hub ? (
         <div>
-          <Link
-            href="/thiet-bi"
-            className="lumo-pressable min-h-[44px] inline-flex items-center justify-center rounded-btn bg-accent px-4 py-2.5 text-sm font-semibold text-surface hover:bg-accent-hover"
-          >
+          <TouchButton onClick={onOpenHubSheet}>
             Ghép nối LUMO Hub ngay
-          </Link>
+          </TouchButton>
         </div>
       ) : null}
 
       {weekDots.length > 0 ? (
-        <div className="pt-2 border-t border-border space-y-2.5">
+        <div className="pt-2 border-t border-border space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-ink-secondary">
+            <span className="text-xs sm:text-sm font-semibold text-ink-secondary">
               Nhịp điểm danh 7 ngày gần nhất
             </span>
             <button
               type="button"
               onClick={() => setShowWeekModal(true)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-btn px-2.5 text-sm font-semibold text-accent hover:bg-bg-muted"
+              className="min-h-[36px] shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-semibold text-accent hover:bg-bg-muted"
             >
-              <CalendarDays aria-hidden="true" className="h-4 w-4" />
+              <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span>Xem chi tiết</span>
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {weekDots.map((dot) => (
               <button
                 key={dot.date}
@@ -174,15 +187,15 @@ export function HeroStatusCard({
                 aria-label={`${getShortWeekdayVi(dot.date)} ngày ${formatShortDate(dot.date, tz)}: ${
                   dot.checked_in ? "Đã điểm danh" : "Chưa ghi nhận"
                 }`}
-                className="min-h-[44px] rounded-subcard border border-border bg-surface-elevated py-2 flex flex-col items-center justify-center gap-1 hover:border-border-strong"
+                className="min-h-[44px] rounded-subcard border border-border bg-surface-elevated py-1.5 flex flex-col items-center justify-center gap-1 hover:border-border-strong"
               >
-                <span className="text-xs font-semibold text-ink-muted">
+                <span className="text-[11px] font-semibold text-ink-muted leading-none">
                   {getShortWeekdayVi(dot.date)}
                 </span>
                 <span
                   aria-hidden="true"
                   className={clsx(
-                    "h-3 w-3 rounded-full",
+                    "h-2.5 w-2.5 rounded-full",
                     dot.checked_in ? "bg-safe" : "bg-border-strong"
                   )}
                 />
@@ -199,9 +212,9 @@ export function HeroStatusCard({
           aria-labelledby="week-modal-title"
           className="fixed inset-0 z-40 bg-ink/40 p-4 flex items-center justify-center"
         >
-          <div className="lumo-card w-full max-w-md p-6 space-y-4">
+          <div className="lumo-card w-full max-w-md p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 id="week-modal-title" className="text-lg font-bold text-ink">
+              <h2 id="week-modal-title" className="text-base sm:text-lg font-bold text-ink">
                 Chi tiết điểm danh 7 ngày
               </h2>
               <button

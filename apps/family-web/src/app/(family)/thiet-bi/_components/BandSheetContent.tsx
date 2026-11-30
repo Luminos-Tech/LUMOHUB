@@ -103,7 +103,7 @@ export function BandSheetContent({
     <div className="space-y-4">
       <div className="flex items-center gap-3.5">
         <Image
-          src="/images/hub-v2/lumo-band-indigo-diamond.webp"
+          src="/images/products/band-wrist.webp"
           alt="Vòng đeo tay và mặt dây chuyền LUMO Band v2 không nút bấm"
           width={64}
           height={64}
@@ -124,9 +124,23 @@ export function BandSheetContent({
       {bands.map((b) => (
         <div key={b.id} className="lumo-subcard p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-bold text-ink">
-              Khe {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
-            </span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Image
+                src={
+                  b.wear_mode === "chest_pendant"
+                    ? "/images/products/band-pendant.webp"
+                    : "/images/products/band-wrist.webp"
+                }
+                alt={`Vòng đeo khe ${b.slot_index} của ${b.elder_name}`}
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-btn border border-border bg-surface object-cover shrink-0"
+              />
+              <span className="text-sm font-bold text-ink truncate">
+                Khe {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
+                {b.ble_mac ? ` (${b.ble_mac.slice(-5)})` : ""}
+              </span>
+            </div>
             <StatusBadge
               tone={b.is_ble_connected ? "safe" : "offline"}
               label={b.is_ble_connected ? "BLE kết nối" : "Chưa kết nối BLE"}
@@ -146,17 +160,17 @@ export function BandSheetContent({
             {elders.length > 0 ? (
               <select
                 aria-label={`Gán người đeo khe ${b.slot_index}`}
-                defaultValue=""
+                value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
                 disabled={busy}
                 onChange={(e) => {
-                  const eid = Number(e.target.value);
-                  if (eid > 0) void handlePatchBand(b.id, { elder_profile_id: eid });
+                  const raw = e.target.value;
+                  void handlePatchBand(b.id, { elder_profile_id: raw ? Number(raw) : null });
                 }}
                 className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
               >
-                <option value="" disabled>Gán cho ba/mẹ</option>
+                <option value="">Chưa gán ba/mẹ (Bỏ gán)</option>
                 {elders.map((el) => (
-                  <option key={el.id} value={el.id}>{el.display_name}</option>
+                  <option key={el.id} value={String(el.id)}>{el.display_name}</option>
                 ))}
               </select>
             ) : null}

@@ -38,6 +38,7 @@ interface BandManagerCardProps {
   bands: BandOverview[];
   elders: ElderRead[];
   scannedMac?: string;
+  showElders?: boolean;
   onChanged: () => Promise<void>;
   onOpenBandScanner: () => void;
 }
@@ -48,6 +49,7 @@ export function BandManagerCard({
   bands,
   elders,
   scannedMac,
+  showElders = true,
   onChanged,
   onOpenBandScanner,
 }: BandManagerCardProps) {
@@ -123,7 +125,7 @@ export function BandManagerCard({
     <SurfaceCard style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Image
-          source={require("../../../assets/images/lumo-band-indigo-diamond.webp")}
+          source={require("../../../assets/images/band-wrist.webp")}
           accessibilityLabel="Vòng đeo tay và mặt dây chuyền LUMO Band v2 không nút bấm"
           style={{
             width: 72,
@@ -135,21 +137,25 @@ export function BandManagerCard({
           }}
         />
         <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="h2">Hồ sơ Ba Mẹ & LUMO Band v2</AppText>
+          <AppText variant="h2">
+            {showElders ? "Hồ sơ Ba Mẹ & LUMO Band v2" : "Quản lý LUMO Band v2"}
+          </AppText>
           <AppText variant="secondary">
             Thiết kế không nút bấm, hỗ trợ tối đa 2 khe (slot 1/2) cho mỗi Hub.
           </AppText>
         </View>
       </View>
 
-      <EldersSection
-        householdId={householdId}
-        elders={elders}
-        busy={busy}
-        setBusy={setBusy}
-        onChanged={onChanged}
-        onFeedback={setFeedback}
-      />
+      {showElders ? (
+        <EldersSection
+          householdId={householdId}
+          elders={elders}
+          busy={busy}
+          setBusy={setBusy}
+          onChanged={onChanged}
+          onFeedback={setFeedback}
+        />
+      ) : null}
 
       {hubId ? (
         <View style={{ borderTopWidth: 1, borderTopColor: LUMO_COLORS.border, paddingTop: 12, gap: 10 }}>
@@ -165,6 +171,7 @@ export function BandManagerCard({
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <AppText variant="label">
                   Khe {b.slot_index} · {b.elder_name} · Pin {b.battery_pct ?? "--"}%
+                  {b.ble_mac ? ` (${b.ble_mac.slice(-5)})` : ""}
                 </AppText>
                 <StatusBadge
                   tone={b.is_ble_connected ? "safe" : "offline"}
@@ -175,30 +182,23 @@ export function BandManagerCard({
                 {(["wrist_band", "chest_pendant"] as const).map((wm) => {
                   const selected = b.wear_mode === wm;
                   return (
-                    <Pressable
-                      key={wm}
-                      accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => void handlePatchBand(b.id, { wear_mode: wm })}
-                      style={pillStyle(selected, LUMO_RADIUS.pill)}
-                    >
+                    <Pressable key={wm} accessibilityRole="button" disabled={busy} onPress={() => void handlePatchBand(b.id, { wear_mode: wm })} style={pillStyle(selected, LUMO_RADIUS.pill)}>
                       <AppText variant="caption" color={selected ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
                         {wm === "wrist_band" ? "Đeo cổ tay" : "Đeo cổ"}
                       </AppText>
                     </Pressable>
                   );
                 })}
-                {elders.map((el) => (
-                  <Pressable
-                    key={el.id}
-                    accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() => void handlePatchBand(b.id, { elder_profile_id: el.id })}
-                    style={pillStyle(false, LUMO_RADIUS.pill)}
-                  >
-                    <AppText variant="caption">Gán {el.display_name}</AppText>
-                  </Pressable>
-                ))}
+                {elders.map((el) => {
+                  const assigned = b.elder_profile_id === el.id;
+                  return (
+                    <Pressable key={el.id} accessibilityRole="button" disabled={busy} onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })} style={pillStyle(assigned, LUMO_RADIUS.pill)}>
+                      <AppText variant="caption" color={assigned ? LUMO_COLORS.accent : LUMO_COLORS.textSecondary}>
+                        {assigned ? `✓ ${el.display_name}` : `Gán ${el.display_name}`}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
                 <TouchButton variant="ghost" disabled={busy} onPress={() => void handleRemoveBand(b.id)}>
                   <AppText variant="caption" color={LUMO_COLORS.danger}>
                     Gỡ vòng
