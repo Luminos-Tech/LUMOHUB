@@ -1,5 +1,5 @@
 import "../global.css";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -25,7 +25,7 @@ import { setUnauthorizedHandler } from "@/lib/api-client";
 import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
 import { MobileFamilyWsClient } from "@/lib/ws-client";
-import { familyStore } from "@/store/family-store";
+import { familyStore, useFamilyStore } from "@/store/family-store";
 import { useMobileSessionStore } from "@/store/mobile-session-store";
 
 void SplashScreen.preventAutoHideAsync();
@@ -39,6 +39,9 @@ function RootNavigator() {
   const hydrateSession = useMobileSessionStore((s) => s.hydrateSession);
   const refreshPushRegistration = useMobileSessionStore((s) => s.refreshPushRegistration);
   const handleUnauthorized = useMobileSessionStore((s) => s.handleUnauthorized);
+  const households = useFamilyStore((s) => s.households);
+  const [wsGeneration, setWsGeneration] = useState(0);
+  const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
 
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
@@ -87,18 +90,11 @@ function RootNavigator() {
 
   useEffect(() => {
     if (authStatus !== "authenticated") return;
-
-    const store = familyStore.getState();
-    void store.bootstrap();
+    let active = true;
+    void familyStore.getState().bootstrap();
     void refreshPushRegistration();
 
-    const wsClient = new MobileFamilyWsClient({
-      onMessage: (event) => familyStore.getState().applyWsEvent(event),
-      onStateChange: (wsState) => familyStore.getState().setWsState(wsState),
-    });
-    wsClient.start();
-
-    const handleIncidentPush = (rawData: unknown) => {
+    const handleIncidentPush = (rawData: unknown, shouldNavigate: boolean) => {
       const incident = extractIncidentNotificationData(rawData);
       if (!incident) return;
       const state = familyStore.getState();
@@ -108,29 +104,52 @@ function RootNavigator() {
         void state.refreshOverview();
         void state.refreshIncidents();
       }
-      router.push("/(tabs)/binh-an");
+      if (shouldNavigate) {
+        router.navigate("/(tabs)/binh-an");
+      }
     };
 
+    if (typeof Notifications.getLastNotificationResponseAsync === "function") {
+      void Notifications.getLastNotificationResponseAsync()
+        .then((res) => {
+          if (active && res) {
+            handleIncidentPush(res.notification.request.content.data, true);
+          }
+        })
+        .catch(() => {});
+    }
+
     const subReceived = Notifications.addNotificationReceivedListener((notification) => {
-      handleIncidentPush(notification.request.content.data);
+      handleIncidentPush(notification.request.content.data, false);
     });
     const subResponse = Notifications.addNotificationResponseReceivedListener((response) => {
-      handleIncidentPush(response.notification.request.content.data);
+      handleIncidentPush(response.notification.request.content.data, true);
     });
 
     const appStateSub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         void familyStore.getState().refreshOverview();
+        setWsGeneration((g) => g + 1);
       }
     });
 
     return () => {
-      wsClient.stop();
+      active = false;
       subReceived.remove();
       subResponse.remove();
       appStateSub.remove();
     };
   }, [authStatus, refreshPushRegistration, router]);
+
+  useEffect(() => {
+    if (authStatus !== "authenticated") return;
+    const wsClient = new MobileFamilyWsClient({
+      onMessage: (event) => familyStore.getState().applyWsEvent(event),
+      onStateChange: (wsState) => familyStore.getState().setWsState(wsState),
+    });
+    wsClient.start();
+    return () => wsClient.stop();
+  }, [authStatus, hhKey, wsGeneration]);
 
   if ((!fontsLoaded && !fontError) || authStatus === "hydrating") {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;

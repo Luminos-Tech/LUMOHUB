@@ -50,14 +50,31 @@ export function useMobileVoiceRecorder({
 
   const [permissionDenied, setPermissionDenied] = useState(false);
   const autoStopTriggeredRef = useRef(false);
+  const startedAtRef = useRef<number | null>(null);
+  const isRecordingRef = useRef(false);
   const onRecordedRef = useRef(onRecorded);
   const onErrorRef = useRef(onError);
   onRecordedRef.current = onRecorded;
   onErrorRef.current = onError;
+  isRecordingRef.current = recorderState.isRecording;
+
+  useEffect(() => {
+    return () => {
+      if (isRecordingRef.current) {
+        void recorder.stop().catch(() => {});
+        void setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+        }).catch(() => {});
+      }
+    };
+  }, [recorder]);
 
   const stopRecording = useCallback(async () => {
     try {
-      const durationMs = recorderState.durationMillis || 0;
+      const elapsed = startedAtRef.current ? Date.now() - startedAtRef.current : 0;
+      const durationMs = Math.max(recorderState.durationMillis || 0, elapsed);
+      startedAtRef.current = null;
       await recorder.stop();
       await setAudioModeAsync({
         allowsRecording: false,
@@ -92,6 +109,7 @@ export function useMobileVoiceRecorder({
   }, [recorderState.isRecording, recorderState.durationMillis, maxSeconds, stopRecording]);
 
   const startRecording = useCallback(async () => {
+    if (isRecordingRef.current) return;
     autoStopTriggeredRef.current = false;
     setPermissionDenied(false);
     try {
@@ -108,8 +126,10 @@ export function useMobileVoiceRecorder({
         playsInSilentMode: true,
       });
       await recorder.prepareToRecordAsync();
+      startedAtRef.current = Date.now();
       recorder.record();
     } catch {
+      startedAtRef.current = null;
       onErrorRef.current("Không khởi động được micro trên thiết bị này.");
     }
   }, [recorder]);

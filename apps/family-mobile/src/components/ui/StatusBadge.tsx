@@ -27,7 +27,7 @@ export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
           ? { bg: colors.dangerSoft, fg: colors.dangerInk, dot: colors.dangerInk }
           : tone === "accent"
             ? { bg: colors.accentSoft, fg: colors.accentInk, dot: colors.accentInk }
-            : { bg: colors.offlineSoft, fg: colors.text, dot: colors.offline };
+            : { bg: colors.offlineBadgeBg, fg: colors.offlineBadgeFg, dot: colors.offlineBadgeDot };
 
   useEffect(() => {
     if (!pulse || reducedMotion) {

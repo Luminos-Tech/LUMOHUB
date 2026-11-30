@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { UploadCloud, Unlink, X } from "lucide-react";
 import {
   type AdminHubRead,
@@ -27,6 +27,16 @@ export function AdminHubModals({
   const [sha256, setSha256] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setErrorMsg(null);
+    if (!unclaimTarget && !otaTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [unclaimTarget, otaTarget, onClose]);
 
   if (!unclaimTarget && !otaTarget) return null;
 
@@ -79,7 +89,10 @@ export function AdminHubModals({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-ink/45 p-4 flex items-center justify-center overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 lumo-backdrop p-4 flex items-center justify-center overflow-y-auto"
     >
       <div className="lumo-card w-full max-w-lg p-6 space-y-4 bg-surface">
         <div className="flex items-center justify-between gap-2">

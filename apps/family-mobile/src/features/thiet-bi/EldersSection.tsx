@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Pencil, Plus, Trash2 } from "lucide-react-native";
 import { ElderCreateSchema, ElderPatchSchema, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -166,10 +166,31 @@ export function EldersSection({
                 accessibilityLabel={`Xóa hồ sơ ${el.display_name}`}
                 icon={<Trash2 size={16} color={colors.dangerInk} />}
                 onPress={() => {
-                  onFeedback(null);
-                  void apiClient.deleteElder(el.id).then(onChanged).catch((err) => {
-                    onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này." });
-                  });
+                  Alert.alert(
+                    "Xóa hồ sơ Ba Mẹ?",
+                    `Bạn có chắc muốn xóa hồ sơ "${el.display_name}" khỏi gia đình?`,
+                    [
+                      { text: "Hủy", style: "cancel" },
+                      {
+                        text: "Xóa",
+                        style: "destructive",
+                        onPress: () => {
+                          onFeedback(null);
+                          setBusy(true);
+                          void apiClient
+                            .deleteElder(el.id)
+                            .then(onChanged)
+                            .catch((err) => {
+                              onFeedback({
+                                type: "err",
+                                msg: err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này.",
+                              });
+                            })
+                            .finally(() => setBusy(false));
+                        },
+                      },
+                    ]
+                  );
                 }}
               >
                 {null}

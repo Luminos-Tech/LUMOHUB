@@ -139,7 +139,9 @@ export function FamilyAccessCard({ householdId, onChanged }: FamilyAccessCardPro
 
         {inviteCode ? (
           <SurfaceCard elevated style={{ alignItems: "center", gap: 10 }}>
-            <QRCode value={inviteCode} size={140} color={colors.text} backgroundColor={colors.surface} />
+            <View style={{ padding: 10, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.qrBg }}>
+              <QRCode value={inviteCode} size={140} color={colors.qrFg} backgroundColor={colors.qrBg} />
+            </View>
             <AppText variant="hero" color={colors.accentInk} style={{ fontFamily: "Manrope_700Bold", letterSpacing: 6 }}>{inviteCode}</AppText>
             <TouchButton variant="secondary" fullWidth icon={<Share2 size={16} color={colors.text} />} onPress={() => void Share.share({ message: `Mã mời LUMO Gia đình: ${inviteCode}` }).catch(() => {})}>
               Chia sẻ mã mời

@@ -226,9 +226,13 @@ def _resample_wav_in_python(data: bytes) -> bytes | None:
         mono = [(unpacked[i] + unpacked[i + 1]) // 2 for i in range(0, len(unpacked), 2)]
     else:
         mono = list(unpacked)
+    if not (8000 <= framerate <= 192000):
+        return None
     if framerate == RATE:
         return struct.pack(f"<{len(mono)}h", *mono)
     out_len = max(1, int(round(len(mono) * RATE / framerate)))
+    if out_len > MAX_AUDIO_BYTES // 2:
+        return None
     resampled = []
     ratio = (len(mono) - 1) / max(1, out_len - 1)
     for idx in range(out_len):
@@ -775,7 +779,7 @@ class TTSJobQueue:
             if audio_path.exists():
                 return audio_path, audio_path.read_bytes()
             pcm = synthesize_pcm(text, voice=voice, override_settings=cfg)
-            temp_path = self.cache_dir / f"{digest}.tmp"
+            temp_path = self.cache_dir / f"{digest}.{secrets.token_hex(6)}.tmp"
             temp_path.write_bytes(pcm)
             temp_path.replace(audio_path)
             return audio_path, pcm

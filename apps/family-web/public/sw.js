@@ -59,12 +59,18 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/binh-an";
+  const rawUrl = event.notification.data && event.notification.data.url;
+  const targetUrl =
+    typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")
+      ? rawUrl
+      : "/binh-an";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ("focus" in client) {
-          client.navigate(targetUrl);
+          if ("navigate" in client) {
+            return client.navigate(targetUrl).then((navClient) => (navClient || client).focus());
+          }
           return client.focus();
         }
       }

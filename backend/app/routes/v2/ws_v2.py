@@ -22,7 +22,7 @@ from app.db.session import SessionLocal
 from app.models.user import User
 from app.models.v2 import Household, HouseholdMember, LumoBand, LumoHub, VoiceMessage
 from app.routes.v2._deps import get_nonce_store_for_bind, mask_ip
-from app.routes.v2._hub_helpers import apply_hub_telemetry, build_band_discovered_event, build_sync_config, serialize_checkin_summary
+from app.routes.v2._hub_helpers import apply_hub_telemetry, build_band_discovered_event, build_sync_config, build_telemetry_snapshot, serialize_checkin_summary
 from app.schemas.v2.incident import CheckinEvent, SafetyEvent
 from app.services.v2.push_service import IncidentAlert, mobile_push_service
 from app.services.v2.ws_manager_v2 import ws_manager_v2
@@ -201,7 +201,8 @@ async def _handle_lumo_frame(
         if ftype == "voice_sync_ack" and hub.household_id is not None:
             vid = frame.get("voice_message_id")
             sha = frame.get("sha256")
-            msg = db.get(VoiceMessage, vid) if isinstance(vid, int) else None
+            sync_status = frame.get("status", "synced")
+            msg = db.get(VoiceMessage, vid) if type(vid) is int and sync_status == "synced" else None
             if msg is not None and msg.household_id == hub.household_id and msg.sha256_hash == sha:
                 msg.synced_to_hub_at = now
                 db.commit()
@@ -244,24 +245,24 @@ async def lumo_v2_websocket(websocket: WebSocket):
 
     await websocket.accept()
     await ws_manager_v2.connect_hub(hub_id, serial, household_id, websocket)
-    if not ws_manager_v2.is_current_hub(hub_id, websocket):
-        return
-    now = datetime.now(timezone.utc)
-    with SessionLocal() as db:
-        hub = db.get(LumoHub, hub_id)
-        if hub is not None:
-            ev = apply_hub_telemetry(db, hub, {}, now)
-            sync_msg = build_sync_config(db, hub)
-            db.commit()
-        else:
-            ev, sync_msg = None, None
-    await websocket.send_json({"type": "ready", "serial_code": serial})
-    if sync_msg is not None:
-        await ws_manager_v2.send_to_hub(hub_id, sync_msg)
-    if ev is not None and ev.get("household_id") is not None:
-        await ws_manager_v2.broadcast_household(ev["household_id"], ev)
-
     try:
+        if not ws_manager_v2.is_current_hub(hub_id, websocket):
+            return
+        now = datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            hub = db.get(LumoHub, hub_id)
+            if hub is not None:
+                ev = apply_hub_telemetry(db, hub, {}, now)
+                sync_msg = build_sync_config(db, hub)
+                db.commit()
+            else:
+                ev, sync_msg = None, None
+        await websocket.send_json({"type": "ready", "serial_code": serial})
+        if sync_msg is not None:
+            await ws_manager_v2.send_to_hub(hub_id, sync_msg)
+        if ev is not None and ev.get("household_id") is not None:
+            await ws_manager_v2.broadcast_household(ev["household_id"], ev)
+
         while True:
             raw = await asyncio.wait_for(websocket.receive_text(), timeout=75.0)
             if not ws_manager_v2.is_current_hub(hub_id, websocket):
@@ -289,8 +290,12 @@ async def lumo_v2_websocket(websocket: WebSocket):
         pass
     finally:
         if ws_manager_v2.disconnect_hub(hub_id, websocket) and not ws_manager_v2.is_hub_connected(hub_id):
+            off_ev = None
             with SessionLocal() as db:
                 hub = db.get(LumoHub, hub_id)
                 if hub is not None:
                     hub.is_online = False
+                    off_ev = build_telemetry_snapshot(db, hub)
                     db.commit()
+            if off_ev is not None and off_ev.get("household_id") is not None:
+                await ws_manager_v2.broadcast_household(off_ev["household_id"], off_ev)

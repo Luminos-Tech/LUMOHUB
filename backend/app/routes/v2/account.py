@@ -1,6 +1,7 @@
 """Account profile and password management routes (/api/v2/auth/me, /change-password)."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
@@ -56,13 +57,13 @@ async def change_password(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    ok, _ = verify_and_lazy_rehash(body.current_password, user.password_hash)
+    ok, _ = await asyncio.to_thread(verify_and_lazy_rehash, body.current_password, user.password_hash)
     if not ok:
         raise V2ApiError(401, "INVALID_CREDENTIALS", "Mật khẩu hiện tại không đúng.")
     if len(body.new_password.strip()) < 8:
         raise V2ApiError(422, "VALIDATION_ERROR", "Mật khẩu mới cần tối thiểu 8 ký tự.")
 
-    user.password_hash = hash_password(body.new_password)
+    user.password_hash = await asyncio.to_thread(hash_password, body.new_password)
     now = datetime.now(timezone.utc)
     current_sid = getattr(request.state, "session_family_id", None)
     revoked_fids: list = []

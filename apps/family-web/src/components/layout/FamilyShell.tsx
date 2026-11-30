@@ -51,16 +51,11 @@ export function FamilyShell({
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    const wsClient = new FamilyWsClient({
-      wsBaseUrl,
-      onMessage: (ev) => applyWsEvent(ev),
-      onStateChange: (st) => setWsState(st),
-    });
+  const hasUser = user !== null;
+  const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
 
+  useEffect(() => {
     setUnauthorizedHandler(() => {
-      wsClient.stop();
       familyStore.getState().reset();
       router.replace("/dang-nhap");
     });
@@ -74,21 +69,24 @@ export function FamilyShell({
     const onOffline = () => setBrowserOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-
-    void bootstrap().then(() => {
-      if (!cancelled && familyStore.getState().user !== null) {
-        wsClient.start();
-      }
-    });
-
+    void bootstrap();
     return () => {
-      cancelled = true;
-      wsClient.stop();
       setUnauthorizedHandler(null);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [applyWsEvent, bootstrap, router, setBrowserOnline, setWsState, wsBaseUrl]);
+  }, [bootstrap, router, setBrowserOnline]);
+
+  useEffect(() => {
+    if (!hasUser) return;
+    const wsClient = new FamilyWsClient({
+      wsBaseUrl,
+      onMessage: (ev) => applyWsEvent(ev),
+      onStateChange: (st) => setWsState(st),
+    });
+    wsClient.start();
+    return () => wsClient.stop();
+  }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState]);
 
   const hub = overview?.hub ?? null;
   const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
@@ -164,14 +162,14 @@ export function FamilyShell({
                 href="/binh-an"
                 className={clsx(
                   "lumo-pressable hidden lg:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold hover:opacity-90 whitespace-nowrap",
-                  hubOnline ? "bg-safe-soft text-safe-ink" : "bg-offline-soft text-ink"
+                  hubOnline ? "bg-safe-soft text-safe-ink" : "bg-offline-badge-bg text-offline-badge-fg"
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={clsx(
                     "h-2 w-2 rounded-full",
-                    hubOnline ? "bg-safe-ink" : "bg-offline"
+                    hubOnline ? "bg-safe-ink" : "bg-offline-badge-dot"
                   )}
                 />
                 <span>{hubOnline ? "Hub trực tuyến" : "Hub ngoại tuyến"}</span>

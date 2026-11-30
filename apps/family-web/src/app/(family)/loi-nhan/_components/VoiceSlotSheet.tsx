@@ -59,6 +59,10 @@ export function VoiceSlotSheet({
     if (draftUrlRef.current) URL.revokeObjectURL(draftUrlRef.current);
   }, []);
 
+  useEffect(() => {
+    setSelectedScriptIdx(0);
+  }, [slot?.slot_key]);
+
   const stageDraftBlob = async (rawBlob: Blob): Promise<void> => {
     clearDraft();
     const previewUrl = URL.createObjectURL(rawBlob);
@@ -140,7 +144,7 @@ export function VoiceSlotSheet({
       title={`${slot.order}. ${slot.label}`}
       subtitle={slot.hint}
       onClose={() => {
-        if (recorder.recording) recorder.stop();
+        recorder.cancel();
         clearDraft();
         setQuietConfirm(false);
         setDeleteConfirm(false);

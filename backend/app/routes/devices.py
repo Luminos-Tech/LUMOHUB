@@ -225,7 +225,9 @@ def list_log_targets(
     current_user: User = Depends(get_current_active_user),
 ):
     response.headers["Cache-Control"] = "no-store"
-    return get_device_log_targets(db)
+    if current_user.role == "admin":
+        return get_device_log_targets(db)
+    return [{"id": d.id, "device_id": d.device_id} for d in get_devices_by_user(db, current_user.id)]
 
 
 @router.get("/{device_id}/logs", response_model=DeviceLogsResponse)
@@ -238,9 +240,7 @@ async def device_logs(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    device = get_device_by_id(db, device_id)
-    if device is None:
-        raise HTTPException(status_code=404, detail="Device not found")
+    device = require_control_device(db, device_id, current_user)
     response.headers["Cache-Control"] = "no-store"
     return {
         **manager.logs.read(device.device_id, after, limit),

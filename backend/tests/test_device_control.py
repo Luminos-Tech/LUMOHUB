@@ -73,29 +73,33 @@ class DeviceControlTests(unittest.TestCase):
         response = self.client.post("/api/v1/devices/1/commands", json={"action": "play_sound", "sound": "beep"})
         self.assertEqual(response.status_code, 409)
 
-    def test_all_authenticated_accounts_can_view_logs(self):
+    def test_owner_and_admin_can_view_logs_but_non_owner_cannot(self):
         self.manager.logs.append("0001", "I", "HUB", "Heartbeat")
         response = self.client.get("/api/v1/devices/1/logs")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertTrue(response.json()["entries"][0]["received_at"].endswith("+07:00"))
         self.user.id = 99
-        self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 403)
         self.user.role = "admin"
         self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 200)
         self.app.dependency_overrides.pop(get_current_active_user)
         self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 401)
 
-    def test_viewing_logs_does_not_grant_hardware_control(self):
+    def test_non_owner_cannot_view_logs_or_control_hardware(self):
         self.user.id = 99
-        self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/devices/1/logs").status_code, 403)
         self.assertEqual(self.client.post("/api/v1/devices/1/commands", json={"action": "stop_audio"}).status_code, 403)
 
-    def test_non_owner_can_find_log_targets_without_private_owner_fields(self):
+    def test_log_targets_scoped_to_owner_and_admin_without_private_fields(self):
         self.user.id = 99
         response = self.client.get("/api/v1/devices/log-targets")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), [{"id": 1, "device_id": "0001"}])
+        self.assertEqual(response.json(), [])
+        self.user.role = "admin"
+        admin_res = self.client.get("/api/v1/devices/log-targets")
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertEqual(admin_res.json(), [{"id": 1, "device_id": "0001"}])
         self.app.dependency_overrides.pop(get_current_active_user)
         self.assertEqual(self.client.get("/api/v1/devices/log-targets").status_code, 401)
 

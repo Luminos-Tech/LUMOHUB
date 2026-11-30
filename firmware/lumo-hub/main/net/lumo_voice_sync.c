@@ -95,7 +95,8 @@ static esp_err_t download_and_verify_slot(const lumo_hub_config_t *cfg,
     esp_http_client_cleanup(client);
 
     char actual_sha[65];
-    if (!ok || !lumo_wav_verifier_finish(&v, expected_sha, actual_sha)) {
+    bool sig_ok = lumo_wav_verifier_finish(&v, expected_sha, actual_sha);
+    if (!ok || !sig_ok) {
         ESP_LOGE(TAG, "Voice slot %s SHA/WAV verification failed (id=%d)",
                  lumo_storage_voice_slot_key(slot), vid);
         (void)remove(tmp_path);

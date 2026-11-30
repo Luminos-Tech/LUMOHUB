@@ -34,7 +34,7 @@ bool lumo_wav_parse_44(const uint8_t hdr[44], lumo_wav_header_info_t *out)
     if (fmt_size != 16U || audio_fmt != 1U || channels != 1U || bits != 16U ||
         block_align != 2U || (sample_rate != 16000U && sample_rate != 24000U) ||
         byte_rate != sample_rate * 2U || (data_size % 2U) != 0U ||
-        data_size == 0U || data_size > 1440000U || riff_size != data_size + 36U) {
+        data_size == 0U || data_size > 2880000U || riff_size != data_size + 36U) {
         return false;
     }
 

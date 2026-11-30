@@ -43,6 +43,8 @@ export interface FamilyState {
 export type FamilyStoreApi = StoreApi<FamilyState>;
 
 export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
+  let syncSeq = 0;
+
   return createStore<FamilyState>((set, get) => ({
     user: null,
     households: [],
@@ -66,12 +68,14 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     clearBandDiscovery: () => set({ recentBandDiscovery: null }),
 
     bootstrap: async () => {
+      const bootSeq = ++syncSeq;
       set({ loadingBootstrap: true, errorMessage: null });
       try {
         const [user, households] = await Promise.all([
           api.getMe(),
           api.listHouseholds(),
         ]);
+        if (bootSeq !== syncSeq) return;
         const currentId = get().activeHouseholdId;
         const validCurrent = households.find((h) => h.id === currentId)?.id;
         const activeId = validCurrent ?? households[0]?.id ?? null;
@@ -99,6 +103,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
           });
         }
       } catch (err) {
+        if (bootSeq !== syncSeq) return;
         const msg =
           err instanceof ApiError
             ? err.message
@@ -108,6 +113,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     },
 
     setActiveHousehold: async (householdId) => {
+      ++syncSeq;
       set({ activeHouseholdId: householdId, recentBandDiscovery: null });
       await Promise.all([
         get().refreshOverview(),
@@ -121,15 +127,18 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshOverview: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
+      const reqSeq = syncSeq;
       set({ loadingOverview: true, errorMessage: null });
       try {
         const overview = await api.getOverview(id);
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         set({
           overview,
           loadingOverview: false,
           lastSyncedAt: new Date().toISOString(),
         });
       } catch (err) {
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         const msg =
           err instanceof ApiError
             ? err.message
@@ -141,8 +150,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshVoices: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
+      const reqSeq = syncSeq;
       try {
         const voices = await api.listVoices(id);
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         set({ voices });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -152,8 +163,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshSchedules: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
+      const reqSeq = syncSeq;
       try {
         const schedules = await api.listSchedules(id);
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         set({ schedules });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -163,8 +176,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshElders: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
+      const reqSeq = syncSeq;
       try {
         const elders = await api.listElders(id);
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         set({ elders });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -174,8 +189,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshIncidents: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
+      const reqSeq = syncSeq;
       try {
         const incidents = await api.listIncidents(id);
+        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
         set({ incidents });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -190,8 +207,17 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       const nowIso = new Date().toISOString();
 
       if (event.type === "telemetry.updated" && overview) {
+        const nextHero = overview.active_incident
+          ? overview.active_incident.status === "checking"
+            ? "CHECKING_BY_MEMBER"
+            : "CRITICAL_ALERT"
+          : !event.hub.is_online
+            ? "HUB_OFFLINE"
+            : overview.today_checkin
+              ? "SAFE_CHECKED_IN"
+              : "PENDING_CHECKIN";
         set({
-          overview: { ...overview, hub: event.hub, bands: event.bands },
+          overview: { ...overview, hub: event.hub, bands: event.bands, hero_state: nextHero },
           lastSyncedAt: nowIso,
         });
         return;
@@ -230,7 +256,8 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       }
     },
 
-    reset: () =>
+    reset: () => {
+      ++syncSeq;
       set({
         user: null,
         households: [],
@@ -242,7 +269,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
         incidents: [],
         recentBandDiscovery: null,
         lastSyncedAt: null,
+        loadingBootstrap: false,
+        loadingOverview: false,
         errorMessage: null,
-      }),
+      });
+    },
   }));
 }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, time as dt_time, timedelta, timezone
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
@@ -105,7 +106,7 @@ def serialize_bands(db: Session, hub_id: int) -> list[dict]:
                 "id": b.id,
                 "slot_index": b.slot_index,
                 "elder_profile_id": b.elder_profile_id,
-                "elder_name": ep.display_name if ep else f"Vòng {b.slot_index}",
+                "elder_name": ep.display_name if ep else f"Band {b.slot_index}",
                 "elder_phone": ep.phone if ep else None,
                 "ble_mac": b.ble_mac,
                 "wear_mode": b.wear_mode,
@@ -213,6 +214,9 @@ def apply_hub_telemetry(
     """Update hub & paired band state from heartbeat/telemetry; returns broadcast event or None."""
     hub.is_online = True
     hub.last_heartbeat_at = now
+    conn_type = payload.get("connection_type")
+    if conn_type in ("wifi", "lte_4g"):
+        hub.connection_type = conn_type
     if (rssi := _opt_int(payload.get("rssi_dbm"))) is not None:
         hub.rssi_dbm = rssi
     if (batt := _opt_int(payload.get("battery_pct"))) is not None:

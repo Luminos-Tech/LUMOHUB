@@ -119,9 +119,13 @@ static void http_sync_task(void *arg)
         (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(300000));
         if (s_ota_pending) {
             bool idle = s_mode && *s_mode == LUMO_MODE_IDLE;
-            esp_err_t oerr = lumo_ota_perform_https_update(s_cfg, &s_ota_req, idle);
-            ESP_LOGW(TAG, "OTA attempt finished: %s", esp_err_to_name(oerr));
-            s_ota_pending = false;
+            if (idle) {
+                esp_err_t oerr = lumo_ota_perform_https_update(s_cfg, &s_ota_req, true);
+                ESP_LOGW(TAG, "OTA attempt finished: %s", esp_err_to_name(oerr));
+                s_ota_pending = false;
+            } else {
+                ESP_LOGI(TAG, "OTA deferred until hub returns to IDLE");
+            }
         }
         if (lumo_uplink_is_online() && s_cfg->has_secret && lumo_ws_v2_is_ready()) {
             (void)lumo_http_v2_sync_voices(s_cfg, voice_sync_ack_cb, NULL);

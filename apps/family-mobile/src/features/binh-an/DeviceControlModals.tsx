@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Modal, ScrollView, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { type BandOverview, type ElderRead, type HubOverview } from "@lumohub/family-shared";
@@ -43,6 +43,18 @@ export function DeviceControlModals({
     null
   );
   const [scannedBandMac, setScannedBandMac] = useState<string | undefined>(undefined);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    };
+  }, []);
+
+  const scheduleAfterDismiss = (fn: () => void) => {
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = setTimeout(fn, 280);
+  };
 
   const sheetTitle =
     activeSheet === "hub" ? "Cài đặt LUMO Hub" : `LUMO Band (${bands.length}/2)`;
@@ -79,46 +91,48 @@ export function DeviceControlModals({
             </TouchButton>
           </View>
 
-          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36 }}>
-            {householdId !== null && activeSheet === "hub" ? (
-              <HubDeviceCard
-                householdId={householdId}
-                timezone={timezone}
-                hub={hub}
-                scannedSerial={scannedHub?.serial_code}
-                scannedPin={scannedHub?.claim_pin}
-                onChanged={onChanged}
-                onOpenHubScanner={() => {
-                  setReturnSheet("hub");
-                  setActiveSheet(null);
-                  setScannerMode("hub");
-                }}
-                onOpenBleProvision={(serial) => {
-                  setReturnSheet("hub");
-                  setActiveSheet(null);
-                  setBleDefaultSerial(serial || hub?.serial_code || "");
-                  setBleVisible(true);
-                }}
-              />
-            ) : null}
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 36 }}>
+              {householdId !== null && activeSheet === "hub" ? (
+                <HubDeviceCard
+                  householdId={householdId}
+                  timezone={timezone}
+                  hub={hub}
+                  scannedSerial={scannedHub?.serial_code}
+                  scannedPin={scannedHub?.claim_pin}
+                  onChanged={onChanged}
+                  onOpenHubScanner={() => {
+                    setReturnSheet("hub");
+                    setActiveSheet(null);
+                    scheduleAfterDismiss(() => setScannerMode("hub"));
+                  }}
+                  onOpenBleProvision={(serial) => {
+                    setReturnSheet("hub");
+                    setActiveSheet(null);
+                    setBleDefaultSerial(serial || hub?.serial_code || "");
+                    scheduleAfterDismiss(() => setBleVisible(true));
+                  }}
+                />
+              ) : null}
 
-            {householdId !== null && activeSheet === "band" ? (
-              <BandManagerCard
-                householdId={householdId}
-                hubId={hub?.id ?? null}
-                bands={bands}
-                elders={elders}
-                scannedMac={scannedBandMac}
-                showElders={false}
-                onChanged={onChanged}
-                onOpenBandScanner={() => {
-                  setReturnSheet("band");
-                  setActiveSheet(null);
-                  setScannerMode("band");
-                }}
-              />
-            ) : null}
-          </ScrollView>
+              {householdId !== null && activeSheet === "band" ? (
+                <BandManagerCard
+                  householdId={householdId}
+                  hubId={hub?.id ?? null}
+                  bands={bands}
+                  elders={elders}
+                  scannedMac={scannedBandMac}
+                  showElders={false}
+                  onChanged={onChanged}
+                  onOpenBandScanner={() => {
+                    setReturnSheet("band");
+                    setActiveSheet(null);
+                    scheduleAfterDismiss(() => setScannerMode("band"));
+                  }}
+                />
+              ) : null}
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
 
@@ -126,9 +140,10 @@ export function DeviceControlModals({
         visible={scannerMode !== null}
         mode={scannerMode ?? "hub"}
         onClose={() => {
+          const nextSheet = returnSheet;
           setScannerMode(null);
-          if (returnSheet) setActiveSheet(returnSheet);
           setReturnSheet(null);
+          if (nextSheet) scheduleAfterDismiss(() => setActiveSheet(nextSheet));
         }}
         onScannedHub={(data) => setScannedHub(data)}
         onScannedBand={(mac) => setScannedBandMac(mac)}
@@ -138,9 +153,10 @@ export function DeviceControlModals({
         visible={bleVisible}
         defaultSerial={bleDefaultSerial}
         onClose={() => {
+          const nextSheet = returnSheet;
           setBleVisible(false);
-          if (returnSheet) setActiveSheet(returnSheet);
           setReturnSheet(null);
+          if (nextSheet) scheduleAfterDismiss(() => setActiveSheet(nextSheet));
         }}
       />
     </>

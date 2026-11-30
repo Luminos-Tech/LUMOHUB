@@ -198,11 +198,17 @@ static void update_fall_state(float accel_magnitude_g,
                        accel_magnitude_g <= STILL_G_HIGH &&
                        gyro_magnitude_dps < STILL_GYRO_DPS;
 
+    bool log_impact = false, log_recovered = false, log_still = false;
+    bool log_alarm = false, fire_fall_cb = false, log_timeout = false, log_cleared = false;
+    uint32_t still_ms_snap = 0;
+    int64_t impact_ms_snap = 0;
+
+    portENTER_CRITICAL(&s_state_lock);
     switch (g_fall_state) {
     case STATE_IDLE:
         if (accel_magnitude_g >= FALL_IMPACT_G) {
             enter_impact_wait(now_ms);
-            ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
+            log_impact = true;
         }
         break;
 
@@ -215,22 +221,24 @@ static void update_fall_state(float accel_magnitude_g,
             }
             if (s_move_samples >= MOVE_SAMPLES_TO_RECOVER) {
                 g_fall_state = STATE_RECOVERED;
-                ESP_LOGW(TAG, "Motion after impact, marking RECOVERED");
+                log_recovered = true;
             }
         } else {
             s_move_samples = 0;
             if (still) {
                 s_counter_still_ms += MPU6050_SAMPLE_PERIOD_MS;
                 if (s_counter_still_ms >= s_next_still_log_ms) {
-                    ESP_LOGI(TAG, "STILL %d ms", (int)s_counter_still_ms);
+                    still_ms_snap = s_counter_still_ms;
+                    log_still = true;
                     s_next_still_log_ms += 1000;
                 }
                 if (s_counter_still_ms >= STILL_REQUIRED_MS) {
                     g_fall_state = STATE_FALL_CONFIRMED;
                     s_move_samples = 0;
                     s_last_alarm_log_ms = now_ms;
-                    log_fall_alarm(now_ms);
-                    on_fall_critical();
+                    impact_ms_snap = s_time_impact_ms;
+                    log_alarm = true;
+                    fire_fall_cb = true;
                 }
             } else {
                 s_counter_still_ms = 0;
@@ -242,7 +250,7 @@ static void update_fall_state(float accel_magnitude_g,
             now_ms - s_time_impact_ms >= RECOVERY_WINDOW_MS) {
             g_fall_state = STATE_IDLE;
             reset_fall_tracking();
-            ESP_LOGW(TAG, "impact unresolved, timeout");
+            log_timeout = true;
         }
         break;
 
@@ -254,7 +262,7 @@ static void update_fall_state(float accel_magnitude_g,
             if (s_move_samples >= MOVE_SAMPLES_TO_CLEAR_ALARM) {
                 g_fall_state = STATE_IDLE;
                 reset_fall_tracking();
-                ESP_LOGW(TAG, "ALARM CLEARED by motion");
+                log_cleared = true;
                 break;
             }
         } else {
@@ -262,7 +270,8 @@ static void update_fall_state(float accel_magnitude_g,
         }
 
         if (now_ms - s_last_alarm_log_ms >= ALARM_LOG_PERIOD_MS) {
-            log_fall_alarm(now_ms);
+            impact_ms_snap = s_time_impact_ms;
+            log_alarm = true;
             s_last_alarm_log_ms = now_ms;
         }
         break;
@@ -277,6 +286,20 @@ static void update_fall_state(float accel_magnitude_g,
         reset_fall_tracking();
         break;
     }
+    portEXIT_CRITICAL(&s_state_lock);
+
+    if (log_impact) ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
+    if (log_recovered) ESP_LOGW(TAG, "Motion after impact, marking RECOVERED");
+    if (log_still) ESP_LOGI(TAG, "STILL %d ms", (int)still_ms_snap);
+    if (log_alarm) {
+        ESP_LOGE(TAG,
+                 "!!! CRITICAL: FALL + NO MOTION detected, still for %d s "
+                 "since impact !!!",
+                 (int)((now_ms - impact_ms_snap) / 1000LL));
+    }
+    if (fire_fall_cb) on_fall_critical();
+    if (log_timeout) ESP_LOGW(TAG, "impact unresolved, timeout");
+    if (log_cleared) ESP_LOGW(TAG, "ALARM CLEARED by motion");
 }
 
 static esp_err_t write_register(uint8_t register_address, uint8_t value)
@@ -392,7 +415,7 @@ static void mpu6050_task(void *param)
             const int16_t gyro_raw[3] = {gyro_x_raw, gyro_y_raw, gyro_z_raw};
             publish_snapshot(accel_magnitude, peak1s_g, moving, true, steps, accel_raw, gyro_raw);
 
-            ESP_LOGI(TAG,
+            ESP_LOGD(TAG,
                      "MPU ax=%6.2fg ay=%6.2fg az=%6.2fg "
                      "gx=%7.2f gy=%7.2f gz=%7.2f "
                      "|a|=%5.2fg |gyro|=%7.2fdps t=%lld ms state=%s",

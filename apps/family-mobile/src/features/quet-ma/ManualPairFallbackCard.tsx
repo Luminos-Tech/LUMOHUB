@@ -11,7 +11,7 @@ import { useLumoTheme } from "@/context/ThemeContext";
 interface ManualPairFallbackCardProps {
   slotIndex: 1 | 2;
   busy: boolean;
-  onSubmit: (tab: "hub" | "band", rawInput: string) => Promise<void>;
+  onSubmit: (tab: "hub" | "band", rawInput: string) => Promise<boolean>;
 }
 
 export function ManualPairFallbackCard({
@@ -26,8 +26,8 @@ export function ManualPairFallbackCard({
 
   const handlePress = async () => {
     const val = manualInput;
-    await onSubmit(manualTab, val);
-    setManualInput("");
+    const ok = await onSubmit(manualTab, val);
+    if (ok) setManualInput("");
   };
 
   return (
@@ -70,7 +70,7 @@ export function ManualPairFallbackCard({
                 }}
               >
                 <AppText variant="caption" color={manualTab === tab ? colors.accentInk : colors.textSecondary}>
-                  {tab === "hub" ? "LUMO Hub" : "Band Band"}
+                  {tab === "hub" ? "LUMO Hub" : "LUMO Band"}
                 </AppText>
               </Pressable>
             ))}

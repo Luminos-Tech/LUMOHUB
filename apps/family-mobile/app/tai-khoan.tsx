@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, LogOut, Monitor, Moon, Smartphone, Sun, Trash2 } from "lucide-react-native";
@@ -56,7 +56,8 @@ export default function TaiKhoanScreen() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <TouchButton variant="ghost" accessibilityLabel="Quay lại" icon={<ArrowLeft size={18} color={colors.text} />} onPress={() => router.back()}>
             Quay lại
@@ -157,6 +158,7 @@ export default function TaiKhoanScreen() {
           <AppText variant="label" color={colors.dangerInk}>Đăng xuất khỏi thiết bị này</AppText>
         </TouchButton>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

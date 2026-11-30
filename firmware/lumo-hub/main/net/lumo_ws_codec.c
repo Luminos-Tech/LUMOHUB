@@ -65,7 +65,11 @@ char *lumo_ws_codec_build_heartbeat(void)
         cJSON_AddNumberToObject(b, "slot", i + 1);
         cJSON_AddStringToObject(b, "mac", mac_str);
         cJSON_AddBoolToObject(b, "connected", g_band_slots[i].ble_connected);
-        cJSON_AddNumberToObject(b, "battery_pct", g_band_slots[i].battery);
+        if (g_band_slots[i].last_update_ms > 0ULL || g_band_slots[i].ble_connected) {
+            cJSON_AddNumberToObject(b, "battery_pct", g_band_slots[i].battery);
+        } else {
+            cJSON_AddNullToObject(b, "battery_pct");
+        }
         cJSON_AddNumberToObject(b, "steps", g_band_slots[i].steps);
         cJSON_AddNumberToObject(b, "activity_min", g_band_slots[i].activity_minutes);
         cJSON_AddItemToArray(bands, b);

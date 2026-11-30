@@ -25,6 +25,7 @@ static const char *TAG = "LUMO_QUEUE";
 static char s_persist_path[128] = LUMO_EVENT_QUEUE_PATH;
 static lumo_queued_event_t s_items[LUMO_EVENT_QUEUE_CAP];
 static size_t s_count = 0;
+static queue_disk_blob_t s_disk_blob;
 
 #ifdef ESP_PLATFORM
 static SemaphoreHandle_t s_mutex = NULL;
@@ -43,17 +44,16 @@ static void persist_locked(void)
     FILE *fp = fopen(tmp, "wb");
     if (fp == NULL) return;
 
-    queue_disk_blob_t blob;
-    memset(&blob, 0, sizeof(blob));
-    blob.magic = QUEUE_FILE_MAGIC;
-    blob.version = QUEUE_FILE_VERSION;
-    blob.count = (uint32_t)s_count;
+    memset(&s_disk_blob, 0, sizeof(s_disk_blob));
+    s_disk_blob.magic = QUEUE_FILE_MAGIC;
+    s_disk_blob.version = QUEUE_FILE_VERSION;
+    s_disk_blob.count = (uint32_t)s_count;
     if (s_count > 0) {
-        memcpy(blob.items, s_items, s_count * sizeof(lumo_queued_event_t));
+        memcpy(s_disk_blob.items, s_items, s_count * sizeof(lumo_queued_event_t));
     }
-    size_t written = fwrite(&blob, 1, sizeof(blob), fp);
+    size_t written = fwrite(&s_disk_blob, 1, sizeof(s_disk_blob), fp);
     fclose(fp);
-    if (written == sizeof(blob)) {
+    if (written == sizeof(s_disk_blob)) {
         (void)remove(s_persist_path);
         (void)rename(tmp, s_persist_path);
     } else {
@@ -77,14 +77,13 @@ void lumo_event_queue_init(const char *persist_path_or_null)
 
     FILE *fp = fopen(s_persist_path, "rb");
     if (fp != NULL) {
-        queue_disk_blob_t blob;
-        if (fread(&blob, 1, sizeof(blob), fp) == sizeof(blob) &&
-            blob.magic == QUEUE_FILE_MAGIC &&
-            blob.version == QUEUE_FILE_VERSION &&
-            blob.count <= LUMO_EVENT_QUEUE_CAP) {
-            s_count = (size_t)blob.count;
+        if (fread(&s_disk_blob, 1, sizeof(s_disk_blob), fp) == sizeof(s_disk_blob) &&
+            s_disk_blob.magic == QUEUE_FILE_MAGIC &&
+            s_disk_blob.version == QUEUE_FILE_VERSION &&
+            s_disk_blob.count <= LUMO_EVENT_QUEUE_CAP) {
+            s_count = (size_t)s_disk_blob.count;
             if (s_count > 0) {
-                memcpy(s_items, blob.items, s_count * sizeof(lumo_queued_event_t));
+                memcpy(s_items, s_disk_blob.items, s_count * sizeof(lumo_queued_event_t));
             }
         }
         fclose(fp);

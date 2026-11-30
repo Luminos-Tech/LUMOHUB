@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
@@ -27,6 +27,7 @@ export default function OrgDetailPage() {
 
   const [tab, setTab] = useState<TabKey>("rooms");
   const [statusFilter, setStatusFilter] = useState<IncidentStatus | "all">("all");
+  const statusFilterRef = useRef<IncidentStatus | "all">("all");
   const [dashboard, setDashboard] = useState<OrgDashboardRead | null>(null);
   const [incidents, setIncidents] = useState<OrgIncidentRead[]>([]);
   const [members, setMembers] = useState<OrgMemberRead[]>([]);
@@ -36,19 +37,20 @@ export default function OrgDetailPage() {
   const [isOnline, setIsOnline] = useState(true);
 
   const loadAll = useCallback(
-    async (filter: IncidentStatus | "all") => {
+    async (filter?: IncidentStatus | "all") => {
       if (!Number.isInteger(orgId) || orgId <= 0) {
         setErrorMsg("Mã tổ chức không hợp lệ.");
         setLoading(false);
         return;
       }
+      const activeFilter = filter ?? statusFilterRef.current;
       setLoading(true);
       setErrorMsg(null);
       setForbidden(false);
       try {
         const [dash, incs, mems] = await Promise.all([
           apiClient.getOrgDashboard(orgId),
-          apiClient.listOrgIncidents(orgId, filter === "all" ? undefined : filter),
+          apiClient.listOrgIncidents(orgId, activeFilter === "all" ? undefined : activeFilter),
           apiClient.listOrgMembers(orgId),
         ]);
         setDashboard(dash);
@@ -74,16 +76,24 @@ export default function OrgDetailPage() {
     const onOffline = () => setIsOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    void loadAll(statusFilter);
+    void loadAll();
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       setUnauthorizedHandler(null);
     };
-  }, [loadAll, router, statusFilter]);
+  }, [loadAll, router]);
 
   const handleFilterChange = async (next: IncidentStatus | "all") => {
+    statusFilterRef.current = next;
     setStatusFilter(next);
+    if (!Number.isInteger(orgId) || orgId <= 0) return;
+    try {
+      const incs = await apiClient.listOrgIncidents(orgId, next === "all" ? undefined : next);
+      setIncidents(incs);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa tải được danh sách sự cố.");
+    }
   };
 
   const offlineRoomsCount = dashboard

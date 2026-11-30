@@ -16,7 +16,7 @@ const config: Config = {
         "ink-muted": "rgb(var(--color-text-muted-rgb) / <alpha-value>)",
         accent: "rgb(var(--color-accent-rgb) / <alpha-value>)",
         "accent-hover": "var(--color-accent-hover)",
-        "accent-soft": "var(--color-accent-soft)",
+        "accent-soft": "rgb(var(--color-accent-soft-rgb) / <alpha-value>)",
         "on-accent": "rgb(var(--color-on-accent-rgb) / <alpha-value>)",
         "accent-bright": "var(--color-accent-bright)",
         "accent-sky": "var(--color-accent-sky)",
@@ -32,6 +32,9 @@ const config: Config = {
         "danger-ink": "rgb(var(--color-danger-ink-rgb) / <alpha-value>)",
         offline: "rgb(var(--color-offline-rgb) / <alpha-value>)",
         "offline-soft": "var(--color-offline-soft)",
+        "offline-badge-bg": "var(--color-offline-badge-bg)",
+        "offline-badge-fg": "var(--color-offline-badge-fg)",
+        "offline-badge-dot": "var(--color-offline-badge-dot)",
       },
       borderRadius: {
         card: "var(--radius-card)",

@@ -46,6 +46,7 @@ export default function LichNhacScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -84,7 +85,8 @@ export default function LichNhacScreen() {
   };
 
   const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
-    if (activeHouseholdId === null) return;
+    if (activeHouseholdId === null || presetBusy) return;
+    setPresetBusy(true);
     setActionError(null);
     const existing = schedules.find((s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm);
     try {
@@ -103,6 +105,8 @@ export default function LichNhacScreen() {
       await refreshSchedules();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Chưa bật được nhắc điểm danh.");
+    } finally {
+      setPresetBusy(false);
     }
   };
 
@@ -176,6 +180,7 @@ export default function LichNhacScreen() {
                     return (
                       <Pressable
                         key={preset.hhmm}
+                        disabled={presetBusy}
                         accessibilityRole="button"
                         accessibilityLabel={`Bật hoặc tắt ${preset.label} lúc ${preset.hhmm}`}
                         onPress={() => void handleQuickPreset(preset)}
@@ -184,6 +189,7 @@ export default function LichNhacScreen() {
                           minHeight: 48,
                           borderRadius: LUMO_RADIUS.subcard,
                           backgroundColor: active ? colors.accentSoft : colors.bgMuted,
+                          opacity: presetBusy ? 0.6 : 1,
                           alignItems: "center",
                           justifyContent: "center",
                           paddingVertical: 6,

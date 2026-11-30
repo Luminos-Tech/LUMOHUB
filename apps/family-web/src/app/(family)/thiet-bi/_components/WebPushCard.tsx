@@ -72,7 +72,9 @@ export function WebPushCard() {
     setFeedback(null);
     try {
       if (subscribedEndpoint) {
-        const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+        const reg =
+          (await navigator.serviceWorker.getRegistration("/")) ??
+          (await navigator.serviceWorker.getRegistration());
         const sub = reg ? await reg.pushManager.getSubscription() : null;
         const endpoint = sub?.endpoint ?? subscribedEndpoint;
         if (endpoint) await apiClient.unregisterWebPushSubscription({ endpoint });

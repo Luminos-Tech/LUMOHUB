@@ -91,11 +91,11 @@ export default function QuetMaPage() {
     }
   };
 
-  const handlePairBand = async (rawMac: string) => {
+  const handlePairBand = async (rawMac: string): Promise<boolean> => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
       setFeedback({ type: "err", msg: "Hãy ghép nối LUMO Hub trước khi thêm LUMO Band." });
-      return;
+      return false;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
     const parsed = BandPairRequestSchema.safeParse({
@@ -106,7 +106,7 @@ export default function QuetMaPage() {
     });
     if (!parsed.success) {
       setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa hợp lệ." });
-      return;
+      return false;
     }
     setBusy(true);
     setFeedback(null);
@@ -116,8 +116,10 @@ export default function QuetMaPage() {
       setScanned(null);
       setElderId("");
       setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí Band ${slotIndex}.` });
+      return true;
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép LUMO Band." });
+      return false;
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Linking, Modal, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { AlertTriangle, CheckCircle2, MapPin, PhoneCall, ShieldAlert } from "lucide-react-native";
@@ -101,9 +101,17 @@ export function EmergencyTakeoverModal() {
   const isChecking = activeIncident?.status === "checking";
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen">
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      onRequestClose={() => {
+        if (isStep3) setResolvedResult(null);
+      }}
+    >
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: "center" }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: "center" }}>
           {isStep3 && resolvedResult ? (
             <SurfaceCard style={{ gap: 16 }}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
@@ -227,6 +235,7 @@ export function EmergencyTakeoverModal() {
             </SurfaceCard>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

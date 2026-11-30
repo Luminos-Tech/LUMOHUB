@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Mic, Square, Trash2 } from "lucide-react-native";
 import { type AudioCodec, LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
@@ -42,7 +42,7 @@ export function VoiceSlotCard({
   const [quietConfirm, setQuietConfirm] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
-  const player = useAudioPlayer(previewUri ?? draft?.uri ?? null);
+  const player = useAudioPlayer(null);
   const playerStatus = useAudioPlayerStatus(player);
 
   useEffect(() => {
@@ -219,7 +219,16 @@ export function VoiceSlotCard({
             variant="ghost"
             disabled={busy || recorder.isRecording || isOffline}
             icon={<Trash2 size={16} color={colors.dangerInk} />}
-            onPress={() => void handleDelete()}
+            onPress={() =>
+              Alert.alert(
+                "Xóa lời nhắn gia đình?",
+                `Bạn có chắc muốn xóa bản thu ở mục "${slot.label}" khỏi ứng dụng và LUMO Hub?`,
+                [
+                  { text: "Hủy", style: "cancel" },
+                  { text: "Xóa", style: "destructive", onPress: () => void handleDelete() },
+                ]
+              )
+            }
           >
             <AppText variant="label" color={colors.dangerInk}>Xóa</AppText>
           </TouchButton>

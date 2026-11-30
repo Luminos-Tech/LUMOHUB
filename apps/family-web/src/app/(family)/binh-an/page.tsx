@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Mic, Volume2 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -42,6 +42,11 @@ export default function BinhAnPage() {
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
+
+  const occupiedSlots = useMemo(
+    () => (overview?.bands ?? []).map((b) => b.slot_index),
+    [overview?.bands]
+  );
 
   const handleQuickVoicePlay = async (voiceId: number) => {
     if (!overview?.hub) return;
@@ -92,7 +97,6 @@ export default function BinhAnPage() {
   }
 
   const householdId = activeHouseholdId ?? overview.household.id ?? 0;
-  const occupiedSlots = overview.bands.map((b) => b.slot_index);
 
   return (
     <div className="space-y-4">

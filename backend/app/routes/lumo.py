@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 import requests
 
 from app.core.config import settings
-from app.services.deps import get_current_active_user
+from app.services.deps import get_current_active_user, get_current_admin
 from app.services.tts_service import (
     DEFAULT_BODY_TEMPLATE,
     SAMPLE_RATE_HZ,
@@ -305,7 +305,7 @@ async def get_tts_settings(current_user: User = Depends(get_current_active_user)
 @router.put("/tts-settings", tags=["LUMO"])
 async def update_tts_settings(
     body: TTSSettingsUpdate,
-    current_user: User = Depends(get_current_active_user),
+    _admin: User = Depends(get_current_admin),
 ):
     """Cập nhật cấu hình TTS runtime (adapter http / elevenlabs / gemini / google_translate / auto)."""
     return tts_queue.update_tts_settings(body.model_dump())

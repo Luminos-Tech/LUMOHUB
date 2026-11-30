@@ -14,6 +14,7 @@
 #include "lwip/ip_addr.h"
 #include "lwip/udp.h"
 #include "lwip/netif.h"
+#include "lwip/tcpip.h"
 #include "lwip/timeouts.h"
 
 #include "wifi_manager.h"
@@ -118,22 +119,22 @@ static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
     (void)arg; (void)pcb; (void)addr;
 
     if (p == NULL)
-        return 1;
+        return 0;
 
     if (p->len < 40)
-        goto done;
+        return 0;
 
     uint8_t *pkt = (uint8_t *)p->payload;
     uint8_t ihl = (uint8_t)((pkt[0] & 0x0F) * 4);
-    if (ihl < 20 || p->len < ihl + 8 + 12)
-        goto done;
+    if (ihl < 20 || p->len < ihl + 8)
+        return 0;
 
     if (pkt[9] != 17)
-        goto done;
+        return 0;
 
     uint8_t *udp_hdr = pkt + ihl;
     if (udp_hdr[2] != 0x00 || udp_hdr[3] != 53)
-        goto done;
+        return 0;
 
     uint8_t src_ip[4];
     memcpy(src_ip, pkt + 12, 4);
@@ -142,12 +143,12 @@ static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
     uint8_t *dns_payload = udp_hdr + 8;
     int dns_len = p->len - ihl - 8;
     if (dns_len < 12)
-        goto done;
+        goto consume_dns;
 
     uint8_t resp[512];
     int resp_len = dns_build_full_response(dns_payload, dns_len, resp, sizeof(resp));
     if (resp_len <= 28 || resp_len > (int)sizeof(resp))
-        goto done;
+        goto consume_dns;
 
     memcpy(&resp[12], CAPTIVE_IP, 4);
     memcpy(&resp[16], src_ip, 4);
@@ -188,7 +189,7 @@ static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
         pbuf_free(pb);
     }
 
-done:
+consume_dns:
     pbuf_free(p);
     return 1;
 }
@@ -198,12 +199,17 @@ done:
  * ───────────────────────────────────────────────────────────────────────── */
 static void dns_server_start(void)
 {
+    LOCK_TCPIP_CORE();
     if (dns_pcb != NULL)
+    {
+        UNLOCK_TCPIP_CORE();
         return;
+    }
 
     dns_pcb = raw_new(IP_PROTO_UDP);
     if (dns_pcb == NULL)
     {
+        UNLOCK_TCPIP_CORE();
         ESP_LOGE(TAG, "Failed to create DNS raw PCB");
         return;
     }
@@ -214,13 +220,15 @@ static void dns_server_start(void)
     err_t err = raw_bind(dns_pcb, &bind_addr);
     if (err != ERR_OK)
     {
-        ESP_LOGE(TAG, "DNS raw_bind failed: %d", err);
         raw_remove(dns_pcb);
         dns_pcb = NULL;
+        UNLOCK_TCPIP_CORE();
+        ESP_LOGE(TAG, "DNS raw_bind failed: %d", err);
         return;
     }
 
     raw_recv(dns_pcb, dns_raw_recv, NULL);
+    UNLOCK_TCPIP_CORE();
 
     ESP_LOGI(TAG, "DNS server started on %d.%d.%d.%d:53 (captive portal redirect)",
              CAPTIVE_IP[0], CAPTIVE_IP[1], CAPTIVE_IP[2], CAPTIVE_IP[3]);
@@ -228,10 +236,15 @@ static void dns_server_start(void)
 
 static void dns_server_stop(void)
 {
+    LOCK_TCPIP_CORE();
     if (dns_pcb == NULL)
+    {
+        UNLOCK_TCPIP_CORE();
         return;
+    }
     raw_remove(dns_pcb);
     dns_pcb = NULL;
+    UNLOCK_TCPIP_CORE();
     ESP_LOGI(TAG, "DNS server stopped");
 }
 
@@ -414,10 +427,11 @@ static void url_decode(char *dst, size_t dst_size, const char *src)
     char a, b;
     while (*src && out + 1 < dst_size)
     {
-        if (*src == '%' &&
-            (a = src[1], b = src[2]) &&
-            isxdigit((unsigned char)a) && isxdigit((unsigned char)b))
+        if (*src == '%' && src[1] != '\0' && src[2] != '\0' &&
+            isxdigit((unsigned char)src[1]) && isxdigit((unsigned char)src[2]))
         {
+            a = src[1];
+            b = src[2];
             if (a >= 'a') a -= 'a' - 'A';
             if (a >= 'A') a = a - 'A' + 10;
             else          a -= '0';
@@ -568,16 +582,23 @@ static esp_err_t connect_handler(httpd_req_t *req)
     parse_form(buf, ssid, sizeof(ssid), pass, sizeof(pass));
     free(buf);
 
-    if (ssid[0] == '\0')
+    size_t pass_len = strlen(pass);
+    if (ssid[0] == '\0' || (pass_len > 0 && (pass_len < 8 || pass_len > 63)))
     {
         httpd_resp_set_status(req, "400 Bad Request");
         httpd_resp_set_type(req, "text/plain");
-        httpd_resp_send(req, "Missing ssid", HTTPD_RESP_USE_STRLEN);
+        httpd_resp_send(req, ssid[0] == '\0' ? "Missing ssid" : "Password must be empty or 8-63 characters", HTTPD_RESP_USE_STRLEN);
         return ESP_OK;
     }
 
     ESP_LOGI(TAG, "WiFi credentials received -- SSID: %s", ssid);
-    wifi_connect_new_credentials(ssid, pass);
+    if (!wifi_connect_new_credentials(ssid, pass))
+    {
+        httpd_resp_set_status(req, "400 Bad Request");
+        httpd_resp_set_type(req, "text/plain");
+        httpd_resp_send(req, "Failed to apply WiFi credentials", HTTPD_RESP_USE_STRLEN);
+        return ESP_OK;
+    }
 
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_send(req, html_success, HTTPD_RESP_USE_STRLEN);

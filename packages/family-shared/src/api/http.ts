@@ -178,6 +178,10 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
     }
 
     if (res.status === 401 && !options.skipAuthRefresh) {
+      const initialErr = await parseErrorResponse(res);
+      if (initialErr.code === "INVALID_CREDENTIALS" || initialErr.code === "INVALID_PASSWORD") {
+        throw initialErr;
+      }
       const refreshStatus = await singleFlightRefresh();
       if (refreshStatus === "ok") {
         try {
@@ -190,12 +194,15 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
           );
         }
         if (res.status === 401) {
-          onUnauthorizedHandler?.();
-          throw await parseErrorResponse(res);
+          const retryErr = await parseErrorResponse(res);
+          if (retryErr.code !== "INVALID_CREDENTIALS" && retryErr.code !== "INVALID_PASSWORD") {
+            onUnauthorizedHandler?.();
+          }
+          throw retryErr;
         }
       } else if (refreshStatus === "unauthorized") {
         onUnauthorizedHandler?.();
-        throw await parseErrorResponse(res);
+        throw initialErr;
       } else {
         throw new ApiError(
           "NETWORK_ERROR",

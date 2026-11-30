@@ -67,6 +67,7 @@ static volatile bool s_recording = false;
 static volatile esp_err_t s_record_result = ESP_OK;
 
 static recorder_config_t s_cfg = {0};
+static char s_output_path[128] = {0};
 
 /* ------------------------------------------------------------------ */
 /*  FreeRTOS task                                                      */
@@ -262,6 +263,8 @@ esp_err_t recorder_start(const recorder_config_t *cfg)
 {
     if (!cfg || !cfg->output_path || cfg->sample_rate <= 0)
         return ESP_ERR_INVALID_ARG;
+    if (strlen(cfg->output_path) >= sizeof(s_output_path))
+        return ESP_ERR_INVALID_ARG;
 
     if (s_recording)
     {
@@ -275,13 +278,18 @@ esp_err_t recorder_start(const recorder_config_t *cfg)
         return ESP_ERR_INVALID_STATE;
     }
 
+    snprintf(s_output_path, sizeof(s_output_path), "%s", cfg->output_path);
     s_cfg = *cfg;
+    s_cfg.output_path = s_output_path;
 
     if (!s_done_sem)
     {
         s_done_sem = xSemaphoreCreateBinary();
         if (!s_done_sem)
             return ESP_ERR_NO_MEM;
+    }
+    while (xSemaphoreTake(s_done_sem, 0) == pdTRUE)
+    {
     }
 
     s_stop_flag = false;

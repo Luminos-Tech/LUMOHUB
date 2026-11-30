@@ -108,10 +108,16 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
     size_t n;
     bool upload_ok = true;
     while ((n = fread(buf, 1, HTTP_CHUNK_BYTES, fp)) > 0) {
-        if (esp_http_client_write(client, (const char *)buf, (int)n) != (int)n) {
-            upload_ok = false;
-            break;
+        size_t sent = 0;
+        while (sent < n) {
+            int wr = esp_http_client_write(client, (const char *)(buf + sent), (int)(n - sent));
+            if (wr <= 0) {
+                upload_ok = false;
+                break;
+            }
+            sent += (size_t)wr;
         }
+        if (!upload_ok) break;
     }
     fclose(fp);
 
@@ -149,7 +155,8 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
     free(buf);
     esp_http_client_cleanup(client);
 
-    bool valid = rx_ok && lumo_wav_verifier_finish(&v, NULL, NULL);
+    bool sig_ok = lumo_wav_verifier_finish(&v, NULL, NULL);
+    bool valid = rx_ok && sig_ok;
     if (stream_started) {
         esp_err_t end_err = audio_stream_end(!valid);
         return (valid && end_err == ESP_OK) ? ESP_OK : ESP_FAIL;
@@ -223,7 +230,8 @@ esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg,
     esp_http_client_cleanup(client);
     if (tmp_fp) fclose(tmp_fp);
 
-    bool verified = ok && lumo_wav_verifier_finish(&v, expected_sha256_or_null, NULL);
+    bool sig_verified = lumo_wav_verifier_finish(&v, expected_sha256_or_null, NULL);
+    bool verified = ok && sig_verified;
     if (preverify) {
         esp_err_t play_err = verified ? audio_play_volume(VERIFY_TMP_WAV_PATH, volume_percent) : ESP_FAIL;
         (void)remove(VERIFY_TMP_WAV_PATH);

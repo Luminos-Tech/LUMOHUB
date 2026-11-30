@@ -140,7 +140,6 @@ export function createFamilyApiClient(config: FamilyApiClientConfig) {
       http.requestJson("/auth/change-password", PasswordChangeResponseSchema, {
         method: "POST",
         body: payload,
-        skipAuthRefresh: true,
       }),
     getWsTicket: (): Promise<WsTicketResponse> =>
       http.requestJson("/auth/ws-ticket", WsTicketResponseSchema, { method: "POST", body: {} }),

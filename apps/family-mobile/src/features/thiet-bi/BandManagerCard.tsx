@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, View, type ViewStyle } from "react-native";
+import { Alert, Image, Pressable, View, type ViewStyle } from "react-native";
 import { QrCode } from "lucide-react-native";
 import {
   type BandOverview,
@@ -197,7 +197,20 @@ export function BandManagerCard({
                     </Pressable>
                   );
                 })}
-                <TouchButton variant="ghost" disabled={busy} onPress={() => void handleRemoveBand(b.id)}>
+                <TouchButton
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() =>
+                    Alert.alert(
+                      "Gỡ LUMO Band?",
+                      `Bạn có chắc muốn gỡ Band ${b.slot_index} (${b.elder_name}) khỏi LUMO Hub?`,
+                      [
+                        { text: "Hủy", style: "cancel" },
+                        { text: "Gỡ Band", style: "destructive", onPress: () => void handleRemoveBand(b.id) },
+                      ]
+                    )
+                  }
+                >
                   <AppText variant="caption" color={colors.dangerInk}>
                     Gỡ Band
                   </AppText>

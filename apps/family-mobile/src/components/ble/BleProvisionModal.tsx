@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bluetooth, Eye, EyeOff, ShieldCheck, Wifi, X } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
@@ -52,7 +52,11 @@ export function BleProvisionModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (visible && defaultSerial) setSerialCode(defaultSerial);
+    if (!visible) return;
+    setErrorMsg(null);
+    setStatusMessage(null);
+    setStep("idle");
+    if (defaultSerial) setSerialCode(defaultSerial);
   }, [visible, defaultSerial]);
 
   const busy = step === "scanning" || step === "connecting" || step === "sec1_handshake" || step === "sending_wifi" || step === "verifying";
@@ -108,7 +112,8 @@ export function BleProvisionModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
               <Bluetooth size={22} color={colors.accentInk} />
@@ -179,6 +184,7 @@ export function BleProvisionModal({
             </View>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

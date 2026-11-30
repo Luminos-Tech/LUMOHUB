@@ -39,6 +39,7 @@ elseif(MODE STREQUAL "debug_wifi_only")
             nvs_flash
             esp_netif
             esp_app_format
+            esp_timer
     )
 
 elseif(MODE STREQUAL "audio_test")

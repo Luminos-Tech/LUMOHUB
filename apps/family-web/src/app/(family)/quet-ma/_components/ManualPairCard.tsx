@@ -17,7 +17,7 @@ interface ManualPairCardProps {
   setWearMode: (mode: WearMode) => void;
   busy: boolean;
   onHubClaimed: () => Promise<void>;
-  onPairBand: (rawMac: string) => Promise<void>;
+  onPairBand: (rawMac: string) => Promise<boolean>;
   onFeedback: (fb: { type: "ok" | "err"; msg: string } | null) => void;
 }
 
@@ -68,7 +68,7 @@ export function ManualPairCard({
                   aria-selected={selected}
                   onClick={() => setManualTab(tab)}
                   className={clsx(
-                    "relative min-h-[36px] rounded-btn px-3 text-xs font-bold whitespace-nowrap transition-colors",
+                    "relative isolate z-0 min-h-[36px] rounded-btn px-3 text-xs font-bold whitespace-nowrap transition-colors",
                     selected ? "text-accent-ink" : "text-ink-secondary hover:text-ink"
                   )}
                 >
@@ -79,7 +79,7 @@ export function ManualPairCard({
                       className="absolute inset-0 rounded-btn bg-surface shadow-lumo-card -z-10"
                     />
                   ) : null}
-                  {tab === "hub" ? "LUMO Hub" : "LUMO Band"}
+                  <span className="relative z-10">{tab === "hub" ? "LUMO Hub" : "LUMO Band"}</span>
                 </button>
               );
             })}
@@ -91,7 +91,9 @@ export function ManualPairCard({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                void onPairBand(macInput).then(() => setMacInput(""));
+                void onPairBand(macInput).then((ok) => {
+                  if (ok) setMacInput("");
+                });
               }}
               className="space-y-3"
             >

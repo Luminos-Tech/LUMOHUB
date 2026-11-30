@@ -36,6 +36,7 @@ static volatile bool s_alarm_local_muted = false;
 static volatile bool s_voice_hw_muted_block = false;
 static volatile uint64_t s_mode_started_ms = 0;
 static volatile uint64_t s_last_siren_ms = 0;
+static bool s_voice_rec_active = false;
 static uint8_t s_pending_band_slot = 0;
 static bool s_pending_is_critical = false;
 static uint8_t s_pending_ai_class = 0;
@@ -158,18 +159,17 @@ static void handle_gesture(lumo_gesture_event_t ev)
         } else {
             s_voice_hw_muted_block = false;
             (void)audio_stop();
-            lumo_hw_set_led(LUMO_LED_LISTENING_BLUE, s_cfg->led_brightness);
-            const recorder_config_t rcfg = {
-                .output_path = LUMO_TMP_RECORD_WAV_PATH,
-                .sample_rate = 16000,
-                .duration_ms = 4500,
-            };
-            (void)recorder_start(&rcfg);
+            const recorder_config_t rcfg = {.output_path = LUMO_TMP_RECORD_WAV_PATH, .sample_rate = 16000, .duration_ms = 4500};
+            s_voice_rec_active = (recorder_start(&rcfg) == ESP_OK);
+            lumo_hw_set_led(s_voice_rec_active ? LUMO_LED_LISTENING_BLUE : LUMO_LED_IDLE, s_cfg->led_brightness);
+            if (!s_voice_rec_active) { ESP_LOGE(TAG, "recorder_start failed"); }
         }
         break;
 
     case LUMO_GESTURE_VOICE_STOP_AND_SEND:
         if (s_voice_hw_muted_block) { s_voice_hw_muted_block = false; break; }
+        if (!s_voice_rec_active) break;
+        s_voice_rec_active = false;
         (void)recorder_stop();
         lumo_hw_set_led(LUMO_LED_THINKING_CYAN, s_cfg->led_brightness);
         {
@@ -181,6 +181,7 @@ static void handle_gesture(lumo_gesture_event_t ev)
 
     case LUMO_GESTURE_VOICE_ABORT:
         s_voice_hw_muted_block = false;
+        s_voice_rec_active = false;
         (void)recorder_stop();
         (void)remove(LUMO_TMP_RECORD_WAV_PATH);
         lumo_hw_set_led(LUMO_LED_IDLE, s_cfg->led_brightness);
@@ -189,6 +190,7 @@ static void handle_gesture(lumo_gesture_event_t ev)
     case LUMO_GESTURE_SOS_TRIGGER:
         ESP_LOGE(TAG, "GPIO42 held >= 5.0s -> IMMEDIATE SOS!");
         s_voice_hw_muted_block = false;
+        s_voice_rec_active = false;
         if (recorder_is_recording()) (void)recorder_stop();
         (void)remove(LUMO_TMP_RECORD_WAV_PATH);
         enter_red_alarm(LUMO_SAFETY_SOS_BUTTON, 0, -1, -1);

@@ -63,14 +63,12 @@ export function NextScheduleHero({
               <h1 className="text-lg sm:text-xl font-bold text-ink leading-snug">
                 {nextSchedule.title}
               </h1>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
                 <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
                   <Clock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
                   <span>{countdownLabelVi(nextSchedule.time_of_day)}</span>
                 </span>
-                <span aria-hidden="true">·</span>
                 <span>{formatDaysMaskVi(nextSchedule.days_mask)}</span>
-                <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
                   {nextSchedule.voice_message_id ? (
                     <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />

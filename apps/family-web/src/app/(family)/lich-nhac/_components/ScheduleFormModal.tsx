@@ -177,9 +177,10 @@ export function ScheduleFormModal({
               <label htmlFor="sch-type" className="block text-sm font-semibold text-ink">Nhóm nhắc</label>
               <select
                 id="sch-type"
+                disabled={Boolean(editingSchedule)}
                 value={scheduleType}
                 onChange={(e) => setScheduleType(e.target.value as ScheduleType)}
-                className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink"
+                className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink disabled:opacity-65"
               >
                 <option value="morning_greeting">Lời chào buổi sáng</option>
                 <option value="medicine">Uống thuốc</option>

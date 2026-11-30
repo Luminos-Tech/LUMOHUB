@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Linking, Modal, RefreshControl, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MapPin, MoonStar, PhoneCall, ShieldAlert, Users, X } from "lucide-react-native";
@@ -125,7 +125,13 @@ export default function GiaDinhScreen() {
                   </AppText>
                 </View>
                 {currentHh?.neighbor_phone ? (
-                  <TouchButton size="sm" icon={<PhoneCall size={14} color={colors.onAccent} />} onPress={() => void Linking.openURL(`tel:${currentHh.neighbor_phone?.trim()}`)}>
+                  <TouchButton
+                    size="sm"
+                    icon={<PhoneCall size={14} color={colors.onAccent} />}
+                    onPress={() =>
+                      void Linking.openURL(`tel:${currentHh.neighbor_phone?.trim().replace(/\s+/g, "")}`).catch(() => {})
+                    }
+                  >
                     Gọi
                   </TouchButton>
                 ) : null}
@@ -148,22 +154,24 @@ export default function GiaDinhScreen() {
             <TouchButton variant="ghost" accessibilityLabel="Đóng mục gia đình" icon={<X size={18} color={colors.text} />} onPress={() => setActiveSheet(null)}>Đóng</TouchButton>
           </View>
 
-          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 12 }}>
-            {activeHouseholdId !== null && activeSheet === "elders" ? (
-              <SurfaceCard style={{ gap: 12 }}>
-                <EldersSection householdId={activeHouseholdId} elders={elders} busy={eldersBusy} setBusy={setEldersBusy} onChanged={handleRefresh} onFeedback={setEldersFeedback} />
-                {eldersFeedback ? (
-                  <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: eldersFeedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 10 }}>
-                    <AppText variant="caption" color={eldersFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{eldersFeedback.msg}</AppText>
-                  </View>
-                ) : null}
-              </SurfaceCard>
-            ) : null}
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 12 }}>
+              {activeHouseholdId !== null && activeSheet === "elders" ? (
+                <SurfaceCard style={{ gap: 12 }}>
+                  <EldersSection householdId={activeHouseholdId} elders={elders} busy={eldersBusy} setBusy={setEldersBusy} onChanged={handleRefresh} onFeedback={setEldersFeedback} />
+                  {eldersFeedback ? (
+                    <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: eldersFeedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 10 }}>
+                      <AppText variant="caption" color={eldersFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{eldersFeedback.msg}</AppText>
+                    </View>
+                  ) : null}
+                </SurfaceCard>
+              ) : null}
 
-            {activeHouseholdId !== null && activeSheet === "access" ? (
-              <FamilyAccessCard householdId={activeHouseholdId} onChanged={bootstrap} />
-            ) : null}
-          </ScrollView>
+              {activeHouseholdId !== null && activeSheet === "access" ? (
+                <FamilyAccessCard householdId={activeHouseholdId} onChanged={bootstrap} />
+              ) : null}
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
     </SafeAreaView>

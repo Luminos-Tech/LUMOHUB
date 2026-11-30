@@ -42,6 +42,8 @@ static esp_netif_t *s_ppp_netif = NULL;
 static ppp_uart_driver_t s_ppp_drv;
 static bool s_uart_ready = false;
 static bool s_ppp_dialed = false;
+static uint64_t s_ppp_dial_ms = 0;
+static volatile bool s_ppp_lost = false;
 
 static esp_err_t ppp_transmit(void *h, void *buffer, size_t len)
 {
@@ -67,9 +69,11 @@ static void ppp_ip_event_handler(void *arg, esp_event_base_t base, int32_t id, v
     if (id == IP_EVENT_PPP_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
         s_lte_up = true;
+        s_ppp_lost = false;
         if (ev) ESP_LOGI(TAG, "4G PPPoS GOT IP: " IPSTR, IP2STR(&ev->ip_info.ip));
     } else if (id == IP_EVENT_PPP_LOST_IP) {
         s_lte_up = false;
+        s_ppp_lost = true;
         ESP_LOGW(TAG, "4G PPPoS lost IP");
     }
 }
@@ -160,6 +164,8 @@ static bool start_lte_pppos(void)
     (void)send_at_expect(apn_cmd, "OK", resp, sizeof(resp), 1000);
     if (send_at_expect("ATD*99#", "CONNECT", resp, sizeof(resp), 5000)) {
         s_ppp_dialed = true;
+        s_ppp_dial_ms = now_ms();
+        s_ppp_lost = false;
         esp_netif_action_start(s_ppp_netif, NULL, 0, NULL);
         esp_netif_action_connected(s_ppp_netif, NULL, 0, NULL);
         ESP_LOGI(TAG, "4G PPPoS dial CONNECT (rssi=%d dBm)", (int)s_lte_rssi_dbm);
@@ -182,6 +188,8 @@ static void stop_lte_pppos(void)
     char resp[64] = {0};
     (void)send_at_expect("ATH", "OK", resp, sizeof(resp), 1000);
     s_ppp_dialed = false;
+    s_ppp_dial_ms = 0;
+    s_ppp_lost = false;
     s_lte_up = false;
 }
 
@@ -196,12 +204,20 @@ static void uplink_supervisor_task(void *arg)
         } else {
             vTaskDelay(pdMS_TO_TICKS(500));
         }
+        uint64_t t_now = now_ms();
+        if (s_ppp_dialed && !s_lte_up &&
+            (s_ppp_lost || (s_ppp_dial_ms > 0ULL && t_now - s_ppp_dial_ms >= 30000ULL))) {
+            ESP_LOGW(TAG, "4G PPPoS link down/timeout; tearing down for retry");
+            stop_lte_pppos();
+            s_fsm.lte_requested = false;
+            s_fsm.wifi_down_since_ms = t_now;
+        }
         lumo_uplink_action_t act = lumo_uplink_fsm_step(
-            &s_fsm, wifi_is_connected(), s_lte_up, now_ms());
+            &s_fsm, wifi_is_connected(), s_lte_up, t_now);
         if (act == LUMO_UPLINK_ACT_START_LTE) {
             if (!start_lte_pppos()) {
                 s_fsm.lte_requested = false;
-                s_fsm.wifi_down_since_ms = now_ms();
+                s_fsm.wifi_down_since_ms = t_now;
             }
         } else if (act == LUMO_UPLINK_ACT_STOP_LTE || act == LUMO_UPLINK_ACT_SWITCH_TO_WIFI) {
             stop_lte_pppos();

@@ -49,7 +49,7 @@ export function OfflineDegradedBanner({
     detail = lastSyncedAt
       ? `Đang hiển thị dữ liệu đệm từ ${formatTimeHHMM(lastSyncedAt, tz)}.`
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
-  } else if (hub && hubStale) {
+  } else if (!suppressHubOffline && hub && hubStale) {
     const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
     title = "LUMO Hub tạm mất tín hiệu quá 5 phút";
     detail = hub.last_heartbeat_at

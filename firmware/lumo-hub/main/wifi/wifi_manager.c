@@ -179,6 +179,11 @@ static void IRAM_ATTR wifi_event_handler(void *arg,
 
         if (s_fast_retry_num < s_fast_max_retry)
         {
+            if (web_portal_is_active())
+            {
+                ESP_LOGD(TAG, "Fast retry paused while captive portal is active");
+                return;
+            }
             /* Fast retry phase */
             esp_wifi_connect();
             s_fast_retry_num++;
@@ -225,8 +230,13 @@ static void IRAM_ATTR ip_event_handler(void *arg,
 
         xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
 
-        /* Stop captive portal */
+        /* Stop captive portal and drop SoftAP if running APSTA */
         web_portal_stop();
+        wifi_mode_t cur_mode = WIFI_MODE_NULL;
+        if (esp_wifi_get_mode(&cur_mode) == ESP_OK && cur_mode == WIFI_MODE_APSTA)
+        {
+            (void)esp_wifi_set_mode(WIFI_MODE_STA);
+        }
     }
     else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_LOST_IP)
     {
@@ -441,13 +451,34 @@ void wifi_start_config_portal(void)
     web_portal_start();
 }
 
-void wifi_connect_new_credentials(const char *ssid, const char *pass)
+bool wifi_connect_new_credentials(const char *ssid, const char *pass)
 {
-    if (ssid == NULL || ssid[0] == '\0')
-        return;
+    if (ssid == NULL || ssid[0] == '\0' || strlen(ssid) > 32U)
+        return false;
     const char *safe_pass = (pass != NULL) ? pass : "";
-    ESP_LOGI(TAG, "Saving new WiFi credentials: %s", ssid);
+    size_t pass_len = strlen(safe_pass);
+    if (pass_len > 0U && (pass_len < 8U || pass_len > 63U))
+    {
+        ESP_LOGW(TAG, "Rejected invalid WPA2 password length: %u", (unsigned)pass_len);
+        return false;
+    }
 
+    wifi_config_t wifi_config = {0};
+    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid) - 1);
+    strncpy((char *)wifi_config.sta.password, safe_pass, sizeof(wifi_config.sta.password) - 1);
+
+    wifi_config.sta.threshold.authmode = (pass_len == 0U) ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+    wifi_config.sta.pmf_cfg.capable    = true;
+    wifi_config.sta.pmf_cfg.required   = false;
+
+    esp_err_t cfg_err = esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
+    if (cfg_err != ESP_OK)
+    {
+        ESP_LOGE(TAG, "esp_wifi_set_config failed: %s", esp_err_to_name(cfg_err));
+        return false;
+    }
+
+    ESP_LOGI(TAG, "Saving new WiFi credentials: %s", ssid);
     wifi_save_credentials(ssid, safe_pass);
     strncpy(s_saved_ssid, ssid, sizeof(s_saved_ssid) - 1);
     s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
@@ -457,17 +488,8 @@ void wifi_connect_new_credentials(const char *ssid, const char *pass)
 
     /* Reset backoff so the next reconnect is fast */
     disarm_backoff();
-
-    wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, safe_pass, sizeof(wifi_config.sta.password) - 1);
-
-    wifi_config.sta.threshold.authmode = (safe_pass[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
-    wifi_config.sta.pmf_cfg.capable    = true;
-    wifi_config.sta.pmf_cfg.required   = false;
-
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     esp_wifi_connect();
+    return true;
 }
 
 bool wifi_is_connected(void)
@@ -489,6 +511,10 @@ void wifi_manager_ensure_init(void)
 void wifi_manager_set_ble_prov_active(bool active)
 {
     s_ble_prov_active = active;
+    if (active)
+    {
+        disarm_backoff();
+    }
 }
 
 bool wifi_manager_sync_provisioned_credentials(const char *ssid, const char *pass)
@@ -535,8 +561,10 @@ int wifi_scan_networks(wifi_network_info_t *out, int max)
     if (esp_wifi_get_mode(&mode) != ESP_OK ||
         (mode != WIFI_MODE_STA && mode != WIFI_MODE_APSTA))
     {
-        ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-        ESP_ERROR_CHECK(esp_wifi_start());
+        if (esp_wifi_set_mode(WIFI_MODE_STA) != ESP_OK || esp_wifi_start() != ESP_OK)
+        {
+            return 0;
+        }
     }
 
     wifi_scan_config_t scan_config = {
@@ -557,8 +585,7 @@ int wifi_scan_networks(wifi_network_info_t *out, int max)
     }
 
     uint16_t ap_count = 0;
-    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
-    if (ap_count == 0)
+    if (esp_wifi_scan_get_ap_num(&ap_count) != ESP_OK || ap_count == 0)
     {
         return 0;
     }
@@ -572,7 +599,11 @@ int wifi_scan_networks(wifi_network_info_t *out, int max)
     }
 
     uint16_t filled = actual;
-    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&filled, ap_records));
+    if (esp_wifi_scan_get_ap_records(&filled, ap_records) != ESP_OK)
+    {
+        free(ap_records);
+        return 0;
+    }
 
     int written = 0;
     for (int i = 0; i < filled && written < max; i++)

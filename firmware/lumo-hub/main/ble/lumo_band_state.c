@@ -178,7 +178,7 @@ void band_slot_update_telemetry(uint8_t slot_idx,
     lumo_band_slot_t *s = &g_band_slots[slot_idx];
     s->state = (band_state_t)state;
     s->heart_rate = heart_rate;
-    if (battery > 0 && battery <= 100) {
+    if (battery <= 100) {
         s->battery = battery;
     }
     s->magnitude_x100 = magnitude_x100;

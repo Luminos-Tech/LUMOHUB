@@ -31,7 +31,12 @@ export const LUMO_COLORS = {
   dangerSoft: "#FFD6DE",
   dangerInk: "#B01436",
   offline: "#475569",
-  offlineSoft: "#DFE6F0",
+  offlineSoft: "#D2DCEB",
+  offlineBadgeBg: "#334155",
+  offlineBadgeFg: "#FFFFFF",
+  offlineBadgeDot: "#E2E8F0",
+  qrBg: "#FFFFFF",
+  qrFg: "#0F1D44",
   coral: "#C83E1B",
 } as const;
 
@@ -67,6 +72,11 @@ export const LUMO_DARK_COLORS: LumoColorPalette = {
   dangerInk: "#FDA4AF",
   offline: "#94A3B8",
   offlineSoft: "#23314A",
+  offlineBadgeBg: "#334155",
+  offlineBadgeFg: "#F8FAFF",
+  offlineBadgeDot: "#CBD5E1",
+  qrBg: "#FFFFFF",
+  qrFg: "#0F1D44",
   coral: "#F97316",
 };
 

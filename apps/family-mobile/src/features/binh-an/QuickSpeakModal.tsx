@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Modal, ScrollView, TextInput, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Send, Volume2, X } from "lucide-react-native";
 import { LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
@@ -22,6 +22,12 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
   const [sending, setSending] = useState(false);
   const [quietPending, setQuietPending] = useState<{ mode: "tts" | "voice_slot"; voiceId?: number } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    setFeedback(null);
+    setQuietPending(null);
+  }, [visible]);
 
   const sendSpeak = async (mode: "tts" | "voice_slot", overrideQuietHours: boolean, voiceId?: number) => {
     if (!hubId) {
@@ -58,7 +64,8 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <AppText variant="h1">Gửi lời hỏi thăm về Hub</AppText>
             <TouchButton variant="ghost" accessibilityLabel="Đóng hộp thoại gửi lời hỏi thăm" icon={<X size={20} color={colors.text} />} onPress={onClose}>
@@ -120,6 +127,7 @@ export function QuickSpeakModal({ visible, hubId, voices, onClose }: QuickSpeakM
             </View>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

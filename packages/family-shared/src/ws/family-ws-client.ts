@@ -233,6 +233,10 @@ export class FamilyWsClient {
           this.authTimer = null;
         }
         this.options.onStateChange("connected");
+        if (this.pingTimer) {
+          clearInterval(this.pingTimer);
+          this.pingTimer = null;
+        }
         this.pingTimer = setInterval(() => {
           if (this.socket !== ws || ws.readyState !== WS_READY_STATE_OPEN) return;
           if (Date.now() - this.lastActivityMs > staleTimeoutMs) {

@@ -15,15 +15,15 @@ export function MobilePushCard() {
   const pushMessage = useMobileSessionStore((s) => s.pushMessage);
   const refreshPushRegistration = useMobileSessionStore((s) => s.refreshPushRegistration);
 
-  const [testNotice, setTestNotice] = useState<string | null>(null);
+  const [testNotice, setTestNotice] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const handleTestLocal = async () => {
     setTestNotice(null);
     try {
       await triggerCriticalLocalTestAlert();
-      setTestNotice("Đã gửi thông báo thử mức ưu tiên cao lên điện thoại này.");
+      setTestNotice({ type: "ok", msg: "Đã gửi thông báo thử mức ưu tiên cao lên điện thoại này." });
     } catch {
-      setTestNotice("Chưa kích hoạt được thông báo thử trên thiết bị này.");
+      setTestNotice({ type: "err", msg: "Chưa kích hoạt được thông báo thử trên thiết bị này." });
     }
   };
 
@@ -66,7 +66,9 @@ export function MobilePushCard() {
       </View>
 
       {testNotice ? (
-        <AppText variant="caption" color={colors.safeInk}>{testNotice}</AppText>
+        <AppText variant="caption" color={testNotice.type === "ok" ? colors.safeInk : colors.dangerInk}>
+          {testNotice.msg}
+        </AppText>
       ) : null}
     </SurfaceCard>
   );

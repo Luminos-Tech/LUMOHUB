@@ -27,6 +27,7 @@
   --color-accent-rgb: 30 80 207;
   --color-accent-hover: #1740AC;
   --color-accent-soft: #CBE1FF;
+  --color-accent-soft-rgb: 203 225 255;
   --color-on-accent: #FFFFFF;
   --color-on-accent-rgb: 255 255 255;
   --color-accent-bright: #3B82F6;
@@ -54,7 +55,10 @@
 
   --color-offline: #475569;
   --color-offline-rgb: 71 85 105;
-  --color-offline-soft: #DFE6F0;
+  --color-offline-soft: #D2DCEB;
+  --color-offline-badge-bg: #334155;
+  --color-offline-badge-fg: #FFFFFF;
+  --color-offline-badge-dot: #E2E8F0;
 
   --color-nav-bg: rgba(235, 241, 250, 0.88);
   --color-backdrop: rgba(15, 23, 42, 0.48);
@@ -100,6 +104,7 @@
   --color-accent-rgb: 37 99 235;
   --color-accent-hover: #3B82F6;
   --color-accent-soft: rgba(59, 130, 246, 0.24);
+  --color-accent-soft-rgb: 25 51 99;
   --color-on-accent: #FFFFFF;
   --color-on-accent-rgb: 255 255 255;
   --color-accent-bright: #60A5FA;
@@ -128,6 +133,9 @@
   --color-offline: #94A3B8;
   --color-offline-rgb: 148 163 184;
   --color-offline-soft: rgba(148, 163, 184, 0.22);
+  --color-offline-badge-bg: #334155;
+  --color-offline-badge-fg: #F8FAFF;
+  --color-offline-badge-dot: #CBD5E1;
 
   --color-nav-bg: rgba(5, 9, 20, 0.88);
   --color-backdrop: rgba(2, 6, 18, 0.76);
@@ -312,10 +320,10 @@ textarea {
 
 @keyframes lumo-scan-sweep {
   from {
-    transform: translateY(8%);
+    top: 8%;
   }
   to {
-    transform: translateY(88%);
+    top: 88%;
   }
 }
 

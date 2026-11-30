@@ -47,11 +47,12 @@ def upsert_subscription(
     return sub
 
 
-def deactivate_subscription(db: Session, endpoint: str) -> bool:
+def deactivate_subscription(db: Session, endpoint: str, *, user_id: int | None = None) -> bool:
     """根据 endpoint 取消订阅（用户主动取消推送）"""
-    sub = db.execute(
-        select(PushSubscription).where(PushSubscription.endpoint == endpoint)
-    ).scalars().first()
+    stmt = select(PushSubscription).where(PushSubscription.endpoint == endpoint)
+    if user_id is not None:
+        stmt = stmt.where(PushSubscription.user_id == user_id)
+    sub = db.execute(stmt).scalars().first()
     if not sub:
         return False
     sub.is_active = False

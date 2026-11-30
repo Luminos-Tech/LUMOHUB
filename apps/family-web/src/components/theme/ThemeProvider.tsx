@@ -31,6 +31,7 @@ function resolveTheme(mode: ThemeMode): "light" | "dark" {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>("light");
   const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
@@ -40,15 +41,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const nextResolved = resolveTheme(saved);
         setResolved(nextResolved);
         document.documentElement.dataset.theme = nextResolved;
+        setHydrated(true);
         return;
       }
     } catch {
       // Ignore storage access errors
     }
     document.documentElement.dataset.theme = "light";
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     const apply = () => {
       const next = resolveTheme(mode);
       setResolved(next);
@@ -59,7 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [mode]);
+  }, [hydrated, mode]);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);

@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -222,6 +223,9 @@ async def ws_tts_stream(websocket: WebSocket, device_id: str = Query(...)):
       - Binary frames: WAV hoặc raw PCM (24kHz mono 16-bit nếu format="pcm")
       - JSON: { "type": "done" } | { "type": "error", "message": "..." }
     """
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", device_id):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     print(f"[WS] Device '{device_id}' connected")
 
@@ -266,12 +270,15 @@ async def ws_tts_stream(websocket: WebSocket, device_id: str = Query(...)):
             elif action == "stt_tts":
                 import base64
                 audio_b64 = msg.get("audio_b64", "")
-                tmp_in = os.path.join(tempfile.gettempdir(), f"ws_stt_{device_id}_{os.getpid()}.wav")
+                tmp_in: str | None = None
 
                 try:
                     audio_bytes = base64.b64decode(audio_b64)
-                    with open(tmp_in, "wb") as f:
-                        f.write(audio_bytes)
+                    with tempfile.NamedTemporaryFile(
+                        prefix=f"ws_stt_{device_id}_", suffix=".wav", delete=False
+                    ) as tf:
+                        tmp_in = tf.name
+                        tf.write(audio_bytes)
 
                     stt_text = await _run_stt(tmp_in)
                     if not stt_text:
@@ -289,7 +296,7 @@ async def ws_tts_stream(websocket: WebSocket, device_id: str = Query(...)):
                     lumo_logger.error(f"stt_tts pipeline error: {e}")
                     await websocket.send_text(json.dumps({"type": "error", "message": str(e)}))
                 finally:
-                    if os.path.exists(tmp_in):
+                    if tmp_in and os.path.exists(tmp_in):
                         os.unlink(tmp_in)
 
             else:

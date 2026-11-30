@@ -96,9 +96,8 @@ export function ScheduleTimelineSection({
 
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <p className="text-sm sm:text-[15px] font-semibold text-ink break-words leading-snug">{item.title}</p>
-                      <div className="text-xs text-ink-secondary flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-0.5 sm:gap-x-1.5">
+                      <div className="text-xs text-ink-secondary flex flex-col gap-0.5">
                         <span>{formatDaysMaskVi(item.days_mask)}</span>
-                        <span aria-hidden="true" className="hidden sm:inline text-ink-muted">·</span>
                         <span className="inline-flex items-start gap-1.5 min-w-0">
                           {item.voice_message_id ? (
                             <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0 mt-0.5" />

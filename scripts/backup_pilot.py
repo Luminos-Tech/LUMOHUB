@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import tarfile
@@ -114,6 +113,7 @@ def create_backup(
     ], text=True)
     alembic_rev = rev_proc.stdout.strip() or "unknown"
 
+    _docker_run(["docker", "volume", "inspect", voice_volume])
     tar_proc = _docker_run([
         "docker", "run", "--rm", "-v", f"{voice_volume}:/src:ro", helper_image,
         "tar", "-czf", "-", "-C", "/src", ".",

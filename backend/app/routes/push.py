@@ -154,7 +154,7 @@ def unsubscribe_push(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    deactivated = deactivate_subscription(db, body.endpoint)
+    deactivated = deactivate_subscription(db, body.endpoint, user_id=current_user.id)
     return {"unsubscribed": deactivated}
 
 

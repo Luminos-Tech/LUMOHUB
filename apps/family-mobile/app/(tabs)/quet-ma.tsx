@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -54,13 +54,16 @@ export default function QuetMaScreen() {
   const [bleSerial, setBleSerial] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const scannedLockRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
       setScreenFocused(true);
+      scannedLockRef.current = false;
       return () => {
         setScreenFocused(false);
         setTorchOn(false);
+        scannedLockRef.current = false;
       };
     }, [])
   );
@@ -78,16 +81,18 @@ export default function QuetMaScreen() {
 
   const handleQrRaw = useCallback(
     (raw: string) => {
-      if (scanned) return;
+      if (scanned || scannedLockRef.current) return;
       setFeedback(null);
       setScanError(null);
       const hubParsed = parseHubQrPayload(raw);
       if (hubParsed) {
+        scannedLockRef.current = true;
         setScanned({ kind: "hub", ...hubParsed });
         return;
       }
       const bandMac = parseBandQrPayload(raw);
       if (bandMac) {
+        scannedLockRef.current = true;
         setSlotIndex(occupiedSlots.includes(1) && !occupiedSlots.includes(2) ? 2 : 1);
         setElderId(null);
         setScanned({ kind: "band", ble_mac: bandMac });
@@ -98,122 +103,133 @@ export default function QuetMaScreen() {
     [occupiedSlots, scanned]
   );
 
-  const claimHubPayload = async (serial: string, pin: string) => {
-    if (!activeHouseholdId) return;
+  const claimHubPayload = async (serial: string, pin: string): Promise<boolean> => {
+    if (!activeHouseholdId) return false;
     setBusy(true);
     setFeedback(null);
     try {
       await apiClient.claimHub({ household_id: activeHouseholdId, serial_code: serial, claim_pin: pin });
       await refreshHardware();
       setBleSerial(serial);
+      scannedLockRef.current = false;
       setScanned(null);
       setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub (${serial}). Bạn có thể cài Wi-Fi nếu cần.` });
+      return true;
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Hub." });
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const handlePairBand = async (rawMac: string) => {
+  const handlePairBand = async (rawMac: string): Promise<boolean> => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
       setFeedback({ type: "err", msg: "Cần ghép LUMO Hub trước khi thêm Band." });
-      return;
+      return false;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
     const parsed = BandPairRequestSchema.safeParse({ slot_index: slotIndex, ble_mac: cleanMac, wear_mode: wearMode, elder_profile_id: elderId });
     if (!parsed.success) {
       setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã Band chưa hợp lệ." });
-      return;
+      return false;
     }
     setBusy(true);
     setFeedback(null);
     try {
       await apiClient.pairBand(hubId, parsed.data);
       await refreshHardware();
+      scannedLockRef.current = false;
       setScanned(null);
       setElderId(null);
       setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí ${slotIndex}.` });
+      return true;
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được Band." });
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleManualSubmit = async (tab: "hub" | "band", rawInput: string) => {
-    if (!activeHouseholdId) return;
+  const handleManualSubmit = async (tab: "hub" | "band", rawInput: string): Promise<boolean> => {
+    if (!activeHouseholdId) return false;
     if (tab === "hub") {
       const qr = parseHubQrPayload(rawInput);
       const parsed = HubClaimRequestSchema.safeParse({ household_id: activeHouseholdId, serial_code: qr?.serial_code ?? "", claim_pin: qr?.claim_pin ?? "" });
       if (!parsed.success) {
         setFeedback({ type: "err", msg: "Hãy nhập đúng mã định danh dán dưới đáy Hub." });
-        return;
+        return false;
       }
-      await claimHubPayload(parsed.data.serial_code, parsed.data.claim_pin);
-      return;
+      return claimHubPayload(parsed.data.serial_code, parsed.data.claim_pin);
     }
-    await handlePairBand(rawInput);
+    return handlePairBand(rawInput);
   };
 
   const hub = overview?.hub ?? null;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
-        <MobileTopBar title="Quét mã thiết bị" subtitle="Đưa camera vào tem QR dưới đáy Hub hoặc hộp Band" />
-        <OfflineDegradedBanner />
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
+          <MobileTopBar title="Quét mã thiết bị" subtitle="Đưa camera vào tem QR dưới đáy Hub hoặc hộp Band" />
+          <OfflineDegradedBanner />
 
-        {loadingBootstrap ? (
-          <SkeletonList rows={3} />
-        ) : errorMessage && households.length === 0 ? (
-          <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
-        ) : activeHouseholdId === null ? (
-          <EmptyStateCard
-            icon={<QrCode size={26} color={colors.accentInk} />}
-            title="Cần có ngôi nhà trước khi ghép"
-            description="Tạo ngôi nhà ở mục Bình An trước khi quét QR ghép LUMO Hub."
-            ctaLabel="Về mục Bình An"
-            onAction={() => router.push("/(tabs)/binh-an")}
-          />
-        ) : (
-          <View style={{ gap: 14 }}>
-            {hub ? (
-              <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />
-            ) : null}
+          {loadingBootstrap ? (
+            <SkeletonList rows={3} />
+          ) : errorMessage && households.length === 0 ? (
+            <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
+          ) : activeHouseholdId === null ? (
+            <EmptyStateCard
+              icon={<QrCode size={26} color={colors.accentInk} />}
+              title="Cần có ngôi nhà trước khi ghép"
+              description="Tạo ngôi nhà ở mục Bình An trước khi quét QR ghép LUMO Hub."
+              ctaLabel="Về mục Bình An"
+              onAction={() => router.push("/(tabs)/binh-an")}
+            />
+          ) : (
+            <View style={{ gap: 14 }}>
+              {hub ? (
+                <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />
+              ) : null}
 
-            {feedback ? (
-              <SurfaceCard style={{ backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, gap: 8 }}>
-                <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
-                {feedback.type === "ok" && bleSerial ? (
-                  <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
-                    Cài đặt Wi-Fi cho Hub ({bleSerial})
-                  </TouchButton>
-                ) : null}
-              </SurfaceCard>
-            ) : null}
+              {feedback ? (
+                <SurfaceCard style={{ backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, gap: 8 }}>
+                  <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
+                  {feedback.type === "ok" && bleSerial ? (
+                    <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
+                      Cài đặt Wi-Fi cho Hub ({bleSerial})
+                    </TouchButton>
+                  ) : null}
+                </SurfaceCard>
+              ) : null}
 
-            {scanned ? (
-              <ScannedPairConfirmCard
-                scanned={scanned}
-                hasHub={Boolean(hub)}
-                elders={elders}
-                assignedElderIds={assignedElderIds}
-                slotIndex={slotIndex}
-                setSlotIndex={setSlotIndex}
-                wearMode={wearMode}
-                setWearMode={setWearMode}
-                elderId={elderId}
-                setElderId={setElderId}
-                busy={busy}
-                onRescan={() => {
-                  setScanned(null);
-                  setScanError(null);
-                }}
-                onConfirmHub={() => claimHubPayload(scanned.kind === "hub" ? scanned.serial_code : "", scanned.kind === "hub" ? scanned.claim_pin : "")}
-                onConfirmBand={() => handlePairBand(scanned.kind === "band" ? scanned.ble_mac : "")}
-              />
+              {scanned ? (
+                <ScannedPairConfirmCard
+                  scanned={scanned}
+                  hasHub={Boolean(hub)}
+                  elders={elders}
+                  assignedElderIds={assignedElderIds}
+                  slotIndex={slotIndex}
+                  setSlotIndex={setSlotIndex}
+                  wearMode={wearMode}
+                  setWearMode={setWearMode}
+                  elderId={elderId}
+                  setElderId={setElderId}
+                  busy={busy}
+                  onRescan={() => {
+                    scannedLockRef.current = false;
+                    setScanned(null);
+                    setScanError(null);
+                  }}
+                  onConfirmHub={async () => {
+                    await claimHubPayload(scanned.kind === "hub" ? scanned.serial_code : "", scanned.kind === "hub" ? scanned.claim_pin : "");
+                  }}
+                  onConfirmBand={async () => {
+                    await handlePairBand(scanned.kind === "band" ? scanned.ble_mac : "");
+                  }}
+                />
             ) : (
               <SurfaceCard style={{ gap: 12 }}>
                 {!permission?.granted ? (
@@ -264,6 +280,7 @@ export default function QuetMaScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <BleProvisionModal visible={bleVisible} defaultSerial={bleSerial || hub?.serial_code || ""} onClose={() => setBleVisible(false)} />
     </SafeAreaView>

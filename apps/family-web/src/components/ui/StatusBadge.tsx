@@ -14,7 +14,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   safe: "bg-safe-soft text-safe-ink",
   warn: "bg-warn-soft text-warn-ink",
   danger: "bg-danger-soft text-danger-ink",
-  offline: "bg-offline-soft text-ink",
+  offline: "bg-offline-badge-bg text-offline-badge-fg",
   accent: "bg-accent-soft text-accent-ink",
 };
 
@@ -22,7 +22,7 @@ const DOT_CLASSES: Record<BadgeTone, string> = {
   safe: "bg-safe-ink",
   warn: "bg-warn-ink",
   danger: "bg-danger-ink",
-  offline: "bg-offline",
+  offline: "bg-offline-badge-dot",
   accent: "bg-accent-ink",
 };
 

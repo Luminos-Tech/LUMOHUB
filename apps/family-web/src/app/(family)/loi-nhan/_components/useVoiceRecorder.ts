@@ -20,11 +20,35 @@ export function useVoiceRecorder({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cancelledRef = useRef(false);
+  const unmountedRef = useRef(false);
+  const startingRef = useRef(false);
+
+  const releaseTracks = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      streamRef.current?.getTracks().forEach((t) => t.stop());
+      unmountedRef.current = true;
+      cancelledRef.current = true;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (recorderRef.current) {
+        recorderRef.current.onstop = null;
+        if (recorderRef.current.state !== "inactive") {
+          try {
+            recorderRef.current.stop();
+          } catch {
+            // Ignore recorder stop errors during unmount
+          }
+        }
+      }
+      releaseTracks();
     };
   }, []);
 
@@ -39,7 +63,31 @@ export function useVoiceRecorder({
     setRecording(false);
   };
 
+  const cancel = () => {
+    cancelledRef.current = true;
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (recorderRef.current) {
+      recorderRef.current.onstop = null;
+      if (recorderRef.current.state !== "inactive") {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // Ignore recorder stop errors
+        }
+      }
+      recorderRef.current = null;
+    }
+    releaseTracks();
+    chunksRef.current = [];
+    setRecording(false);
+    setElapsedMs(0);
+  };
+
   const start = async () => {
+    if (recording || startingRef.current) return;
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices ||
@@ -50,8 +98,14 @@ export function useVoiceRecorder({
       );
       return;
     }
+    startingRef.current = true;
+    cancelledRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmountedRef.current || cancelledRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       chunksRef.current = [];
       const recorder = new MediaRecorder(stream);
@@ -62,6 +116,8 @@ export function useVoiceRecorder({
       };
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        if (cancelledRef.current || unmountedRef.current) return;
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || "audio/webm",
         });
@@ -84,8 +140,10 @@ export function useVoiceRecorder({
       onError(
         "Chưa được cấp quyền micro. Vui lòng bật quyền micro hoặc chọn tệp ghi âm."
       );
+    } finally {
+      startingRef.current = false;
     }
   };
 
-  return { recording, elapsedMs, start, stop };
+  return { recording, elapsedMs, start, stop, cancel };
 }

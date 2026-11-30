@@ -176,12 +176,16 @@ class SchedulerTimezoneTests(unittest.TestCase):
         )
         db = MagicMock()
         db.execute.return_value.scalars.return_value.all.return_value = [future, due]
+        fake_dev = SimpleNamespace(device_id="0001", is_active=True)
         with (
+            patch.object(scheduler_module, "acquire_scheduler_leadership", return_value=True),
             patch.object(scheduler_module, "SessionLocal", return_value=db),
             patch.object(scheduler_module, "datetime") as clock,
+            patch.object(scheduler_module, "get_devices_by_user", return_value=[fake_dev]),
             patch.object(scheduler_module, "create_notification") as create,
             patch.object(scheduler_module, "mark_reminder_sent") as mark_sent,
             patch.object(scheduler_module.notification_manager, "publish_notification", new_callable=AsyncMock),
+            patch.dict(scheduler_module.manager.active_connections, {"0001": object()}),
             patch.object(scheduler_module.manager, "send_reminder", new_callable=AsyncMock) as send,
         ):
             clock.now.return_value = datetime(2026, 10, 29, 0, 30, tzinfo=timezone.utc)
@@ -189,6 +193,7 @@ class SchedulerTimezoneTests(unittest.TestCase):
             create.assert_called_once()
             self.assertIn("07:00 29/10/2026", create.call_args.kwargs["content"])
             mark_sent.assert_called_once_with(db, due)
+            self.assertEqual(send.call_args.args[0], "0001")
             self.assertEqual(send.call_args.args[1]["start_time"], "2026-10-29T07:00:00+07:00")
         self.assertEqual(scheduler_module.scheduler.timezone.utcoffset(None), timedelta(hours=7))
 

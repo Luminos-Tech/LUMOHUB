@@ -75,6 +75,14 @@ static bool send_text_raw(const char *txt)
     return sent;
 }
 
+static uint8_t clamp_pct(const cJSON *item, uint8_t fallback)
+{
+    if (!cJSON_IsNumber(item)) return fallback;
+    if (item->valueint <= 0) return 0U;
+    if (item->valueint >= 100) return 100U;
+    return (uint8_t)item->valueint;
+}
+
 static void handle_ws_frame(const char *text)
 {
     cJSON *msg = cJSON_Parse(text);
@@ -99,8 +107,7 @@ static void handle_ws_frame(const char *text)
         const cJSON *sk = cJSON_GetObjectItemCaseSensitive(msg, "slot_key");
         const cJSON *vol = cJSON_GetObjectItemCaseSensitive(msg, "volume");
         if (cJSON_IsString(sk)) {
-            s_cbs.on_play_voice_slot(sk->valuestring,
-                cJSON_IsNumber(vol) ? (uint8_t)vol->valueint : s_cfg->speaker_volume, s_cbs.ctx);
+            s_cbs.on_play_voice_slot(sk->valuestring, clamp_pct(vol, s_cfg->speaker_volume), s_cbs.ctx);
         }
     } else if (strcmp(t, "speak") == 0 && s_cbs.on_speak) {
         const cJSON *jid = cJSON_GetObjectItemCaseSensitive(msg, "job_id");
@@ -109,7 +116,7 @@ static void handle_ws_frame(const char *text)
         const cJSON *sha = cJSON_GetObjectItemCaseSensitive(msg, "sha256");
         if (cJSON_IsString(ap)) {
             s_cbs.on_speak(cJSON_IsString(jid) ? jid->valuestring : "", ap->valuestring,
-                           cJSON_IsNumber(vol) ? (uint8_t)vol->valueint : s_cfg->speaker_volume,
+                           clamp_pct(vol, s_cfg->speaker_volume),
                            cJSON_IsString(sha) ? sha->valuestring : NULL, s_cbs.ctx);
         }
     } else if (strcmp(t, "clear_alarm") == 0 && s_cbs.on_clear_alarm) {
@@ -236,7 +243,9 @@ static void ws_client_task(void *arg)
                     if (hb) { (void)send_text_raw(hb); cJSON_free(hb); }
                     last_hb = t;
                 }
-                if (t - get_last_rx_ms() >= WS_RX_TIMEOUT_MS) break;
+                uint64_t last_rx = get_last_rx_ms();
+                uint64_t now_chk = now_ms();
+                if (now_chk > last_rx && (now_chk - last_rx) >= WS_RX_TIMEOUT_MS) break;
             } else if (t - conn_start >= 12000U) {
                 break;
             }

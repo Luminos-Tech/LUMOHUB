@@ -43,7 +43,7 @@ static uint32_t s_current_sample_rate = 0;
 #define AUDIO_I2S_WRITE_TIMEOUT_MS        1000
 #define AUDIO_SILENCE_TAIL_BLOCKS         8
 #define AUDIO_STREAM_TASK_STACK_BYTES     6144
-#define AUDIO_STREAM_TASK_PRIORITY        6
+#define AUDIO_STREAM_TASK_PRIORITY        14
 
 #define STREAM_PLAY_REQUESTED    BIT0
 #define STREAM_DOWNLOAD_FINISHED BIT1
@@ -482,7 +482,7 @@ static esp_err_t parse_wav_file(FILE *fp, wav_info_t *info)
         else
         {
             ESP_LOGW(TAG, "skip unknown chunk '%s'", chunk_name);
-            if (fseek(fp, chunk_size, SEEK_CUR) != 0)
+            if (chunk_size > 0x7FFFFFFFUL || fseek(fp, (long)chunk_size, SEEK_CUR) != 0)
             {
                 ESP_LOGE(TAG, "skip unknown chunk failed");
                 return ESP_FAIL;

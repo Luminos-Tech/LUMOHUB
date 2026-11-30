@@ -70,14 +70,27 @@ def _resolve_existing_path(storage_path: str) -> Path:
     return path
 
 
-def _wav_bytes_to_pcm(data: bytes, target_rate: int) -> bytes | None:
+def _wav_bytes_to_pcm(data: bytes, target_rate: int, *, max_seconds: int = 30) -> bytes | None:
     try:
         with wave.open(io.BytesIO(data), "rb") as wf:
             ch, sw, sr = wf.getnchannels(), wf.getsampwidth(), wf.getframerate()
-            frames = wf.readframes(wf.getnframes())
+            if ch not in (1, 2) or sw != 2 or sr <= 0:
+                return None
+            if not (8000 <= sr <= 192000):
+                raise V2ApiError(
+                    422,
+                    "UNSUPPORTED_AUDIO",
+                    "Tần số lấy mẫu của tệp WAV không hợp lệ (hỗ trợ 8.000–192.000 Hz).",
+                )
+            nframes = wf.getnframes()
+            if nframes > sr * (max_seconds + 2):
+                raise V2ApiError(
+                    422,
+                    "AUDIO_DURATION_INVALID",
+                    f"Thời lượng ghi âm phải từ 0.5 đến {max_seconds} giây.",
+                )
+            frames = wf.readframes(nframes)
     except (wave.Error, EOFError):
-        return None
-    if ch not in (1, 2) or sw != 2 or sr <= 0:
         return None
     total = len(frames) // (2 * ch)
     if total == 0:
@@ -87,6 +100,12 @@ def _wav_bytes_to_pcm(data: bytes, target_rate: int) -> bytes | None:
     if sr == target_rate:
         return struct.pack(f"<{len(mono)}h", *mono)
     out_len = max(1, int(round(len(mono) * target_rate / sr)))
+    if out_len > target_rate * (max_seconds + 2):
+        raise V2ApiError(
+            422,
+            "AUDIO_DURATION_INVALID",
+            f"Thời lượng ghi âm phải từ 0.5 đến {max_seconds} giây.",
+        )
     ratio = (len(mono) - 1) / max(1, out_len - 1)
     resampled = [
         max(-32768, min(32767, int(mono[int(i * ratio)] * (1.0 - (i * ratio - int(i * ratio))) + mono[min(int(i * ratio) + 1, len(mono) - 1)] * (i * ratio - int(i * ratio)))))
@@ -99,15 +118,18 @@ def _normalize_upload_to_pcm(data: bytes, codec: str) -> bytes:
     if codec not in voice_crypto.PROFILES:
         raise V2ApiError(422, "INVALID_CODEC", "Định dạng âm thanh không được hỗ trợ.")
     target_rate, max_seconds = voice_crypto.PROFILES[codec]
-    pcm = _wav_bytes_to_pcm(data, target_rate)
+    pcm = _wav_bytes_to_pcm(data, target_rate, max_seconds=max_seconds)
     if pcm is None:
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
             raise V2ApiError(422, "UNSUPPORTED_AUDIO", "Vui lòng tải lên tệp WAV hoặc cài ffmpeg trên máy chủ.")
-        res = subprocess.run(
-            [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(max_seconds + 1), "-f", "s16le", "-acodec", "pcm_s16le", "-ar", str(target_rate), "-ac", "1", "pipe:1"],
-            input=data, capture_output=True, timeout=20, check=False,
-        )
+        try:
+            res = subprocess.run(
+                [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(max_seconds + 1), "-f", "s16le", "-acodec", "pcm_s16le", "-ar", str(target_rate), "-ac", "1", "pipe:1"],
+                input=data, capture_output=True, timeout=20, check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise V2ApiError(422, "AUDIO_TRANSCODE_TIMEOUT", "Quá thời gian xử lý tệp âm thanh.") from exc
         if res.returncode != 0:
             raise V2ApiError(422, "UNSUPPORTED_AUDIO", "Không thể giải mã tệp âm thanh.")
         pcm = res.stdout

@@ -64,7 +64,7 @@ export function getWsBaseUrl(envOverride?: Record<string, string | undefined>): 
       if (
         parsed.port !== "5000" &&
         !LEGACY_HOSTS.some((h) => parsed.hostname.toLowerCase() === h) &&
-        (parsed.protocol === "ws:" || parsed.protocol === "wss:")
+        (isReleaseBundle() ? parsed.protocol === "wss:" : parsed.protocol === "ws:" || parsed.protocol === "wss:")
       ) {
         return `${parsed.protocol}//${parsed.host}`;
       }

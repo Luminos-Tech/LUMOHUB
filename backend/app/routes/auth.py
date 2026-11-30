@@ -115,10 +115,18 @@ def refresh(body: RefreshRequest, db: Session = Depends(get_db)):
     if not session:
         raise HTTPException(status_code=401, detail="Refresh token not found or expired")
     user_id = payload.get("sub")
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+    user = db.get(User, uid)
+    if not user or not user.is_active:
+        delete_session(db, session)
+        raise HTTPException(status_code=401, detail="Account is disabled or unavailable")
     delete_session(db, session)
-    new_access = create_access_token({"sub": str(user_id)})
-    new_refresh = create_refresh_token({"sub": str(user_id)})
-    create_session(db, user_id=int(user_id), token=new_refresh)
+    new_access = create_access_token({"sub": str(user.id)})
+    new_refresh = create_refresh_token({"sub": str(user.id)})
+    create_session(db, user_id=user.id, token=new_refresh)
     return TokenResponse(access_token=new_access, refresh_token=new_refresh)
 
 

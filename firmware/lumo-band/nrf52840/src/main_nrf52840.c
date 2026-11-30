@@ -67,6 +67,13 @@ static const struct bt_data s_sd[] = {
     BT_DATA(BT_DATA_NAME_COMPLETE, CONFIG_BT_DEVICE_NAME, sizeof(CONFIG_BT_DEVICE_NAME) - 1),
 };
 
+static void adv_start_work_cb(struct k_work *w)
+{
+    ARG_UNUSED(w);
+    (void)bt_le_adv_start(BT_LE_ADV_CONN, s_ad, ARRAY_SIZE(s_ad), s_sd, ARRAY_SIZE(s_sd));
+}
+static K_WORK_DEFINE(s_adv_work, adv_start_work_cb);
+
 static void connected(struct bt_conn *c, uint8_t err)
 {
     if (err == 0) {
@@ -78,6 +85,8 @@ static void connected(struct bt_conn *c, uint8_t err)
         s_notify = false;
         k_mutex_unlock(&s_ble_lock);
         (void)bt_conn_set_security(c, BT_SECURITY_L2); /* Just-Works SC bonding */
+    } else {
+        k_work_submit(&s_adv_work);
     }
 }
 
@@ -88,7 +97,7 @@ static void disconnected(struct bt_conn *c, uint8_t reason)
     if (s_conn) { bt_conn_unref(s_conn); s_conn = NULL; }
     s_notify = false;
     k_mutex_unlock(&s_ble_lock);
-    (void)bt_le_adv_start(BT_LE_ADV_CONN, s_ad, ARRAY_SIZE(s_ad), s_sd, ARRAY_SIZE(s_sd));
+    k_work_submit(&s_adv_work);
 }
 
 BT_CONN_CB_DEFINE(conn_cbs) = {.connected = connected, .disconnected = disconnected};
@@ -117,6 +126,7 @@ static bool read_mpu(int16_t accel[3], int16_t gyro[3])
 
 static uint8_t read_battery_pct(void)
 {
+    if (!device_is_ready(s_vdd.dev)) return 0;
     int16_t raw = 0;
     struct adc_sequence seq = {.buffer = &raw, .buffer_size = sizeof(raw)};
     int32_t mv;
@@ -154,6 +164,7 @@ int main(void)
 
     int64_t next_regular = 0, next_diag = 0, burst_until = 0;
     uint16_t seq = 0;
+    uint8_t prev_state = 0;
     float window[10] = {0};
     int widx = 0;
     uint8_t batt = 0;
@@ -174,13 +185,21 @@ int main(void)
 
         const uint8_t state = lumo_band_fall_fsm_step(&fall, online, mag, gmag, (uint64_t)now, SAMPLE_MS);
         const uint16_t step_count = lumo_band_step_update(&steps, online, mag, (uint64_t)now);
+        const uint16_t age_ms = online ? 0U : 65535U;
         if (now >= next_batt) { batt = read_battery_pct(); next_batt = now + 60000; }
-        if (lumo_band_should_burst(online, state, mag, peak)) burst_until = now + LUMO_BAND_BURST_DURATION_MS;
+        if (lumo_band_should_burst(online, state, mag, peak)) {
+            burst_until = now + LUMO_BAND_BURST_DURATION_MS;
+            if (next_diag > now + DIAG_BURST_MS) next_diag = now;
+        }
+        if (state == 3 && prev_state != 3) {
+            next_regular = now;
+        }
+        prev_state = state;
         const bool burst = now < burst_until;
 
         if (now >= next_regular) {
             uint8_t pkt[LUMO_BAND_PKT_SAMPLE_SIZE];
-            (void)lumo_band_encode_0x02(pkt, state, mag, peak, 0U, step_count, batt);
+            (void)lumo_band_encode_0x02(pkt, state, mag, peak, age_ms, step_count, batt);
             k_mutex_lock(&s_ble_lock, K_FOREVER);
             memcpy(s_sample, pkt, sizeof(s_sample));
             k_mutex_unlock(&s_ble_lock);
@@ -189,7 +208,8 @@ int main(void)
         }
         if (now >= next_diag) {
             uint8_t diag[LUMO_BAND_PKT_DIAG_SIZE];
-            (void)lumo_band_encode_0x03(diag, state, seq++, 0U, a, g, mag);
+            (void)lumo_band_encode_0x03(diag, state, seq, age_ms, a, g, mag);
+            if (online) seq++;
             notify_packet(diag, sizeof(diag));
             next_diag = now + (burst ? DIAG_BURST_MS : DIAG_IDLE_MS);
         }

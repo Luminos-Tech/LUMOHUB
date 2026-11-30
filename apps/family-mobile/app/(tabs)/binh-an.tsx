@@ -170,7 +170,7 @@ export default function BinhAnScreen() {
                       variant="secondary"
                       style={{ flex: 1 }}
                       icon={<Phone size={16} color={colors.accentInk} />}
-                      onPress={() => void Linking.openURL(`tel:${el.phone?.trim()}`)}
+                      onPress={() => void Linking.openURL(`tel:${el.phone?.trim().replace(/\s+/g, "")}`).catch(() => {})}
                     >
                       Gọi {el.display_name}
                     </TouchButton>
@@ -184,7 +184,7 @@ export default function BinhAnScreen() {
                   fullWidth
                   style={{ borderColor: colors.warn, backgroundColor: colors.warnSoft }}
                   icon={<ShieldAlert size={16} color={colors.warnInk} />}
-                  onPress={() => void Linking.openURL(`tel:${neighborPhone}`)}
+                  onPress={() => void Linking.openURL(`tel:${neighborPhone.replace(/\s+/g, "")}`).catch(() => {})}
                 >
                   <AppText variant="label" color={colors.warnInk}>Nhờ {neighborName} kiểm tra</AppText>
                 </TouchButton>

@@ -58,9 +58,20 @@ def run_v2_audio_pipeline(raw_audio: bytes, *, household_id: int | None, hub_id:
         "Bạn là LUMO, trợ lý gia đình ấm áp. Trả lời ngắn gọn dưới 25 chữ bằng tiếng Việt.\n"
         f"[LỊCH SỬ]\n{history}\n[CÂU HỎI]\n{stt_text}\nLUMO:"
     )
-    answer = get_gemini_client().models.generate_content(model="gemini-3.1-flash-lite-preview", contents=prompt).text.strip()
-    _, pcm_bytes = cached_pcm(answer, voice="Kore")
-    return stt_text, answer, pcm_bytes
+    resp_text = (
+        getattr(
+            get_gemini_client().models.generate_content(
+                model="gemini-3.1-flash-lite-preview", contents=prompt
+            ),
+            "text",
+            None,
+        )
+        or ""
+    ).strip()
+    if not resp_text:
+        raise ValueError("EMPTY_LLM")
+    _, pcm_bytes = cached_pcm(resp_text, voice="Kore")
+    return stt_text, resp_text, pcm_bytes
 
 
 def _owned_hub(db: Session, hub_id: int, user_id: int, *, owner: bool = False) -> LumoHub:
@@ -231,7 +242,10 @@ async def ingest_telemetry(hub_auth: tuple[LumoHub, bytes] = Depends(verify_hub_
     if not isinstance(payload, dict):
         raise V2ApiError(422, "VALIDATION_ERROR", "Dữ liệu telemetry phải là JSON object.")
     alerts: list[IncidentAlert] = []
-    event = apply_hub_telemetry(db, hub, payload, datetime.now(timezone.utc), created_incidents=alerts)
+    try:
+        event = apply_hub_telemetry(db, hub, payload, datetime.now(timezone.utc), created_incidents=alerts)
+    except ValueError as exc:
+        raise V2ApiError(422, "VALIDATION_ERROR", "Dữ liệu telemetry không hợp lệ.") from exc
     db.commit()
     if event is not None:
         await ws_manager_v2.broadcast_household(hub.household_id, event)

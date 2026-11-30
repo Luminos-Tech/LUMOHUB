@@ -32,8 +32,17 @@ export const useMobileSessionStore = create<MobileSessionState>((set) => ({
   pushMessage: null,
 
   hydrateSession: async () => {
-    const present = await hasStoredSession();
-    set({ authStatus: present ? "authenticated" : "unauthenticated" });
+    try {
+      const present = await hasStoredSession();
+      set({ authStatus: present ? "authenticated" : "unauthenticated" });
+    } catch {
+      try {
+        await secureStoreTokenAdapter.clearTokens();
+      } catch {
+        // Ignore SecureStore cleanup failures when falling back to unauthenticated
+      }
+      set({ authStatus: "unauthenticated" });
+    }
   },
 
   markAuthenticated: () => {

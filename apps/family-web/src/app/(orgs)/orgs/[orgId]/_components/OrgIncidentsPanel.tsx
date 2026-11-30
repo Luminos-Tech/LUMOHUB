@@ -104,9 +104,9 @@ export function OrgIncidentsPanel({
               key={f.value}
               type="button"
               onClick={() => void onFilterChange(f.value)}
-              className={`min-h-[44px] rounded-pill px-4 text-sm font-semibold border transition-colors ${
+              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold border transition-colors ${
                 active
-                  ? "border-accent bg-accent text-white"
+                  ? "border-accent bg-accent text-on-accent"
                   : "border-border bg-surface text-ink-secondary hover:bg-bg-muted"
               }`}
             >

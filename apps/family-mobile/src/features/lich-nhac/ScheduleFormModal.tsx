@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { LUMO_RADIUS, ScheduleCreateSchema, WEEKDAY_BITS, type ScheduleRead, type ScheduleType, type VoiceRead } from "@lumohub/family-shared";
@@ -127,7 +127,8 @@ export function ScheduleFormModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <AppText variant="h1">{editingSchedule ? "Sửa lịch nhắc" : "Thêm lịch nhắc chăm sóc"}</AppText>
             <TouchButton variant="ghost" accessibilityLabel="Đóng biểu mẫu lịch nhắc" icon={<X size={20} color={colors.text} />} onPress={onClose}>Đóng</TouchButton>
@@ -207,6 +208,7 @@ export function ScheduleFormModal({
 
           {editingSchedule && onDelete ? <ScheduleDeleteSection disabled={submitting} onConfirmDelete={handleDeleteCurrent} /> : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

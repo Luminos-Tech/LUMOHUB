@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Linking, Modal, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -28,24 +28,24 @@ export function QrScannerModal({
   const { colors } = useLumoTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [scannedLock, setScannedLock] = useState(false);
+  const scannedLockRef = useRef(false);
 
   useEffect(() => {
     if (visible) {
       setErrorMsg(null);
-      setScannedLock(false);
+      scannedLockRef.current = false;
     }
   }, [visible]);
 
   const handleBarcode = (raw: string) => {
-    if (scannedLock) return;
+    if (scannedLockRef.current) return;
     if (mode === "hub") {
       const parsed = parseHubQrPayload(raw);
       if (!parsed) {
         setErrorMsg("Mã QR chưa khớp với tem dưới mặt đáy LUMO Hub.");
         return;
       }
-      setScannedLock(true);
+      scannedLockRef.current = true;
       onScannedHub?.(parsed);
       onClose();
       return;
@@ -56,7 +56,7 @@ export function QrScannerModal({
       setErrorMsg("Mã QR chưa khớp với tem trên hộp LUMO Band.");
       return;
     }
-    setScannedLock(true);
+    scannedLockRef.current = true;
     onScannedBand?.(mac);
     onClose();
   };
@@ -96,14 +96,16 @@ export function QrScannerModal({
           </View>
         ) : (
           <View style={{ flex: 1, borderRadius: LUMO_RADIUS.card, overflow: "hidden", borderWidth: 2, borderColor: colors.accentBright }}>
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={(res) => {
-                if (res.data) handleBarcode(res.data);
-              }}
-            />
+            {visible ? (
+              <CameraView
+                style={{ flex: 1 }}
+                facing="back"
+                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                onBarcodeScanned={(res) => {
+                  if (res.data) handleBarcode(res.data);
+                }}
+              />
+            ) : null}
           </View>
         )}
 

@@ -147,13 +147,17 @@ async def check_reminders():
 
             # Send via WebSocket if channel = lumo
             if reminder.channel == "lumo":
-                await manager.send_reminder(user_id, {
+                reminder_payload = {
                     "type": "reminder",
                     "event_id": event.id,
                     "title": event.title,
                     "message": content,
                     "start_time": as_local(event.start_time).isoformat(),
-                })
+                }
+                for dev in get_devices_by_user(db, user_id):
+                    code = getattr(dev, "device_id", None)
+                    if getattr(dev, "is_active", False) and isinstance(code, str) and code in manager.active_connections:
+                        await manager.send_reminder(code, reminder_payload)
                 await _enqueue_lumo_reminder_tts(db, user_id, event.title)
 
             mark_reminder_sent(db, reminder)

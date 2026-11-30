@@ -142,7 +142,15 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
     };
 
     const onVisibility = () => {
-      if (document.hidden) stopCamera();
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        stopCamera();
+      } else if (!cancelled && !paused) {
+        setRetrySeq((s) => s + 1);
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
     void startCamera();

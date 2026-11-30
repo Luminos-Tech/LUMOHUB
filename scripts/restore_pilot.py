@@ -86,6 +86,7 @@ def restore_backup(
     ], input_bytes=grants_sql)
 
     tar_bytes = (backup_dir / "voice_data.tar.gz").read_bytes()
+    _docker_run(["docker", "volume", "inspect", voice_volume])
     _docker_run([
         "docker", "run", "--rm", "-i", "-v", f"{voice_volume}:/dst", helper_image,
         "sh", "-ec", "find /dst -mindepth 1 -delete && tar -xzf - -C /dst",

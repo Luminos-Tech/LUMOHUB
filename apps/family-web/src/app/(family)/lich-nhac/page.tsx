@@ -42,6 +42,7 @@ export default function LichNhacPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const nextSchedule = useMemo(() => {
@@ -87,6 +88,8 @@ export default function LichNhacPage() {
   };
 
   const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
+    if (presetBusy) return;
+    setPresetBusy(true);
     setActionError(null);
     const existing = schedules.find(
       (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm
@@ -107,6 +110,8 @@ export default function LichNhacPage() {
       await refreshSchedules();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Chưa bật được nhắc điểm danh.");
+    } finally {
+      setPresetBusy(false);
     }
   };
 
@@ -195,10 +200,11 @@ export default function LichNhacPage() {
                   <button
                     key={preset.hhmm}
                     type="button"
+                    disabled={presetBusy}
                     aria-pressed={Boolean(matched)}
                     onClick={() => void handleQuickPreset(preset)}
                     className={clsx(
-                      "lumo-pressable min-h-[46px] rounded-btn px-3 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors",
+                      "lumo-pressable min-h-[46px] rounded-btn px-3 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors disabled:opacity-60",
                       matched
                         ? "bg-accent-soft text-accent-ink"
                         : "bg-bg-muted text-ink hover:bg-accent-soft"

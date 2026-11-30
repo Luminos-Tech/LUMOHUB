@@ -36,12 +36,17 @@ export function HubDeviceCard({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
+  const hubId = hub?.id;
+  const hubVol = hub?.speaker_volume;
+  const hubLed = hub?.led_brightness;
+  const hubGrace = hub?.grace_period_sec;
+
   useEffect(() => {
-    if (!hub) return;
-    if (typeof hub.speaker_volume === "number") setVolume(hub.speaker_volume);
-    if (typeof hub.led_brightness === "number") setBrightness(hub.led_brightness);
-    if (typeof hub.grace_period_sec === "number") setGraceSec(hub.grace_period_sec);
-  }, [hub]);
+    if (hubId == null) return;
+    if (typeof hubVol === "number") setVolume(hubVol);
+    if (typeof hubLed === "number") setBrightness(hubLed);
+    if (typeof hubGrace === "number") setGraceSec(hubGrace);
+  }, [hubId, hubVol, hubLed, hubGrace]);
 
   const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at) : false;
 

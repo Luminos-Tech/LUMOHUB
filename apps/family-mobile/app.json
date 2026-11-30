@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "jsEngine": "hermes",
     "newArchEnabled": true,
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#EBF1FA",
     "icon": "./assets/icon.png",
     "splash": {
