@@ -4,7 +4,6 @@ import { RefreshCw } from "lucide-react-native";
 import { type BandOverview, LUMO_RADIUS, type WearMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BatteryRingBadge } from "@/features/binh-an/BatteryRingBadge";
@@ -13,6 +12,7 @@ import { wearModeLabelVi } from "@/lib/format";
 interface BandCompanionCardProps {
   band: BandOverview;
   busy: boolean;
+  showDivider?: boolean;
   onToggleWearMode: (bandId: number, current: WearMode) => void;
   onManageBands: () => void;
 }
@@ -20,6 +20,7 @@ interface BandCompanionCardProps {
 export function BandCompanionCard({
   band,
   busy,
+  showDivider = false,
   onToggleWearMode,
   onManageBands,
 }: BandCompanionCardProps) {
@@ -44,7 +45,14 @@ export function BandCompanionCard({
   const nextLabel = band.wear_mode === "chest_pendant" ? "Đổi sang Band đeo tay" : "Đổi sang Band đeo cổ";
 
   return (
-    <SurfaceCard elevated style={{ gap: 10 }}>
+    <View
+      style={{
+        gap: 10,
+        paddingTop: showDivider ? 12 : 0,
+        borderTopWidth: showDivider ? 1 : 0,
+        borderTopColor: colors.border,
+      }}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Image
           source={img}
@@ -53,9 +61,7 @@ export function BandCompanionCard({
             width: 48,
             height: 48,
             borderRadius: LUMO_RADIUS.subcard,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bgMuted,
           }}
         />
         <View style={{ flex: 1, gap: 2 }}>
@@ -67,16 +73,14 @@ export function BandCompanionCard({
         <BatteryRingBadge pct={band.battery_pct} size={44} />
       </View>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <StatusBadge tone={tone} label={badgeText} />
-        <View style={{ borderRadius: LUMO_RADIUS.button, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
-            {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút vận động
-          </AppText>
-        </View>
+        <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút vận động
+        </AppText>
       </View>
 
-      <View style={{ flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
         <TouchButton
           variant="secondary"
           size="sm"
@@ -88,10 +92,10 @@ export function BandCompanionCard({
         >
           {nextLabel}
         </TouchButton>
-        <TouchButton variant="ghost" size="sm" style={{ flex: 1, minHeight: 40 }} onPress={onManageBands}>
-          Gán người đeo
+        <TouchButton variant="secondary" size="sm" style={{ flex: 1, minHeight: 40 }} onPress={onManageBands}>
+          Gán Ba / Mẹ
         </TouchButton>
       </View>
-    </SurfaceCard>
+    </View>
   );
 }

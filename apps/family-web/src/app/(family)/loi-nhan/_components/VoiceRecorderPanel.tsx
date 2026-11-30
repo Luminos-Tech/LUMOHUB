@@ -35,11 +35,11 @@ export function VoiceRecorderPanel({
   const activeScript = scripts[selectedScriptIdx] ?? scripts[0] ?? "";
 
   return (
-    <div className="lumo-subcard p-4 space-y-3">
+    <div className="rounded-subcard bg-bg-muted/55 p-4 space-y-3">
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="relative h-24 w-24 flex items-center justify-center">
           <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
-            <circle cx="44" cy="44" r={RING_R} fill="none" strokeWidth="6" className="stroke-border" />
+            <circle cx="44" cy="44" r={RING_R} fill="none" strokeWidth="6" className="stroke-bg-muted" />
             <circle
               cx="44"
               cy="44"
@@ -58,7 +58,7 @@ export function VoiceRecorderPanel({
             aria-label={recording ? "Dừng thu âm" : "Bắt đầu thu âm"}
             onClick={onToggle}
             className={clsx(
-              "lumo-pressable absolute h-16 w-16 rounded-full flex items-center justify-center shadow-lumo-card transition-colors disabled:opacity-55",
+              "lumo-pressable absolute h-16 w-16 rounded-full flex items-center justify-center shadow-sm transition-colors disabled:opacity-55",
               recording ? "bg-danger text-on-accent" : "bg-accent text-on-accent hover:bg-accent-hover"
             )}
           >
@@ -84,7 +84,7 @@ export function VoiceRecorderPanel({
         )}
       </div>
 
-      <div className="pt-2 border-t border-border space-y-2">
+      <div className="pt-2.5 border-t border-border/70 space-y-2">
         <p className="text-xs font-semibold text-ink-muted">Gợi ý câu mẫu để đọc theo:</p>
         <div className="flex flex-wrap gap-1.5">
           {scripts.map((_, idx) => (
@@ -93,17 +93,17 @@ export function VoiceRecorderPanel({
               type="button"
               onClick={() => onSelectScript(idx)}
               className={clsx(
-                "min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors",
+                "min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors",
                 selectedScriptIdx === idx
-                  ? "border-accent bg-accent-soft text-accent-ink"
-                  : "border-border bg-surface text-ink-secondary hover:border-border-strong"
+                  ? "bg-accent-soft text-accent-ink"
+                  : "bg-surface/90 text-ink-secondary hover:bg-surface"
               )}
             >
               Mẫu {idx + 1}
             </button>
           ))}
         </div>
-        <p className="rounded-btn border border-border bg-surface px-3 py-2 text-xs sm:text-sm text-ink italic leading-relaxed">
+        <p className="border-l-2 border-accent/45 pl-3 py-1 text-xs sm:text-sm text-ink italic leading-relaxed">
           &ldquo;{activeScript}&rdquo;
         </p>
       </div>

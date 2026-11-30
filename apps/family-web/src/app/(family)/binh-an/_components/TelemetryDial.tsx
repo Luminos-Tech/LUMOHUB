@@ -69,7 +69,7 @@ export function TelemetryDial({
             r={RADIUS}
             fill="none"
             strokeWidth="7.5"
-            className="stroke-border"
+            className="stroke-bg-muted"
           />
           <circle
             cx="46"
@@ -113,7 +113,7 @@ export function TelemetryDial({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel}
-        className="lumo-subcard lumo-pressable lumo-card-interactive px-1.5 sm:px-2.5 py-2.5 sm:py-3 flex flex-col items-center text-center gap-2 min-w-0 w-full"
+        className="lumo-pressable rounded-subcard px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0 w-full hover:bg-bg-muted/65 transition-colors"
       >
         {content}
       </button>
@@ -121,7 +121,7 @@ export function TelemetryDial({
   }
 
   return (
-    <div className="lumo-subcard px-1.5 sm:px-2.5 py-2.5 sm:py-3 flex flex-col items-center text-center gap-2 min-w-0">
+    <div className="px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0">
       {content}
     </div>
   );

@@ -37,18 +37,24 @@ export function FamilyHeroSummary({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-ink tabular-nums">
+        <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-ink-secondary tabular-nums">
+          <span className="inline-flex items-center gap-1.5">
             <Users aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>Ba Mẹ: {eldersCount} hồ sơ</span>
+            <span>
+              Ba Mẹ: <strong className="font-semibold text-ink">{eldersCount} hồ sơ</strong>
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5">
             <MoonStar aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>Giờ yên tĩnh: {quietLabel}</span>
+            <span>
+              Giờ yên tĩnh: <strong className="font-semibold text-ink">{quietLabel}</strong>
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5">
             <BellRing aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink" />
-            <span>Im lặng: Sau {silenceHours} giờ</span>
+            <span>
+              Im lặng: <strong className="font-semibold text-ink">Sau {silenceHours} giờ</strong>
+            </span>
           </span>
         </div>
       </div>

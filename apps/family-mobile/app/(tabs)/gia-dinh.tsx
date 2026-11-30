@@ -108,14 +108,14 @@ export default function GiaDinhScreen() {
                 <ShieldAlert size={18} color={colors.warnInk} />
                 <AppText variant="h2">Hỗ trợ khẩn cấp & Địa chỉ nhà</AppText>
               </View>
-              <SurfaceCard elevated style={{ gap: 4 }}>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 4 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <MapPin size={14} color={colors.accentInk} />
                   <AppText variant="caption">Địa chỉ nhà ba mẹ</AppText>
                 </View>
                 <AppText variant="label">{currentHh?.address?.trim() || "Chưa lưu địa chỉ nhà"}</AppText>
-              </SurfaceCard>
-              <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              </View>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="caption">Hàng xóm hỗ trợ</AppText>
                   <AppText variant="label">
@@ -129,7 +129,7 @@ export default function GiaDinhScreen() {
                     Gọi
                   </TouchButton>
                 ) : null}
-              </SurfaceCard>
+              </View>
               <TouchButton variant="secondary" onPress={() => setActiveSheet("access")}>
                 Cập nhật địa chỉ & hàng xóm
               </TouchButton>

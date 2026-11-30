@@ -43,7 +43,7 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
       </div>
 
       {upcoming.length === 0 ? (
-        <div className="lumo-subcard p-3.5 flex items-center justify-between gap-3">
+        <div className="pt-1 flex items-center justify-between gap-3">
           <p className="text-xs sm:text-sm text-ink-secondary">
             Chưa có lịch nhắc đang bật hôm nay.
           </p>

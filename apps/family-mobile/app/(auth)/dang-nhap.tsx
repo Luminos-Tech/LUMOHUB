@@ -76,14 +76,12 @@ export default function DangNhapScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: "center" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <View style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", padding: 6 }}>
-              <Image source={require("../../assets/images/logo-luminostech.png")} accessibilityLabel="Logo Luminos Tech" style={{ width: 42, height: 42 }} resizeMode="contain" />
-            </View>
+            <Image source={require("../../assets/images/logo-luminostech.png")} accessibilityLabel="Logo Luminos Tech" style={{ width: 48, height: 48 }} resizeMode="contain" />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Chuyển giao diện sáng hoặc tối"
               onPress={toggleTheme}
-              style={{ width: 40, height: 40, borderRadius: LUMO_RADIUS.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
+              style={{ width: 40, height: 40, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, alignItems: "center", justifyContent: "center" }}
             >
               {isDark ? <Sun size={18} color={colors.warnInk} /> : <Moon size={18} color={colors.accentInk} />}
             </Pressable>
@@ -134,7 +132,7 @@ export default function DangNhapScreen() {
                   onChangeText={setFullName}
                   placeholder="Ví dụ: Anh Hai, Con gái Út"
                   placeholderTextColor={colors.textMuted}
-                  style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
+                  style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
                 />
               </View>
             ) : null}
@@ -149,7 +147,7 @@ export default function DangNhapScreen() {
                 autoComplete="email"
                 placeholder="conchau@example.com"
                 placeholderTextColor={colors.textMuted}
-                style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
+                style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
               />
             </View>
 
@@ -162,7 +160,7 @@ export default function DangNhapScreen() {
                 autoComplete="password"
                 placeholder="Nhập mật khẩu"
                 placeholderTextColor={colors.textMuted}
-                style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
+                style={{ minHeight: 46, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
               />
             </View>
 

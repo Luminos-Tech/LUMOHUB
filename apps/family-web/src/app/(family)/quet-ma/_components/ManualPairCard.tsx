@@ -103,10 +103,10 @@ export function ManualPairCard({
                     aria-pressed={slotIndex === s}
                     onClick={() => setSlotIndex(s)}
                     className={clsx(
-                      "lumo-pressable min-h-[40px] rounded-btn border px-3 text-xs font-bold transition-colors",
+                      "lumo-pressable min-h-[40px] rounded-btn px-3 text-xs font-bold transition-colors",
                       slotIndex === s
-                        ? "border-accent bg-accent-soft text-accent-ink"
-                        : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong"
+                        ? "bg-accent-soft text-accent-ink ring-1 ring-accent/50"
+                        : "bg-bg-muted text-ink-secondary hover:text-ink"
                     )}
                   >
                     Band {s}
@@ -122,10 +122,10 @@ export function ManualPairCard({
                     aria-pressed={wearMode === wm}
                     onClick={() => setWearMode(wm)}
                     className={clsx(
-                      "lumo-pressable min-h-[40px] rounded-btn border px-3 text-xs font-bold transition-colors",
+                      "lumo-pressable min-h-[40px] rounded-btn px-3 text-xs font-bold transition-colors",
                       wearMode === wm
-                        ? "border-accent bg-accent-soft text-accent-ink"
-                        : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong"
+                        ? "bg-accent-soft text-accent-ink ring-1 ring-accent/50"
+                        : "bg-bg-muted text-ink-secondary hover:text-ink"
                     )}
                   >
                     {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}

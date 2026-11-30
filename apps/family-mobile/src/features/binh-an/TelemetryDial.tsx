@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -15,6 +15,7 @@ interface TelemetryDialProps {
   progressPct: number | null;
   tone: DialTone;
   ariaLabel: string;
+  onPress?: () => void;
 }
 
 const RADIUS = 32;
@@ -28,6 +29,7 @@ export function TelemetryDial({
   progressPct,
   tone,
   ariaLabel,
+  onPress,
 }: TelemetryDialProps) {
   const { colors } = useLumoTheme();
 
@@ -49,26 +51,11 @@ export function TelemetryDial({
             ? colors.dangerInk
             : colors.offline;
 
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel={ariaLabel}
-      accessibilityValue={{ min: 0, max: 100, now: progressPct === null ? 0 : clamped }}
-      style={{
-        flex: 1,
-        borderRadius: LUMO_RADIUS.subcard,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceElevated,
-        paddingVertical: 10,
-        paddingHorizontal: 6,
-        alignItems: "center",
-        gap: 6,
-      }}
-    >
+  const body = (
+    <>
       <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}>
         <Svg width={72} height={72} viewBox="0 0 78 78" style={{ transform: [{ rotate: "-90deg" }] }}>
-          <Circle cx={39} cy={39} r={RADIUS} fill="none" stroke={colors.border} strokeWidth={6.5} />
+          <Circle cx={39} cy={39} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={6.5} />
           <Circle
             cx={39}
             cy={39}
@@ -106,6 +93,44 @@ export function TelemetryDial({
           {subtitle}
         </AppText>
       </View>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={ariaLabel}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          flex: 1,
+          borderRadius: LUMO_RADIUS.subcard,
+          backgroundColor: pressed ? colors.bgMuted : "transparent",
+          paddingVertical: 8,
+          paddingHorizontal: 4,
+          alignItems: "center",
+          gap: 6,
+        })}
+      >
+        {body}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={ariaLabel}
+      accessibilityValue={{ min: 0, max: 100, now: progressPct === null ? 0 : clamped }}
+      style={{
+        flex: 1,
+        paddingVertical: 8,
+        paddingHorizontal: 4,
+        alignItems: "center",
+        gap: 6,
+      }}
+    >
+      {body}
     </View>
   );
 }

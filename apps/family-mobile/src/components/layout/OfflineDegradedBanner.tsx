@@ -58,11 +58,9 @@ export function OfflineDegradedBanner({
     <View
       accessibilityRole="alert"
       style={{
-        borderRadius: LUMO_RADIUS.subcard,
-        borderWidth: 1,
-        borderColor: colors.warn,
+        borderRadius: LUMO_RADIUS.card,
         backgroundColor: colors.warnSoft,
-        padding: 12,
+        padding: 14,
         gap: 8,
       }}
     >
@@ -76,6 +74,7 @@ export function OfflineDegradedBanner({
       <TouchButton
         variant="secondary"
         size="sm"
+        style={{ backgroundColor: colors.surface }}
         loading={loadingOverview}
         disabled={!isOnlineBrowser}
         icon={<RefreshCw size={14} color={colors.text} />}

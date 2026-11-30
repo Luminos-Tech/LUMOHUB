@@ -47,18 +47,18 @@ export function EldersRosterCard({
       </div>
 
       {elders.length === 0 ? (
-        <div className="lumo-subcard p-4 text-xs sm:text-sm text-ink-secondary">
+        <p className="py-2 text-xs sm:text-sm text-ink-secondary">
           Chưa lưu hồ sơ Ba/Mẹ. Hãy thêm tên và số điện thoại để bật nút gọi nhanh 1 chạm khi có cảnh báo.
-        </div>
+        </p>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="divide-y divide-border">
           {elders.map((el) => {
             const band = bandByElderId.get(el.id);
             const initial = el.display_name.trim().charAt(0).toUpperCase() || "B";
             return (
               <li
                 key={el.id}
-                className="lumo-subcard p-3.5 flex flex-wrap items-center justify-between gap-3"
+                className="py-3 first:pt-1 last:pb-0 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span className="h-10 w-10 rounded-full bg-accent-soft text-accent-ink font-bold text-sm flex items-center justify-center shrink-0">
@@ -72,9 +72,9 @@ export function EldersRosterCard({
                         label={mobilityGroupLabelVi(el.mobility_group ?? "independent")}
                       />
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary tabular-nums">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5 text-xs text-ink-secondary tabular-nums">
                       <span>{el.phone || "Chưa lưu SĐT"}</span>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="hidden sm:inline">·</span>
                       <span className="inline-flex items-center gap-1">
                         <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
                         <span>
@@ -101,7 +101,7 @@ export function EldersRosterCard({
                   <button
                     type="button"
                     onClick={onManageElders}
-                    className="min-h-[38px] inline-flex items-center gap-1 rounded-btn border border-border bg-surface px-2.5 text-xs font-semibold text-accent-ink hover:bg-bg-muted shrink-0 whitespace-nowrap"
+                    className="lumo-pressable min-h-[38px] inline-flex items-center gap-1 rounded-btn bg-bg-muted px-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft/75 shrink-0 whitespace-nowrap"
                   >
                     <span>Thêm SĐT</span>
                   </button>

@@ -20,27 +20,27 @@ function getTypeStyle(type: ScheduleType): { icon: React.ReactNode; dotClass: st
     case "morning_greeting":
       return {
         icon: <Sun aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink" />,
-        dotClass: "border-warn bg-warn-soft",
+        dotClass: "bg-warn-soft",
       };
     case "medicine":
       return {
         icon: <Pill aria-hidden="true" className="h-3.5 w-3.5 text-danger-ink" />,
-        dotClass: "border-danger bg-danger-soft",
+        dotClass: "bg-danger-soft",
       };
     case "checkin_prompt":
       return {
         icon: <HandHeart aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />,
-        dotClass: "border-safe bg-safe-soft",
+        dotClass: "bg-safe-soft",
       };
     case "evening_care":
       return {
         icon: <Moon aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />,
-        dotClass: "border-accent bg-accent-soft",
+        dotClass: "bg-accent-soft",
       };
     default:
       return {
         icon: <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />,
-        dotClass: "border-accent bg-accent-soft",
+        dotClass: "bg-accent-soft",
       };
   }
 }
@@ -60,7 +60,7 @@ export function ScheduleTimelineSection({
         <span className="text-[11px] font-semibold text-ink-muted tabular-nums">{items.length} mục</span>
       </div>
 
-      <div className="lumo-timeline-rail space-y-2.5">
+      <div className={clsx(items.length > 1 && "lumo-timeline-rail", "space-y-0")}>
         {items.map((item) => {
           const style = getTypeStyle(item.schedule_type);
           const voiceLabel = item.voice_message_id
@@ -68,11 +68,11 @@ export function ScheduleTimelineSection({
             : item.tts_text || "Giọng đọc LUMO";
 
           return (
-            <div key={item.id} className="relative flex items-center gap-3">
+            <div key={item.id} className="group relative flex items-center gap-3">
               <span
                 aria-hidden="true"
                 className={clsx(
-                  "relative z-10 h-6 w-6 rounded-full border flex items-center justify-center shrink-0 transition-opacity",
+                  "relative z-10 h-6 w-6 rounded-full ring-4 ring-surface flex items-center justify-center shrink-0 transition-opacity",
                   style.dotClass,
                   !item.is_enabled && "opacity-50"
                 )}
@@ -80,31 +80,35 @@ export function ScheduleTimelineSection({
                 {style.icon}
               </span>
 
-              <div className="lumo-subcard flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2.5">
+              <div className="flex-1 min-w-0 py-2.5 border-b border-border group-last:border-b-0 flex items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
                   className={clsx(
-                    "min-h-[44px] flex-1 min-w-0 flex items-center gap-3 text-left rounded-btn hover:bg-bg-muted/60 px-1.5 -mx-1.5 py-0.5 transition-opacity",
+                    "min-h-[44px] flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left rounded-btn hover:bg-bg-muted/60 px-1.5 -mx-1.5 py-0.5 transition-opacity",
                     !item.is_enabled && "opacity-55"
                   )}
                 >
-                  <span className="min-w-[58px] text-base sm:text-lg font-bold text-accent-ink tabular-nums shrink-0">
-                    {item.time_of_day}
-                  </span>
+                  <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3.5">
+                    <span className="min-w-[56px] text-base sm:text-lg font-bold text-accent-ink tabular-nums shrink-0">
+                      {item.time_of_day}
+                    </span>
 
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-sm sm:text-[15px] font-semibold text-ink truncate">{item.title}</p>
-                    <p className="text-xs text-ink-secondary flex items-center gap-1.5 truncate">
-                      <span>{formatDaysMaskVi(item.days_mask)}</span>
-                      <span aria-hidden="true">·</span>
-                      {item.voice_message_id ? (
-                        <Mic aria-hidden="true" className="h-3 w-3 text-safe-ink shrink-0" />
-                      ) : (
-                        <Volume2 aria-hidden="true" className="h-3 w-3 text-accent-ink shrink-0" />
-                      )}
-                      <span className="truncate">{voiceLabel}</span>
-                    </p>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-sm sm:text-[15px] font-semibold text-ink break-words leading-snug">{item.title}</p>
+                      <div className="text-xs text-ink-secondary flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-0.5 sm:gap-x-1.5">
+                        <span>{formatDaysMaskVi(item.days_mask)}</span>
+                        <span aria-hidden="true" className="hidden sm:inline text-ink-muted">·</span>
+                        <span className="inline-flex items-start gap-1.5 min-w-0">
+                          {item.voice_message_id ? (
+                            <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0 mt-0.5" />
+                          ) : (
+                            <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0 mt-0.5" />
+                          )}
+                          <span className="min-w-0 break-words">{voiceLabel}</span>
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
                   <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0" />
@@ -118,10 +122,8 @@ export function ScheduleTimelineSection({
                   disabled={busyId === item.id}
                   onClick={() => onToggle(item)}
                   className={clsx(
-                    "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200",
-                    item.is_enabled
-                      ? "border-accent bg-accent"
-                      : "border-border-strong bg-offline-soft"
+                    "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200",
+                    item.is_enabled ? "bg-accent" : "bg-bg-muted"
                   )}
                 >
                   <span

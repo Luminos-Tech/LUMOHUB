@@ -217,7 +217,7 @@ export default function QuetMaPage() {
               alt={guideTab === "hub" ? "Minh họa vị trí tem QR trên mặt đáy LUMO Hub" : "Thiết bị đeo LUMO Band"}
               width={480}
               height={260}
-              className="h-40 w-full rounded-subcard border border-border bg-surface-elevated object-cover"
+              className="h-40 w-full rounded-subcard bg-bg-muted object-cover"
             />
             <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
               {guideTab === "hub"

@@ -8,19 +8,19 @@
     "jsEngine": "hermes",
     "newArchEnabled": true,
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F7FAFF",
+    "backgroundColor": "#EBF1FA",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7FAFF"
+      "backgroundColor": "#EBF1FA"
     },
     "ios": {
       "bundleIdentifier": "vn.pro.luminostech.family",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "LUMO sử dụng camera để quét mã QR ghép nối LUMO Hub và vòng đeo LUMO Band.",
-        "NSMicrophoneUsageDescription": "LUMO sử dụng micro để ghi âm lời nhắn gia đình gửi về loa LUMO Hub.",
+        "NSCameraUsageDescription": "LUMO sử dụng camera để quét mã QR ghép nối LUMO Hub và LUMO Band.",
+        "NSMicrophoneUsageDescription": "LUMO sử dụng micro để ghi âm lời nhắn gia đình gửi về LUMO Hub.",
         "NSBluetoothAlwaysUsageDescription": "LUMO sử dụng Bluetooth (BLE Security 1) để cài đặt Wi-Fi cho LUMO Hub.",
         "UIBackgroundModes": [
           "remote-notification"
@@ -31,7 +31,7 @@
       "package": "vn.pro.luminostech.family",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F7FAFF"
+        "backgroundColor": "#EBF1FA"
       },
       "permissions": [
         "CAMERA",
@@ -57,7 +57,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Cho phép LUMO ghi âm lời nhắn gia đình gửi về loa LUMO Hub.",
+          "microphonePermission": "Cho phép LUMO ghi âm lời nhắn gia đình gửi về LUMO Hub.",
           "recordAudioAndroid": true
         }
       ],
@@ -65,7 +65,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#2558D9",
+          "color": "#1E50CF",
           "defaultChannel": "lumo_critical"
         }
       ]

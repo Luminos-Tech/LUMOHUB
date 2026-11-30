@@ -175,7 +175,7 @@ export default function BinhAnPage() {
                     type="button"
                     disabled={quickBusyId !== null}
                     onClick={() => void handleQuickVoicePlay(v.id)}
-                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:border-border-strong disabled:opacity-60"
+                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink hover:bg-accent-soft disabled:opacity-60"
                   >
                     <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
                     <span className="truncate max-w-[140px]">{v.title}</span>

@@ -39,26 +39,12 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
       }}
     >
       <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: LUMO_RADIUS.button,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 4,
-          }}
-        >
-          <Image
-            source={require("../../../assets/images/logo-luminostech.png")}
-            accessibilityLabel="Biểu tượng Luminos Tech"
-            style={{ width: 26, height: 26 }}
-            resizeMode="contain"
-          />
-        </View>
+        <Image
+          source={require("../../../assets/images/logo-luminostech.png")}
+          accessibilityLabel="Biểu tượng Luminos Tech"
+          style={{ width: 32, height: 32 }}
+          resizeMode="contain"
+        />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="h1" numberOfLines={1}>{title}</AppText>
           {subtitle ? (
@@ -79,9 +65,7 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
             width: 38,
             height: 38,
             borderRadius: LUMO_RADIUS.pill,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bgMuted,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -99,16 +83,16 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
             minHeight: 40,
             paddingHorizontal: 6,
             borderRadius: LUMO_RADIUS.pill,
-            borderWidth: 1,
-            borderColor: colors.borderStrong,
             backgroundColor: pressed ? colors.accent : colors.accentSoft,
             alignItems: "center",
             justifyContent: "center",
           })}
         >
-          <AppText variant="label" color={colors.accentInk}>
-            {initialsFromName(user?.full_name)}
-          </AppText>
+          {({ pressed }) => (
+            <AppText variant="label" color={pressed ? colors.onAccent : colors.accentInk}>
+              {initialsFromName(user?.full_name)}
+            </AppText>
+          )}
         </Pressable>
       </View>
     </View>

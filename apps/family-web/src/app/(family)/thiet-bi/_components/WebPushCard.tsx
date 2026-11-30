@@ -155,8 +155,8 @@ export function WebPushCard() {
           disabled={!canSwitch || busy}
           onClick={() => void handleToggle()}
           className={clsx(
-            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 disabled:opacity-50",
-            isEnabled ? "border-accent bg-accent" : "border-border-strong bg-offline-soft"
+            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50",
+            isEnabled ? "bg-accent" : "bg-bg-muted"
           )}
         >
           <span
@@ -170,7 +170,7 @@ export function WebPushCard() {
       </div>
 
       {showBlockedHint ? (
-        <div className="lumo-subcard p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+        <div className="pt-2.5 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
           <p className="flex-1 min-w-[180px] leading-relaxed">
             {!supported
               ? "Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone/iPad, hãy thêm trang web ra Màn hình chính trước."

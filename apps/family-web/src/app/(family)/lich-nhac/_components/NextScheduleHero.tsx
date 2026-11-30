@@ -48,8 +48,8 @@ export function NextScheduleHero({
             tone={nextSchedule ? "accent" : "offline"}
             label={nextSchedule ? "Lịch nhắc tiếp theo" : "Chưa bật lịch nào"}
           />
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums">
-            <CalendarClock aria-hidden="true" className="h-3 w-3 text-accent-ink" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
+            <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
             <span>Đang bật {enabledCount}/{totalCount} lịch</span>
           </span>
         </div>

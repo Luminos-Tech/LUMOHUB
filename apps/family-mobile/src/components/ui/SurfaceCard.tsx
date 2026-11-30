@@ -21,16 +21,16 @@ export function SurfaceCard({
   const { colors, isDark } = useLumoTheme();
 
   const toneStyle = elevated
-    ? { bg: colors.surfaceElevated, border: colors.border }
+    ? { bg: colors.bgMuted, border: "transparent", width: 0, flat: true }
     : tone === "safe"
-      ? { bg: colors.safeSoft, border: colors.safe }
+      ? { bg: colors.safeSoft, border: "transparent", width: 0, flat: true }
       : tone === "warn"
-        ? { bg: colors.warnSoft, border: colors.warn }
+        ? { bg: colors.warnSoft, border: "transparent", width: 0, flat: true }
         : tone === "danger"
-          ? { bg: colors.dangerSoft, border: colors.danger }
+          ? { bg: colors.dangerSoft, border: "transparent", width: 0, flat: true }
           : tone === "offline"
-            ? { bg: colors.offlineSoft, border: colors.border }
-            : { bg: colors.surface, border: colors.border };
+            ? { bg: colors.offlineSoft, border: "transparent", width: 0, flat: true }
+            : { bg: colors.surface, border: colors.border, width: 1, flat: false };
 
   return (
     <View
@@ -39,14 +39,14 @@ export function SurfaceCard({
         {
           backgroundColor: toneStyle.bg,
           borderColor: toneStyle.border,
-          borderWidth: 1,
+          borderWidth: toneStyle.width,
           borderRadius: elevated ? LUMO_RADIUS.subcard : LUMO_RADIUS.card,
           padding: elevated ? 12 : 16,
           shadowColor: colors.text,
           shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: isDark ? 0.25 : elevated ? 0.03 : 0.06,
+          shadowOpacity: toneStyle.flat ? 0 : isDark ? 0.25 : 0.06,
           shadowRadius: 16,
-          elevation: elevated ? 1 : 2,
+          elevation: toneStyle.flat ? 0 : 2,
         },
         style,
       ]}

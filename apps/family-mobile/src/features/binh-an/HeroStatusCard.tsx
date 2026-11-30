@@ -118,6 +118,7 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
           progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
           tone={checkinDialTone}
           ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
+          onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
         />
         <TelemetryDial
           title="Vận Động"
@@ -137,6 +138,7 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
           progressPct={powerPct}
           tone={powerTone}
           ariaLabel={powerPct !== null ? `Pin thiết bị ${powerPct}%` : "Chưa có dữ liệu pin"}
+          onPress={onOpenHubSheet}
         />
       </View>
 
@@ -150,8 +152,6 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
                 gap: 8,
                 borderRadius: LUMO_RADIUS.subcard,
                 backgroundColor: colors.warnSoft,
-                borderWidth: 1,
-                borderColor: colors.warn,
                 paddingHorizontal: 12,
                 paddingVertical: 10,
               }}
@@ -161,7 +161,7 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
               ) : (
                 <BatteryCharging size={18} color={colors.warnInk} />
               )}
-              <AppText variant="label" style={{ flex: 1 }}>
+              <AppText variant="label" color={colors.warnInk} style={{ flex: 1 }}>
                 Nhà đang mất điện · Dùng pin dự phòng
                 {hub.battery_pct !== null ? ` (${hub.battery_pct}%)` : ""}
               </AppText>
@@ -176,14 +176,12 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
                 gap: 8,
                 borderRadius: LUMO_RADIUS.subcard,
                 backgroundColor: colors.offlineSoft,
-                borderWidth: 1,
-                borderColor: colors.border,
                 paddingHorizontal: 12,
                 paddingVertical: 10,
               }}
             >
               <MicOff size={18} color={colors.textSecondary} />
-              <AppText variant="label" style={{ flex: 1 }}>
+              <AppText variant="label" color={colors.text} style={{ flex: 1 }}>
                 Mic trên Hub đang tắt bằng nút gạt
               </AppText>
             </View>
@@ -229,28 +227,38 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
                     flex: 1,
                     minHeight: 54,
                     borderRadius: LUMO_RADIUS.subcard,
-                    borderWidth: 1,
-                    borderColor: isToday ? colors.accentInk : colors.border,
-                    backgroundColor: colors.surfaceElevated,
+                    backgroundColor: isToday ? colors.accentSoft : "transparent",
                     alignItems: "center",
-                    justifyContent: "space-between",
+                    justifyContent: "center",
+                    gap: 6,
                     paddingVertical: 6,
                   }}
                 >
-                  <AppText variant="caption" color={isToday ? colors.accentInk : colors.textMuted}>
+                  <AppText variant="caption" color={isToday ? colors.accentInk : colors.textMuted} style={isToday ? { fontFamily: "BeVietnamPro_700Bold" } : undefined}>
                     {getShortWeekdayVi(dot.date)}
                   </AppText>
-                    <View style={{ width: 18, height: 20, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, padding: 2, justifyContent: "flex-end", alignItems: "center" }}>
-                      <View style={{ width: "100%", height: dot.checked_in ? "100%" : 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: dot.checked_in ? colors.safe : colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-                        {dot.checked_in ? <Check size={10} color={colors.onAccent} strokeWidth={3} /> : null}
-                      </View>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                  <View
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: LUMO_RADIUS.pill,
+                      backgroundColor: dot.checked_in ? colors.safe : colors.bgMuted,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {dot.checked_in ? (
+                      <Check size={13} color={colors.onAccent} strokeWidth={3} />
+                    ) : (
+                      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.textMuted }} />
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : null}
+        </View>
+      ) : null}
 
         <Modal visible={showWeekModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowWeekModal(false)}>
           <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>

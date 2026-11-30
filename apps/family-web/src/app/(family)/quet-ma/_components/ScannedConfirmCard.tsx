@@ -61,14 +61,14 @@ export function ScannedConfirmCard({
       </div>
 
       {scanned.kind === "hub" ? (
-        <div className="lumo-subcard p-3.5 space-y-3">
+        <div className="pt-3 border-t border-border space-y-3">
           <div className="flex items-center gap-3">
             <Image
               src="/images/products/hub-front-hero.webp"
               alt="LUMO Hub"
               width={60}
               height={60}
-              className="h-15 w-15 rounded-subcard border border-border bg-surface object-cover shrink-0"
+              className="h-15 w-15 rounded-subcard bg-bg-muted object-cover shrink-0"
             />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
@@ -83,14 +83,14 @@ export function ScannedConfirmCard({
           </TouchButton>
         </div>
       ) : (
-        <div className="lumo-subcard p-3.5 space-y-3">
+        <div className="pt-3 border-t border-border space-y-3">
           <div className="flex items-center gap-3">
             <Image
               src={wearMode === "chest_pendant" ? "/images/products/band-pendant.webp" : "/images/products/band-wrist.webp"}
               alt="LUMO Band"
               width={60}
               height={60}
-              className="h-15 w-15 rounded-subcard border border-border bg-surface object-cover shrink-0"
+              className="h-15 w-15 rounded-subcard bg-bg-muted object-cover shrink-0"
             />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Band</p>

@@ -14,13 +14,13 @@ export interface TouchButtonProps
 
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
-    "bg-accent text-on-accent hover:bg-accent-hover border border-transparent shadow-lumo-card",
+    "bg-accent text-on-accent hover:bg-accent-hover border border-transparent shadow-sm",
   secondary:
-    "bg-surface text-ink hover:bg-bg-muted border border-border",
+    "bg-bg-muted text-ink hover:bg-accent-soft border border-transparent",
   danger:
-    "bg-danger text-on-accent hover:opacity-95 border border-transparent shadow-lumo-card",
+    "bg-danger text-on-accent hover:opacity-95 border border-transparent",
   safe:
-    "bg-safe text-on-accent hover:opacity-95 border border-transparent shadow-lumo-card",
+    "bg-safe text-on-accent hover:opacity-95 border border-transparent",
   ghost:
     "bg-transparent text-ink-secondary hover:bg-bg-muted border border-transparent",
 };

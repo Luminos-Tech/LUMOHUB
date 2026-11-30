@@ -40,14 +40,14 @@ export function TouchButton({
 
   const palette =
     variant === "primary"
-      ? { bg: colors.accent, fg: colors.onAccent, border: colors.accent }
+      ? { bg: colors.accent, fg: colors.onAccent, border: "transparent" }
       : variant === "danger"
-        ? { bg: colors.danger, fg: colors.onAccent, border: colors.danger }
+        ? { bg: colors.danger, fg: colors.onAccent, border: "transparent" }
         : variant === "safe"
-          ? { bg: colors.safe, fg: colors.onAccent, border: colors.safe }
+          ? { bg: colors.safe, fg: colors.onAccent, border: "transparent" }
           : variant === "ghost"
             ? { bg: "transparent", fg: colors.textSecondary, border: "transparent" }
-            : { bg: colors.surface, fg: colors.text, border: colors.border };
+            : { bg: colors.bgMuted, fg: colors.text, border: "transparent" };
 
   const minHeight = size === "sm" ? 38 : size === "lg" ? 48 : LUMO_TOUCH_TARGETS.min;
   const paddingHorizontal = size === "sm" ? 12 : size === "lg" ? 18 : 14;
@@ -81,7 +81,7 @@ export function TouchButton({
           borderRadius: LUMO_RADIUS.button,
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          borderWidth: variant === "ghost" ? 0 : 1,
+          borderWidth: 0,
           paddingHorizontal,
           paddingVertical,
           flexDirection: "row",

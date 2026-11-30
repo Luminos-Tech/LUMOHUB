@@ -52,15 +52,15 @@ export function BatteryRingBadge({
           strokeDashoffset={dashOffset}
         />
       </Svg>
-      <View style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ position: "absolute", alignItems: "center", justifyContent: "center", gap: 1 }}>
         <AppText
           variant="caption"
           color={colors.text}
-          style={{ fontFamily: "Manrope_700Bold", fontSize: 11, lineHeight: 13 }}
+          style={{ fontFamily: "Manrope_700Bold", fontSize: 10, lineHeight: 12 }}
         >
           {clamped !== null ? `${clamped}%` : "--"}
         </AppText>
-        {charging ? <Zap size={10} color={colors.safeInk} /> : null}
+        {charging ? <Zap size={9} color={colors.safeInk} /> : null}
       </View>
     </View>
   );

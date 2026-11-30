@@ -30,34 +30,72 @@ export function VoiceStudioHero({
   const progressPct = Math.min(100, (count / 4) * 100);
   const dashOffset = CIRCUMFERENCE * (1 - progressPct / 100);
 
+  const progressRing = (
+    <div
+      role="progressbar"
+      aria-label={`Tiến độ 4 lời nhắn gia đình: ${count} trên 4`}
+      aria-valuemin={0}
+      aria-valuemax={4}
+      aria-valuenow={count}
+      className="relative h-[74px] w-[74px] sm:h-[78px] sm:w-[78px] flex items-center justify-center"
+    >
+      <svg viewBox="0 0 78 78" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="39" cy="39" r={RADIUS} fill="none" strokeWidth="7" className="stroke-bg-muted" />
+        <circle
+          cx="39"
+          cy="39"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={CIRCUMFERENCE}
+          strokeDashoffset={dashOffset}
+          className={clsx(
+            "lumo-dial-progress",
+            count === 4 ? "stroke-safe-ink" : count > 0 ? "stroke-accent-ink" : "stroke-offline"
+          )}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-base font-bold text-ink tabular-nums leading-none">{count}/4</span>
+        <span className="text-[10px] font-semibold text-ink-muted mt-0.5 leading-none">bản thu</span>
+      </div>
+    </div>
+  );
+
   return (
     <section className="lumo-card lumo-hero-ambient p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-2.5 min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge
-            tone={hubOnline ? "safe" : hasHub ? "warn" : "offline"}
-            label={
-              hubOnline
-                ? "LUMO Hub sẵn sàng phát"
-                : hasHub
-                  ? "Tự đồng bộ khi Hub có mạng"
-                  : "Chưa ghép LUMO Hub"
-            }
-          />
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums">
-            <Radio aria-hidden="true" className="h-3 w-3 text-accent-ink" />
-            <span>Tổng thời lượng {formatDurationSec(totalMs)}</span>
-          </span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-2 min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                tone={hubOnline ? "safe" : hasHub ? "warn" : "offline"}
+                label={
+                  hubOnline
+                    ? "LUMO Hub sẵn sàng phát"
+                    : hasHub
+                      ? "Tự đồng bộ khi Hub có mạng"
+                      : "Chưa ghép LUMO Hub"
+                }
+              />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
+                <Radio aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+                <span>Tổng thời lượng {formatDurationSec(totalMs)}</span>
+              </span>
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
+              Studio Lời Nhắn Gia Đình
+            </h1>
+          </div>
+
+          <div className="sm:hidden shrink-0">{progressRing}</div>
         </div>
 
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-            Studio Lời Nhắn Gia Đình
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed text-pretty">
-            Thu giọng nói ấm áp của con cháu (tối đa 30 giây) để LUMO Hub tự phát cho ba mẹ theo lịch nhắc hoặc khi chạm nút giữa.
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed text-pretty">
+          Thu giọng nói ấm áp của con cháu (tối đa 30 giây) để LUMO Hub tự phát cho ba mẹ theo lịch nhắc hoặc khi chạm nút giữa.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
           <TouchButton size="md" onClick={onQuickRecordNext}>
@@ -81,37 +119,8 @@ export function VoiceStudioHero({
         </div>
       </div>
 
-      <div className="flex items-center gap-3 sm:flex-col sm:justify-center sm:px-3 shrink-0 self-start sm:self-center">
-        <div
-          role="progressbar"
-          aria-label={`Tiến độ 4 lời nhắn gia đình: ${count} trên 4`}
-          aria-valuemin={0}
-          aria-valuemax={4}
-          aria-valuenow={count}
-          className="relative h-[78px] w-[78px] flex items-center justify-center"
-        >
-          <svg viewBox="0 0 78 78" className="h-full w-full -rotate-90" aria-hidden="true">
-            <circle cx="39" cy="39" r={RADIUS} fill="none" strokeWidth="7" className="stroke-border" />
-            <circle
-              cx="39"
-              cy="39"
-              r={RADIUS}
-              fill="none"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={dashOffset}
-              className={clsx(
-                "lumo-dial-progress",
-                count === 4 ? "stroke-safe-ink" : count > 0 ? "stroke-accent-ink" : "stroke-offline"
-              )}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-base font-bold text-ink tabular-nums leading-none">{count}/4</span>
-            <span className="text-[10px] font-semibold text-ink-muted mt-0.5 leading-none">bản thu</span>
-          </div>
-        </div>
+      <div className="hidden sm:flex items-center justify-center px-3 shrink-0">
+        {progressRing}
       </div>
     </section>
   );

@@ -35,36 +35,35 @@ export function PairingStatusBanner({
         </div>
         <Link
           href="/binh-an"
-          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap shrink-0"
+          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn bg-bg-muted px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap shrink-0"
         >
           <span>Về Bình An</span>
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink">
             <Cpu aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>LUMO Hub:</span>
+            <span>LUMO Hub</span>
             <StatusBadge
               tone={!hasHub ? "offline" : hubOnline ? "safe" : "warn"}
               label={!hasHub ? "Chưa ghép" : hubOnline ? "Trực tuyến" : "Đã ghép"}
             />
           </span>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink tabular-nums">
             <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
             <span>LUMO Band: {bandsCount}/2</span>
           </span>
         </div>
 
-        <ol className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-          {STEPS.map((st, idx) => {
+        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-secondary">
+          {STEPS.map((st) => {
             const Icon = st.icon;
             return (
-              <li key={st.num} className="inline-flex items-center gap-1.5">
-                {idx > 0 ? <span aria-hidden="true" className="text-ink-muted">·</span> : null}
+              <li key={st.num} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent-ink tabular-nums">
                   {st.num}
                 </span>

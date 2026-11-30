@@ -44,14 +44,14 @@ export function BandCompanionCard({
     band.wear_mode === "chest_pendant" ? "Đổi sang Band đeo tay" : "Đổi sang Band đeo cổ";
 
   return (
-    <div className="lumo-subcard lumo-card-interactive p-3.5 space-y-2.5">
+    <div className="py-3 first:pt-0 last:pb-0 space-y-2.5">
       <div className="flex items-center gap-3">
         <Image
           src={imgSrc}
           alt={`LUMO Band (${wearLabel}) của ${band.elder_name}`}
           width={48}
           height={48}
-          className="h-12 w-12 rounded-subcard border border-border bg-surface object-cover shrink-0"
+          className="h-12 w-12 rounded-subcard bg-bg-muted object-cover shrink-0"
         />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{band.elder_name}</p>
@@ -64,17 +64,14 @@ export function BandCompanionCard({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <StatusBadge tone={badgeTone} label={badgeText} />
-        <span className="rounded-btn border border-border bg-surface px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-ink-secondary tabular-nums">
-          {band.steps_today.toLocaleString("vi-VN")} bước
-        </span>
-        <span className="rounded-btn border border-border bg-surface px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-ink-secondary tabular-nums">
-          {band.activity_minutes_today} phút vận động
+        <span className="text-xs font-medium text-ink-secondary tabular-nums">
+          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút vận động
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
+      <div className="grid grid-cols-2 gap-2 pt-0.5">
         <TouchButton
           variant="secondary"
           size="sm"
@@ -87,9 +84,9 @@ export function BandCompanionCard({
           <span>{nextActionLabel}</span>
         </TouchButton>
         <TouchButton
-          variant="ghost"
+          variant="secondary"
           size="sm"
-          className="min-h-[40px] border border-border/70 bg-surface/60 whitespace-nowrap"
+          className="min-h-[40px] whitespace-nowrap"
           onClick={onManageBands}
         >
           Gán Ba / Mẹ

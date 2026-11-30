@@ -11,11 +11,11 @@ interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  safe: "bg-safe-soft text-safe-ink border-safe/25",
-  warn: "bg-warn-soft text-warn-ink border-warn/30",
-  danger: "bg-danger-soft text-danger-ink border-danger/30",
-  offline: "bg-offline-soft text-ink-secondary border-offline/30",
-  accent: "bg-accent-soft text-accent-ink border-accent/25",
+  safe: "bg-safe-soft text-safe-ink",
+  warn: "bg-warn-soft text-warn-ink",
+  danger: "bg-danger-soft text-danger-ink",
+  offline: "bg-offline-soft text-ink",
+  accent: "bg-accent-soft text-accent-ink",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
@@ -35,7 +35,7 @@ export function StatusBadge({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap shrink-0",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap shrink-0",
         TONE_CLASSES[tone],
         className
       )}
@@ -43,7 +43,7 @@ export function StatusBadge({
       <span
         aria-hidden="true"
         className={clsx(
-          "h-1.5 w-1.5 shrink-0 rounded-full",
+          "h-2 w-2 shrink-0 rounded-full",
           DOT_CLASSES[tone],
           pulse && "lumo-pulse-dot"
         )}

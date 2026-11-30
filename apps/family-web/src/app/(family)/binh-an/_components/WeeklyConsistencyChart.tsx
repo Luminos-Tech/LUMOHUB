@@ -63,8 +63,8 @@ export function WeeklyConsistencyChart({
                   dot.checked_in ? "Đã điểm danh" : "Chưa ghi nhận"
                 }`}
                 className={clsx(
-                  "lumo-pressable min-h-[54px] rounded-subcard border py-1.5 px-1 flex flex-col items-center justify-between gap-1.5 bg-surface-elevated hover:border-border-strong",
-                  isToday ? "border-accent/45" : "border-border"
+                  "lumo-pressable min-h-[54px] rounded-subcard py-1.5 px-1 flex flex-col items-center justify-center gap-1.5 transition-colors hover:bg-bg-muted/70",
+                  isToday && "bg-accent-soft"
                 )}
               >
                 <span
@@ -75,19 +75,19 @@ export function WeeklyConsistencyChart({
                 >
                   {getShortWeekdayVi(dot.date)}
                 </span>
-                <div className="w-4 h-5 rounded-full bg-bg-muted/80 p-0.5 flex items-end justify-center overflow-hidden">
-                  <span
-                    aria-hidden="true"
-                    className={clsx(
-                      "w-full rounded-full transition-all duration-300 flex items-center justify-center",
-                      dot.checked_in ? "h-full bg-safe" : "h-1.5 bg-border-strong"
-                    )}
-                  >
-                    {dot.checked_in ? (
-                      <Check aria-hidden="true" className="h-2.5 w-2.5 text-on-accent stroke-[3]" />
-                    ) : null}
-                  </span>
-                </div>
+                <span
+                  aria-hidden="true"
+                  className={clsx(
+                    "h-6 w-6 rounded-full flex items-center justify-center transition-colors",
+                    dot.checked_in ? "bg-safe text-on-accent" : "bg-bg-muted"
+                  )}
+                >
+                  {dot.checked_in ? (
+                    <Check aria-hidden="true" className="h-3.5 w-3.5 stroke-[3]" />
+                  ) : (
+                    <span className="h-2 w-2 rounded-full bg-ink-muted" />
+                  )}
+                </span>
               </button>
             );
           })}

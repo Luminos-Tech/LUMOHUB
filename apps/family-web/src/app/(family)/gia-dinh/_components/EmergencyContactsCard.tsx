@@ -50,9 +50,9 @@ export function EmergencyContactsCard({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="lumo-subcard p-3 flex items-center justify-between gap-2.5">
-          <div className="flex items-start gap-2 min-w-0">
+      <div className="divide-y divide-border">
+        <div className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             <MapPin aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Địa chỉ nhà ba mẹ</p>
@@ -65,7 +65,7 @@ export function EmergencyContactsCard({
             <button
               type="button"
               onClick={() => void handleCopyAddress()}
-              className="lumo-pressable min-h-[36px] shrink-0 inline-flex items-center gap-1 rounded-btn border border-border bg-surface px-2.5 text-xs font-semibold text-accent-ink hover:bg-bg-muted"
+              className="lumo-pressable min-h-[36px] shrink-0 inline-flex items-center gap-1 rounded-btn bg-bg-muted px-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft/75"
             >
               {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
               <span>{copied ? "Đã chép" : "Chép"}</span>
@@ -73,8 +73,8 @@ export function EmergencyContactsCard({
           ) : null}
         </div>
 
-        <div className="lumo-subcard p-3 flex items-center justify-between gap-2.5">
-          <div className="flex items-start gap-2 min-w-0">
+        <div className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             <PhoneCall aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Hàng xóm hỗ trợ gần nhà</p>
@@ -96,7 +96,7 @@ export function EmergencyContactsCard({
           ) : null}
         </div>
 
-        <div className="lumo-subcard p-3 flex items-start gap-2">
+        <div className="py-3 first:pt-1 last:pb-1 flex items-start gap-2.5">
           <MoonStar aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Giờ yên tĩnh &amp; Im lặng</p>

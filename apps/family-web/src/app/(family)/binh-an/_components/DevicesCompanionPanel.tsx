@@ -117,9 +117,9 @@ export function DevicesCompanionPanel({
       </div>
 
       {hub ? (
-        <div className="lumo-subcard lumo-card-interactive p-3.5 space-y-2.5">
+        <div className="pt-3.5 border-t border-border space-y-2.5">
           <div className="flex items-center gap-3">
-            <div className="h-14 w-14 rounded-subcard border border-border bg-surface overflow-hidden shrink-0">
+            <div className="h-14 w-14 rounded-subcard bg-bg-muted overflow-hidden shrink-0">
               <Image
                 src={hubImageSrc}
                 alt="Thiết bị LUMO Hub đặt tại nhà ba mẹ"
@@ -141,35 +141,40 @@ export function DevicesCompanionPanel({
                   : "Chưa có tín hiệu"}
               </p>
             </div>
-            <BatteryRingGauge pct={hub.battery_pct} charging={hub.is_charging_ac} size={46} label="Pin dự phòng LUMO Hub" />
+            <BatteryRingGauge pct={hub.battery_pct} charging={hub.is_charging_ac} size={50} label="Pin dự phòng LUMO Hub" />
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-[11px] sm:text-xs font-semibold text-ink-secondary">
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-ink-secondary">
+            <span className="inline-flex items-center gap-1.5">
               {hub.is_charging_ac ? (
-                <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />
+                <BatteryCharging aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
               ) : hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-danger-ink" />
+                <BatteryWarning aria-hidden="true" className="h-4 w-4 text-danger-ink shrink-0" />
               ) : (
-                <BatteryMedium aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink" />
+                <BatteryMedium aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />
               )}
               <span>{hub.is_charging_ac ? "Đang cắm điện" : "Pin dự phòng"}</span>
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5">
-              {hubOnline ? <Wifi aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" /> : <WifiOff aria-hidden="true" className="h-3.5 w-3.5 text-offline" />}
+            <span aria-hidden="true" className="text-ink-muted">·</span>
+
+            <span className="inline-flex items-center gap-1.5">
+              {hubOnline ? <Wifi aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" /> : <WifiOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />}
               <span>{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</span>
             </span>
 
             {hub.mic_muted_hw ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-offline-soft px-2.5 py-0.5">
-                <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline" />
-                <span>Mic đang tắt</span>
-              </span>
+              <>
+                <span aria-hidden="true" className="text-ink-muted">·</span>
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <MicOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />
+                  <span>Mic đang tắt</span>
+                </span>
+              </>
             ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
             <TouchButton
               variant="secondary"
               size="sm"
@@ -179,12 +184,12 @@ export function DevicesCompanionPanel({
               onClick={() => void handleSelfTest()}
             >
               <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
-              <span>Thử âm thanh & Đèn</span>
+              <span>Thử âm thanh &amp; Đèn</span>
             </TouchButton>
             <TouchButton
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              className="min-h-[40px] border border-border/70 bg-surface/60 whitespace-nowrap"
+              className="min-h-[40px] whitespace-nowrap"
               onClick={onOpenHubSheet}
             >
               <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -193,14 +198,14 @@ export function DevicesCompanionPanel({
           </div>
         </div>
       ) : (
-        <div className="lumo-subcard p-3.5 space-y-2.5">
+        <div className="pt-3.5 border-t border-border space-y-3">
           <div className="flex items-center gap-3">
             <Image
               src="/images/products/setup-qr-pairing.webp"
               alt="Mặt đáy LUMO Hub có mã QR ghép nối"
               width={56}
               height={56}
-              className="h-14 w-14 rounded-subcard border border-border bg-surface object-cover shrink-0"
+              className="h-14 w-14 rounded-subcard bg-bg-muted object-cover shrink-0"
             />
             <p className="text-xs sm:text-sm text-ink-secondary flex-1 leading-relaxed">
               Quét mã QR dưới đáy LUMO Hub để theo dõi nguồn điện, pin và điểm danh cùng ba mẹ.
@@ -222,8 +227,8 @@ export function DevicesCompanionPanel({
       )}
 
       {hub ? (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 px-1">
+        <div className="pt-3.5 border-t border-border space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
               <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
               <span>LUMO Band của ba mẹ · {bands.length}/2</span>
@@ -240,18 +245,22 @@ export function DevicesCompanionPanel({
             ) : null}
           </div>
 
-          {bands.map((band) => (
-            <BandCompanionCard
-              key={band.id}
-              band={band}
-              busy={busyKey === `band-${band.id}`}
-              onToggleWearMode={(id, cur) => void handleToggleWearMode(id, cur)}
-              onManageBands={onManageBands}
-            />
-          ))}
+          {bands.length > 0 ? (
+            <div className="divide-y divide-border">
+              {bands.map((band) => (
+                <BandCompanionCard
+                  key={band.id}
+                  band={band}
+                  busy={busyKey === `band-${band.id}`}
+                  onToggleWearMode={(id, cur) => void handleToggleWearMode(id, cur)}
+                  onManageBands={onManageBands}
+                />
+              ))}
+            </div>
+          ) : null}
 
           {bands.length < 2 ? (
-            <div className="rounded-subcard border border-dashed border-border-strong bg-surface-elevated p-3.5 space-y-2.5">
+            <div className="rounded-subcard border border-dashed border-border-strong bg-transparent p-3.5 space-y-2.5">
               <div>
                 <p className="text-sm font-bold text-ink">Thêm LUMO Band</p>
                 <p className="text-xs text-ink-secondary mt-0.5">

@@ -99,16 +99,14 @@ export function FamilyShell({
         <div className="lumo-brand-bar w-full" aria-hidden="true" />
         <div className="mx-auto max-w-5xl px-4 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
           <Link href="/binh-an" className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-subcard border border-border bg-surface p-1 shadow-lumo-card">
-              <Image
-                src="/brand/logo-luminostech.png"
-                alt="Logo Luminos Tech"
-                width={28}
-                height={28}
-                className="h-7 w-7 object-contain"
-                priority
-              />
-            </span>
+            <Image
+              src="/brand/logo-luminostech.png"
+              alt="Logo Luminos Tech"
+              width={32}
+              height={32}
+              className="h-8 w-8 object-contain shrink-0"
+              priority
+            />
             <div className="min-w-0 leading-tight">
               <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Gia Đình</p>
               <p className="text-[11px] text-ink-muted truncate">An tâm mỗi ngày</p>
@@ -164,7 +162,10 @@ export function FamilyShell({
             {hub ? (
               <Link
                 href="/binh-an"
-                className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-secondary hover:border-border-strong whitespace-nowrap"
+                className={clsx(
+                  "lumo-pressable hidden lg:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold hover:opacity-90 whitespace-nowrap",
+                  hubOnline ? "bg-safe-soft text-safe-ink" : "bg-offline-soft text-ink"
+                )}
               >
                 <span
                   aria-hidden="true"
@@ -201,7 +202,7 @@ export function FamilyShell({
               onClick={toggleTheme}
               aria-label={resolved === "dark" ? "Chuyển sang giao diện sáng Luminos" : "Chuyển sang giao diện tối Sapphire"}
               title={resolved === "dark" ? "Giao diện sáng Luminos" : "Giao diện tối Sapphire"}
-              className="lumo-pressable min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink"
+              className="lumo-pressable min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-bg-muted text-ink-secondary hover:bg-accent-soft hover:text-ink"
             >
               {resolved === "dark" ? (
                 <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />
@@ -214,10 +215,10 @@ export function FamilyShell({
               href="/tai-khoan"
               aria-label="Quản lý tài khoản cá nhân"
               className={clsx(
-                "lumo-pressable min-h-[40px] inline-flex items-center gap-2 rounded-full border pl-1 pr-1 sm:pr-3 py-0.5 transition-colors",
+                "lumo-pressable min-h-[40px] inline-flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-0.5 transition-colors",
                 pathname === "/tai-khoan"
-                  ? "border-accent bg-accent-soft text-accent-ink"
-                  : "border-border bg-surface text-ink hover:bg-bg-muted"
+                  ? "bg-accent-soft text-accent-ink"
+                  : "bg-bg-muted text-ink hover:bg-accent-soft"
               )}
             >
               <UserAvatar fullName={user?.full_name} size="sm" active={pathname === "/tai-khoan"} />

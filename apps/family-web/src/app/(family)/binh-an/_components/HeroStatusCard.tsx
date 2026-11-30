@@ -132,7 +132,7 @@ export function HeroStatusCard({
         <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-3 gap-1 sm:gap-2 py-1">
         <TelemetryDial
           title="Bình An"
           valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
@@ -174,7 +174,7 @@ export function HeroStatusCard({
       {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
         <div className="flex flex-wrap gap-2">
           {!hub.is_charging_ac ? (
-            <span className="inline-flex items-center gap-1.5 rounded-subcard border border-warn/35 bg-warn-soft px-3 py-1.5 text-xs font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
               {hub.battery_pct !== null && hub.battery_pct < 25 ? (
                 <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
               ) : (
@@ -187,7 +187,7 @@ export function HeroStatusCard({
             </span>
           ) : null}
           {hub.mic_muted_hw ? (
-            <span className="inline-flex items-center gap-1.5 rounded-subcard border border-border bg-offline-soft px-3 py-1.5 text-xs font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-offline-soft px-3 py-1 text-xs font-semibold text-ink-secondary">
               <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
               <span>Công tắc mic trên Hub đang tắt</span>
             </span>
@@ -195,7 +195,7 @@ export function HeroStatusCard({
         </div>
       ) : null}
 
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+      <div className="space-y-2.5">
         {hub ? (
           <TouchButton size="md" className="w-full sm:w-auto whitespace-nowrap" onClick={onSpeakClick}>
             <MessageSquareHeart aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -213,7 +213,7 @@ export function HeroStatusCard({
               <a
                 key={elder.id}
                 href={`tel:${elder.phone?.trim()}`}
-                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn border border-border bg-surface-elevated px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap"
+                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-bg-muted px-3.5 py-2 text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap"
               >
                 <Phone aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
                 <span className="truncate">Gọi {elder.display_name}</span>
@@ -222,7 +222,7 @@ export function HeroStatusCard({
             {hubStale && neighborPhone ? (
               <a
                 href={`tel:${neighborPhone}`}
-                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn border border-warn/40 bg-warn-soft px-3.5 py-2 text-sm font-semibold text-ink hover:opacity-90 whitespace-nowrap"
+                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-warn-soft px-3.5 py-2 text-sm font-semibold text-warn-ink hover:opacity-90 whitespace-nowrap"
               >
                 <ShieldAlert aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />
                 <span className="truncate">Nhờ {neighborName}</span>

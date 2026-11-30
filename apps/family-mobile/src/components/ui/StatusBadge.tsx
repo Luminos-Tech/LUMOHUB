@@ -20,14 +20,14 @@ export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
 
   const palette =
     tone === "safe"
-      ? { bg: colors.safeSoft, fg: colors.safeInk, border: colors.safe }
+      ? { bg: colors.safeSoft, fg: colors.safeInk, dot: colors.safeInk }
       : tone === "warn"
-        ? { bg: colors.warnSoft, fg: colors.warnInk, border: colors.warn }
+        ? { bg: colors.warnSoft, fg: colors.warnInk, dot: colors.warnInk }
         : tone === "danger"
-          ? { bg: colors.dangerSoft, fg: colors.dangerInk, border: colors.danger }
+          ? { bg: colors.dangerSoft, fg: colors.dangerInk, dot: colors.dangerInk }
           : tone === "accent"
-            ? { bg: colors.accentSoft, fg: colors.accentInk, border: colors.borderStrong }
-            : { bg: colors.offlineSoft, fg: colors.textSecondary, border: colors.border };
+            ? { bg: colors.accentSoft, fg: colors.accentInk, dot: colors.accentInk }
+            : { bg: colors.offlineSoft, fg: colors.text, dot: colors.offline };
 
   useEffect(() => {
     if (!pulse || reducedMotion) {
@@ -60,21 +60,19 @@ export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
         alignSelf: "flex-start",
         flexDirection: "row",
         alignItems: "center",
-        gap: 5,
+        gap: 6,
         backgroundColor: palette.bg,
-        borderColor: palette.border,
-        borderWidth: 1,
         borderRadius: LUMO_RADIUS.pill,
-        paddingHorizontal: 9,
+        paddingHorizontal: 10,
         paddingVertical: 4,
       }}
     >
       <Animated.View
         style={{
-          width: 6,
-          height: 6,
+          width: 7,
+          height: 7,
           borderRadius: LUMO_RADIUS.pill,
-          backgroundColor: palette.fg,
+          backgroundColor: palette.dot,
           opacity: pulse && !reducedMotion ? pulseAnim : 1,
         }}
       />

@@ -198,10 +198,10 @@ export default function LichNhacPage() {
                     aria-pressed={Boolean(matched)}
                     onClick={() => void handleQuickPreset(preset)}
                     className={clsx(
-                      "lumo-pressable min-h-[46px] rounded-subcard border px-3 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left",
+                      "lumo-pressable min-h-[46px] rounded-btn px-3 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors",
                       matched
-                        ? "border-accent bg-accent-soft text-accent-ink"
-                        : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong"
+                        ? "bg-accent-soft text-accent-ink"
+                        : "bg-bg-muted text-ink hover:bg-accent-soft"
                     )}
                   >
                     <span className="text-xs sm:text-sm font-bold leading-tight">{preset.label}</span>

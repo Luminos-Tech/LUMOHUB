@@ -75,7 +75,7 @@ export default function TaiKhoanPage() {
                 label={user?.role === "admin" ? "Quản trị viên" : "Tài khoản gia đình"}
               />
             </div>
-            <p className="text-xs sm:text-sm text-ink-secondary truncate">
+            <p className="text-xs sm:text-sm text-ink-secondary break-words">
               {user?.email || "--"} · Quản lý giao diện, bảo mật và các thiết bị đã đăng nhập
             </p>
           </div>
@@ -83,7 +83,7 @@ export default function TaiKhoanPage() {
 
         <Link
           href="/binh-an"
-          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-bg-muted whitespace-nowrap shrink-0"
+          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn bg-bg-muted px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap shrink-0"
         >
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Về Bình An</span>
@@ -109,10 +109,10 @@ export default function TaiKhoanPage() {
                     aria-pressed={active}
                     onClick={() => setMode(opt.value)}
                     className={clsx(
-                      "lumo-pressable rounded-subcard border p-3 text-left flex flex-col gap-2.5 transition-colors",
+                      "lumo-pressable rounded-subcard p-3 text-left flex flex-col gap-2.5 transition-colors",
                       active
-                        ? "border-accent bg-accent-soft/55"
-                        : "border-border bg-surface-elevated hover:border-border-strong"
+                        ? "bg-accent-soft ring-2 ring-accent"
+                        : "bg-bg-muted hover:bg-accent-soft"
                     )}
                   >
                     <div className={clsx("h-12 w-full rounded-btn relative overflow-hidden", opt.swatchClass)}>

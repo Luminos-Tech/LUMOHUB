@@ -156,6 +156,9 @@ export function VoiceSlotCard({
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
         <View style={{ flex: 1, gap: 4 }}>
+          <AppText variant="caption" color={colors.textMuted} style={{ fontFamily: "BeVietnamPro_700Bold" }}>
+            Mục {slot.order}
+          </AppText>
           <AppText variant="h2">{slot.label}</AppText>
           <AppText variant="secondary">{slot.hint}</AppText>
         </View>
@@ -163,11 +166,11 @@ export function VoiceSlotCard({
       </View>
 
       {!voice && !draft ? (
-        <SurfaceCard elevated style={{ padding: 10 }}>
-          <AppText variant="caption" style={{ fontStyle: "italic" }}>
+        <View style={{ borderLeftWidth: 2, borderLeftColor: colors.accentInk, paddingLeft: 10, paddingVertical: 2 }}>
+          <AppText variant="caption" color={colors.textSecondary} style={{ fontStyle: "italic" }}>
             Gợi ý: &ldquo;{slot.samplePhrase}&rdquo;
           </AppText>
-        </SurfaceCard>
+        </View>
       ) : null}
 
       <VoicePreviewBox

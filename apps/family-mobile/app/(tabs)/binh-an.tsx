@@ -94,9 +94,7 @@ export default function BinhAnScreen() {
                     minHeight: 44,
                     paddingHorizontal: 14,
                     borderRadius: LUMO_RADIUS.pill,
-                    borderWidth: 1,
-                    borderColor: selected ? colors.accent : colors.border,
-                    backgroundColor: selected ? colors.accentSoft : colors.surface,
+                    backgroundColor: selected ? colors.accentSoft : colors.bgMuted,
                     alignItems: "center",
                     justifyContent: "center",
                   }}

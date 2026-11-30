@@ -69,19 +69,17 @@ export function VoiceSlotCard({
       : `Đang đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
-    <article className="relative overflow-hidden lumo-card lumo-card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute top-3 right-4 text-3xl sm:text-4xl font-bold text-ink/10 tabular-nums leading-none"
-      >
-        {slot.order}
-      </span>
-
+    <article className="lumo-card lumo-card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5">
       <div className="space-y-3">
-        <div className="flex items-start justify-between gap-2 pr-10">
-          <span className={clsx("h-10 w-10 rounded-subcard flex items-center justify-center shrink-0", SLOT_STYLE[slot.slot_key].badgeClass)}>
-            {SLOT_STYLE[slot.slot_key].icon}
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className={clsx("h-10 w-10 rounded-subcard flex items-center justify-center shrink-0", SLOT_STYLE[slot.slot_key].badgeClass)}>
+              {SLOT_STYLE[slot.slot_key].icon}
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-ink-muted tabular-nums">
+              Mục {slot.order}
+            </span>
+          </div>
           <StatusBadge tone={syncTone} label={syncLabel} />
         </div>
 
@@ -91,7 +89,7 @@ export function VoiceSlotCard({
         </div>
 
         {voice ? (
-          <div className="lumo-subcard px-3 py-2.5 flex items-center justify-between gap-3">
+          <div className="rounded-btn bg-bg-muted px-3 py-2.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1 h-5 flex-1" aria-hidden="true">
               {WAVE_BARS.map((pct, i) => (
                 <span
@@ -109,14 +107,14 @@ export function VoiceSlotCard({
             </span>
           </div>
         ) : (
-          <p className="lumo-subcard px-3 py-2 text-xs text-ink-secondary italic leading-relaxed">
+          <p className="border-l-2 border-accent/45 pl-3 py-0.5 text-xs text-ink-secondary italic leading-relaxed">
             Gợi ý đọc thử: &ldquo;{slot.samplePhrase}&rdquo;
           </p>
         )}
       </div>
 
       {quietConfirm ? (
-        <div className="rounded-subcard border border-warn/40 bg-warn-soft p-3 space-y-2">
+        <div className="rounded-subcard bg-warn-soft p-3 space-y-2">
           <p className="text-xs font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát lên Hub ngay?</p>
           <div className="flex flex-wrap gap-2">
             <TouchButton size="sm" loading={busy} onClick={() => void handleQuickPlay(true)}>Phát ngay</TouchButton>

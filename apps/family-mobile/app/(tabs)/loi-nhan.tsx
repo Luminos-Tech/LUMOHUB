@@ -69,7 +69,7 @@ export default function LoiNhanScreen() {
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <SurfaceCard elevated style={{ gap: 10 }}>
+            <SurfaceCard style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <AppText variant="h2">Studio lời nhắn</AppText>
                 <StatusBadge
