@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -27,12 +27,14 @@ def get_vapid_public_key(_: User = Depends(get_current_v2_user)):
 @router.post("/push/mobile-token", response_model=MobileTokenRead)
 def register_mobile_push_token(
     body: MobileTokenRegister,
+    request: Request,
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
     tok = upsert_mobile_push_token(
         db,
         user_id=user.id,
+        session_family_id=request.state.session_family_id,
         platform=body.platform,
         push_token=body.push_token.strip(),
         token_provider=body.token_provider,

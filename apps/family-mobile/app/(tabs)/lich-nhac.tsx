@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { CalendarClock, Plus } from "lucide-react-native";
+import { CalendarClock, ChevronRight, Mic } from "lucide-react-native";
 import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
@@ -11,18 +11,13 @@ import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
+import { NextScheduleHero } from "@/features/lich-nhac/NextScheduleHero";
+import { QUICK_CHECKIN_PRESETS, QuickCheckinPresetsCard } from "@/features/lich-nhac/QuickCheckinPresetsCard";
 import { ScheduleFormModal } from "@/features/lich-nhac/ScheduleFormModal";
 import { ScheduleRowCard } from "@/features/lich-nhac/ScheduleRowCard";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
-
-const QUICK_PRESETS = [
-  { hhmm: "08:00", label: "Chào sáng", title: "Nhắc điểm danh buổi sáng" },
-  { hhmm: "12:00", label: "Nghỉ trưa", title: "Nhắc điểm danh buổi trưa" },
-  { hhmm: "20:00", label: "Buổi tối", title: "Nhắc điểm danh buổi tối" },
-] as const;
 
 function periodOfTime(hhmm: string): "morning" | "afternoon" | "evening" {
   const hour = Number(hhmm.slice(0, 2));
@@ -84,7 +79,7 @@ export default function LichNhacScreen() {
     }
   };
 
-  const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
+  const handleQuickPreset = async (preset: (typeof QUICK_CHECKIN_PRESETS)[number]) => {
     if (activeHouseholdId === null || presetBusy) return;
     setPresetBusy(true);
     setActionError(null);
@@ -111,6 +106,7 @@ export default function LichNhacScreen() {
   };
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
+  const enabledCount = schedules.filter((s) => s.is_enabled).length;
   const sections: { key: "morning" | "afternoon" | "evening"; title: string }[] = [
     { key: "morning", title: "Buổi sáng (05:00 – 11:59)" },
     { key: "afternoon", title: "Buổi trưa và chiều (12:00 – 17:59)" },
@@ -119,8 +115,10 @@ export default function LichNhacScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <MobileTopBar title="Lịch nhắc" subtitle="Lời nhắc tự phát đúng giờ qua LUMO Hub" />
+
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -136,7 +134,6 @@ export default function LichNhacScreen() {
           />
         }
       >
-        <MobileTopBar title="Lịch nhắc" subtitle="Lời nhắc tự phát đúng giờ qua LUMO Hub" />
         <OfflineDegradedBanner />
 
         {loadingBootstrap ? (
@@ -153,60 +150,16 @@ export default function LichNhacScreen() {
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <SurfaceCard style={{ gap: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="caption">Lời nhắc sắp tới</AppText>
-                  <AppText variant="h2" numberOfLines={1}>
-                    {nextSchedule ? `${nextSchedule.time_of_day} · ${nextSchedule.title}` : "Chưa có lịch nhắc đang bật"}
-                  </AppText>
-                </View>
-                <TouchButton
-                  icon={<Plus size={16} color={colors.onAccent} />}
-                  onPress={() => {
-                    setEditing(null);
-                    setModalOpen(true);
-                  }}
-                >
-                  Thêm
-                </TouchButton>
-              </View>
-
-              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 8 }}>
-                <AppText variant="caption">Bật nhanh nhắc điểm danh trong ngày:</AppText>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {QUICK_PRESETS.map((preset) => {
-                    const active = schedules.some((s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm && s.is_enabled);
-                    return (
-                      <Pressable
-                        key={preset.hhmm}
-                        disabled={presetBusy}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Bật hoặc tắt ${preset.label} lúc ${preset.hhmm}`}
-                        onPress={() => void handleQuickPreset(preset)}
-                        style={{
-                          flex: 1,
-                          minHeight: 48,
-                          borderRadius: LUMO_RADIUS.subcard,
-                          backgroundColor: active ? colors.accentSoft : colors.bgMuted,
-                          opacity: presetBusy ? 0.6 : 1,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          paddingVertical: 6,
-                        }}
-                      >
-                        <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary} style={{ fontFamily: "BeVietnamPro_700Bold" }}>
-                          {preset.label}
-                        </AppText>
-                        <AppText variant="num" color={active ? colors.accentInk : colors.textMuted} style={{ fontSize: 12 }}>
-                          {preset.hhmm}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </SurfaceCard>
+            <NextScheduleHero
+              nextSchedule={nextSchedule}
+              enabledCount={enabledCount}
+              totalCount={schedules.length}
+              voiceTitle={nextSchedule?.voice_message_id ? voiceTitleById.get(nextSchedule.voice_message_id) ?? null : null}
+              onAdd={() => {
+                setEditing(null);
+                setModalOpen(true);
+              }}
+            />
 
             {actionError ? (
               <SurfaceCard tone="danger" style={{ padding: 12 }}>
@@ -232,8 +185,15 @@ export default function LichNhacScreen() {
                   .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
                 if (items.length === 0) return null;
                 return (
-                  <SurfaceCard key={sec.key} style={{ gap: 2 }}>
-                    <AppText variant="caption" style={{ paddingBottom: 4 }}>{sec.title}</AppText>
+                  <SurfaceCard key={sec.key} style={{ gap: 4 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 4 }}>
+                      <AppText variant="caption" color={colors.textMuted} style={{ fontFamily: "BeVietnamPro_700Bold", flexShrink: 1 }}>
+                        {sec.title.toUpperCase()}
+                      </AppText>
+                      <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"], flexShrink: 0 }}>
+                        {items.length} mục
+                      </AppText>
+                    </View>
                     {items.map((item, idx) => (
                       <ScheduleRowCard
                         key={item.id}
@@ -241,6 +201,7 @@ export default function LichNhacScreen() {
                         voiceTitle={item.voice_message_id ? voiceTitleById.get(item.voice_message_id) : undefined}
                         busy={busyId === item.id}
                         showDivider={idx > 0}
+                        showBottomRail={idx < items.length - 1}
                         onToggle={(target) => void handleToggle(target)}
                         onEdit={(target) => {
                           setEditing(target);
@@ -252,6 +213,33 @@ export default function LichNhacScreen() {
                 );
               })
             )}
+
+            <QuickCheckinPresetsCard
+              schedules={schedules}
+              busy={presetBusy}
+              onSelectPreset={(preset) => void handleQuickPreset(preset)}
+            />
+
+            <SurfaceCard style={{ padding: 14 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(tabs)/loi-nhan")}
+                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+              >
+                <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Mic size={17} color={colors.accentInk} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AppText variant="label" numberOfLines={1}>Dùng giọng con cháu</AppText>
+                    <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
+                      {voices.length > 0 ? `Đang có ${voices.length}/4 bản thu gán được vào lịch` : "Thu giọng thật trong Studio Lời Nhắn"}
+                    </AppText>
+                  </View>
+                </View>
+                <ChevronRight size={16} color={colors.textMuted} style={{ flexShrink: 0 }} />
+              </Pressable>
+            </SurfaceCard>
           </View>
         )}
       </ScrollView>
@@ -263,9 +251,7 @@ export default function LichNhacScreen() {
           voices={voices}
           editingSchedule={editing}
           onClose={() => setModalOpen(false)}
-          onSaved={async () => {
-            await refreshSchedules();
-          }}
+          onSaved={refreshSchedules}
           onDelete={handleDelete}
         />
       ) : null}

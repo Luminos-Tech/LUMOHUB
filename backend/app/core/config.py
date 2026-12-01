@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     APP_ENV: str = ""
-    APP_VERSION: str = "0.12.0"
+    APP_VERSION: str = "2.1.1"
     DEVICE_LOGS_ENABLED: bool = True
 
     GEMINI_API_KEY: str = ""
@@ -141,6 +141,19 @@ class Settings(BaseSettings):
     REDIS_KEY_PREFIX: str = "lumo:v2"
     UVICORN_WORKERS: int = 1
     SCHEDULER_LOCK_TTL_SECONDS: int = 90
+
+    # ── Audit remediation ──
+    REFRESH_GRACE_SECONDS: int = 5
+    OTA_ALLOWED_HOSTS: str = "ota.luminostech.pro.vn"
+    WEB_PUSH_ALLOWED_HOSTS: str = ""
+
+    @property
+    def ota_allowed_hosts_set(self) -> set[str]:
+        return {h.strip().lower() for h in self.OTA_ALLOWED_HOSTS.split(",") if h.strip()}
+
+    @property
+    def web_push_extra_hosts(self) -> set[str]:
+        return {h.strip().lower() for h in self.WEB_PUSH_ALLOWED_HOSTS.split(",") if h.strip()}
 
     @property
     def is_production(self) -> bool:

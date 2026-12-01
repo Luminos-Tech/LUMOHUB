@@ -7,10 +7,9 @@
 #include "esp_http_server.h"
 #include "esp_system.h"
 #include "esp_netif.h"
+#include "esp_netif_net_stack.h"
 #include "esp_wifi.h"
-#include "lwip/raw.h"
 #include "lwip/pbuf.h"
-#include "lwip/ip4.h"
 #include "lwip/ip_addr.h"
 #include "lwip/udp.h"
 #include "lwip/netif.h"
@@ -34,218 +33,108 @@ static const uint8_t CAPTIVE_IP[4] = {192, 168, 4, 1};
  * Global state
  * ───────────────────────────────────────────────────────────────────────── */
 static httpd_handle_t http_server = NULL;
-static struct raw_pcb *dns_pcb = NULL;
+static struct udp_pcb *dns_pcb = NULL;
 static bool captive_active = false;
 
-/* ─────────────────────────────────────────────────────────────────────────
- * DNS Server (raw lwIP PCB — full IP/UDP header control)
- *
- * Why raw PCB instead of udp_pcb?
- *   - We need to send from the softAP interface's IP (192.168.4.1)
- *   - Raw PCB lets us manually build the complete IP+UDP+DNS response
- *   - udp_pcb would send from whatever route is selected by routing table
- * ───────────────────────────────────────────────────────────────────────── */
-
-/* Build a DNS A-record response for a given query.
- * Returns total response length (IP+UDP+DNS). */
-static int dns_build_full_response(const uint8_t *query, int qlen,
-                                   uint8_t *resp, int rmax)
+/* The UDP stack adds IP and UDP headers. This encoder returns only DNS. */
+static size_t build_dns_response(const uint8_t *query, size_t length, uint8_t *response)
 {
-    if (query == NULL || resp == NULL || qlen < 12 || rmax < 28 + 12 + 16)
+    if (length < 17 || (query[2] & 0xF8U) != 0 || query[4] != 0 || query[5] != 1) {
         return 0;
+    }
 
-    uint16_t tx_id = ((uint16_t)query[0] << 8) | query[1];
-
-    /* Walk QNAME safely within qlen */
-    int qpos = 12;
-    while (qpos < qlen)
-    {
-        uint8_t len = query[qpos];
-        if (len == 0) { qpos++; break; }
-        if ((len & 0xC0) == 0xC0) {
-            if (qpos + 2 > qlen) return 0;
-            qpos += 2;
-            break;
+    size_t question_end = 12;
+    while (question_end < length && query[question_end] != 0) {
+        size_t label_length = query[question_end];
+        if (label_length > 63 || label_length >= length - question_end) {
+            return 0;
         }
-        qpos += 1 + (int)(len & 0x3F);
-        if (qpos > qlen) return 0;
+        question_end += 1 + label_length;
     }
-    if (qpos + 4 > qlen)
+    if (question_end > 12 + 254 || length - question_end < 5) {
         return 0;
+    }
 
-    int question_len = qpos - 12 + 4; /* QNAME + QTYPE(2) + QCLASS(2) */
-    int dns_len = 12 + question_len + 16;
-    int total_len = 20 + 8 + dns_len;
-    if (total_len > rmax)
-        return 0;
-
-    memset(resp, 0, 28);
-    resp[0]  = 0x45;
-    resp[2]  = (uint8_t)((total_len >> 8) & 0xFF);
-    resp[3]  = (uint8_t)(total_len & 0xFF);
-    resp[6]  = 0x40;
-    resp[8]  = 64;
-    resp[9]  = 17;
-    memcpy(&resp[12], CAPTIVE_IP, 4);
-
-    uint8_t *dns = &resp[28];
-    dns[0] = (uint8_t)((tx_id >> 8) & 0xFF);
-    dns[1] = (uint8_t)(tx_id & 0xFF);
-    dns[2] = 0x85;
-    dns[3] = 0x80;
-    dns[4] = 0x00; dns[5] = 0x01;
-    dns[6] = 0x00; dns[7] = 0x01;
-    dns[8] = 0x00; dns[9] = 0x00;
-    dns[10] = 0x00; dns[11] = 0x00;
-
-    memcpy(&dns[12], &query[12], (size_t)question_len);
-    int dp = 12 + question_len;
-
-    dns[dp++] = 0xC0; dns[dp++] = 0x0C;
-    dns[dp++] = 0x00; dns[dp++] = 0x01;
-    dns[dp++] = 0x00; dns[dp++] = 0x01;
-    dns[dp++] = 0x00; dns[dp++] = 0x00;
-    dns[dp++] = 0x01; dns[dp++] = 0x2C;
-    dns[dp++] = 0x00; dns[dp++] = 0x04;
-    memcpy(&dns[dp], CAPTIVE_IP, 4);
-    dp += 4;
-
-    return 28 + dp;
+    /* Answer IN A queries. Return a valid empty answer for other types, including AAAA. */
+    bool answer = query[question_end + 1] == 0 && query[question_end + 2] == 1 &&
+                  query[question_end + 3] == 0 && query[question_end + 4] == 1;
+    question_end += 5;
+    memcpy(response, query, question_end);
+    response[2] = (uint8_t)(0x84U | (query[2] & 1U));
+    response[3] = 0;
+    memset(response + 6, 0, 6);
+    if (!answer) {
+        return question_end;
+    }
+    response[7] = 1;
+    const uint8_t record[] = {0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4};
+    memcpy(response + question_end, record, sizeof(record));
+    memcpy(response + question_end + sizeof(record), CAPTIVE_IP, sizeof(CAPTIVE_IP));
+    return question_end + sizeof(record) + sizeof(CAPTIVE_IP);
 }
 
-static uint8_t dns_raw_recv(void *arg, struct raw_pcb *pcb,
-                            struct pbuf *p, const ip_addr_t *addr)
+static void dns_receive(void *arg, struct udp_pcb *pcb, struct pbuf *packet,
+                        const ip_addr_t *address, u16_t port)
 {
-    (void)arg; (void)pcb; (void)addr;
-
-    if (p == NULL)
-        return 0;
-
-    if (p->len < 40)
-        return 0;
-
-    uint8_t *pkt = (uint8_t *)p->payload;
-    uint8_t ihl = (uint8_t)((pkt[0] & 0x0F) * 4);
-    if (ihl < 20 || p->len < ihl + 8)
-        return 0;
-
-    if (pkt[9] != 17)
-        return 0;
-
-    uint8_t *udp_hdr = pkt + ihl;
-    if (udp_hdr[2] != 0x00 || udp_hdr[3] != 53)
-        return 0;
-
-    uint8_t src_ip[4];
-    memcpy(src_ip, pkt + 12, 4);
-    uint16_t src_port = ((uint16_t)udp_hdr[0] << 8) | udp_hdr[1];
-
-    uint8_t *dns_payload = udp_hdr + 8;
-    int dns_len = p->len - ihl - 8;
-    if (dns_len < 12)
-        goto consume_dns;
-
-    uint8_t resp[512];
-    int resp_len = dns_build_full_response(dns_payload, dns_len, resp, sizeof(resp));
-    if (resp_len <= 28 || resp_len > (int)sizeof(resp))
-        goto consume_dns;
-
-    memcpy(&resp[12], CAPTIVE_IP, 4);
-    memcpy(&resp[16], src_ip, 4);
-
-    /* UDP src port = 53, dest port = original client source port */
-    resp[20] = 0x00; resp[21] = 53;
-    resp[22] = udp_hdr[0]; resp[23] = udp_hdr[1];
-
-    uint16_t udp_total = (uint16_t)(resp_len - 20);
-    resp[24] = (uint8_t)(udp_total >> 8);
-    resp[25] = (uint8_t)(udp_total & 0xFF);
-    resp[26] = 0x00; resp[27] = 0x00;
-
-    resp[10] = 0x00; resp[11] = 0x00;
-    uint32_t sum = 0;
-    for (int i = 0; i < 10; i++)
-    {
-        uint16_t w = ((uint16_t)resp[i * 2] << 8) | resp[i * 2 + 1];
-        sum += w;
+    (void)arg;
+    if (packet == NULL) {
+        return;
     }
-    while (sum >> 16)
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    uint16_t ip_chk = ~(uint16_t)sum;
-    resp[10] = (uint8_t)(ip_chk >> 8);
-    resp[11] = (uint8_t)(ip_chk & 0xFF);
-
-    ESP_LOGD(TAG, "DNS query from %d.%d.%d.%d:%d -> responding with captive IP",
-             src_ip[0], src_ip[1], src_ip[2], src_ip[3], src_port);
-
-    ip_addr_t dst_addr;
-    IP_ADDR4(&dst_addr, src_ip[0], src_ip[1], src_ip[2], src_ip[3]);
-
-    struct pbuf *pb = pbuf_alloc(PBUF_RAW, (u16_t)resp_len, PBUF_RAM);
-    if (pb)
-    {
-        memcpy(pb->payload, resp, (size_t)resp_len);
-        raw_sendto(pcb, pb, &dst_addr);
-        pbuf_free(pb);
+    uint8_t query[512], response[512];
+    if (packet->tot_len <= sizeof(query) && IP_IS_V4(address)) {
+        const u16_t length = pbuf_copy_partial(packet, query, packet->tot_len, 0);
+        const size_t response_length = build_dns_response(query, length, response);
+        if (response_length > 0) {
+            struct pbuf *reply = pbuf_alloc(PBUF_TRANSPORT, (u16_t)response_length, PBUF_RAM);
+            if (reply != NULL) {
+                if (pbuf_take(reply, response, (u16_t)response_length) == ERR_OK) {
+                    (void)udp_sendto(pcb, reply, address, port);
+                }
+                pbuf_free(reply);
+            }
+        }
     }
-
-consume_dns:
-    pbuf_free(p);
-    return 1;
+    pbuf_free(packet);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────
- * DNS Server lifecycle
- * ───────────────────────────────────────────────────────────────────────── */
 static void dns_server_start(void)
 {
+    esp_netif_t *ap = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+    struct netif *ap_netif = ap ? esp_netif_get_netif_impl(ap) : NULL;
+    if (ap_netif == NULL) {
+        ESP_LOGE(TAG, "Captive DNS requires the Wi-Fi AP interface");
+        return;
+    }
     LOCK_TCPIP_CORE();
-    if (dns_pcb != NULL)
-    {
-        UNLOCK_TCPIP_CORE();
-        return;
+    if (dns_pcb == NULL) {
+        dns_pcb = udp_new_ip_type(IPADDR_TYPE_V4);
+        if (dns_pcb != NULL) {
+            ip_addr_t ap_address;
+            IP_ADDR4(&ap_address, CAPTIVE_IP[0], CAPTIVE_IP[1], CAPTIVE_IP[2], CAPTIVE_IP[3]);
+            if (udp_bind(dns_pcb, &ap_address, CAPTIVE_PORT_DNS) == ERR_OK) {
+                udp_bind_netif(dns_pcb, ap_netif);
+                udp_recv(dns_pcb, dns_receive, NULL);
+            } else {
+                udp_remove(dns_pcb);
+                dns_pcb = NULL;
+            }
+        }
     }
-
-    dns_pcb = raw_new(IP_PROTO_UDP);
-    if (dns_pcb == NULL)
-    {
-        UNLOCK_TCPIP_CORE();
-        ESP_LOGE(TAG, "Failed to create DNS raw PCB");
-        return;
-    }
-
-    ip_addr_t bind_addr;
-    IP_ADDR4(&bind_addr, CAPTIVE_IP[0], CAPTIVE_IP[1], CAPTIVE_IP[2], CAPTIVE_IP[3]);
-
-    err_t err = raw_bind(dns_pcb, &bind_addr);
-    if (err != ERR_OK)
-    {
-        raw_remove(dns_pcb);
-        dns_pcb = NULL;
-        UNLOCK_TCPIP_CORE();
-        ESP_LOGE(TAG, "DNS raw_bind failed: %d", err);
-        return;
-    }
-
-    raw_recv(dns_pcb, dns_raw_recv, NULL);
+    const bool running = dns_pcb != NULL;
     UNLOCK_TCPIP_CORE();
-
-    ESP_LOGI(TAG, "DNS server started on %d.%d.%d.%d:53 (captive portal redirect)",
-             CAPTIVE_IP[0], CAPTIVE_IP[1], CAPTIVE_IP[2], CAPTIVE_IP[3]);
+    if (!running) {
+        ESP_LOGE(TAG, "Failed to start captive DNS");
+    }
 }
 
 static void dns_server_stop(void)
 {
     LOCK_TCPIP_CORE();
-    if (dns_pcb == NULL)
-    {
-        UNLOCK_TCPIP_CORE();
-        return;
+    if (dns_pcb != NULL) {
+        udp_remove(dns_pcb);
+        dns_pcb = NULL;
     }
-    raw_remove(dns_pcb);
-    dns_pcb = NULL;
     UNLOCK_TCPIP_CORE();
-    ESP_LOGI(TAG, "DNS server stopped");
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -661,10 +550,6 @@ void web_portal_start(void)
     config.lru_purge_enable = true;
     config.recv_wait_timeout = 5;
     config.send_wait_timeout = 5;
-    /* Fix lỗi "Header fields are long" khi POST form WiFi credentials.
-     * Default chỉ 512 bytes; browser gửi thêm Referer/Cookie/Accept-Language
-     * dễ vượt giới hạn → ESP32 trả 431 Request Header Fields Too Large. */
-    config.max_req_hdr_len = 1024;
 
     if (httpd_start(&http_server, &config) != ESP_OK)
     {

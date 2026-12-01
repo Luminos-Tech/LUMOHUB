@@ -17,7 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 type RouteContext = {
-  params: { path?: string[] };
+  params: Promise<{ path: string[] }>;
 };
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -49,7 +49,7 @@ async function handleProxy(
     );
   }
 
-  const sanitized = sanitizeProxyPath(context.params.path);
+  const sanitized = sanitizeProxyPath((await context.params).path);
   if ("error" in sanitized) {
     return sanitized.error;
   }

@@ -1,32 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RecordingOptions } from "expo-audio";
 import {
-  AudioQuality,
-  IOSOutputFormat,
-  RecordingPresets,
-  type RecordingOptions,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-} from "expo-audio";
+  EXPO_AUDIO_UNAVAILABLE_MSG,
+  type ExpoAudioModule,
+  getExpoAudioModule,
+} from "@/lib/expo-audio-runtime";
 
-const FALLBACK_RECORDING_OPTIONS: RecordingOptions = {
-  extension: ".m4a",
-  sampleRate: 44100,
-  numberOfChannels: 1,
-  bitRate: 128000,
-  android: {
-    outputFormat: "mpeg4",
-    audioEncoder: "aac",
-  },
-  ios: {
-    outputFormat: IOSOutputFormat.MPEG4AAC,
-    audioQuality: AudioQuality.MAX,
-    linearPCMBitDepth: 16,
-    linearPCMIsBigEndian: false,
-    linearPCMIsFloat: false,
-  },
-};
+import { discardLocalVoiceFile } from "@/lib/voice-audio";
+
+const expoAudio = getExpoAudioModule();
+
+function buildFallbackRecordingOptions(mod: ExpoAudioModule): RecordingOptions {
+  return {
+    extension: ".m4a",
+    sampleRate: 44100,
+    numberOfChannels: 1,
+    bitRate: 128000,
+    android: {
+      outputFormat: "mpeg4",
+      audioEncoder: "aac",
+    },
+    ios: {
+      outputFormat: mod.IOSOutputFormat.MPEG4AAC,
+      audioQuality: mod.AudioQuality.MAX,
+      linearPCMBitDepth: 16,
+      linearPCMIsBigEndian: false,
+      linearPCMIsFloat: false,
+    },
+  };
+}
 
 export interface RecordedVoiceDraft {
   uri: string;
@@ -39,17 +41,20 @@ interface UseMobileVoiceRecorderOptions {
   onError: (msg: string) => void;
 }
 
-export function useMobileVoiceRecorder({
+function useNativeVoiceRecorder({
   maxSeconds,
   onRecorded,
   onError,
 }: UseMobileVoiceRecorderOptions) {
-  const preset = RecordingPresets["HIGH_QUALITY"] ?? FALLBACK_RECORDING_OPTIONS;
-  const recorder = useAudioRecorder(preset);
-  const recorderState = useAudioRecorderState(recorder, 200);
+  const mod = expoAudio!;
+  const preset = mod.RecordingPresets["HIGH_QUALITY"] ?? buildFallbackRecordingOptions(mod);
+  const recorder = mod.useAudioRecorder(preset);
+  const recorderState = mod.useAudioRecorderState(recorder, 200);
 
   const [permissionDenied, setPermissionDenied] = useState(false);
   const autoStopTriggeredRef = useRef(false);
+  const mountedRef = useRef(false);
+  const stopInProgressRef = useRef(false);
   const startedAtRef = useRef<number | null>(null);
   const isRecordingRef = useRef(false);
   const onRecordedRef = useRef(onRecorded);
@@ -59,10 +64,14 @@ export function useMobileVoiceRecorder({
   isRecordingRef.current = recorderState.isRecording;
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (isRecordingRef.current) {
-        void recorder.stop().catch(() => {});
-        void setAudioModeAsync({
+      mountedRef.current = false;
+      if (isRecordingRef.current && !stopInProgressRef.current) {
+        void recorder.stop().then(() => {
+          if (recorder.uri) return discardLocalVoiceFile(recorder.uri);
+        }).catch(() => {});
+        void expoAudio!.setAudioModeAsync({
           allowsRecording: false,
           playsInSilentMode: true,
         }).catch(() => {});
@@ -71,12 +80,14 @@ export function useMobileVoiceRecorder({
   }, [recorder]);
 
   const stopRecording = useCallback(async () => {
+    if (stopInProgressRef.current) return;
+    stopInProgressRef.current = true;
     try {
       const elapsed = startedAtRef.current ? Date.now() - startedAtRef.current : 0;
       const durationMs = Math.max(recorderState.durationMillis || 0, elapsed);
       startedAtRef.current = null;
       await recorder.stop();
-      await setAudioModeAsync({
+      await expoAudio!.setAudioModeAsync({
         allowsRecording: false,
         playsInSilentMode: true,
       });
@@ -85,7 +96,12 @@ export function useMobileVoiceRecorder({
         onErrorRef.current("Không thu được tệp âm thanh. Vui lòng thử lại.");
         return;
       }
+      if (!mountedRef.current) {
+        await discardLocalVoiceFile(uri);
+        return;
+      }
       if (durationMs < 500) {
+        await discardLocalVoiceFile(uri);
         onErrorRef.current("Bản ghi âm quá ngắn, vui lòng nói ít nhất 1 giây.");
         return;
       }
@@ -93,6 +109,7 @@ export function useMobileVoiceRecorder({
     } catch {
       onErrorRef.current("Có lỗi khi dừng ghi âm, vui lòng thử lại.");
     } finally {
+      stopInProgressRef.current = false;
       autoStopTriggeredRef.current = false;
     }
   }, [recorder, recorderState.durationMillis]);
@@ -113,7 +130,7 @@ export function useMobileVoiceRecorder({
     autoStopTriggeredRef.current = false;
     setPermissionDenied(false);
     try {
-      const perm = await requestRecordingPermissionsAsync();
+      const perm = await expoAudio!.requestRecordingPermissionsAsync();
       if (!perm.granted) {
         setPermissionDenied(true);
         onErrorRef.current(
@@ -121,7 +138,7 @@ export function useMobileVoiceRecorder({
         );
         return;
       }
-      await setAudioModeAsync({
+      await expoAudio!.setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,
       });
@@ -142,3 +159,26 @@ export function useMobileVoiceRecorder({
     stopRecording,
   };
 }
+
+function useFallbackVoiceRecorder({ onError }: UseMobileVoiceRecorderOptions) {
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  const startRecording = useCallback(async () => {
+    onErrorRef.current(EXPO_AUDIO_UNAVAILABLE_MSG);
+  }, []);
+
+  const stopRecording = useCallback(async () => {}, []);
+
+  return {
+    isRecording: false,
+    elapsedMs: 0,
+    permissionDenied: false,
+    startRecording,
+    stopRecording,
+  };
+}
+
+export const useMobileVoiceRecorder = expoAudio
+  ? useNativeVoiceRecorder
+  : useFallbackVoiceRecorder;

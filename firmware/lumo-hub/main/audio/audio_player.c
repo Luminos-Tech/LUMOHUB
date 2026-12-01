@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdatomic.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -17,8 +18,8 @@
 #include "esp_timer.h"
 
 static const char *TAG = "AUDIO";
-static volatile bool s_stop_requested = false;
-static volatile bool s_is_playing = false;
+static atomic_bool s_stop_requested = false;
+static atomic_bool s_is_playing = false;
 static SemaphoreHandle_t s_playback_mutex = NULL;
 
 static i2s_chan_handle_t s_tx_handle = NULL;
@@ -40,7 +41,8 @@ static uint32_t s_current_sample_rate = 0;
 #define AUDIO_DATA_MAX_STALL_MS           3000
 #define AUDIO_BUFFER_WRITE_TIMEOUT_MS     1000
 #define AUDIO_PLAYBACK_FINISH_TIMEOUT_MS  5000
-#define AUDIO_I2S_WRITE_TIMEOUT_MS        1000
+#define AUDIO_I2S_WRITE_TIMEOUT_MS        150
+#define AUDIO_LOCAL_MUTEX_TIMEOUT_MS      300
 #define AUDIO_SILENCE_TAIL_BLOCKS         8
 #define AUDIO_STREAM_TASK_STACK_BYTES     6144
 #define AUDIO_STREAM_TASK_PRIORITY        14
@@ -56,7 +58,7 @@ static TaskHandle_t s_stream_task_handle = NULL;
 static unsigned s_volume_percent = 100;
 static unsigned s_default_volume = 80;
 static bool s_playback_requested = false;
-static bool s_stream_mutex_held = false;
+static uint32_t s_stream_sample_rate = 0;
 
 typedef struct
 {
@@ -355,7 +357,12 @@ static void stream_playback_task(void *argument)
         xEventGroupWaitBits(s_stream_events, STREAM_PLAY_REQUESTED, pdTRUE, pdFALSE, portMAX_DELAY);
 
         bool played = false;
-        if (i2s_ensure_enabled(true) == ESP_OK)
+        xSemaphoreTake(s_playback_mutex, portMAX_DELAY);
+        s_stop_requested = false;
+        s_is_playing = true;
+        if (!(xEventGroupGetBits(s_stream_events) & STREAM_PLAYBACK_FAILED) &&
+            audio_prepare_i2s(s_stream_sample_rate, false) == ESP_OK &&
+            i2s_ensure_enabled(true) == ESP_OK)
         {
             played = play_buffered_audio();
             if (played)
@@ -364,6 +371,9 @@ static void stream_playback_task(void *argument)
             }
             (void)i2s_ensure_enabled(false);
         }
+        s_is_playing = false;
+        s_stop_requested = false;
+        xSemaphoreGive(s_playback_mutex);
 
         xEventGroupSetBits(
             s_stream_events,
@@ -795,8 +805,8 @@ esp_err_t audio_play_volume(const char *filepath, unsigned volume_percent)
 {
     if (s_playback_mutex == NULL)
         return ESP_ERR_INVALID_STATE;
-    if (xSemaphoreTake(s_playback_mutex, 0) != pdTRUE)
-        return ESP_ERR_INVALID_STATE;
+    if (xSemaphoreTake(s_playback_mutex, pdMS_TO_TICKS(AUDIO_LOCAL_MUTEX_TIMEOUT_MS)) != pdTRUE)
+        return ESP_ERR_TIMEOUT;
     unsigned clamped = (volume_percent > 100U) ? 100U : volume_percent;
     esp_err_t err = audio_play_file(filepath, clamped);
     s_is_playing = false;
@@ -814,24 +824,12 @@ esp_err_t audio_stream_begin(uint32_t sample_rate, unsigned volume_percent)
 {
     if (s_playback_mutex == NULL || s_stream_events == NULL)
         return ESP_ERR_INVALID_STATE;
-    if (xSemaphoreTake(s_playback_mutex, 0) != pdTRUE)
-        return ESP_ERR_INVALID_STATE;
 
     if (s_pcm_buffer != NULL)
     {
         if (!(xEventGroupGetBits(s_stream_events) & STREAM_PLAYBACK_FINISHED))
-        {
-            xSemaphoreGive(s_playback_mutex);
             return ESP_ERR_INVALID_STATE;
-        }
         release_pcm_buffer();
-    }
-
-    esp_err_t err = audio_prepare_i2s(sample_rate, false);
-    if (err != ESP_OK)
-    {
-        xSemaphoreGive(s_playback_mutex);
-        return err;
     }
 
     s_pcm_buffer = xStreamBufferCreate(AUDIO_STREAM_BUFFER_BYTES, 1);
@@ -839,24 +837,16 @@ esp_err_t audio_stream_begin(uint32_t sample_rate, unsigned volume_percent)
     {
         ESP_LOGE(TAG, "Cannot allocate audio stream RAM (%u bytes)",
                  (unsigned)AUDIO_STREAM_BUFFER_BYTES);
-        xSemaphoreGive(s_playback_mutex);
         return ESP_ERR_NO_MEM;
     }
 
+    s_stream_sample_rate = sample_rate;
+    s_volume_percent = (volume_percent > 100U) ? 100U : volume_percent;
+    s_playback_requested = false;
     xEventGroupClearBits(
         s_stream_events,
         STREAM_PLAY_REQUESTED | STREAM_DOWNLOAD_FINISHED |
             STREAM_PLAYBACK_FINISHED | STREAM_PLAYBACK_FAILED);
-    s_volume_percent = (volume_percent > 100U) ? 100U : volume_percent;
-    s_playback_requested = false;
-    s_stop_requested = false;
-    s_is_playing = true;
-    s_stream_mutex_held = true;
-
-    ESP_LOGI(TAG, "Audio RAM allocated: %u bytes (rate=%lu Hz, volume=%u%%)",
-             (unsigned)AUDIO_STREAM_BUFFER_BYTES,
-             (unsigned long)sample_rate,
-             s_volume_percent);
     return ESP_OK;
 }
 
@@ -867,9 +857,8 @@ esp_err_t audio_stream_push(const uint8_t *data, size_t size)
 
     while (size > 0)
     {
-        if (s_stop_requested ||
-            (xEventGroupGetBits(s_stream_events) &
-             (STREAM_PLAYBACK_FAILED | STREAM_PLAYBACK_FINISHED)))
+        if (xEventGroupGetBits(s_stream_events) &
+            (STREAM_PLAYBACK_FAILED | STREAM_PLAYBACK_FINISHED))
         {
             return ESP_FAIL;
         }
@@ -907,22 +896,14 @@ size_t audio_stream_buffered_bytes(void)
 esp_err_t audio_stream_end(bool abort_playback)
 {
     if (s_pcm_buffer == NULL || s_stream_events == NULL)
-    {
-        if (s_stream_mutex_held)
-        {
-            s_stream_mutex_held = false;
-            s_is_playing = false;
-            xSemaphoreGive(s_playback_mutex);
-        }
         return ESP_ERR_INVALID_STATE;
-    }
 
     EventBits_t flags = STREAM_DOWNLOAD_FINISHED;
     if (!s_playback_requested)
     {
         flags |= STREAM_PLAY_REQUESTED;
     }
-    if (abort_playback || s_stop_requested)
+    if (abort_playback)
     {
         flags |= STREAM_PLAYBACK_FAILED;
     }
@@ -957,33 +938,16 @@ esp_err_t audio_stream_end(bool abort_playback)
         ESP_LOGE(TAG, "Audio cleanup pending: stream task has not stopped");
     }
 
-    s_is_playing = false;
-    bool was_stopped = s_stop_requested;
-    s_stop_requested = false;
-    if (s_stream_mutex_held)
-    {
-        s_stream_mutex_held = false;
-        xSemaphoreGive(s_playback_mutex);
-    }
-
-    if (!timed_out && (result & STREAM_PLAYBACK_FINISHED) && !(result & STREAM_PLAYBACK_FAILED))
-    {
-        return ESP_OK;
-    }
-    return was_stopped ? ESP_ERR_INVALID_STATE : ESP_FAIL;
+    return !timed_out && (result & STREAM_PLAYBACK_FINISHED) && !(result & STREAM_PLAYBACK_FAILED)
+        ? ESP_OK : ESP_FAIL;
 }
 
 esp_err_t audio_stop(void)
 {
     if (s_is_playing)
-    {
         s_stop_requested = true;
-        if (s_stream_events != NULL)
-        {
-            xEventGroupSetBits(s_stream_events, STREAM_PLAYBACK_FAILED);
-        }
-        ESP_LOGW(TAG, "Stop requested");
-    }
+    if (s_stream_events != NULL)
+        xEventGroupSetBits(s_stream_events, STREAM_PLAYBACK_FAILED);
     return ESP_OK;
 }
 

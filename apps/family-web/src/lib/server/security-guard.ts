@@ -55,6 +55,7 @@ function parseConfiguredOrigins(): Set<string> {
 
 function getAllowedRequestOrigins(request: Request): Set<string> {
   const allowed = parseConfiguredOrigins();
+  if (process.env.ALLOWED_ORIGINS?.trim()) return allowed;
   try {
     allowed.add(new URL(request.url).origin);
   } catch {

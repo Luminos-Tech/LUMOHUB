@@ -151,12 +151,12 @@ async function run() {
     assert.ok(content.includes("X-Internal-Proxy-Token"), `${name} must strip X-Internal-Proxy-Token`);
     assert.ok(content.includes("Strict-Transport-Security"), `${name} missing HSTS`);
     assert.ok(content.includes("X-Content-Type-Options"), `${name} missing nosniff`);
-    assert.ok(content.includes("camera=()"), `${name} must disable camera permission by default`);
-    assert.ok(content.includes("/quet-ma"), `${name} must scope camera permission to /quet-ma`);
+    assert.ok(content.includes("camera=(), microphone=()"), `${name} must disable capture on the API host`);
+    assert.ok(content.includes("camera=(self), microphone=(self)"), `${name} must preserve QR and voice capture across SPA navigation`);
     assert.equal(
       content.split("camera=(self)").length - 1,
       1,
-      `${name} must expose camera=(self) strictly once on /quet-ma`
+      `${name} must expose camera=(self) only on the Family host`
     );
     assert.ok(
       name === "nginx" ? content.includes('proxy_set_header Cookie "";') : content.includes("header_up -Cookie"),

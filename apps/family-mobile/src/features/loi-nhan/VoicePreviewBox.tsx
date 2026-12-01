@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Pause, Play, UploadCloud, Volume2 } from "lucide-react-native";
+import { Check, Pause, Play, RotateCcw, Volume2 } from "lucide-react-native";
 import type { VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -41,21 +41,41 @@ export function VoicePreviewBox({
   if (draft) {
     return (
       <SurfaceCard elevated style={{ gap: 10 }}>
-        <AppText variant="label" color={colors.accentInk}>
-          Bản thu nháp ({formatDurationSec(draft.durationMs)})
-        </AppText>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <AppText variant="label" color={colors.accentInk} style={{ flexShrink: 1 }}>
+            Bản thu mới (chưa lưu lên Hub)
+          </AppText>
+          <AppText variant="num" color={colors.textSecondary} style={{ fontSize: 12.5 }}>
+            {formatDurationSec(draft.durationMs)}
+          </AppText>
+        </View>
+        <TouchButton
+          variant="secondary"
+          fullWidth
+          icon={playing ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.accentInk} />}
+          onPress={onTogglePreview}
+        >
+          {playing ? "Tạm dừng nghe thử" : "Nghe thử bản vừa thu"}
+        </TouchButton>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <TouchButton
+            style={{ flex: 1 }}
+            loading={busy}
+            disabled={isOffline}
+            icon={<Check size={16} color={colors.onAccent} />}
+            onPress={onUploadDraft}
+          >
+            Lưu & Đồng bộ
+          </TouchButton>
           <TouchButton
             variant="secondary"
-            icon={playing ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.accentInk} />}
-            onPress={onTogglePreview}
+            style={{ flex: 1 }}
+            disabled={busy}
+            icon={<RotateCcw size={15} color={colors.textSecondary} />}
+            onPress={onDiscardDraft}
           >
-            {playing ? "Tạm dừng" : "Nghe thử"}
+            Bỏ nháp
           </TouchButton>
-          <TouchButton loading={busy} disabled={isOffline} icon={<UploadCloud size={16} color={colors.onAccent} />} onPress={onUploadDraft}>
-            Lưu lên LUMO Hub
-          </TouchButton>
-          <TouchButton variant="ghost" disabled={busy} onPress={onDiscardDraft}>Hủy nháp</TouchButton>
         </View>
       </SurfaceCard>
     );
@@ -64,25 +84,35 @@ export function VoicePreviewBox({
   if (!voice) return null;
 
   return (
-    <SurfaceCard elevated style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <AppText variant="num" color={colors.textSecondary}>
-          Thời lượng: {formatDurationSec(voice.duration_ms)}
+    <SurfaceCard elevated style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <AppText variant="num" color={colors.textSecondary} style={{ flexShrink: 1 }}>
+          Bản hiện tại · {formatDurationSec(voice.duration_ms)}
         </AppText>
-        <AppText variant="caption">Sẵn sàng phát qua Hub</AppText>
+        <AppText variant="caption" color={colors.safeInk} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+          Sẵn sàng trên Hub
+        </AppText>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
         <TouchButton
           variant="secondary"
+          size="sm"
+          style={{ flex: 1 }}
           loading={loadingPreview}
           disabled={isOffline}
-          icon={playing ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.accentInk} />}
+          icon={playing ? <Pause size={15} color={colors.text} /> : <Play size={15} color={colors.accentInk} />}
           onPress={onTogglePreview}
         >
-          {playing ? "Tạm dừng" : "Nghe bản đã lưu"}
+          {playing ? "Tạm dừng" : "Nghe bản lưu"}
         </TouchButton>
-        <TouchButton variant="secondary" disabled={busy || !hubId || isOffline} icon={<Volume2 size={16} color={colors.accentInk} />} onPress={onPlayOnHub}>
-          Phát ra Hub
+        <TouchButton
+          size="sm"
+          style={{ flex: 1 }}
+          disabled={busy || !hubId || isOffline}
+          icon={<Volume2 size={15} color={colors.onAccent} />}
+          onPress={onPlayOnHub}
+        >
+          Phát lên Hub
         </TouchButton>
       </View>
     </SurfaceCard>

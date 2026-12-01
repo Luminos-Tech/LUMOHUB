@@ -18,6 +18,11 @@ interface QrCameraScannerProps {
 }
 
 export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
+  const onDetectedRef = useRef(onDetected);
+  useEffect(() => {
+    onDetectedRef.current = onDetected;
+  }, [onDetected]);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -71,7 +76,7 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
             const found = await detector.detect(video);
             const raw = found[0]?.rawValue?.trim();
             if (raw && !cancelled) {
-              onDetected(raw);
+              onDetectedRef.current(raw);
               return;
             }
           }
@@ -91,7 +96,7 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
                 inversionAttempts: "attemptBoth",
               });
               if (decoded?.data?.trim() && !cancelled) {
-                onDetected(decoded.data.trim());
+                onDetectedRef.current(decoded.data.trim());
                 return;
               }
             }
@@ -161,7 +166,7 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
       document.removeEventListener("visibilitychange", onVisibility);
       stopCamera();
     };
-  }, [onDetected, paused, retrySeq, stopCamera]);
+  }, [paused, retrySeq, stopCamera]);
 
   const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

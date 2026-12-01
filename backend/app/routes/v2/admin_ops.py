@@ -20,6 +20,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import LumoHub
 from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, mask_ip
+from app.routes.v2._hub_helpers import build_sync_config, clear_hub_household_data, sync_hub_released
 from app.schemas.v2.admin_ops import (
     AdminHubRead,
     AdminHubUnclaimResponse,
@@ -29,7 +30,6 @@ from app.schemas.v2.admin_ops import (
     AdminUserPatch,
     AdminUserRead,
 )
-from app.services.v2.ai_memory import ai_memory
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(prefix="/admin", tags=["v2-admin"])
@@ -126,9 +126,10 @@ async def force_unclaim_hub(
         raise V2ApiError(409, "HUB_NOT_CLAIMED", "Thiết bị Hub hiện chưa gắn với hộ gia đình nào.")
 
     old_hh = hub.household_id
+    clear_hub_household_data(db, hub)
     hub.household_id = None
     hub.claimed_at = None
-    ai_memory.clear_hub(old_hh, hub.id)
+    sync_msg = build_sync_config(db, hub)
     append_audit(
         db,
         "ADMIN_HUB_FORCE_UNCLAIMED",
@@ -139,8 +140,8 @@ async def force_unclaim_hub(
         metadata={"serial_code": hub.serial_code, "previous_household_id": old_hh},
     )
     db.commit()
-    ws_manager_v2.update_hub_household(hub.id, None)
-    return AdminHubUnclaimResponse(status="unclaimed", hub_id=hub.id, previous_household_id=old_hh)
+    await sync_hub_released(hub_id, old_hh, sync_msg)
+    return AdminHubUnclaimResponse(status="unclaimed", hub_id=hub_id, previous_household_id=old_hh)
 
 
 @router.post("/hubs/{hub_id}/ota-update", response_model=AdminOtaDispatchResponse)

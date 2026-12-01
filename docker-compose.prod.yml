@@ -3,6 +3,14 @@ services:
     image: postgres:16-alpine
     container_name: lumohub_db_prod
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
@@ -19,17 +27,26 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
   redis:
     image: redis:7-alpine
     container_name: lumohub_redis_prod
     user: redis
     restart: unless-stopped
+    init: true
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     tmpfs:
       - /data:size=32m,noexec,nosuid,uid=999,gid=999
     environment:
@@ -37,7 +54,7 @@ services:
     command:
       - sh
       - -c
-      - exec redis-server --appendonly no --save "" --maxmemory 256mb --maxmemory-policy volatile-lru --requirepass "$$REDIS_PASSWORD"
+      - exec redis-server --appendonly no --save "" --maxmemory 192mb --maxmemory-policy volatile-lru --requirepass "$$REDIS_PASSWORD"
     networks:
       - internal_net
     healthcheck:
@@ -52,11 +69,19 @@ services:
       dockerfile: Dockerfile
     container_name: lumohub_backend_prod
     restart: unless-stopped
+    init: true
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     tmpfs:
       - /tmp:size=64m,noexec,nosuid
     depends_on:
@@ -116,11 +141,19 @@ services:
       dockerfile: apps/family-web/Dockerfile
     container_name: lumohub_family_web_prod
     restart: unless-stopped
+    init: true
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     tmpfs:
       - /tmp:size=32m,noexec,nosuid
     depends_on:

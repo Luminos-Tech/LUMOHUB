@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Switch, View } from "react-native";
+import { Platform, Switch, View } from "react-native";
 import { KeyRound } from "lucide-react-native";
 import { LUMO_RADIUS, PasswordChangeRequestSchema } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -58,26 +58,37 @@ export function PasswordCard() {
 
   return (
     <SurfaceCard style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <KeyRound size={18} color={colors.accentInk} />
-        <AppText variant="h2">Đổi mật khẩu</AppText>
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <KeyRound size={18} color={colors.accentInk} />
+          <AppText variant="h2">Đổi mật khẩu</AppText>
+        </View>
+        <AppText variant="caption" color={colors.textSecondary}>
+          Dùng mật khẩu tối thiểu 8 ký tự để bảo vệ tài khoản gia đình.
+        </AppText>
       </View>
 
       <AppTextInput
         label="Mật khẩu hiện tại"
         secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
         value={currentPassword}
         onChangeText={setCurrentPassword}
       />
       <AppTextInput
         label="Mật khẩu mới (tối thiểu 8 ký tự)"
         secureTextEntry
+        autoComplete="new-password"
+        textContentType="newPassword"
         value={newPassword}
         onChangeText={setNewPassword}
       />
       <AppTextInput
         label="Nhập lại mật khẩu mới"
         secureTextEntry
+        autoComplete="new-password"
+        textContentType="newPassword"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
       />
@@ -90,7 +101,7 @@ export function PasswordCard() {
           value={revokeOthers}
           onValueChange={setRevokeOthers}
           trackColor={{ false: colors.borderStrong, true: colors.accent }}
-          thumbColor={colors.onAccent}
+          thumbColor={Platform.OS === "android" ? "#FFFFFF" : colors.onAccent}
         />
       </View>
 

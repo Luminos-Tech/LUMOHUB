@@ -9,6 +9,12 @@ function voiceCacheDir(): string | null {
   return `${FileSystem.cacheDirectory}lumo-voices/`;
 }
 
+export async function discardLocalVoiceFile(uri: string): Promise<void> {
+  if (uri.startsWith("file://")) {
+    await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+  }
+}
+
 export async function downloadProtectedVoicePreview(voiceId: number): Promise<string> {
   const dir = voiceCacheDir();
   if (!dir) {
@@ -38,7 +44,12 @@ export async function downloadProtectedVoicePreview(voiceId: number): Promise<st
     return res.uri;
   };
 
-  return tryDownload(false);
+  try {
+    return await tryDownload(false);
+  } catch (error) {
+    await discardLocalVoiceFile(targetUri);
+    throw error;
+  }
 }
 
 export async function clearVoicePreviewCache(): Promise<void> {

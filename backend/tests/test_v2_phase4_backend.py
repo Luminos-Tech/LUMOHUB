@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio, base64, hashlib, hmac, importlib.util, io, os, secrets, sys, time, uuid, wave
+from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,7 +19,7 @@ from app.db.session import get_db
 from app.main import app as main_app
 from app.models.device import Device
 from app.models.user import User
-from app.models.v2 import ElderProfile, HouseholdMember, LumoHub, SafetyIncident, SecurityAuditLog, UserSessionV2
+from app.models.v2 import ElderProfile, HouseholdMember, LumoBand, LumoHub, SafetyIncident, SecurityAuditLog, UserSessionV2
 from app.routes.v2 import _deps, ws_v2
 from app.services.v2.ai_memory import ai_memory
 from app.services.v2.ws_manager_v2 import FamilyHubWsManager
@@ -77,7 +78,12 @@ def pg_ctx(tmp_path):
         try: yield db
         finally: db.close()
     main_app.dependency_overrides[get_db] = _override_db
+    @asynccontextmanager
+    async def test_lifespan(app):
+        yield
+
     with (
+        patch.object(main_app.router, "lifespan_context", test_lifespan),
         patch.object(settings, "MASTER_VOICE_ENC_KEY", KEY_V),
         patch.object(settings, "MASTER_DEVICE_SECRET_KEY", KEY_D),
         patch.object(settings, "INTERNAL_PROXY_TOKEN", PROXY_TOK),
@@ -86,7 +92,8 @@ def pg_ctx(tmp_path):
         patch.object(settings, "ALGORITHM", "HS256"),
         patch.object(ws_v2, "SessionLocal", TestSession),
     ):
-        yield TestClient(main_app), TestSession, engine
+        with TestClient(main_app) as client:
+            yield client, TestSession, engine
     main_app.dependency_overrides.pop(get_db, None)
     engine.dispose()
 
@@ -180,6 +187,58 @@ def test_admin_rbac_privacy_user_lock_unclaim_and_ota(pg_ctx):
         assert db.scalar(select(UserSessionV2.id).where(UserSessionV2.user_id == target_id, UserSessionV2.revoked_at.is_(None))) is None
         codes = set(db.scalars(select(SecurityAuditLog.event_code).where(SecurityAuditLog.actor_user_id == admin_id)))
         assert {"ADMIN_OTA_DISPATCHED", "ADMIN_HUB_FORCE_UNCLAIMED", "ADMIN_USER_UPDATED"} <= codes
+
+
+@pytest.mark.parametrize("admin_release", [False, True])
+def test_hub_transfer_clears_bands_and_routes_new_alerts(pg_ctx, admin_release):
+    client, TestSession, _ = pg_ctx
+    _, old_owner = _reg(client, "transfer-old")
+    new_email, new_owner = _reg(client, "transfer-new")
+    if admin_release:
+        with TestSession() as db, db.begin():
+            db.scalar(select(User).where(User.email == new_email)).role = "admin"
+
+    def create_household(headers, name):
+        response = client.post("/api/v2/households", json={"name": name}, headers=headers)
+        assert response.status_code == 201
+        return response.json()["id"]
+
+    old_household = create_household(old_owner, "Old home")
+    new_household = create_household(new_owner, "New home")
+    hub_id, serial, secret = _claim_new_hub(client, TestSession, old_owner, old_household, "LH2-MOVE")
+    band_mac = ":".join(f"{byte:02X}" for byte in b"\x02" + os.urandom(5))
+    with TestSession() as db, db.begin():
+        elder = ElderProfile(household_id=old_household, display_name="Old household private name")
+        db.add(elder)
+        db.flush()
+        db.add(LumoBand(hub_id=hub_id, slot_index=1, ble_mac=band_mac, elder_profile_id=elder.id))
+
+    release_prefix = "/api/v2/admin" if admin_release else "/api/v2"
+    release_headers = new_owner if admin_release else old_owner
+    with client.websocket_connect("/ws/lumo", headers=_sign(secret, "GET", "/ws/lumo", serial)) as hub_ws:
+        assert hub_ws.receive_json()["type"] == "ready"
+        assert hub_ws.receive_json()["band_whitelist"][0]["mac"] == band_mac
+        assert client.post(f"{release_prefix}/hubs/{hub_id}/unclaim", headers=release_headers).status_code == 200
+        assert hub_ws.receive_json()["band_whitelist"] == []
+        assert hub_ws.receive_json() == {"type": "sync_voices"}
+        voice_path = "/api/v2/device/voice-messages"
+        voices = client.get(voice_path, headers=_sign(secret, "GET", voice_path, serial))
+        assert voices.status_code == 200 and voices.json() == []
+        claim = {"household_id": new_household, "serial_code": serial, "claim_pin": "7X9P2M4Q"}
+        assert client.post("/api/v2/hubs/claim", json=claim, headers=new_owner).status_code == 200
+        assert hub_ws.receive_json()["band_whitelist"] == []
+        assert hub_ws.receive_json() == {"type": "sync_voices"}
+        event_id = uuid.uuid4().hex
+        hub_ws.send_json({"type": "safety_event", "event": "critical_fall", "band_slot": 1,
+                          "event_uuid": event_id, "occurred_at": int(time.time())})
+        hub_ws.send_json({"type": "ping"})
+        assert hub_ws.receive_json()["type"] == "pong"
+
+    with TestSession() as db:
+        assert db.scalar(select(LumoBand).where(LumoBand.hub_id == hub_id)) is None
+        incident = db.scalar(select(SafetyIncident).where(SafetyIncident.client_event_uuid == event_id))
+        assert incident.household_id == new_household
+        assert incident.band_id is None and incident.elder_profile_id is None
 
 
 def test_band_discovered_ws_bridge_owner_only(pg_ctx):

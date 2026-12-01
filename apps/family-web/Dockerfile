@@ -17,10 +17,10 @@ FROM node:20-alpine AS runner
 ENV NODE_ENV=production
 WORKDIR /repo/apps/family-web
 
-COPY --from=builder /repo/node_modules /repo/node_modules
-COPY --from=builder /repo/packages/family-shared /repo/packages/family-shared
-COPY --from=builder /repo/apps/family-web /repo/apps/family-web
-RUN chown -R node:node /repo
+RUN mkdir -p /repo/packages /repo/apps && chown -R node:node /repo
+COPY --chown=node:node --from=builder /repo/node_modules /repo/node_modules
+COPY --chown=node:node --from=builder /repo/packages/family-shared /repo/packages/family-shared
+COPY --chown=node:node --from=builder /repo/apps/family-web /repo/apps/family-web
 
 USER node
 EXPOSE 3000

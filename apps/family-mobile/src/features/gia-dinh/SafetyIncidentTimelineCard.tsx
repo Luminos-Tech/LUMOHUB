@@ -35,13 +35,29 @@ export function SafetyIncidentTimelineCard({
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
     .slice(0, 8);
 
+  const dotColor = (tone: BadgeTone) =>
+    tone === "danger"
+      ? colors.danger
+      : tone === "warn"
+        ? colors.warn
+        : tone === "safe"
+          ? colors.safe
+          : colors.offline;
+
   return (
     <SurfaceCard style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <AppText variant="h2">Nhật ký an toàn gần đây</AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
-        </AppText>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <AppText variant="h2">Nhật ký an toàn gần đây</AppText>
+          <AppText variant="caption" color={colors.textMuted}>
+            Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
+          </AppText>
+        </View>
+        {recent.length > 0 ? (
+          <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
+            {recent.length} sự kiện
+          </AppText>
+        ) : null}
       </View>
 
       {recent.length === 0 ? (
@@ -52,27 +68,72 @@ export function SafetyIncidentTimelineCard({
           </AppText>
         </SurfaceCard>
       ) : (
-        <View style={{ gap: 8 }}>
-          {recent.map((inc) => {
+        <View>
+          {recent.map((inc, idx) => {
             const badge = mapIncidentBadge(inc.status);
+            const hasMore = idx < recent.length - 1;
             return (
-              <SurfaceCard key={inc.id} elevated style={{ gap: 8 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
-                    <AppText variant="caption" color={colors.textSecondary}>
-                      {formatTimeHHMM(inc.occurred_at, timezone)} · {formatShortDate(inc.occurred_at, timezone)}
-                      {inc.resolved_at ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
-                    </AppText>
-                  </View>
-                  <StatusBadge tone={badge.tone} label={badge.label} />
+              <View key={inc.id} style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ width: 14, alignItems: "center", paddingTop: 6 }}>
+                  <View
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: dotColor(badge.tone),
+                    }}
+                  />
+                  {hasMore ? (
+                    <View
+                      style={{
+                        width: 2,
+                        flex: 1,
+                        marginTop: 4,
+                        backgroundColor: colors.border,
+                      }}
+                    />
+                  ) : null}
                 </View>
-                {inc.resolution_note ? (
-                  <View style={{ borderRadius: LUMO_RADIUS.button, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 6 }}>
-                    <AppText variant="caption" color={colors.textSecondary}>Ghi chú: {inc.resolution_note}</AppText>
+
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    paddingBottom: hasMore ? 12 : 0,
+                    borderBottomWidth: hasMore ? 1 : 0,
+                    borderBottomColor: colors.border,
+                    marginBottom: hasMore ? 12 : 0,
+                    gap: 6,
+                  }}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
+                      <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+                        {formatTimeHHMM(inc.occurred_at, timezone)} · {formatShortDate(inc.occurred_at, timezone)}
+                        {inc.resolved_at ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
+                      </AppText>
+                    </View>
+                    <StatusBadge tone={badge.tone} label={badge.label} />
                   </View>
-                ) : null}
-              </SurfaceCard>
+                  {inc.resolution_note ? (
+                    <View
+                      style={{
+                        borderRadius: LUMO_RADIUS.subcard,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        backgroundColor: colors.surfaceElevated,
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                      }}
+                    >
+                      <AppText variant="caption" color={colors.textSecondary}>
+                        Ghi chú: {inc.resolution_note}
+                      </AppText>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
             );
           })}
         </View>

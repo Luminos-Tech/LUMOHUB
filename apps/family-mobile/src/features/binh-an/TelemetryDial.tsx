@@ -54,12 +54,15 @@ export function TelemetryDial({
   const body = (
     <>
       <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}>
-        <Svg width={72} height={72} viewBox="0 0 78 78" style={{ transform: [{ rotate: "-90deg" }] }}>
+        <Svg width={72} height={72} viewBox="0 0 78 78">
           <Circle cx={39} cy={39} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={6.5} />
           <Circle
             cx={39}
             cy={39}
             r={RADIUS}
+            rotation={-90}
+            originX={39}
+            originY={39}
             fill="none"
             stroke={toneColor}
             strokeWidth={6.5}
@@ -68,28 +71,52 @@ export function TelemetryDial({
             strokeDashoffset={dashOffset}
           />
         </Svg>
-        <View style={{ position: "absolute", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+        <View
+          style={{
+            position: "absolute",
+            maxWidth: 46,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 2,
+          }}
+        >
           <AppText
             variant="num"
             color={progressPct === null ? colors.textMuted : toneColor}
-            style={{ fontSize: 13.5, lineHeight: 16 }}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             numberOfLines={1}
+            style={{ fontSize: 13, lineHeight: 16, textAlign: "center" }}
           >
             {valueText}
           </AppText>
           {unit ? (
-            <AppText variant="caption" style={{ fontSize: 9.5, lineHeight: 11 }}>
+            <AppText
+              variant="caption"
+              numberOfLines={1}
+              color={colors.textSecondary}
+              style={{ fontSize: 9.5, lineHeight: 13, textAlign: "center" }}
+            >
               {unit}
             </AppText>
           ) : null}
         </View>
       </View>
 
-      <View style={{ alignItems: "center", gap: 1, width: "100%" }}>
-        <AppText variant="label" numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 14, textAlign: "center" }}>
+      <View style={{ alignItems: "center", gap: 2, width: "100%" }}>
+        <AppText
+          variant="label"
+          numberOfLines={2}
+          style={{ fontSize: 12, lineHeight: 16, textAlign: "center" }}
+        >
           {title}
         </AppText>
-        <AppText variant="caption" numberOfLines={2} style={{ fontSize: 10.5, lineHeight: 13, textAlign: "center" }}>
+        <AppText
+          variant="caption"
+          color={colors.textSecondary}
+          numberOfLines={2}
+          style={{ fontSize: 11, lineHeight: 15, textAlign: "center" }}
+        >
           {subtitle}
         </AppText>
       </View>
@@ -102,15 +129,15 @@ export function TelemetryDial({
         accessibilityRole="button"
         accessibilityLabel={ariaLabel}
         onPress={onPress}
-        style={({ pressed }) => ({
+        style={{
           flex: 1,
+          minWidth: 0,
           borderRadius: LUMO_RADIUS.subcard,
-          backgroundColor: pressed ? colors.bgMuted : "transparent",
           paddingVertical: 8,
           paddingHorizontal: 4,
           alignItems: "center",
           gap: 6,
-        })}
+        }}
       >
         {body}
       </Pressable>
@@ -124,6 +151,7 @@ export function TelemetryDial({
       accessibilityValue={{ min: 0, max: 100, now: progressPct === null ? 0 : clamped }}
       style={{
         flex: 1,
+        minWidth: 0,
         paddingVertical: 8,
         paddingHorizontal: 4,
         alignItems: "center",

@@ -1,20 +1,22 @@
 """CRUD operations for mobile push token registration and deactivation."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Sequence
+from uuid import UUID
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models.user import User
-from app.models.v2 import Household, HouseholdMember, MobilePushToken, Organization, OrganizationMember
+from app.models.v2 import Household, HouseholdMember, MobilePushToken, Organization, OrganizationMember, UserSessionV2
 
 
 def upsert_mobile_push_token(
     db,
     *,
     user_id: int,
+    session_family_id: UUID,
     platform: str,
     push_token: str,
     token_provider: str,
@@ -25,6 +27,7 @@ def upsert_mobile_push_token(
         insert(MobilePushToken)
         .values(
             user_id=user_id,
+            session_family_id=session_family_id,
             platform=platform,
             push_token=push_token,
             token_provider=token_provider,
@@ -36,6 +39,7 @@ def upsert_mobile_push_token(
             index_elements=[MobilePushToken.push_token],
             set_={
                 "user_id": user_id,
+                "session_family_id": session_family_id,
                 "platform": platform,
                 "token_provider": token_provider,
                 "device_name": device_name,
@@ -62,6 +66,16 @@ def delete_mobile_push_token(db, *, user_id: int, push_token: str) -> bool:
 
 
 def list_active_household_push_tokens(db, household_id: int) -> list[MobilePushToken]:
+    active_session = (
+        select(UserSessionV2.id)
+        .where(
+            UserSessionV2.user_id == MobilePushToken.user_id,
+            UserSessionV2.family_id == MobilePushToken.session_family_id,
+            UserSessionV2.revoked_at.is_(None),
+            UserSessionV2.expires_at > datetime.now(timezone.utc),
+        )
+        .exists()
+    )
     family_stmt = (
         select(MobilePushToken)
         .join(HouseholdMember, HouseholdMember.user_id == MobilePushToken.user_id)
@@ -71,6 +85,7 @@ def list_active_household_push_tokens(db, household_id: int) -> list[MobilePushT
             HouseholdMember.role.in_(("owner", "member")),
             User.is_active.is_(True),
             MobilePushToken.is_active.is_(True),
+            active_session,
         )
     )
     by_id: dict[int, MobilePushToken] = {row.id: row for row in db.scalars(family_stmt)}
@@ -87,6 +102,7 @@ def list_active_household_push_tokens(db, household_id: int) -> list[MobilePushT
                 OrganizationMember.role.in_(("org_admin", "care_staff")),
                 User.is_active.is_(True),
                 MobilePushToken.is_active.is_(True),
+                active_session,
             )
         )
         for row in db.scalars(org_stmt):

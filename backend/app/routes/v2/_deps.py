@@ -173,6 +173,7 @@ class SlidingWindowLimiter:
 time_limiter = SlidingWindowLimiter(namespace="time")
 login_fail_limiter = SlidingWindowLimiter(namespace="login")
 hub_audio_limiter = SlidingWindowLimiter(namespace="hub_audio")
+hub_auth_limiter = SlidingWindowLimiter(namespace="hub_auth")
 join_fail_limiter = SlidingWindowLimiter(namespace="join")
 claim_fail_limiter = SlidingWindowLimiter(namespace="claim")
 org_member_limiter = SlidingWindowLimiter(namespace="org_member")
@@ -246,24 +247,27 @@ def get_nonce_store_for_bind(bind):
 
 
 async def verify_hub_hmac(request: Request, db: Session = Depends(get_db)) -> tuple[LumoHub, bytes]:
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > 1024 * 1024:
-            raise V2ApiError(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá 1 MB.")
-        body.extend(chunk)
-    raw_body = bytes(body)
-    ip_masked = mask_ip(client_ip(request))
-    serial = request.headers.get("x-device-serial", "")[:32]
+    ip = client_ip(request)
+    if not hub_auth_limiter.allow(f"ip:{ip}", 240, 60):
+        raise V2ApiError(429, "RATE_LIMITED", "Thiết bị đang gửi quá nhanh, vui lòng thử lại sau.")
+    ip_masked = mask_ip(ip)
     hub_id: int | None = None
     household_id: int | None = None
     try:
         headers = parse_hub_headers(request.headers)
-        serial = headers.serial
+        if not hub_auth_limiter.allow(f"device:{ip}:{headers.serial}", 90, 60):
+            raise V2ApiError(429, "RATE_LIMITED", "Thiết bị đang gửi quá nhanh, vui lòng thử lại sau.")
         hub = db.scalar(select(LumoHub).where(LumoHub.serial_code == headers.serial))
         if hub is None:
             raise HubAuthError("HUB_NOT_FOUND")
         hub_id, household_id = hub.id, hub.household_id
         secret = decrypt_device_secret(hub.device_secret_enc, hub.serial_code)
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 1024 * 1024:
+                raise V2ApiError(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá 1 MB.")
+            body.extend(chunk)
+        raw_body = bytes(body)
         path = request.url.path + (f"?{request.url.query}" if request.url.query else "")
         store, boot_floor = get_nonce_store_for_bind(db.get_bind())
         verify_hub_signature(
@@ -277,13 +281,7 @@ async def verify_hub_hmac(request: Request, db: Session = Depends(get_db)) -> tu
         )
         return hub, raw_body
     except (HubAuthError, SecretCryptoError) as exc:
-        append_audit(
-            db,
-            "HUB_AUTH_FAILED",
-            household_id=household_id,
-            hub_id=hub_id,
-            ip_masked=ip_masked,
-            metadata={"serial_code": serial},
-        )
-        db.commit()
+        if hub_id is not None:
+            append_audit(db, "HUB_AUTH_FAILED", household_id=household_id, hub_id=hub_id, ip_masked=ip_masked)
+            db.commit()
         raise V2ApiError(401, "HUB_AUTH_FAILED", "Xác thực thiết bị thất bại.") from exc

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import {
@@ -33,7 +33,9 @@ void SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const router = useRouter();
   const segments = useSegments();
-  const { colors, isDark } = useLumoTheme();
+  const rootNavigationState = useRootNavigationState();
+  const isNavReady = Boolean(rootNavigationState?.key);
+  const { colors, isDark, themeReady } = useLumoTheme();
 
   const authStatus = useMobileSessionStore((s) => s.authStatus);
   const hydrateSession = useMobileSessionStore((s) => s.hydrateSession);
@@ -59,10 +61,10 @@ function RootNavigator() {
   }, [hydrateSession]);
 
   useEffect(() => {
-    if ((fontsLoaded || fontError) && authStatus !== "hydrating") {
+    if (themeReady && (fontsLoaded || fontError) && authStatus !== "hydrating") {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError, authStatus]);
+  }, [themeReady, fontsLoaded, fontError, authStatus]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -79,14 +81,14 @@ function RootNavigator() {
   }, []);
 
   useEffect(() => {
-    if (authStatus === "hydrating") return;
+    if (!isNavReady || !themeReady || (!fontsLoaded && !fontError) || authStatus === "hydrating") return;
     const inAuthGroup = segments[0] === "(auth)";
     if (authStatus === "unauthenticated" && !inAuthGroup) {
       router.replace("/(auth)/dang-nhap");
     } else if (authStatus === "authenticated" && inAuthGroup) {
       router.replace("/(tabs)/binh-an");
     }
-  }, [authStatus, segments, router]);
+  }, [isNavReady, themeReady, fontsLoaded, fontError, authStatus, segments, router]);
 
   useEffect(() => {
     if (authStatus !== "authenticated") return;
@@ -151,7 +153,7 @@ function RootNavigator() {
     return () => wsClient.stop();
   }, [authStatus, hhKey, wsGeneration]);
 
-  if ((!fontsLoaded && !fontError) || authStatus === "hydrating") {
+  if (!themeReady || (!fontsLoaded && !fontError) || authStatus === "hydrating") {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 

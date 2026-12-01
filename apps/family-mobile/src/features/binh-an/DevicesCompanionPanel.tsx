@@ -69,7 +69,7 @@ export function DevicesCompanionPanel({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & thử âm thanh xuống Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh nháy đèn Halo & phát thử âm thanh lên Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể thử âm thanh." });
     } finally {
@@ -86,7 +86,7 @@ export function DevicesCompanionPanel({
       await onHardwareChanged();
       setFeedback({
         type: "ok",
-        msg: next === "chest_pendant" ? "Đã đổi sang Band đeo cổ." : "Đã đổi sang Band đeo tay.",
+        msg: next === "chest_pendant" ? "Đã chuyển sang Band đeo cổ." : "Đã chuyển sang Band đeo tay.",
       });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới đổi được kiểu đeo." });
@@ -98,16 +98,22 @@ export function DevicesCompanionPanel({
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-          <Cpu size={17} color={colors.accentInk} />
-          <AppText variant="h2" numberOfLines={1}>Thiết bị tại nhà</AppText>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, minWidth: 0 }}>
+            <Cpu size={17} color={colors.accentInk} />
+            <AppText variant="h2" numberOfLines={1} style={{ flexShrink: 1 }}>Thiết bị tại nhà</AppText>
+          </View>
+          <AppText variant="caption" color={colors.textMuted}>
+            {hub ? `1 Hub · ${bands.length}/2 Band` : "Chưa ghép thiết bị"}
+          </AppText>
         </View>
         <Pressable
           accessibilityRole="button"
           hitSlop={4}
           onPress={() => router.push("/(tabs)/quet-ma")}
           style={{
-            minHeight: 36,
+            minHeight: 38,
+            flexShrink: 0,
             borderRadius: LUMO_RADIUS.button,
             backgroundColor: colors.accentSoft,
             paddingHorizontal: 10,
@@ -129,14 +135,14 @@ export function DevicesCompanionPanel({
             <Image
               source={hubImage}
               accessibilityLabel="LUMO Hub tại nhà ba mẹ"
-              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }}
+              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted, flexShrink: 0 }}
             />
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                 <AppText variant="label">LUMO Hub</AppText>
                 <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
               </View>
-              <AppText variant="caption" color={colors.textSecondary}>
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
                 {hub.last_heartbeat_at
                   ? hubOnline
                     ? `Cập nhật lúc ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
@@ -159,7 +165,7 @@ export function DevicesCompanionPanel({
             {hub.mic_muted_hw ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <MicOff size={14} color={colors.offline} />
-                <AppText variant="caption" color={colors.text}>Mic đã tắt</AppText>
+                <AppText variant="caption" color={colors.text}>Mic đang tắt</AppText>
               </View>
             ) : null}
           </View>
@@ -168,18 +174,18 @@ export function DevicesCompanionPanel({
             <TouchButton
               variant="secondary"
               size="sm"
-              style={{ flex: 1, minHeight: 40 }}
+              style={{ flex: 1 }}
               disabled={!hubOnline || busyKey === "self-test"}
               loading={busyKey === "self-test"}
               icon={<Volume2 size={15} color={colors.accentInk} />}
               onPress={() => void handleSelfTest()}
             >
-              Thử âm thanh & Đèn
+              Thử loa & Đèn
             </TouchButton>
             <TouchButton
               variant="secondary"
               size="sm"
-              style={{ flex: 1, minHeight: 40 }}
+              style={{ flex: 1 }}
               icon={<SlidersHorizontal size={15} color={colors.textSecondary} />}
               onPress={onOpenHubSheet}
             >
@@ -193,30 +199,35 @@ export function DevicesCompanionPanel({
             <Image
               source={require("../../../assets/images/setup-qr-pairing.webp")}
               accessibilityLabel="Tem QR dưới đáy LUMO Hub"
-              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }}
+              style={{ width: 56, height: 56, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted, flexShrink: 0 }}
             />
-            <AppText variant="secondary" style={{ flex: 1 }}>
-              Quét tem QR dưới đáy LUMO Hub để theo dõi nguồn điện, pin và điểm danh cùng ba mẹ.
+            <AppText variant="secondary" style={{ flex: 1, minWidth: 0 }}>
+              Quét mã QR dưới đáy LUMO Hub để theo dõi nguồn điện, pin và điểm danh cùng ba mẹ.
             </AppText>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchButton size="sm" style={{ flex: 1, minHeight: 40 }} icon={<QrCode size={15} color={colors.onAccent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
+            <TouchButton size="sm" style={{ flex: 1 }} icon={<QrCode size={15} color={colors.onAccent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
               Quét QR ghép Hub
             </TouchButton>
-            <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} onPress={onOpenHubSheet}>Nhập tay</TouchButton>
+            <TouchButton variant="secondary" size="sm" style={{ flexShrink: 0 }} onPress={onOpenHubSheet}>
+              Nhập mã tay
+            </TouchButton>
           </View>
         </View>
       )}
 
       {hub ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Watch size={14} color={colors.accentInk} />
-              <AppText variant="caption" color={colors.textMuted}>BAND CỦA BA MẸ · {bands.length}/2</AppText>
+              <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+                LUMO BAND · {bands.length}/2
+              </AppText>
             </View>
             {bands.length > 0 ? (
-              <Pressable accessibilityRole="button" hitSlop={6} onPress={onManageBands} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 6 }}>
+              <Pressable accessibilityRole="button" hitSlop={6} onPress={onManageBands} style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, flexShrink: 0 }}>
+                <SlidersHorizontal size={13} color={colors.accentInk} />
                 <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
               </Pressable>
             ) : null}
@@ -234,9 +245,31 @@ export function DevicesCompanionPanel({
           ))}
 
           {bands.length < 2 ? (
-            <TouchButton variant="secondary" size="sm" style={{ minHeight: 40 }} icon={<Plus size={15} color={colors.accentInk} />} onPress={() => router.push("/(tabs)/quet-ma")}>
-              Quét QR thêm LUMO Band
-            </TouchButton>
+            <View
+              style={{
+                borderRadius: LUMO_RADIUS.subcard,
+                borderWidth: 1,
+                borderStyle: "dashed",
+                borderColor: colors.borderStrong,
+                padding: 12,
+                gap: 10,
+              }}
+            >
+              <View style={{ gap: 2 }}>
+                <AppText variant="label">Thêm LUMO Band</AppText>
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Quét mã QR trên hộp Band hoặc nhập mã thủ công để theo dõi cho người thân thứ hai.
+                </AppText>
+              </View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <TouchButton size="sm" style={{ flex: 1 }} icon={<Plus size={14} color={colors.onAccent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
+                  Quét QR
+                </TouchButton>
+                <TouchButton variant="secondary" size="sm" style={{ flex: 1 }} onPress={onManageBands}>
+                  Nhập tay
+                </TouchButton>
+              </View>
+            </View>
           ) : null}
         </View>
       ) : null}

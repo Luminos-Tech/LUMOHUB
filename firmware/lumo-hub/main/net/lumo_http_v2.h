@@ -12,14 +12,15 @@ extern "C" {
 
 typedef void (*lumo_voice_sync_ack_cb_t)(int voice_message_id, const char *sha256_hex, void *ctx);
 
-esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_path);
+typedef bool (*lumo_audio_request_active_cb_t)(const void *context);
 
-/* Plays verified 44-byte WAV from /api/v2/device/tts/{job_id} or /stream.
- * When expected_sha256_or_null is provided, downloads to tmp and verifies SHA-256 BEFORE playing. */
-esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg,
-                                   const char *audio_path,
-                                   unsigned volume_percent,
-                                   const char *expected_sha256_or_null);
+esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_path,
+                                 lumo_audio_request_active_cb_t active, const void *context);
+
+/* A response with an expected SHA-256 is verified in full before playback. */
+esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg, const char *audio_path,
+                                  unsigned volume_percent, const char *expected_sha256_or_null,
+                                  lumo_audio_request_active_cb_t active, const void *context);
 
 esp_err_t lumo_http_v2_sync_voices(const lumo_hub_config_t *cfg,
                                    lumo_voice_sync_ack_cb_t ack_cb,

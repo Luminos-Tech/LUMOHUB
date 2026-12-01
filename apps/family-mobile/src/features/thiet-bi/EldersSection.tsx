@@ -14,6 +14,7 @@ interface EldersSectionProps {
   elders: ElderRead[];
   busy: boolean;
   setBusy: (b: boolean) => void;
+  hideTopBorder?: boolean;
   onChanged: () => Promise<void>;
   onFeedback: (fb: { type: "ok" | "err"; msg: string } | null) => void;
 }
@@ -31,6 +32,7 @@ export function EldersSection({
   elders,
   busy,
   setBusy,
+  hideTopBorder = false,
   onChanged,
   onFeedback,
 }: EldersSectionProps) {
@@ -95,10 +97,25 @@ export function EldersSection({
   };
 
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
+    <View
+      style={{
+        borderTopWidth: hideTopBorder ? 0 : 1,
+        borderTopColor: colors.border,
+        paddingTop: hideTopBorder ? 0 : 12,
+        gap: 10,
+      }}
+    >
       <AppText variant="label">Số điện thoại & mức vận động của ba mẹ</AppText>
-      {elders.map((el) => (
-        <View key={el.id} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 8 }}>
+      {elders.map((el, idx) => (
+        <View
+          key={el.id}
+          style={{
+            paddingVertical: 8,
+            borderBottomWidth: idx < elders.length - 1 ? 1 : 0,
+            borderBottomColor: colors.border,
+            gap: 8,
+          }}
+        >
           {editingId === el.id ? (
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: "row", gap: 8 }}>
@@ -115,7 +132,7 @@ export function EldersSection({
                       onPress={() => setEditMobility(opt.value)}
                       style={{
                         flex: 1,
-                        minHeight: 38,
+                        minHeight: 44,
                         borderRadius: LUMO_RADIUS.button,
                         borderWidth: 1,
                         borderColor: sel ? colors.accent : colors.border,
@@ -123,9 +140,12 @@ export function EldersSection({
                         alignItems: "center",
                         justifyContent: "center",
                         paddingHorizontal: 6,
+                        paddingVertical: 6,
                       }}
                     >
-                      <AppText variant="caption" color={sel ? colors.accentInk : colors.textSecondary}>{opt.label}</AppText>
+                      <AppText variant="caption" style={{ textAlign: "center" }} color={sel ? colors.accentInk : colors.textSecondary}>
+                        {opt.label}
+                      </AppText>
                     </Pressable>
                   );
                 })}
@@ -137,7 +157,7 @@ export function EldersSection({
             </View>
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <AppText variant="body">
                   {el.display_name} ·{" "}
                   <AppText variant="num" color={colors.textSecondary}>{el.phone || "Chưa có SĐT"}</AppText>
@@ -166,31 +186,22 @@ export function EldersSection({
                 accessibilityLabel={`Xóa hồ sơ ${el.display_name}`}
                 icon={<Trash2 size={16} color={colors.dangerInk} />}
                 onPress={() => {
-                  Alert.alert(
-                    "Xóa hồ sơ Ba Mẹ?",
-                    `Bạn có chắc muốn xóa hồ sơ "${el.display_name}" khỏi gia đình?`,
-                    [
-                      { text: "Hủy", style: "cancel" },
-                      {
-                        text: "Xóa",
-                        style: "destructive",
-                        onPress: () => {
-                          onFeedback(null);
-                          setBusy(true);
-                          void apiClient
-                            .deleteElder(el.id)
-                            .then(onChanged)
-                            .catch((err) => {
-                              onFeedback({
-                                type: "err",
-                                msg: err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này.",
-                              });
-                            })
-                            .finally(() => setBusy(false));
-                        },
+                  Alert.alert("Xóa hồ sơ Ba Mẹ?", `Bạn có chắc muốn xóa hồ sơ "${el.display_name}" khỏi gia đình?`, [
+                    { text: "Hủy", style: "cancel" },
+                    {
+                      text: "Xóa",
+                      style: "destructive",
+                      onPress: () => {
+                        onFeedback(null);
+                        setBusy(true);
+                        void apiClient
+                          .deleteElder(el.id)
+                          .then(onChanged)
+                          .catch((err) => onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này." }))
+                          .finally(() => setBusy(false));
                       },
-                    ]
-                  );
+                    },
+                  ]);
                 }}
               >
                 {null}
@@ -214,7 +225,7 @@ export function EldersSection({
               onPress={() => setMobility(opt.value)}
               style={{
                 flex: 1,
-                minHeight: 38,
+                minHeight: 44,
                 borderRadius: LUMO_RADIUS.button,
                 borderWidth: 1,
                 borderColor: sel ? colors.accent : colors.border,
@@ -222,9 +233,12 @@ export function EldersSection({
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 6,
+                paddingVertical: 6,
               }}
             >
-              <AppText variant="caption" color={sel ? colors.accentInk : colors.textSecondary}>{opt.label}</AppText>
+              <AppText variant="caption" style={{ textAlign: "center" }} color={sel ? colors.accentInk : colors.textSecondary}>
+                {opt.label}
+              </AppText>
             </Pressable>
           );
         })}

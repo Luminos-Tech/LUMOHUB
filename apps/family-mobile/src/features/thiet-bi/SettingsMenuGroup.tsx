@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 
@@ -12,7 +12,7 @@ export interface SettingsMenuItem {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
-  badgeTone?: "safe" | "warn" | "danger" | "offline";
+  badgeTone?: BadgeTone;
   badgeLabel?: string;
   onPress: () => void;
 }
@@ -37,17 +37,17 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
             accessibilityRole="button"
             accessibilityLabel={item.title}
             onPress={item.onPress}
-            style={({ pressed }) => ({
+            style={{
               minHeight: 64,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
               paddingHorizontal: 14,
               paddingVertical: 12,
-              backgroundColor: pressed ? colors.surfaceElevated : colors.surface,
+              backgroundColor: colors.surface,
               borderTopWidth: idx > 0 ? 1 : 0,
               borderTopColor: colors.border,
-            })}
+            }}
           >
             <View
               style={{
@@ -57,24 +57,27 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
                 backgroundColor: colors.accentSoft,
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               {item.icon}
             </View>
 
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <AppText variant="label">{item.title}</AppText>
-                {item.badgeLabel ? (
-                  <StatusBadge tone={item.badgeTone ?? "offline"} label={item.badgeLabel} />
-                ) : null}
-              </View>
-              <AppText variant="caption" numberOfLines={1}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <AppText variant="label" numberOfLines={2}>
+                {item.title}
+              </AppText>
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
                 {item.subtitle}
               </AppText>
             </View>
 
-            <ChevronRight size={18} color={colors.textSecondary} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
+              {item.badgeLabel ? (
+                <StatusBadge tone={item.badgeTone ?? "offline"} label={item.badgeLabel} />
+              ) : null}
+              <ChevronRight size={18} color={colors.textSecondary} />
+            </View>
           </Pressable>
         ))}
       </SurfaceCard>

@@ -6,6 +6,7 @@ import { useLumoTheme } from "@/context/ThemeContext";
 interface SurfaceCardProps {
   children: ReactNode;
   elevated?: boolean;
+  ambient?: boolean;
   tone?: "default" | "safe" | "warn" | "danger" | "offline";
   style?: StyleProp<ViewStyle>;
   className?: string;
@@ -14,6 +15,7 @@ interface SurfaceCardProps {
 export function SurfaceCard({
   children,
   elevated = false,
+  ambient = false,
   tone = "default",
   style,
   className,
@@ -21,16 +23,21 @@ export function SurfaceCard({
   const { colors, isDark } = useLumoTheme();
 
   const toneStyle = elevated
-    ? { bg: colors.bgMuted, border: "transparent", width: 0, flat: true }
+    ? { bg: colors.surfaceElevated, border: colors.border, width: 1, flat: true }
     : tone === "safe"
-      ? { bg: colors.safeSoft, border: "transparent", width: 0, flat: true }
+      ? { bg: colors.safeSoft, border: colors.safe, width: 1, flat: true }
       : tone === "warn"
-        ? { bg: colors.warnSoft, border: "transparent", width: 0, flat: true }
+        ? { bg: colors.warnSoft, border: colors.warn, width: 1, flat: true }
         : tone === "danger"
-          ? { bg: colors.dangerSoft, border: "transparent", width: 0, flat: true }
+          ? { bg: colors.dangerSoft, border: colors.danger, width: 1, flat: true }
           : tone === "offline"
-            ? { bg: colors.offlineSoft, border: "transparent", width: 0, flat: true }
-            : { bg: colors.surface, border: colors.border, width: 1, flat: false };
+            ? { bg: colors.offlineSoft, border: colors.border, width: 1, flat: true }
+            : {
+                bg: colors.surface,
+                border: ambient ? colors.borderStrong : colors.border,
+                width: 1,
+                flat: false,
+              };
 
   return (
     <View
@@ -42,15 +49,30 @@ export function SurfaceCard({
           borderWidth: toneStyle.width,
           borderRadius: elevated ? LUMO_RADIUS.subcard : LUMO_RADIUS.card,
           padding: elevated ? 12 : 16,
-          shadowColor: colors.text,
+          overflow: "hidden",
+          shadowColor: "#000000",
           shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: toneStyle.flat ? 0 : isDark ? 0.25 : 0.06,
+          shadowOpacity: toneStyle.flat ? 0 : isDark ? 0.32 : 0.07,
           shadowRadius: 16,
-          elevation: toneStyle.flat ? 0 : 2,
+          elevation: toneStyle.flat ? 0 : isDark ? 3 : 2,
         },
         style,
       ]}
     >
+      {ambient && !elevated && tone === "default" ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            backgroundColor: colors.accentBright,
+            opacity: isDark ? 0.6 : 0.75,
+          }}
+        />
+      ) : null}
       {children}
     </View>
   );

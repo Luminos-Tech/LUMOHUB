@@ -109,7 +109,7 @@ def get_overview(household_id: int, user: User = Depends(get_current_v2_user), d
     now = datetime.now(timezone.utc)
     hub = db.scalar(select(LumoHub).where(LumoHub.household_id == household_id))
     hub_data = serialize_hub(hub, now) if hub is not None else None
-    bands_data = serialize_bands(db, hub.id) if hub is not None else []
+    bands_data = serialize_bands(db, hub) if hub is not None else []
     today_checkin = serialize_checkin_summary(db, household, now)
     active_inc = db.scalar(
         select(SafetyIncident)

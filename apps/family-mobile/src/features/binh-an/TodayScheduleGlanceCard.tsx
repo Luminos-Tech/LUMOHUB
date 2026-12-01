@@ -5,6 +5,7 @@ import { CalendarClock, ChevronRight } from "lucide-react-native";
 import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 interface TodayScheduleGlanceCardProps {
@@ -27,34 +28,64 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
 
   return (
     <SurfaceCard style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <CalendarClock size={18} color={colors.accentInk} />
-          <AppText variant="h2">Lịch nhắc hôm nay ({enabledCount})</AppText>
+          <AppText variant="h2" numberOfLines={1} style={{ flexShrink: 1 }}>
+            Lịch nhắc hôm nay ({enabledCount})
+          </AppText>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/lich-nhac")} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 2 }}>
-          <AppText variant="label" color={colors.accentInk}>Quản lý</AppText>
-          <ChevronRight size={16} color={colors.accentInk} />
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={6}
+          onPress={() => router.push("/(tabs)/lich-nhac")}
+          style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
+        >
+          <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
+          <ChevronRight size={15} color={colors.accentInk} />
         </Pressable>
       </View>
 
       {upcoming.length === 0 ? (
-        <SurfaceCard elevated>
-          <AppText variant="secondary">
-            Chưa có lịch nhắc nào đang bật. Chạm Quản lý để thêm lịch nhắc uống thuốc.
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingTop: 2 }}>
+          <AppText variant="secondary" style={{ flex: 1, minWidth: 0 }}>
+            Chưa có lịch nhắc đang bật hôm nay.
           </AppText>
-        </SurfaceCard>
+          <TouchButton
+            variant="secondary"
+            size="sm"
+            style={{ backgroundColor: colors.accentSoft, flexShrink: 0 }}
+            onPress={() => router.push("/(tabs)/lich-nhac")}
+          >
+            <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Thêm lịch</AppText>
+          </TouchButton>
+        </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          {upcoming.map((item) => {
+        <View>
+          {upcoming.map((item, idx) => {
             const isNext = item.id === nextId;
             return (
-              <View key={item.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <View style={{ borderRadius: LUMO_RADIUS.button, backgroundColor: isNext ? colors.accentSoft : colors.bgMuted, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <View
+                key={item.id}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  paddingVertical: 8,
+                  borderTopWidth: idx > 0 ? 1 : 0,
+                  borderTopColor: colors.border,
+                }}
+              >
+                <View style={{ borderRadius: LUMO_RADIUS.button, backgroundColor: isNext ? colors.accentSoft : colors.bgMuted, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0 }}>
                   <AppText variant="num" color={isNext ? colors.accentInk : colors.textSecondary}>{item.time_of_day}</AppText>
                 </View>
-                <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>{item.title}</AppText>
-                {isNext ? <AppText variant="caption" color={colors.accentInk}>Sắp tới</AppText> : null}
+                <AppText variant="label" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{item.title}</AppText>
+                {isNext ? (
+                  <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "BeVietnamPro_700Bold", flexShrink: 0 }}>
+                    Sắp tới
+                  </AppText>
+                ) : null}
               </View>
             );
           })}

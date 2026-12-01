@@ -9,7 +9,7 @@
 | Mức | Lệnh | eFuse | Dùng cho |
 | :-- | :-- | :-- | :-- |
 | Dev 4MB | `idf.py build` | Không | Bench nhanh, HTTP/WS LAN được phép |
-| Prod 16MB (bench) | `-DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.prod16mb"` | Không | OTA + rollback, NVS encryption, ép HTTPS/WSS, 4G, ADC pin, LED RMT |
+| Prod 16MB (bench) | `-DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.prod16mb"` | Không | OTA + rollback, ép HTTPS/WSS, 4G, ADC pin, LED RMT |
 | Prod Release | thêm `;sdkconfig.defaults.prod_security` | **Có, không đảo ngược** | Secure Boot v2 + Flash Encryption RELEASE |
 
 `CONFIG_LUMO_PROD_STRICT_TLS=y` (có trong Prod): mọi `http://`/`ws://` bị từ chối; chỉ `https://`/`wss://` kèm Mozilla cert bundle (`esp_crt_bundle_attach`).
@@ -30,7 +30,7 @@ Repo không chứa `.pem`/`.key`; `verify_protocol_parity.py` kiểm tra điều
 
 ## Checklist trước khi đốt eFuse (làm trên 1 board thử trước)
 1. Build prod bench, xác nhận OTA + rollback chạy.
-2. Xác nhận `nvs_key` ở partition `encrypted`, NVS secret đọc được sau reboot.
+2. Với overlay Release, xác nhận bảng phân vùng có `nvs_key` với cờ `encrypted` và kiểm tra NVS đã mã hóa sau reboot.
 3. Ghi `claim_pin`/`device_secret` qua provisioning, không hardcode.
 4. Build release với `prod_security`, ký bằng khóa offline.
 5. Chỉ sau đó mới bật Flash Encryption RELEASE + Secure Boot v2 (không quay lại được).
@@ -43,7 +43,7 @@ Repo không chứa `.pem`/`.key`; `verify_protocol_parity.py` kiểm tra điều
 - Backend hiện chưa có route phát `ota_update`; việc này thuộc phase backend sau.
 
 ## 4G LTE (A7670C / Air780E)
-UART1 TX `GPIO18`, RX `GPIO19`, PWRKEY `GPIO20`, PPPoS. Wi-Fi mất >= 15 s -> bật LTE; heartbeat 600 s trên LTE (60 s trên Wi-Fi); Wi-Fi ổn định lại >= 10 s -> về Wi-Fi. Chưa kiểm thử với modem/SIM thật.
+UART1 TX `GPIO18`, RX `GPIO19`, PWRKEY `GPIO20`, PPPoS. Wi-Fi mất >= 15 s -> bật LTE; heartbeat 120 s trên LTE (60 s trên Wi-Fi); Wi-Fi ổn định lại >= 10 s -> về Wi-Fi. Chưa kiểm thử với modem/SIM thật.
 
 ## Phần cứng Hub v2
 `GPIO1` ADC pin 1S2P (cầu chia 100k/100k, trung vị 8 mẫu), `GPIO2` VBUS, `GPIO38` công tắc mic, `GPIO48` Halo + `GPIO47` đế LED WS2812B; khi `is_charging_ac == false` độ sáng bị giới hạn <= 40%. Đường cong xả là bảng tham chiếu Li-ion chung, chưa hiệu chuẩn theo cell thực tế.

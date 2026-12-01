@@ -74,7 +74,7 @@ export function OfflineDegradedBanner({
       <TouchButton
         variant="secondary"
         size="sm"
-        style={{ backgroundColor: colors.surface }}
+        style={{ backgroundColor: colors.surface, alignSelf: "flex-start" }}
         loading={loadingOverview}
         disabled={!isOnlineBrowser}
         icon={<RefreshCw size={14} color={colors.text} />}

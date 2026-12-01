@@ -42,9 +42,11 @@ export function MobilePushCard() {
   return (
     <SurfaceCard style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-          <BellRing size={18} color={colors.accentInk} />
-          <AppText variant="h2">Cảnh báo trên điện thoại</AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+          <BellRing size={18} color={colors.accentInk} style={{ flexShrink: 0 }} />
+          <AppText variant="h2" style={{ flexShrink: 1 }}>
+            Cảnh báo trên điện thoại
+          </AppText>
         </View>
         <StatusBadge tone={badgeTone} label={badgeLabel} />
       </View>
@@ -58,7 +60,7 @@ export function MobilePushCard() {
 
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => void refreshPushRegistration()}>
-          Kiểm tra kết nối
+          Kiểm tra
         </TouchButton>
         <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => void handleTestLocal()}>
           Thử chuông báo

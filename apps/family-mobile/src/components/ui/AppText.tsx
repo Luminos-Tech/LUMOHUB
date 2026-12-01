@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, type TextProps, type TextStyle } from "react-native";
+import { Platform, Text, type TextProps, type TextStyle } from "react-native";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 export type AppTextVariant =
@@ -18,53 +18,56 @@ interface AppTextProps extends TextProps {
   color?: string;
 }
 
+const ANDROID_TEXT_BASE: TextStyle =
+  Platform.OS === "android" ? { includeFontPadding: false } : {};
+
 const VARIANT_STYLES: Record<AppTextVariant, TextStyle> = {
   hero: {
     fontFamily: "BeVietnamPro_700Bold",
     fontSize: 21,
-    lineHeight: 27,
+    lineHeight: 28,
     letterSpacing: -0.2,
   },
   h1: {
     fontFamily: "BeVietnamPro_700Bold",
     fontSize: 19,
-    lineHeight: 25,
+    lineHeight: 26,
     letterSpacing: -0.1,
   },
   h2: {
     fontFamily: "BeVietnamPro_700Bold",
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 23,
   },
   h3: {
     fontFamily: "BeVietnamPro_600SemiBold",
     fontSize: 15,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   body: {
     fontFamily: "BeVietnamPro_400Regular",
     fontSize: 14.5,
-    lineHeight: 21,
+    lineHeight: 22,
   },
   secondary: {
     fontFamily: "BeVietnamPro_400Regular",
     fontSize: 13.5,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   caption: {
     fontFamily: "BeVietnamPro_500Medium",
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 17,
   },
   label: {
     fontFamily: "BeVietnamPro_600SemiBold",
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   num: {
     fontFamily: "Manrope_700Bold",
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
     fontVariant: ["tabular-nums"],
   },
 };
@@ -78,5 +81,10 @@ export function AppText({ variant = "body", color, style, ...rest }: AppTextProp
         ? colors.textMuted
         : colors.text;
 
-  return <Text {...rest} style={[VARIANT_STYLES[variant], { color: color ?? defaultColor }, style]} />;
+  return (
+    <Text
+      {...rest}
+      style={[ANDROID_TEXT_BASE, VARIANT_STYLES[variant], { color: color ?? defaultColor }, style]}
+    />
+  );
 }

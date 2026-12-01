@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Moon, Sun } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
@@ -28,73 +28,133 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
   const router = useRouter();
   const { colors, isDark, toggleTheme } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
+  const households = useFamilyStore((s) => s.households);
+  const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
+  const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
 
   return (
     <View
       style={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 10,
+        backgroundColor: colors.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
       }}
     >
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Image
-          source={require("../../../assets/images/logo-luminostech.png")}
-          accessibilityLabel="Biểu tượng Luminos Tech"
-          style={{ width: 32, height: 32 }}
-          resizeMode="contain"
-        />
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="h1" numberOfLines={1}>{title}</AppText>
-          {subtitle ? (
-            <AppText variant="caption" numberOfLines={1} color={colors.textSecondary}>
-              {subtitle}
+      <View style={{ height: 2, backgroundColor: colors.accent }} />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+          paddingHorizontal: 18,
+          paddingVertical: 10,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Image
+            source={require("../../../assets/images/logo-luminostech.png")}
+            accessibilityLabel="Biểu tượng Luminos Tech"
+            style={{ width: 32, height: 32, flexShrink: 0 }}
+            resizeMode="contain"
+          />
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <AppText
+              variant="h2"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{ flexShrink: 1, fontSize: 16.5, lineHeight: 22 }}
+            >
+              {title}
             </AppText>
-          ) : null}
+            {subtitle ? (
+              <AppText variant="caption" numberOfLines={1} color={colors.textSecondary} style={{ flexShrink: 1 }}>
+                {subtitle}
+              </AppText>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isDark ? "Chuyển giao diện sáng Luminos" : "Chuyển giao diện tối Sapphire"}
+            hitSlop={4}
+            onPress={toggleTheme}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: LUMO_RADIUS.pill,
+              backgroundColor: colors.bgMuted,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {isDark ? <Sun size={18} color={colors.warnInk} /> : <Moon size={18} color={colors.accentInk} />}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mở tài khoản cá nhân"
+            hitSlop={4}
+            onPress={() => router.push("/tai-khoan")}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: colors.accentSoft,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <AppText variant="label" color={colors.accentInk}>
+              {initialsFromName(user?.full_name)}
+            </AppText>
+          </Pressable>
         </View>
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isDark ? "Chuyển giao diện sáng Luminos" : "Chuyển giao diện tối Sapphire"}
-          hitSlop={4}
-          onPress={toggleTheme}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: LUMO_RADIUS.pill,
-            backgroundColor: colors.bgMuted,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+      {households.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 10, gap: 8 }}
         >
-          {isDark ? <Sun size={17} color={colors.warnInk} /> : <Moon size={17} color={colors.accentInk} />}
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mở tài khoản cá nhân"
-          hitSlop={4}
-          onPress={() => router.push("/tai-khoan")}
-          style={({ pressed }) => ({
-            minWidth: 40,
-            minHeight: 40,
-            paddingHorizontal: 6,
-            borderRadius: LUMO_RADIUS.pill,
-            backgroundColor: pressed ? colors.accent : colors.accentSoft,
-            alignItems: "center",
-            justifyContent: "center",
+          {households.map((hh) => {
+            if (hh.id === undefined) return null;
+            const selected = hh.id === activeHouseholdId;
+            return (
+              <Pressable
+                key={hh.id}
+                accessibilityRole="button"
+                hitSlop={4}
+                onPress={() => void setActiveHousehold(hh.id as number)}
+                style={{
+                  minHeight: 36,
+                  paddingHorizontal: 12,
+                  borderRadius: LUMO_RADIUS.pill,
+                  borderWidth: 1,
+                  borderColor: selected ? colors.accentInk : colors.border,
+                  backgroundColor: selected ? colors.accentSoft : colors.surfaceElevated,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  numberOfLines={1}
+                  color={selected ? colors.accentInk : colors.textSecondary}
+                  style={selected ? { fontFamily: "BeVietnamPro_700Bold" } : undefined}
+                >
+                  {hh.name}
+                </AppText>
+              </Pressable>
+            );
           })}
-        >
-          {({ pressed }) => (
-            <AppText variant="label" color={pressed ? colors.onAccent : colors.accentInk}>
-              {initialsFromName(user?.full_name)}
-            </AppText>
-          )}
-        </Pressable>
-      </View>
+        </ScrollView>
+      ) : null}
     </View>
   );
 }

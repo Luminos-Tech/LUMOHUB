@@ -39,3 +39,21 @@ class OrganizationMember(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey(User.__table__.c.id, ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(String(24))
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))
+
+
+class OrganizationInvite(Base):
+    __tablename__ = "organization_invites"
+    __table_args__ = (
+        CheckConstraint("role IN ('org_admin', 'care_staff', 'viewer')"),
+        Index("idx_org_invites_org_email", "organization_id", "invited_email"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("organizations.id", ondelete="CASCADE"))
+    invited_email: Mapped[str] = mapped_column(String(150))
+    role: Mapped[str] = mapped_column(String(24))
+    invite_code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    invited_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))

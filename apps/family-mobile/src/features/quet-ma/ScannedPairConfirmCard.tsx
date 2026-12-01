@@ -66,11 +66,13 @@ export function ScannedPairConfirmCard({
 
   return (
     <SurfaceCard style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <StatusBadge tone="safe" label="Đã nhận diện thiết bị LUMO" />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <StatusBadge tone="safe" label="Đã đọc được mã QR LUMO" />
         <TouchButton
           variant="ghost"
-          icon={<RotateCcw size={16} color={colors.textSecondary} />}
+          size="sm"
+          style={{ flexShrink: 0 }}
+          icon={<RotateCcw size={15} color={colors.textSecondary} />}
           onPress={onRescan}
         >
           Quét lại
@@ -83,12 +85,12 @@ export function ScannedPairConfirmCard({
             <Image
               source={require("../../../assets/images/hub-front-hero.webp")}
               accessibilityLabel="LUMO Hub"
-              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
+              style={{ width: 64, height: 64, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, flexShrink: 0 }}
             />
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <AppText variant="h2">LUMO Hub</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Mã máy {scanned.serial_code} · Mã PIN {scanned.claim_pin}
+                Mã máy {scanned.serial_code} · PIN {scanned.claim_pin}
               </AppText>
             </View>
           </View>
@@ -112,9 +114,9 @@ export function ScannedPairConfirmCard({
                   : require("../../../assets/images/band-wrist.webp")
               }
               accessibilityLabel="LUMO Band"
-              style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}
+              style={{ width: 64, height: 64, borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border, flexShrink: 0 }}
             />
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <AppText variant="h2">LUMO Band</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
                 Thiết bị đeo thông minh · Sẵn sàng ghép nối
@@ -135,7 +137,7 @@ export function ScannedPairConfirmCard({
           <View style={{ flexDirection: "row", gap: 8 }}>
             {(["wrist_band", "chest_pendant"] as const).map((wm) => (
               <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={[pill(wearMode === wm, colors), { flex: 1 }]}>
-                <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
+                <AppText variant="caption" numberOfLines={1} color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
                   {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
                 </AppText>
               </Pressable>
@@ -160,7 +162,7 @@ export function ScannedPairConfirmCard({
                     onPress={() => setElderId(el.id)}
                     style={[pill(selected, colors), taken ? { opacity: 0.45 } : null]}
                   >
-                    <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
+                    <AppText variant="caption" numberOfLines={1} color={selected ? colors.accentInk : colors.textSecondary}>
                       {el.display_name}{taken ? " (đã có)" : ""}
                     </AppText>
                   </Pressable>

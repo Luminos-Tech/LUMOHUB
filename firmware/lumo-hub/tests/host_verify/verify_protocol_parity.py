@@ -285,13 +285,14 @@ def check_prod_security() -> None:
         prev_end = r[1] + r[2]
 
     prod = (FW_DIR / "sdkconfig.defaults.prod16mb").read_text(encoding="utf-8")
-    for flag in ("CONFIG_NVS_ENCRYPTION=y", "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y",
+    for flag in ("# CONFIG_NVS_ENCRYPTION is not set", "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y",
                  "CONFIG_LUMO_PROD_STRICT_TLS=y", "CONFIG_LUMO_POWER_SENSE_ENABLED=y",
                  "CONFIG_LUMO_LED_RMT_ENABLED=y", "CONFIG_LUMO_LTE_ENABLED=y",
                  "CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3"):
         assert flag in prod, f"prod16mb missing {flag}"
     sec = (FW_DIR / "sdkconfig.defaults.prod_security").read_text(encoding="utf-8")
     for flag in ("CONFIG_SECURE_BOOT_V2_ENABLED=y", "CONFIG_SECURE_FLASH_ENC_ENABLED=y",
+                 "CONFIG_NVS_ENCRYPTION=y", "CONFIG_NVS_SEC_KEY_PROTECT_USING_FLASH_ENC=y",
                  "CONFIG_SECURE_SIGNED_ON_UPDATE=y", "CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=n",
                  "CONFIG_PARTITION_TABLE_OFFSET=0x12000"):
         assert flag in sec, f"prod_security missing {flag}"

@@ -8,3 +8,10 @@ __pycache__
 .env
 system.log
 
+
+**/.env*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.log

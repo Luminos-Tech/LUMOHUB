@@ -10,6 +10,7 @@ import os
 import secrets
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -22,6 +23,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, decode_token
 from app.core.security_v2 import hash_password
 from app.crud.v2 import device as device_crud
+from app.crud.v2.push import list_active_household_push_tokens
 from app.db.session import get_db
 from app.main import app as main_app
 from app.models.v2 import ElderProfile, LumoBand, MobilePushToken, SafetyIncident, UserSessionV2
@@ -67,7 +69,12 @@ def api_client(pg_engine, tmp_path):
             db.close()
 
     main_app.dependency_overrides[get_db] = _override_db
+    @asynccontextmanager
+    async def test_lifespan(app):
+        yield
+
     with (
+        patch.object(main_app.router, "lifespan_context", test_lifespan),
         patch.object(settings, "MASTER_VOICE_ENC_KEY", KEY_V),
         patch.object(settings, "MASTER_DEVICE_SECRET_KEY", KEY_D),
         patch.object(settings, "INTERNAL_PROXY_TOKEN", PROXY_TOK),
@@ -78,7 +85,8 @@ def api_client(pg_engine, tmp_path):
         patch.object(settings, "APNS_BUNDLE_ID", "vn.luminostech.lumofamily"),
         patch.object(ws_v2, "SessionLocal", TestSession),
     ):
-        yield TestClient(main_app), TestSession
+        with TestClient(main_app) as client:
+            yield client, TestSession
     main_app.dependency_overrides.pop(get_db, None)
 
 
@@ -148,6 +156,33 @@ def test_sid_revocation_on_logout_session_delete_and_reuse(api_client):
     assert client.post("/api/v2/auth/logout", headers={"X-Internal-Proxy-Token": PROXY_TOK}).status_code == 200
     replay = client.get("/api/v2/auth/me", cookies={"lumo_access_token": access_cookie_val}, headers={"X-Internal-Proxy-Token": PROXY_TOK})
     assert replay.status_code == 401 and replay.json()["error"]["code"] == "SESSION_REVOKED"
+
+
+def test_push_registration_follows_session_rotation_and_revocation(api_client):
+    client, TestSession = api_client
+    _, access, refresh = _register(client, "Push session", "android")
+    headers = {"Authorization": f"Bearer {access}"}
+    household = client.post("/api/v2/households", json={"name": "Push test home"}, headers=headers)
+    household_id = household.json()["id"]
+    token = f"ExpoPushToken[{uuid.uuid4().hex}]"
+    response = client.post("/api/v2/push/register-mobile", json={
+        "platform": "android", "push_token": token, "token_provider": "expo",
+    }, headers=headers)
+    assert response.status_code == 200
+
+    def active_tokens():
+        with TestSession() as db:
+            return {row.push_token for row in list_active_household_push_tokens(db, household_id)}
+
+    assert active_tokens() == {token}
+    rotated = client.post("/api/v2/auth/refresh", json={"refresh_token": refresh})
+    assert rotated.status_code == 200
+    assert active_tokens() == {token}
+    logout = client.post("/api/v2/auth/logout", headers={
+        "Authorization": f"Bearer {rotated.json()['access_token']}",
+    })
+    assert logout.status_code == 200
+    assert active_tokens() == set()
 
 
 def test_mobile_push_registration_and_open_incident_dispatch(api_client):

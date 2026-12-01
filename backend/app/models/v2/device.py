@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .household import Base
@@ -33,6 +34,7 @@ class LumoHub(Base):
     led_brightness: Mapped[int] = mapped_column(SmallInteger, server_default=text("70"))
     grace_period_sec: Mapped[int] = mapped_column(SmallInteger, server_default=text("20"))
     mic_muted_hw: Mapped[bool] = mapped_column(Boolean, server_default=text("FALSE"))
+    capabilities: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     is_online: Mapped[bool] = mapped_column(Boolean, server_default=text("FALSE"))
     rssi_dbm: Mapped[int | None] = mapped_column(SmallInteger)
     daily_ai_quota_used: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
@@ -64,4 +66,6 @@ class LumoBand(Base):
     last_raw_steps: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     steps_today: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     activity_minutes_today: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    last_raw_activity_minutes: Mapped[int | None] = mapped_column(Integer)
+    activity_date: Mapped[date | None] = mapped_column(Date)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

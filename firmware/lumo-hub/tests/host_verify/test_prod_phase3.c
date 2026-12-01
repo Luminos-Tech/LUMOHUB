@@ -59,7 +59,7 @@ static void test_lte_uplink_failover_and_strict_tls(void)
     assert(lumo_uplink_fsm_step(&f, false, false, 26000) == LUMO_UPLINK_ACT_NONE);
     assert(lumo_uplink_fsm_step(&f, false, true, 30000) == LUMO_UPLINK_ACT_SWITCH_TO_LTE);
     assert(f.active == LUMO_UPLINK_LTE_4G);
-    assert(lumo_uplink_heartbeat_interval_ms(f.active) == 600000U);
+    assert(lumo_uplink_heartbeat_interval_ms(f.active) == 120000U);
     assert(strcmp(lumo_uplink_connection_type_str(f.active), "lte_4g") == 0);
 
     /* 5 s Wi-Fi blip is ignored; 10 s stable Wi-Fi switches back */

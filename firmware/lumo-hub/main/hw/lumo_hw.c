@@ -140,9 +140,9 @@ esp_err_t lumo_hw_init(void)
 #endif
     (void)lumo_led_rmt_init();
     s_hw_ready = true;
-    ESP_LOGI(TAG, "HW HAL ready: mic_mute=GPIO%d(active=%d) halo=GPIO%d base=GPIO%d power_sense=%d",
+    ESP_LOGI(TAG, "HW HAL ready: mic_mute=GPIO%d(active=%d) halo=GPIO%d base=GPIO%d",
              CONFIG_LUMO_MIC_MUTE_GPIO, CONFIG_LUMO_MIC_MUTE_ACTIVE_LEVEL,
-             CONFIG_LUMO_LED_HALO_GPIO, CONFIG_LUMO_LED_BASE_GPIO, (int)CONFIG_LUMO_POWER_SENSE_ENABLED);
+             CONFIG_LUMO_LED_HALO_GPIO, CONFIG_LUMO_LED_BASE_GPIO);
 #else
     s_hw_ready = true;
 #endif

@@ -1,5 +1,12 @@
 import React, { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import * as Haptics from "expo-haptics";
 import { LUMO_RADIUS, LUMO_TOUCH_TARGETS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -20,6 +27,25 @@ interface TouchButtonProps {
   icon?: ReactNode;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
+}
+
+function extractPlainText(node: ReactNode): { isTextOnly: boolean; text: string } {
+  if (node === null || node === undefined || typeof node === "boolean") {
+    return { isTextOnly: true, text: "" };
+  }
+  if (typeof node === "string" || typeof node === "number") {
+    return { isTextOnly: true, text: String(node) };
+  }
+  if (Array.isArray(node)) {
+    let combined = "";
+    for (const item of node) {
+      const part = extractPlainText(item);
+      if (!part.isTextOnly) return { isTextOnly: false, text: "" };
+      combined += part.text;
+    }
+    return { isTextOnly: true, text: combined };
+  }
+  return { isTextOnly: false, text: "" };
 }
 
 export function TouchButton({
@@ -49,11 +75,24 @@ export function TouchButton({
             ? { bg: "transparent", fg: colors.textSecondary, border: "transparent" }
             : { bg: colors.bgMuted, fg: colors.text, border: "transparent" };
 
-  const minHeight = size === "sm" ? 38 : size === "lg" ? 48 : LUMO_TOUCH_TARGETS.min;
+  const minHeight = size === "sm" ? 40 : size === "lg" ? 52 : LUMO_TOUCH_TARGETS.min;
+  const hitSlop = size === "sm" ? 4 : undefined;
   const paddingHorizontal = size === "sm" ? 12 : size === "lg" ? 18 : 14;
-  const paddingVertical = size === "sm" ? 7 : size === "lg" ? 10 : 9;
-  const labelFontSize = size === "sm" ? 13 : size === "lg" ? 15 : 14;
+  const paddingVertical = size === "sm" ? 7 : size === "lg" ? 11 : 9;
+  const labelFontSize = size === "sm" ? 13.5 : size === "lg" ? 15 : 14;
   const isDisabled = disabled || loading;
+
+  const plainText = extractPlainText(children);
+  const flatStyle = StyleSheet.flatten(style) ?? {};
+  const hasCallerBorderColor = Boolean(
+    flatStyle.borderColor && flatStyle.borderColor !== "transparent"
+  );
+  const resolvedBorderWidth =
+    typeof flatStyle.borderWidth === "number"
+      ? flatStyle.borderWidth
+      : hasCallerBorderColor
+        ? 1
+        : 0;
 
   const handlePress = () => {
     if (isDisabled) return;
@@ -67,10 +106,11 @@ export function TouchButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        accessibilityLabel ?? (typeof children === "string" ? children : undefined)
+        accessibilityLabel ?? (plainText.isTextOnly && plainText.text ? plainText.text : undefined)
       }
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      hitSlop={hitSlop}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       onPress={handlePress}
@@ -81,7 +121,7 @@ export function TouchButton({
           borderRadius: LUMO_RADIUS.button,
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          borderWidth: 0,
+          borderWidth: resolvedBorderWidth,
           paddingHorizontal,
           paddingVertical,
           flexDirection: "row",
@@ -98,19 +138,23 @@ export function TouchButton({
       {loading ? (
         <ActivityIndicator size="small" color={palette.fg} />
       ) : icon ? (
-        <View>{icon}</View>
+        <View style={{ flexShrink: 0 }}>{icon}</View>
       ) : null}
-      {typeof children === "string" ? (
+      {plainText.isTextOnly ? (
         <AppText
           variant="label"
           color={palette.fg}
+          numberOfLines={2}
+          ellipsizeMode="tail"
           style={{
+            flexShrink: 1,
             fontFamily: "BeVietnamPro_700Bold",
             fontSize: labelFontSize,
+            lineHeight: Math.round(labelFontSize * 1.35),
             textAlign: "center",
           }}
         >
-          {children}
+          {plainText.text}
         </AppText>
       ) : (
         children

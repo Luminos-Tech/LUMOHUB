@@ -27,10 +27,51 @@ export function SkeletonCard({ lines = 3 }: { lines?: number }) {
             height: 16,
             width: idx % 2 === 0 ? "92%" : "68%",
             borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: colors.surfaceElevated,
+            backgroundColor: colors.bgMuted,
           }}
         />
       ))}
+    </View>
+  );
+}
+
+export function SkeletonHero() {
+  const { colors } = useLumoTheme();
+
+  return (
+    <View accessibilityLabel="Đang tải dữ liệu gia đình" style={{ gap: 14 }}>
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: LUMO_RADIUS.card,
+          padding: 18,
+          gap: 14,
+        }}
+      >
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <View style={{ height: 26, width: 136, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted }} />
+          <View style={{ height: 18, width: 88, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted }} />
+        </View>
+        <View style={{ height: 28, width: "80%", borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }} />
+        <View style={{ height: 18, width: "58%", borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }} />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, paddingVertical: 4 }}>
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <View key={idx} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+              <View style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted }} />
+              <View style={{ height: 14, width: 52, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }} />
+            </View>
+          ))}
+        </View>
+        <View style={{ height: 48, borderRadius: LUMO_RADIUS.button, backgroundColor: colors.bgMuted }} />
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          {Array.from({ length: 7 }).map((_, idx) => (
+            <View key={idx} style={{ flex: 1, height: 46, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }} />
+          ))}
+        </View>
+      </View>
+      <SkeletonCard lines={2} />
     </View>
   );
 }

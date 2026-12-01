@@ -66,6 +66,7 @@ static esp_err_t init_nvs_storage(void)
 static void halt_forever(const char *msg, esp_err_t err)
 {
     ESP_LOGE(TAG, "%s: %s", msg, esp_err_to_name(err));
+    lumo_ota_reject_failed_boot();
     for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
 }
 

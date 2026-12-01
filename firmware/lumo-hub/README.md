@@ -41,4 +41,4 @@ Cấu hình URL backend LAN/TLS, `serial_code`, `claim_pin` (PoP cho BLE Provisi
 
 ## Production (Phase 3.1)
 
-Xem [doc/PRODUCTION_SECURITY_OTA.md](doc/PRODUCTION_SECURITY_OTA.md): Prod 16MB (OTA rollback, NVS encryption, ép HTTPS/WSS, 4G LTE GPIO18/19/20, ADC pin GPIO1, VBUS GPIO2, LED RMT) và overlay Release (Secure Boot v2 + Flash Encryption, khóa ký để ngoài repo). Mọi chỉ số IP67/pin/độ chính xác té ngã là mục tiêu thiết kế, chưa đo.
+Xem [doc/PRODUCTION_SECURITY_OTA.md](doc/PRODUCTION_SECURITY_OTA.md): Prod 16MB dùng để thử OTA rollback, HTTPS/WSS, LTE và HAL. Overlay Release bật Secure Boot v2, Flash Encryption và mã hóa NVS. Khóa ký được quản lý ngoài repo. Mọi chỉ số IP67/pin/độ chính xác té ngã là mục tiêu thiết kế, chưa đo.

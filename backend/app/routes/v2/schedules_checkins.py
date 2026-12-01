@@ -1,13 +1,12 @@
 """Care schedules, Hub HTTP check-ins, and Web Push VAPID subscriptions."""
 from __future__ import annotations
 
-import ipaddress
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, status
 from pydantic import Field, ValidationError, field_validator
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.crud.v2.care import create_schedule, record_checkin
@@ -20,6 +19,7 @@ from app.routes.v2._hub_helpers import serialize_checkin_summary
 from app.schemas.v2 import Contract
 from app.schemas.v2.care import ScheduleCreate, ScheduleRead
 from app.schemas.v2.incident import CheckinEvent
+from app.services.v2.web_push import web_push_endpoint_host
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(tags=["v2-care"])
@@ -47,19 +47,8 @@ class WebPushCreate(Contract):
     @classmethod
     def _validate_endpoint(cls, value: str) -> str:
         clean = value.strip()
-        parsed = urlparse(clean)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or not host or parsed.username or parsed.password:
-            raise ValueError("Web Push endpoint phải dùng HTTPS hợp lệ.")
-        if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".local"):
-            raise ValueError("Không chấp nhận endpoint nội bộ.")
-        try:
-            ip = ipaddress.ip_address(host)
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-                raise ValueError("Không chấp nhận địa chỉ IP nội bộ.")
-        except ValueError as exc:
-            if "nội bộ" in str(exc):
-                raise
+        if web_push_endpoint_host(clean) is None:
+            raise ValueError("Dịch vụ thông báo của trình duyệt chưa được hỗ trợ.")
         return clean
 
 
@@ -179,21 +168,13 @@ def upsert_web_subscription(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
-    if sub is None:
-        sub = PushSubscription(
-            user_id=user.id,
-            endpoint=body.endpoint,
-            p256dh=body.keys.p256dh,
-            auth=body.keys.auth,
-            is_active=True,
-        )
-        db.add(sub)
-    else:
-        sub.user_id = user.id
-        sub.p256dh = body.keys.p256dh
-        sub.auth = body.keys.auth
-        sub.is_active = True
+    values = dict(p256dh=body.keys.p256dh, auth=body.keys.auth, is_active=True)
+    statement = insert(PushSubscription).values(user_id=user.id, endpoint=body.endpoint, **values)
+    subscription_id = db.scalar(statement.on_conflict_do_update(
+        index_elements=[PushSubscription.endpoint], set_=values, where=PushSubscription.user_id == user.id,
+    ).returning(PushSubscription.id))
+    if subscription_id is None:
+        raise V2ApiError(409, "PUSH_ENDPOINT_IN_USE", "Hãy tắt thông báo cũ trên trình duyệt rồi đăng ký lại.")
     db.commit()
     return {"status": "subscribed"}
 

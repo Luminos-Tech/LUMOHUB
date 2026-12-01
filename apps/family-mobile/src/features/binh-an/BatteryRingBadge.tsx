@@ -36,14 +36,17 @@ export function BatteryRingBadge({
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: clamped ?? 0 }}
-      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+      style={{ width: size, height: size, flexShrink: 0, alignItems: "center", justifyContent: "center" }}
     >
-      <Svg width={size} height={size} viewBox="0 0 44 44" style={{ transform: [{ rotate: "-90deg" }] }}>
+      <Svg width={size} height={size} viewBox="0 0 44 44">
         <Circle cx={22} cy={22} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={4} />
         <Circle
           cx={22}
           cy={22}
           r={RADIUS}
+          rotation={-90}
+          originX={22}
+          originY={22}
           fill="none"
           stroke={strokeColor}
           strokeWidth={4}
@@ -52,11 +55,21 @@ export function BatteryRingBadge({
           strokeDashoffset={dashOffset}
         />
       </Svg>
-      <View style={{ position: "absolute", alignItems: "center", justifyContent: "center", gap: 1 }}>
+      <View
+        style={{
+          position: "absolute",
+          maxWidth: size - 14,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         <AppText
           variant="caption"
           color={colors.text}
-          style={{ fontFamily: "Manrope_700Bold", fontSize: 10, lineHeight: 12 }}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          numberOfLines={1}
+          style={{ fontFamily: "Manrope_700Bold", fontSize: 10.5, lineHeight: 14, textAlign: "center" }}
         >
           {clamped !== null ? `${clamped}%` : "--"}
         </AppText>

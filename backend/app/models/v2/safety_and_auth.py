@@ -63,6 +63,7 @@ class MobilePushToken(Base):
     __table_args__ = (
         CheckConstraint("platform IN ('ios', 'android')"),
         CheckConstraint("token_provider IN ('expo', 'fcm', 'apns')"),
+        Index("idx_mobile_push_user_family", "user_id", "session_family_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -71,6 +72,7 @@ class MobilePushToken(Base):
     push_token: Mapped[str] = mapped_column(Text, unique=True)
     token_provider: Mapped[str] = mapped_column(String(16))
     device_name: Mapped[str | None] = mapped_column(String(100))
+    session_family_id: Mapped[UUIDValue | None] = mapped_column(UUID, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("TRUE"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))
 

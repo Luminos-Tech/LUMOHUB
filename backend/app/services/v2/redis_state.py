@@ -207,18 +207,18 @@ class RedisTtsJobStore:
         self._prefix = prefix.rstrip(":")
         self._ttl = max(1, int(ttl_seconds))
 
-    def _key(self, hub_id: int, job_id: str) -> str:
+    def _key(self, hub_id: int | str, job_id: str) -> str:
         return f"{self._prefix}:tts_job:{hub_id}:{job_id}"
 
-    def put(self, hub_id: int, pcm_bytes: bytes) -> str:
+    def put(self, hub_id: int | str, pcm_bytes: bytes) -> str:
         job_id = secrets.token_urlsafe(16)
         try:
             self._client.set(self._key(hub_id, job_id), pcm_bytes, ex=self._ttl)
         except RedisError:
-            pass
+            return ""
         return job_id
 
-    def get(self, hub_id: int, job_id: str) -> bytes | None:
+    def get(self, hub_id: int | str, job_id: str) -> bytes | None:
         try:
             raw = self._client.get(self._key(hub_id, job_id))
         except RedisError:

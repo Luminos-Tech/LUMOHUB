@@ -1,12 +1,8 @@
 import React, { useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { Bluetooth, QrCode } from "lucide-react-native";
-import {
-  HubClaimRequestSchema,
-  LUMO_RADIUS,
-  parseHubQrPayload,
-} from "@lumohub/family-shared";
-import { AppText } from "@/components/ui/AppText";
+import { HubClaimRequestSchema, parseHubQrPayload } from "@lumohub/family-shared";
+import { AppTextInput } from "@/components/ui/AppTextInput";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -85,19 +81,8 @@ export function HubClaimSection({
     }
   };
 
-  const inputStyle = {
-    minHeight: 44,
-    borderRadius: LUMO_RADIUS.subcard,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    color: colors.text,
-  };
-
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TouchButton
           style={{ flex: 1 }}
@@ -116,39 +101,34 @@ export function HubClaimSection({
         </TouchButton>
       </View>
 
-      <TextInput
+      <AppTextInput
+        label="Dán chuỗi QR (nếu có)"
         value={qrInput}
         onChangeText={handleQrPaste}
-        placeholder="Hoặc dán chuỗi mã QR đã sao chép"
-        placeholderTextColor={colors.textMuted}
-        style={inputStyle}
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholder="Dán chuỗi mã QR đã sao chép"
       />
 
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="caption">Mã Serial</AppText>
-          <TextInput
-            value={serialCode}
-            onChangeText={setSerialCode}
-            autoCapitalize="characters"
-            placeholder="In dưới đáy Hub"
-            placeholderTextColor={colors.textMuted}
-            style={inputStyle}
-          />
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="caption">Mã PIN (8 ký tự)</AppText>
-          <TextInput
-            value={claimPin}
-            onChangeText={(t) => setClaimPin(t.toUpperCase())}
-            autoCapitalize="characters"
-            maxLength={8}
-            placeholder="8 ký tự in sau Hub"
-            placeholderTextColor={colors.textMuted}
-            style={inputStyle}
-          />
-        </View>
-      </View>
+      <AppTextInput
+        label="Mã Serial"
+        value={serialCode}
+        onChangeText={setSerialCode}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        placeholder="VD: LUMO-HUB-0001 (in dưới đáy Hub)"
+      />
+
+      <AppTextInput
+        label="Mã PIN (8 ký tự)"
+        numeric
+        value={claimPin}
+        onChangeText={(t) => setClaimPin(t.toUpperCase())}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={8}
+        placeholder="VD: 7X9P2M4Q (in sau Hub)"
+      />
 
       <TouchButton size="lg" fullWidth loading={busy} onPress={() => void handleSubmit()}>
         Ghép nối LUMO Hub

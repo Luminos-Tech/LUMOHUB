@@ -51,15 +51,17 @@ export function ProfileCard() {
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <AppText variant="h2">{user?.full_name || "Người dùng LUMO"}</AppText>
-          <AppText variant="caption" color={colors.textSecondary}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="h2" numberOfLines={1}>
+            {user?.full_name || "Người dùng LUMO"}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
             {user?.email || "--"}
           </AppText>
         </View>
         <StatusBadge
           tone="accent"
-          label={user?.role === "admin" ? "Quản trị" : "Gia đình"}
+          label={user?.role === "admin" ? "Quản trị viên" : "Gia đình"}
         />
       </View>
 

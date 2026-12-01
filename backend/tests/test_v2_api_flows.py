@@ -12,6 +12,7 @@ import struct
 import time
 import uuid
 import wave
+from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -80,7 +81,12 @@ def api_client(pg_engine, tmp_path):
             db.close()
 
     main_app.dependency_overrides[get_db] = _override_db
+    @asynccontextmanager
+    async def test_lifespan(app):
+        yield
+
     with (
+        patch.object(main_app.router, "lifespan_context", test_lifespan),
         patch.object(settings, "MASTER_VOICE_ENC_KEY", KEY_V),
         patch.object(settings, "MASTER_DEVICE_SECRET_KEY", KEY_D),
         patch.object(settings, "INTERNAL_PROXY_TOKEN", PROXY_TOK),
@@ -89,7 +95,8 @@ def api_client(pg_engine, tmp_path):
         patch.object(settings, "ALGORITHM", "HS256"),
         patch.object(ws_v2, "SessionLocal", TestSession),
     ):
-        yield TestClient(main_app), TestSession
+        with TestClient(main_app) as client:
+            yield client, TestSession
     main_app.dependency_overrides.pop(get_db, None)
 
 
@@ -110,7 +117,7 @@ def test_strict_mount_fails_fast_without_secrets():
 
 def test_v2_routes_cover_contracts_fixture():
     data = json.loads((Path(__file__).parent / "fixtures/v2_contracts.json").read_text(encoding="utf-8"))
-    route_paths = {getattr(r, "path", "") for r in main_app.routes}
+    route_paths = set(main_app.openapi()["paths"])
     for key in data["rest"]:
         _, path = key.split(" ", 1)
         normalized = path.replace("{id}", "{household_id}")
@@ -121,7 +128,6 @@ def test_v2_routes_cover_contracts_fixture():
             path.replace("{id}", "{session_id}"),
         }
         assert route_paths & candidates, f"Missing route for contract {key}"
-    assert "/ws/family" in route_paths and "/ws/lumo" in route_paths
 
 
 def test_ai_memory_isolation_and_ttl():

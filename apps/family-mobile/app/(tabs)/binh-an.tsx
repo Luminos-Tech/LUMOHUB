@@ -1,16 +1,15 @@
 import React, { useCallback, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { ChevronRight, MessageSquareHeart, Mic, Phone, ShieldAlert } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
+import { ChevronRight, Mic, Volume2 } from "lucide-react-native";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { SkeletonList } from "@/components/ui/Skeleton";
+import { SkeletonHero } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { type BinhAnDeviceSheet, DeviceControlModals } from "@/features/binh-an/DeviceControlModals";
 import { DevicesCompanionPanel } from "@/features/binh-an/DevicesCompanionPanel";
@@ -19,6 +18,7 @@ import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function BinhAnScreen() {
@@ -37,11 +37,12 @@ export default function BinhAnScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
-  const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
 
   const [refreshing, setRefreshing] = useState(false);
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<BinhAnDeviceSheet>(null);
+  const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
+  const [voiceFeedback, setVoiceFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const [bannerFeedback, setBannerFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const handleRefresh = useCallback(async () => {
@@ -57,73 +58,59 @@ export default function BinhAnScreen() {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
 
-  const callableElders = elders.filter((e) => Boolean(e.phone?.trim())).slice(0, 2);
+  const handleQuickVoicePlay = async (voiceId: number) => {
+    if (!overview?.hub) return;
+    setQuickBusyId(voiceId);
+    setVoiceFeedback(null);
+    try {
+      await apiClient.speakNow(overview.hub.id, {
+        mode: "voice_slot",
+        text: null,
+        voice_message_id: voiceId,
+        override_quiet_hours: false,
+      });
+      setVoiceFeedback({ type: "ok", msg: "Đã gửi lời nhắn gia đình tới LUMO Hub." });
+    } catch (err) {
+      setVoiceFeedback({
+        type: "err",
+        msg: err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.",
+      });
+    } finally {
+      setQuickBusyId(null);
+    }
+  };
+
   const currentHh = households.find((h) => h.id === activeHouseholdId);
   const neighborPhone = currentHh?.neighbor_phone?.trim();
   const neighborName = currentHh?.neighbor_name?.trim() || "hàng xóm";
-  const hubStale = overview?.hub
-    ? !overview.hub.is_online || isHubHeartbeatStale(overview.hub.last_heartbeat_at)
-    : false;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <MobileTopBar
+        title={user?.full_name ? `Xin chào, ${user.full_name}` : "LUMO Gia Đình"}
+        subtitle={overview?.household.name ?? "An tâm mỗi ngày"}
+      />
+
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
       >
-        <MobileTopBar
-          title={user?.full_name ? `Xin chào, ${user.full_name}` : "Tổng quan Bình An"}
-          subtitle={overview?.household.name ?? "LUMO Gia Đình"}
-        />
-
         <OfflineDegradedBanner suppressHubOffline />
 
-        {households.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {households.map((hh) => {
-              if (hh.id === undefined) return null;
-              const selected = hh.id === activeHouseholdId;
-              return (
-                <Pressable
-                  key={hh.id}
-                  accessibilityRole="button"
-                  onPress={() => void setActiveHousehold(hh.id as number)}
-                  style={{
-                    minHeight: 44,
-                    paddingHorizontal: 14,
-                    borderRadius: LUMO_RADIUS.pill,
-                    backgroundColor: selected ? colors.accentSoft : colors.bgMuted,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <AppText variant="label" color={selected ? colors.accentInk : colors.textSecondary}>
-                    {hh.name}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
-
-        {loadingBootstrap ? (
-          <SkeletonList rows={3} />
+        {loadingBootstrap || (loadingOverview && !overview) ? (
+          <SkeletonHero />
         ) : errorMessage && !overview && households.length === 0 ? (
           <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
         ) : activeHouseholdId === null ? (
           <NoHouseholdCard onDone={bootstrap} />
         ) : !overview ? (
-          loadingOverview ? (
-            <SkeletonList rows={3} />
-          ) : (
-            <ErrorStateCard
-              message={errorMessage ?? "Chưa thể tải trạng thái ngôi nhà."}
-              onRetry={() => void refreshOverview()}
-              retrying={loadingOverview}
-            />
-          )
+          <ErrorStateCard
+            message={errorMessage ?? "Chưa thể tải trạng thái ngôi nhà."}
+            onRetry={() => void refreshOverview()}
+            retrying={loadingOverview}
+          />
         ) : (
           <View style={{ gap: 14 }}>
             {overview.hub ? (
@@ -151,49 +138,13 @@ export default function BinhAnScreen() {
 
             <HeroStatusCard
               overview={overview}
+              elders={elders}
+              neighborName={neighborName}
+              neighborPhone={neighborPhone}
+              onSpeakClick={() => setSpeakOpen(true)}
               onOpenHubSheet={() => setDeviceSheet("hub")}
               onOpenBandSheet={() => setDeviceSheet("band")}
             />
-
-            <View style={{ gap: 10 }}>
-              <TouchButton
-                size="lg"
-                fullWidth
-                disabled={!overview.hub}
-                icon={<MessageSquareHeart size={20} color={colors.onAccent} />}
-                onPress={() => setSpeakOpen(true)}
-              >
-                Gửi lời hỏi thăm về Hub
-              </TouchButton>
-
-              {callableElders.length > 0 ? (
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {callableElders.map((el) => (
-                    <TouchButton
-                      key={el.id}
-                      variant="secondary"
-                      style={{ flex: 1 }}
-                      icon={<Phone size={16} color={colors.accentInk} />}
-                      onPress={() => void Linking.openURL(`tel:${el.phone?.trim().replace(/\s+/g, "")}`).catch(() => {})}
-                    >
-                      Gọi {el.display_name}
-                    </TouchButton>
-                  ))}
-                </View>
-              ) : null}
-
-              {hubStale && neighborPhone ? (
-                <TouchButton
-                  variant="secondary"
-                  fullWidth
-                  style={{ borderColor: colors.warn, backgroundColor: colors.warnSoft }}
-                  icon={<ShieldAlert size={16} color={colors.warnInk} />}
-                  onPress={() => void Linking.openURL(`tel:${neighborPhone.replace(/\s+/g, "")}`).catch(() => {})}
-                >
-                  <AppText variant="label" color={colors.warnInk}>Nhờ {neighborName} kiểm tra</AppText>
-                </TouchButton>
-              ) : null}
-            </View>
 
             <DevicesCompanionPanel
               overview={overview}
@@ -204,34 +155,78 @@ export default function BinhAnScreen() {
 
             <TodayScheduleGlanceCard schedules={schedules} />
 
-            <SurfaceCard style={{ padding: 14 }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push("/(tabs)/loi-nhan")}
-                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
+            <SurfaceCard style={{ padding: 15, gap: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <Mic size={18} color={colors.accentInk} />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="label">Lời nhắn giọng gia đình</AppText>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AppText variant="label" numberOfLines={1}>Lời nhắn giọng gia đình</AppText>
                     <AppText variant="caption" color={colors.textSecondary}>
-                      {voices.length > 0 ? `Đã thu ${voices.length}/4 lời nhắn sẵn sàng phát` : "Chạm để thu câu hỏi thăm đầu tiên"}
+                      {voices.length > 0 ? `Đã thu ${voices.length}/4 lời nhắn sẵn sàng phát lên Hub` : "Chưa có bản ghi nào, chạm Studio để thu câu đầu tiên"}
                     </AppText>
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                  <AppText variant="num" color={colors.accentInk}>{voices.length}/4</AppText>
-                  <ChevronRight size={16} color={colors.accentInk} />
+
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={6}
+                  onPress={() => router.push("/(tabs)/loi-nhan")}
+                  style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
+                >
+                  <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Mở Studio</AppText>
+                  <ChevronRight size={15} color={colors.accentInk} />
+                </Pressable>
+              </View>
+
+              {voices.length > 0 && overview.hub ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {voices.map((v) => (
+                    <Pressable
+                      key={v.id}
+                      accessibilityRole="button"
+                      disabled={quickBusyId !== null}
+                      onPress={() => void handleQuickVoicePlay(v.id)}
+                      style={{
+                        minHeight: 38,
+                        maxWidth: "100%",
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                        borderRadius: LUMO_RADIUS.pill,
+                        backgroundColor: colors.bgMuted,
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        opacity: quickBusyId !== null && quickBusyId !== v.id ? 0.55 : 1,
+                      }}
+                    >
+                      <Volume2 size={14} color={colors.accentInk} />
+                      <AppText variant="caption" numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", color: colors.text, flexShrink: 1 }}>
+                        {quickBusyId === v.id ? "Đang gửi..." : v.title}
+                      </AppText>
+                    </Pressable>
+                  ))}
                 </View>
-              </Pressable>
+              ) : null}
+
+              {voiceFeedback ? (
+                <AppText variant="caption" color={voiceFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
+                  {voiceFeedback.msg}
+                </AppText>
+              ) : null}
             </SurfaceCard>
           </View>
         )}
       </ScrollView>
 
-      <QuickSpeakModal visible={speakOpen} hubId={overview?.hub?.id ?? null} voices={voices} onClose={() => setSpeakOpen(false)} />
+      <QuickSpeakModal
+        visible={speakOpen}
+        hubId={overview?.hub?.id ?? null}
+        voices={voices}
+        quickVoices={overview?.quick_voices}
+        onClose={() => setSpeakOpen(false)}
+      />
 
       <DeviceControlModals
         activeSheet={deviceSheet}

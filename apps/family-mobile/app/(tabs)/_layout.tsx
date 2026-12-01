@@ -1,9 +1,8 @@
 import React from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Tabs } from "expo-router";
-import { CalendarClock, Mic, Plus, ShieldCheck, Users } from "lucide-react-native";
+import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 export default function FamilyTabsLayout() {
@@ -20,16 +19,18 @@ export default function FamilyTabsLayout() {
         tabBarLabelStyle: {
           fontFamily: "BeVietnamPro_600SemiBold",
           fontSize: 11,
+          lineHeight: 15,
+          marginTop: 2,
           marginBottom: 2,
+          ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
         },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 62 + bottomPad,
-          paddingTop: 6,
+          height: 68 + bottomPad,
+          paddingTop: 7,
           paddingBottom: bottomPad,
-          overflow: "visible",
         },
         tabBarItemStyle: {
           minHeight: 46,
@@ -40,7 +41,7 @@ export default function FamilyTabsLayout() {
         name="binh-an"
         options={{
           title: "Bình An",
-          tabBarIcon: ({ color, size }) => <ShieldCheck size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <HeartHandshake size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -58,18 +59,16 @@ export default function FamilyTabsLayout() {
           tabBarIcon: ({ focused }) => (
             <View
               style={{
-                width: 44,
-                height: 44,
-                marginTop: -14,
-                borderRadius: LUMO_RADIUS.pill,
+                width: 34,
+                height: 34,
+                marginTop: -4,
+                borderRadius: 17,
                 backgroundColor: focused ? colors.accentHover : colors.accent,
-                borderWidth: 3,
-                borderColor: colors.bg,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Plus size={22} color={colors.onAccent} strokeWidth={2.5} />
+              <Plus size={18} color={colors.onAccent} strokeWidth={2.5} />
             </View>
           ),
         }}

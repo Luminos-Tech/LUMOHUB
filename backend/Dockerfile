@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && groupadd -r lumo && useradd -r -g lumo -u 1000 lumo
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade "pip==26.3" \
+ && python -m pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 RUN mkdir -p /data/voices /tmp && chown -R lumo:lumo /app /data/voices

@@ -59,9 +59,44 @@ bool lumo_http_v2_sign_request(const lumo_hub_config_t *cfg,
         lumo_time_now_unix(), nonce, body_sha256_hex, out);
 }
 
-esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_path)
+/* Exactly one network producer owns the stream buffer; the I2S task owns playback. */
+static esp_err_t play_wav_response(esp_http_client_handle_t client, FILE *file, uint8_t *buffer,
+                                   unsigned volume, lumo_audio_request_active_cb_t active,
+                                   const void *context)
 {
-    if (!lumo_uplink_is_online() || !cfg || !cfg->has_secret || !wav_path) return ESP_ERR_INVALID_STATE;
+    lumo_wav_stream_verifier_t verifier;
+    lumo_wav_verifier_init(&verifier, NULL);
+    bool started = false, valid = true;
+    while (active(context)) {
+        int length = client ? esp_http_client_read(client, (char *)buffer, HTTP_CHUNK_BYTES)
+                            : (int)fread(buffer, 1, HTTP_CHUNK_BYTES, file);
+        if (length <= 0) {
+            valid = length == 0 && (client || !ferror(file));
+            break;
+        }
+        const uint8_t *pcm = NULL;
+        size_t pcm_len = 0;
+        valid = active(context) && lumo_wav_verifier_feed(&verifier, buffer, (size_t)length, &pcm, &pcm_len);
+        if (!valid) break;
+        if (verifier.header_parsed && !started) {
+            if (audio_stream_begin(verifier.info.sample_rate, volume) != ESP_OK) return ESP_FAIL;
+            started = true;
+        }
+        if (started && (!active(context) || (pcm_len > 0 && audio_stream_push(pcm, pcm_len) != ESP_OK))) {
+            valid = false;
+            break;
+        }
+    }
+    if (!started) return ESP_FAIL;
+    valid = valid && active(context) && lumo_wav_verifier_finish(&verifier, NULL, NULL);
+    esp_err_t playback = audio_stream_end(!valid);
+    return valid ? playback : ESP_FAIL;
+}
+
+esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_path,
+                                 lumo_audio_request_active_cb_t active, const void *context)
+{
+    if (!active(context) || !lumo_uplink_is_online() || !cfg || !cfg->has_secret || !wav_path) return ESP_ERR_INVALID_STATE;
     char body_sha[65];
     size_t file_size = 0;
     if (!lumo_hmac_sha256_file(wav_path, body_sha, &file_size) ||
@@ -107,7 +142,7 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
 
     size_t n;
     bool upload_ok = true;
-    while ((n = fread(buf, 1, HTTP_CHUNK_BYTES, fp)) > 0) {
+    while (active(context) && (n = fread(buf, 1, HTTP_CHUNK_BYTES, fp)) > 0) {
         size_t sent = 0;
         while (sent < n) {
             int wr = esp_http_client_write(client, (const char *)(buf + sent), (int)(n - sent));
@@ -119,9 +154,10 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
         }
         if (!upload_ok) break;
     }
+    upload_ok = upload_ok && !ferror(fp);
     fclose(fp);
 
-    if (!upload_ok || esp_http_client_fetch_headers(client) < 0) {
+    if (!active(context) || !upload_ok || esp_http_client_fetch_headers(client) < 0) {
         free(buf);
         esp_http_client_cleanup(client);
         return ESP_FAIL;
@@ -136,40 +172,17 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
         return ESP_FAIL;
     }
 
-    lumo_wav_stream_verifier_t v;
-    lumo_wav_verifier_init(&v, NULL);
-    bool stream_started = false, rx_ok = true;
-    int rlen;
-    while ((rlen = esp_http_client_read(client, (char *)buf, HTTP_CHUNK_BYTES)) > 0) {
-        const uint8_t *pcm = NULL;
-        size_t pcm_len = 0;
-        if (!lumo_wav_verifier_feed(&v, buf, (size_t)rlen, &pcm, &pcm_len)) { rx_ok = false; break; }
-        if (v.header_parsed && !stream_started) {
-            if (audio_stream_begin(v.info.sample_rate, cfg->speaker_volume) != ESP_OK) { rx_ok = false; break; }
-            stream_started = true;
-        }
-        if (stream_started && pcm_len > 0 && audio_stream_push(pcm, pcm_len) != ESP_OK) { rx_ok = false; break; }
-    }
-    if (rlen < 0) rx_ok = false;
-
+    esp_err_t playback = play_wav_response(client, NULL, buf, cfg->speaker_volume, active, context);
     free(buf);
     esp_http_client_cleanup(client);
-
-    bool sig_ok = lumo_wav_verifier_finish(&v, NULL, NULL);
-    bool valid = rx_ok && sig_ok;
-    if (stream_started) {
-        esp_err_t end_err = audio_stream_end(!valid);
-        return (valid && end_err == ESP_OK) ? ESP_OK : ESP_FAIL;
-    }
-    return ESP_FAIL;
+    return playback;
 }
 
-esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg,
-                                   const char *audio_path,
-                                   unsigned volume_percent,
-                                   const char *expected_sha256_or_null)
+esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg, const char *audio_path,
+                                  unsigned volume_percent, const char *expected_sha256_or_null,
+                                  lumo_audio_request_active_cb_t active, const void *context)
 {
-    if (!lumo_uplink_is_online() || !cfg || !cfg->has_secret || !audio_path) return ESP_ERR_INVALID_STATE;
+    if (!active(context) || !lumo_uplink_is_online() || !cfg || !cfg->has_secret || !audio_path) return ESP_ERR_INVALID_STATE;
     char url[320], empty_sha[65];
     lumo_hmac_sha256_bytes((const uint8_t *)"", 0, empty_sha);
     lumo_hmac_headers_t hdrs;
@@ -202,46 +215,38 @@ esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg,
     uint8_t *buf = malloc(HTTP_CHUNK_BYTES);
     if (!buf) { esp_http_client_cleanup(client); return ESP_ERR_NO_MEM; }
 
-    const bool preverify = (expected_sha256_or_null != NULL && expected_sha256_or_null[0] != '\0');
-    FILE *tmp_fp = preverify ? fopen(VERIFY_TMP_WAV_PATH, "wb") : NULL;
-    if (preverify && !tmp_fp) { free(buf); esp_http_client_cleanup(client); return ESP_FAIL; }
-
-    lumo_wav_stream_verifier_t v;
-    lumo_wav_verifier_init(&v, NULL);
-    bool stream_started = false, ok = true;
-    int rlen;
-    while ((rlen = esp_http_client_read(client, (char *)buf, HTTP_CHUNK_BYTES)) > 0) {
-        const uint8_t *pcm = NULL;
-        size_t pcm_len = 0;
-        if (!lumo_wav_verifier_feed(&v, buf, (size_t)rlen, &pcm, &pcm_len)) { ok = false; break; }
-        if (preverify) {
-            if (fwrite(buf, 1, (size_t)rlen, tmp_fp) != (size_t)rlen) { ok = false; break; }
-        } else {
-            if (v.header_parsed && !stream_started) {
-                if (audio_stream_begin(v.info.sample_rate, volume_percent) != ESP_OK) { ok = false; break; }
-                stream_started = true;
-            }
-            if (stream_started && pcm_len > 0 && audio_stream_push(pcm, pcm_len) != ESP_OK) { ok = false; break; }
-        }
+    if (!expected_sha256_or_null || !expected_sha256_or_null[0]) {
+        esp_err_t playback = play_wav_response(client, NULL, buf, volume_percent, active, context);
+        free(buf);
+        esp_http_client_cleanup(client);
+        return playback;
     }
-    if (rlen < 0) ok = false;
 
+    FILE *file = fopen(VERIFY_TMP_WAV_PATH, "wb+");
+    esp_err_t result = ESP_FAIL;
+    if (file) {
+        lumo_wav_stream_verifier_t verifier;
+        lumo_wav_verifier_init(&verifier, NULL);
+        while (active(context)) {
+            int length = esp_http_client_read(client, (char *)buf, HTTP_CHUNK_BYTES);
+            if (length <= 0) {
+                if (length == 0 && lumo_wav_verifier_finish(&verifier, expected_sha256_or_null, NULL) &&
+                    fflush(file) == 0 && fseek(file, 0, SEEK_SET) == 0) {
+                    result = play_wav_response(NULL, file, buf, volume_percent, active, context);
+                }
+                break;
+            }
+            const uint8_t *pcm;
+            size_t pcm_len;
+            if (!lumo_wav_verifier_feed(&verifier, buf, (size_t)length, &pcm, &pcm_len) ||
+                fwrite(buf, 1, (size_t)length, file) != (size_t)length) break;
+        }
+        fclose(file);
+        (void)remove(VERIFY_TMP_WAV_PATH);
+    }
     free(buf);
     esp_http_client_cleanup(client);
-    if (tmp_fp) fclose(tmp_fp);
-
-    bool sig_verified = lumo_wav_verifier_finish(&v, expected_sha256_or_null, NULL);
-    bool verified = ok && sig_verified;
-    if (preverify) {
-        esp_err_t play_err = verified ? audio_play_volume(VERIFY_TMP_WAV_PATH, volume_percent) : ESP_FAIL;
-        (void)remove(VERIFY_TMP_WAV_PATH);
-        return play_err;
-    }
-    if (stream_started) {
-        esp_err_t end_err = audio_stream_end(!verified);
-        return (verified && end_err == ESP_OK) ? ESP_OK : ESP_FAIL;
-    }
-    return ESP_FAIL;
+    return result;
 }
 
 esp_err_t lumo_http_v2_post_telemetry(const lumo_hub_config_t *cfg, const char *json_body)

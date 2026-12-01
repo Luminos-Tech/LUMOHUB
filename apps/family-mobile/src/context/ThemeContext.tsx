@@ -12,6 +12,7 @@ interface ThemeContextValue {
   mode: ThemeMode;
   resolved: "light" | "dark";
   isDark: boolean;
+  themeReady: boolean;
   colors: LumoColorPalette;
   setMode: (next: ThemeMode) => void;
   toggleTheme: () => void;
@@ -30,6 +31,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   mode: "light",
   resolved: "light",
   isDark: false,
+  themeReady: true,
   colors: LUMO_COLORS,
   setMode: () => {},
   toggleTheme: () => {},
@@ -38,6 +40,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode>("light");
+  const [themeReady, setThemeReady] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -48,7 +51,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           setModeState(saved);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setThemeReady(true);
+      });
     return () => {
       active = false;
     };
@@ -69,7 +75,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [isDark, setMode]);
 
   return (
-    <ThemeContext.Provider value={{ mode, resolved, isDark, colors, setMode, toggleTheme }}>
+    <ThemeContext.Provider value={{ mode, resolved, isDark, themeReady, colors, setMode, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -1,5 +1,5 @@
-﻿/* Pins are PROVISIONAL for the nRF52840 SuperMini + MPU6050 + CR2450 divider: confirm against the PCB. */
-&i2c0 {
+﻿/* XIAO nRF52840 reference board connector. The production PCB needs its own board overlay. */
+&xiao_i2c {
     status = "okay";
     clock-frequency = <I2C_BITRATE_FAST>;
     mpu6050: mpu6050@68 { compatible = "i2c-device"; reg = <0x68>; };

@@ -1,12 +1,12 @@
 """Shared Hub configuration, telemetry, quiet-hours, and serialization helpers for v2."""
 from __future__ import annotations
 
-from datetime import datetime, time as dt_time, timedelta, timezone
+from datetime import date, datetime, time as dt_time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.crud.v2.incident import record_incident
@@ -21,7 +21,9 @@ from app.models.v2 import (
 from app.routes.v2._deps import V2ApiError
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 from app.schemas.v2.incident import BandDiscoveredEvent
+from app.services.v2.ai_memory import ai_memory
 from app.services.v2.push_service import IncidentAlert
+from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 
 def is_quiet_hours_active(household: Household, now: datetime | None = None) -> bool:
@@ -38,12 +40,37 @@ def is_quiet_hours_active(household: Household, now: datetime | None = None) -> 
     return local_t >= start or local_t < end
 
 
+def _household_bands(db: Session, hub: LumoHub) -> list[tuple[LumoBand, ElderProfile | None]]:
+    if hub.household_id is None:
+        return []
+    rows = db.execute(
+        select(LumoBand, ElderProfile)
+        .outerjoin(ElderProfile, ElderProfile.id == LumoBand.elder_profile_id)
+        .where(
+            LumoBand.hub_id == hub.id,
+            or_(LumoBand.elder_profile_id.is_(None), ElderProfile.household_id == hub.household_id),
+        )
+        .order_by(LumoBand.slot_index)
+    )
+    return [(band, elder) for band, elder in rows]
+
+
+def clear_hub_household_data(db: Session, hub: LumoHub) -> None:
+    db.execute(delete(LumoBand).where(LumoBand.hub_id == hub.id))
+    hub.last_checkin_at = None
+    hub.power_lost_since = None
+
+
+async def sync_hub_released(hub_id: int, old_household_id: int, config: dict) -> None:
+    ai_memory.clear_hub(old_household_id, hub_id)
+    ws_manager_v2.update_hub_household(hub_id, None)
+    await ws_manager_v2.send_to_hub(hub_id, config)
+    await ws_manager_v2.send_to_hub(hub_id, {"type": "sync_voices"})
+
+
 def build_sync_config(db: Session, hub: LumoHub, household: Household | None = None) -> dict:
     if household is None and hub.household_id is not None:
         household = db.get(Household, hub.household_id)
-    bands = list(
-        db.scalars(select(LumoBand).where(LumoBand.hub_id == hub.id).order_by(LumoBand.slot_index))
-    )
     return {
         "type": "sync_config",
         "speaker_volume": hub.speaker_volume,
@@ -56,7 +83,7 @@ def build_sync_config(db: Session, hub: LumoHub, household: Household | None = N
         },
         "band_whitelist": [
             {"slot": b.slot_index, "mac": b.ble_mac, "wear_mode": b.wear_mode}
-            for b in bands
+            for b, _ in _household_bands(db, hub)
         ],
     }
 
@@ -84,18 +111,13 @@ def serialize_hub(hub: LumoHub, now: datetime | None = None) -> dict:
     }
 
 
-def serialize_bands(db: Session, hub_id: int) -> list[dict]:
-    bands = list(
-        db.scalars(select(LumoBand).where(LumoBand.hub_id == hub_id).order_by(LumoBand.slot_index))
-    )
-    elders = {}
-    elder_ids = [b.elder_profile_id for b in bands if b.elder_profile_id is not None]
-    if elder_ids:
-        for ep in db.scalars(select(ElderProfile).where(ElderProfile.id.in_(elder_ids))):
-            elders[ep.id] = ep
+def serialize_bands(db: Session, hub: LumoHub, now: datetime | None = None) -> list[dict]:
+    household = db.get(Household, hub.household_id) if hub.household_id is not None else None
+    if household is None:
+        return []
+    today = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(household.timezone)).date()
     result = []
-    for b in bands:
-        ep = elders.get(b.elder_profile_id)
+    for b, ep in _household_bands(db, hub):
         safety_status = "normal"
         if b.battery_pct is not None and b.battery_pct < 20:
             safety_status = "battery_low"
@@ -112,8 +134,8 @@ def serialize_bands(db: Session, hub_id: int) -> list[dict]:
                 "wear_mode": b.wear_mode,
                 "is_ble_connected": bool(b.is_ble_connected),
                 "battery_pct": b.battery_pct,
-                "steps_today": b.steps_today,
-                "activity_minutes_today": b.activity_minutes_today,
+                "steps_today": b.steps_today if b.activity_date == today else 0,
+                "activity_minutes_today": b.activity_minutes_today if b.activity_date == today else 0,
                 "safety_status": safety_status,
             }
         )
@@ -142,7 +164,7 @@ def build_telemetry_snapshot(db: Session, hub: LumoHub, now: datetime | None = N
         "type": "telemetry.updated",
         "household_id": hub.household_id,
         "hub": serialize_hub(hub, ref),
-        "bands": serialize_bands(db, hub.id),
+        "bands": serialize_bands(db, hub, ref),
     }
 
 
@@ -203,6 +225,29 @@ def _opt_int(value: Any) -> int | None:
     return int(value)
 
 
+def _update_band_activity(band: LumoBand, today: date, item: dict) -> None:
+    same_day = band.activity_date == today
+    if not same_day:
+        band.activity_date = today
+        band.steps_today = 0
+        band.activity_minutes_today = 0
+
+    if (steps := _opt_int(item.get("steps"))) is not None:
+        steps = max(0, min(65535, steps))
+        if same_day:
+            delta = steps - band.last_raw_steps if steps >= band.last_raw_steps else steps
+            band.steps_today += delta
+        band.last_raw_steps = steps
+
+    if (minutes := _opt_int(item.get("activity_min"))) is not None:
+        minutes = max(0, min(65535, minutes))
+        previous = band.last_raw_activity_minutes
+        if same_day and previous is not None:
+            delta = minutes - previous if minutes >= previous else minutes
+            band.activity_minutes_today = min(1440, band.activity_minutes_today + delta)
+        band.last_raw_activity_minutes = minutes
+
+
 def apply_hub_telemetry(
     db: Session,
     hub: LumoHub,
@@ -253,7 +298,9 @@ def apply_hub_telemetry(
         _resolve_active_system_incident(db, hub.household_id, "hub_offline", now)
 
     bands_payload = payload.get("bands") or []
-    if isinstance(bands_payload, list):
+    if bands_payload and isinstance(bands_payload, list) and hub.household_id is not None:
+        household = db.get(Household, hub.household_id)
+        today = now.astimezone(ZoneInfo(household.timezone)).date()
         existing = {
             b.slot_index: b
             for b in db.scalars(select(LumoBand).where(LumoBand.hub_id == hub.id).with_for_update())
@@ -269,13 +316,7 @@ def apply_hub_telemetry(
                 band.is_ble_connected = bool(item["connected"])
             if (bbatt := _opt_int(item.get("battery_pct"))) is not None:
                 band.battery_pct = max(0, min(100, bbatt))
-            if (bsteps := _opt_int(item.get("steps"))) is not None:
-                new_steps = max(0, bsteps)
-                delta = new_steps - band.last_raw_steps if new_steps >= band.last_raw_steps else new_steps
-                band.steps_today += delta
-                band.last_raw_steps = new_steps
-            if (bact := _opt_int(item.get("activity_min"))) is not None:
-                band.activity_minutes_today = max(0, bact)
+            _update_band_activity(band, today, item)
             band.last_seen_at = now
     db.flush()
     return build_telemetry_snapshot(db, hub, now)

@@ -3,7 +3,7 @@
     "name": "LUMO Gia đình",
     "slug": "lumo-family-mobile",
     "scheme": "lumofamily",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "orientation": "portrait",
     "jsEngine": "hermes",
     "newArchEnabled": true,
@@ -29,6 +29,7 @@
     },
     "android": {
       "package": "vn.pro.luminostech.family",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#EBF1FA"

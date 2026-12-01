@@ -74,6 +74,16 @@ static esp_err_t verify_staging_sha256(esp_https_ota_handle_t handle, const char
     return ESP_OK;
 }
 
+void lumo_ota_reject_failed_boot(void)
+{
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    esp_ota_img_states_t state;
+    if (running && esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
+        esp_err_t err = esp_ota_mark_app_invalid_rollback_and_reboot();
+        ESP_LOGE(TAG, "Unable to roll back unhealthy OTA image: %s", esp_err_to_name(err));
+    }
+}
+
 bool lumo_ota_boot_check(void)
 {
     bool pending = false;

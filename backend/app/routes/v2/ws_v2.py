@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.core.config import settings
 from app.core.security_v2 import (
@@ -20,11 +20,12 @@ from app.crud.v2.incident import IncidentConflict, record_incident
 from app.crud.v2.session_audit import append_audit, is_session_family_active
 from app.db.session import SessionLocal
 from app.models.user import User
-from app.models.v2 import Household, HouseholdMember, LumoBand, LumoHub, VoiceMessage
+from app.models.v2 import ElderProfile, Household, HouseholdMember, LumoBand, LumoHub, VoiceMessage
 from app.routes.v2._deps import get_nonce_store_for_bind, mask_ip
 from app.routes.v2._hub_helpers import apply_hub_telemetry, build_band_discovered_event, build_sync_config, build_telemetry_snapshot, serialize_checkin_summary
 from app.schemas.v2.incident import CheckinEvent, SafetyEvent
-from app.services.v2.push_service import IncidentAlert, mobile_push_service
+from app.services.v2.push_payloads import IncidentAlert
+from app.services.v2.web_push import notify_incident_channels
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 from app.websocket.routes import lumo_websocket as legacy_lumo_websocket
 
@@ -123,9 +124,10 @@ async def _handle_lumo_frame(
     broadcasts: list[tuple[int, dict, bool]] = []
 
     with SessionLocal() as db:
-        hub = db.get(LumoHub, hub_id)
+        hub = db.get(LumoHub, hub_id, with_for_update=True)
         if hub is None:
             return []
+        household_id = hub.household_id
         if ftype == "hello":
             fw = frame.get("fw")
             if isinstance(fw, str):
@@ -139,8 +141,8 @@ async def _handle_lumo_frame(
         if ftype == "heartbeat":
             ev = apply_hub_telemetry(db, hub, frame, now, created_incidents=alerts_out)
             db.commit()
-            if ev is not None and hub.household_id is not None:
-                broadcasts.append((hub.household_id, ev, False))
+            if ev is not None and household_id is not None:
+                broadcasts.append((household_id, ev, False))
             return broadcasts
 
         if ftype == "checkin_event":
@@ -154,7 +156,7 @@ async def _handle_lumo_frame(
             summary = serialize_checkin_summary(db, household, now) if household is not None else None
             db.commit()
             if summary is not None:
-                broadcasts.append((hub.household_id, {"type": "checkin.recorded", "household_id": hub.household_id, "checkin": summary}, False))
+                broadcasts.append((household_id, {"type": "checkin.recorded", "household_id": household_id, "checkin": summary}, False))
             return broadcasts
 
         if ftype == "safety_event":
@@ -164,7 +166,15 @@ async def _handle_lumo_frame(
             occurred = _event_occurred_at(ev.occurred_at, ev.uptime_offset_ms, now)
             band = None
             if ev.band_slot is not None:
-                band = db.scalar(select(LumoBand).where(LumoBand.hub_id == hub.id, LumoBand.slot_index == ev.band_slot))
+                band = db.scalar(
+                    select(LumoBand)
+                    .outerjoin(ElderProfile, ElderProfile.id == LumoBand.elder_profile_id)
+                    .where(
+                        LumoBand.hub_id == hub.id,
+                        LumoBand.slot_index == ev.band_slot,
+                        or_(LumoBand.elder_profile_id.is_(None), ElderProfile.household_id == hub.household_id),
+                    )
+                )
             severity = "warning" if ev.event == "soft_fall" else "critical"
             try:
                 inc, created = record_incident(
@@ -175,12 +185,20 @@ async def _handle_lumo_frame(
                 )
             except IncidentConflict:
                 return []
+            except LookupError as exc:
+                if exc.args not in (("BAND_NOT_FOUND",), ("ELDER_NOT_FOUND",)):
+                    raise
+                inc, created = record_incident(
+                    db, hub.household_id, incident_type=ev.event, severity=severity,
+                    client_event_uuid=ev.event_uuid, occurred_at=occurred, hub_id=hub.id,
+                    ai_class=ev.ai_class, ai_confidence_pct=ev.ai_confidence_pct,
+                )
             alert = IncidentAlert.from_incident(db, inc) if (created and inc.status == "open") else None
             db.commit()
             if created:
                 broadcasts.append((
-                    hub.household_id,
-                    {"type": "incident.triggered", "household_id": hub.household_id, "incident_id": inc.id, "status": inc.status},
+                    household_id,
+                    {"type": "incident.triggered", "household_id": household_id, "incident_id": inc.id, "status": inc.status},
                     False,
                 ))
                 if alert is not None and alerts_out is not None:
@@ -206,7 +224,7 @@ async def _handle_lumo_frame(
             if msg is not None and msg.household_id == hub.household_id and msg.sha256_hash == sha:
                 msg.synced_to_hub_at = now
                 db.commit()
-                broadcasts.append((hub.household_id, {"type": "voice.synced", "household_id": hub.household_id, "voice_message_id": msg.id}, False))
+                broadcasts.append((household_id, {"type": "voice.synced", "household_id": household_id, "voice_message_id": vid}, False))
     return broadcasts
 
 
@@ -280,12 +298,12 @@ async def lumo_v2_websocket(websocket: WebSocket):
             alerts: list[IncidentAlert] = []
             try:
                 events = await _handle_lumo_frame(hub_id, frame, alerts_out=alerts)
-            except (ValidationError, ValueError, TypeError):
+            except (ValidationError, ValueError, TypeError, LookupError, IncidentConflict):
                 continue
             for hh_id, payload, owner_only in events:
                 await ws_manager_v2.broadcast_household(hh_id, payload, owner_only=owner_only)
             for alert in alerts:
-                await mobile_push_service.notify_open_incident(SessionLocal, alert)
+                await notify_incident_channels(SessionLocal, alert)
     except (WebSocketDisconnect, asyncio.TimeoutError, ValueError):
         pass
     finally:
