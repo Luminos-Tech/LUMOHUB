@@ -56,6 +56,7 @@ def test_validate_v2_secrets_and_decode_key32_no_deprecation():
 
     base = dict(
         APP_ENV="production",
+        CORS_ORIGINS="https://app.example.test",
         V2_STRICT_SECRETS=True,
         DATABASE_URL="postgresql://lumo_app:x@db/d",
         MIGRATOR_DATABASE_URL="postgresql://lumo_migrator:x@db/d",

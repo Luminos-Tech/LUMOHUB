@@ -74,6 +74,7 @@ async def _wait_for(predicate, timeout: float = 2.0) -> None:
 def test_config_requires_redis_for_multi_worker():
     bad = Settings(
         APP_ENV="production",
+        CORS_ORIGINS="https://app.example.test",
         VAPID_PUBLIC_KEY="a",
         VAPID_PRIVATE_KEY="b",
         DATABASE_URL="postgresql://lumo_app:x@db/d",
