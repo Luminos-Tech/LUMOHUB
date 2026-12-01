@@ -21,8 +21,9 @@ from app.crud.v2.session_audit import append_audit, is_session_family_active
 from app.db.session import SessionLocal
 from app.models.user import User
 from app.models.v2 import ElderProfile, Household, HouseholdMember, LumoBand, LumoHub, VoiceMessage
-from app.routes.v2._deps import get_nonce_store_for_bind, mask_ip
+from app.routes.v2._deps import V2ApiError, get_nonce_store_for_bind, mask_ip
 from app.routes.v2._hub_helpers import apply_hub_telemetry, build_band_discovered_event, build_sync_config, build_telemetry_snapshot, serialize_checkin_summary
+from app.routes.v2.voice_messages import device_voice_metadata
 from app.schemas.v2.incident import CheckinEvent, SafetyEvent
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.web_push import notify_incident_channels
@@ -30,6 +31,11 @@ from app.services.v2.ws_manager_v2 import ws_manager_v2
 from app.websocket.routes import lumo_websocket as legacy_lumo_websocket
 
 router = APIRouter()
+
+_HUB_CAPABILITIES = frozenset({
+    "audio_16k", "audio_24k", "ble_2slot", "ble_prov_sec1", "ble_bonding",
+    "littlefs", "signed_ota", "strict_tls", "lte_4g",
+})
 
 
 def _has_household_role(user_id: int, household_id: int, roles: tuple[str, ...]) -> bool:
@@ -132,10 +138,19 @@ async def _handle_lumo_frame(
             fw = frame.get("fw")
             if isinstance(fw, str):
                 hub.firmware_version = fw[:64]
+            advertised = frame.get("capabilities")
+            changed = False
+            if isinstance(advertised, list):
+                capabilities = sorted({cap for cap in advertised if isinstance(cap, str) and cap in _HUB_CAPABILITIES})
+                changed = hub.capabilities != capabilities
+                if changed:
+                    hub.capabilities = capabilities
             hub.last_heartbeat_at = now
             sync_msg = build_sync_config(db, hub)
             db.commit()
             await ws_manager_v2.send_to_hub(hub_id, sync_msg)
+            if changed:
+                await ws_manager_v2.send_to_hub(hub_id, {"type": "sync_voices"})
             return []
 
         if ftype == "heartbeat":
@@ -220,8 +235,14 @@ async def _handle_lumo_frame(
             vid = frame.get("voice_message_id")
             sha = frame.get("sha256")
             sync_status = frame.get("status", "synced")
-            msg = db.get(VoiceMessage, vid) if type(vid) is int and sync_status == "synced" else None
-            if msg is not None and msg.household_id == hub.household_id and msg.sha256_hash == sha:
+            msg = db.get(VoiceMessage, vid, with_for_update=True) if type(vid) is int and sync_status == "synced" else None
+            if msg is not None and msg.household_id == household_id and isinstance(sha, str) and len(sha) == 64:
+                try:
+                    metadata = await asyncio.to_thread(device_voice_metadata, hub, msg)
+                except (OSError, V2ApiError):
+                    return []
+                if metadata["sha256"] != sha:
+                    return []
                 msg.synced_to_hub_at = now
                 db.commit()
                 broadcasts.append((household_id, {"type": "voice.synced", "household_id": household_id, "voice_message_id": vid}, False))

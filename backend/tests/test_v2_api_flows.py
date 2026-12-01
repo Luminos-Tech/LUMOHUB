@@ -218,7 +218,7 @@ def test_full_household_hub_voice_ws_and_incident_flow(api_client, tmp_path):
     assert client.patch(f"/api/v2/bands/{band['id']}", json={"elder_profile_id": elder["id"], "wear_mode": "chest_pendant"}, headers=oh).status_code == 200
 
     # Voice upload (encrypted at rest) + 44-byte WAV stream + Hub download
-    wav = _make_wav(24000, 1.0)
+    wav = _make_wav(24000, 16.0)
     up = client.post(
         f"/api/v2/households/{hh_id}/voice-messages",
         data={"slot_key": "greeting", "title": "01. Xin chào"},
@@ -280,6 +280,21 @@ def test_full_household_hub_voice_ws_and_incident_flow(api_client, tmp_path):
             assert hub_ws.receive_json()["type"] == "ready"
             assert hub_ws.receive_json()["type"] == "sync_config"
             assert fam_ws.receive_json()["type"] == "telemetry.updated"
+
+            hub_ws.send_json({"type": "hello", "capabilities": ["audio_16k", "littlefs"]})
+            assert hub_ws.receive_json()["type"] == "sync_config"
+            assert hub_ws.receive_json()["type"] == "sync_voices"
+            manifest_path = "/api/v2/device/voice-messages"
+            manifest = client.get(manifest_path, headers=_sign(secret, "GET", manifest_path, serial=serial)).json()
+            assert manifest[0]["audio_codec"] == "pcm_16k" and manifest[0]["duration_ms"] == 15000
+            adapted = client.get(dl_path, headers=_sign(secret, "GET", dl_path, serial=serial))
+            assert adapted.status_code == 200
+            assert struct.unpack_from("<I", adapted.content, 24)[0] == 16000
+            assert len(adapted.content) == 44 + 15 * 16000 * 2
+            assert hashlib.sha256(adapted.content[44:]).hexdigest() == manifest[0]["sha256"]
+            assert client.get(f"/api/v2/voice-messages/{vid}/stream", headers=mh).content == stream.content
+            hub_ws.send_json({"type": "voice_sync_ack", "voice_message_id": vid, "sha256": manifest[0]["sha256"]})
+            assert fam_ws.receive_json()["type"] == "voice.synced"
 
             hub_ws.send_json({"type": "safety_event", "event_uuid": str(uuid.uuid4()), "occurred_at": int(time.time()), "uptime_offset_ms": 0, "event": "critical_fall", "band_slot": 1, "ai_class": 4, "ai_confidence_pct": 95})
             inc_ev = fam_ws.receive_json()

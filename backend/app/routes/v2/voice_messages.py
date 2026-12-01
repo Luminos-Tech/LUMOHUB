@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import shutil
 import struct
@@ -219,23 +220,56 @@ async def put_voice_message(
     return await _upsert_voice_slot(household_id=household_id, slot_key=slot_key, title=title, audio=audio, audio_codec=audio_codec, user=user, db=db)
 
 
-def _stream_response_for_message(msg: VoiceMessage) -> StreamingResponse:
+def _decrypt_message_pcm(msg: VoiceMessage) -> bytes:
     ciphertext = _resolve_existing_path(msg.storage_path).read_bytes()
     try:
-        pcm = voice_crypto.decrypt_voice(
+        return voice_crypto.decrypt_voice(
             ciphertext, encryption_iv=msg.encryption_iv, sha256_hash=msg.sha256_hash,
             household_id=msg.household_id, slot_key=msg.slot_key, audio_codec=msg.audio_codec,
         )
     except (InvalidTag, ValueError) as exc:
         raise V2ApiError(500, "VOICE_DECRYPT_ERROR", "Không thể giải mã tệp lời nhắn.") from exc
-    hdr = voice_crypto.wav_header(len(pcm), voice_crypto.PROFILES[msg.audio_codec][0])
 
-    def _iter_wav():
-        yield hdr
-        for i in range(0, len(pcm), 65536):
-            yield pcm[i : i + 65536]
 
-    return StreamingResponse(_iter_wav(), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+def _needs_device_conversion(hub: LumoHub, msg: VoiceMessage) -> bool:
+    capabilities = hub.capabilities or []
+    return msg.audio_codec == "pcm_24k" and "audio_16k" in capabilities and "audio_24k" not in capabilities
+
+
+def _device_pcm(msg: VoiceMessage) -> bytes:
+    source_rate, _ = voice_crypto.PROFILES["pcm_24k"]
+    target_rate, max_seconds = voice_crypto.PROFILES["pcm_16k"]
+    pcm = _decrypt_message_pcm(msg)[:source_rate * 2 * max_seconds]
+    wav = voice_crypto.wav_header(len(pcm), source_rate) + pcm
+    return _normalize_upload_to_pcm(wav, "pcm_16k")
+
+
+def device_voice_metadata(hub: LumoHub, msg: VoiceMessage) -> dict:
+    codec, digest, duration = msg.audio_codec, msg.sha256_hash, msg.duration_ms
+    if _needs_device_conversion(hub, msg):
+        codec = "pcm_16k"
+        pcm = _device_pcm(msg)
+        digest = hashlib.sha256(pcm).hexdigest()
+        duration = voice_crypto.validate_pcm(pcm, codec)
+    return {"id": msg.id, "slot_key": msg.slot_key, "audio_codec": codec, "sha256": digest, "duration_ms": duration}
+
+
+def _stream_wav(pcm: bytes, codec: str) -> StreamingResponse:
+    header = voice_crypto.wav_header(len(pcm), voice_crypto.PROFILES[codec][0])
+
+    def iter_wav():
+        yield header
+        for offset in range(0, len(pcm), 65536):
+            yield pcm[offset : offset + 65536]
+
+    return StreamingResponse(
+        iter_wav(), media_type="audio/wav",
+        headers={"Cache-Control": "no-store", "Content-Length": str(len(header) + len(pcm))},
+    )
+
+
+def _stream_response_for_message(msg: VoiceMessage) -> StreamingResponse:
+    return _stream_wav(_decrypt_message_pcm(msg), msg.audio_codec)
 
 
 @router.get("/voice-messages/{vid}/stream")
@@ -274,10 +308,7 @@ def device_list_voices(hub_auth: tuple[LumoHub, bytes] = Depends(verify_hub_hmac
     if hub.household_id is None:
         return []
     rows = list(db.scalars(select(VoiceMessage).where(VoiceMessage.household_id == hub.household_id).order_by(VoiceMessage.id)))
-    return [
-        {"id": r.id, "slot_key": r.slot_key, "audio_codec": r.audio_codec, "sha256": r.sha256_hash, "duration_ms": r.duration_ms}
-        for r in rows
-    ]
+    return [device_voice_metadata(hub, row) for row in rows]
 
 
 @router.get("/device/voice-messages/{vid}/audio")
@@ -288,4 +319,6 @@ def device_download_voice(vid: int, hub_auth: tuple[LumoHub, bytes] = Depends(ve
     msg = db.get(VoiceMessage, vid)
     if msg is None or msg.household_id != hub.household_id:
         raise V2ApiError(404, "VOICE_NOT_FOUND", "Không tìm thấy lời nhắn.")
+    if _needs_device_conversion(hub, msg):
+        return _stream_wav(_device_pcm(msg), "pcm_16k")
     return _stream_response_for_message(msg)

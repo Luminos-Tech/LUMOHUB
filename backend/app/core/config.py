@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     APP_ENV: str = ""
-    APP_VERSION: str = "2.1.1"
+    APP_VERSION: str = "2.1.2"
     DEVICE_LOGS_ENABLED: bool = True
 
     GEMINI_API_KEY: str = ""
@@ -203,6 +203,11 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL and MIGRATOR_DATABASE_URL must use different DB roles")
         if self.v2_strict and self.DEV_CREATE_ALL:
             problems.append("DEV_CREATE_ALL is forbidden when v2 strict/production mode is on")
+        origins = self.cors_origins_list
+        if any(o == "*" or not o for o in origins):
+            problems.append("CORS_ORIGINS must list explicit origins (no '*' or empty entries; credentials are enabled)")
+        elif self.is_production and any(not o.lower().startswith("https://") or o.endswith(":5000") for o in origins):
+            problems.append("CORS_ORIGINS must be https:// origins in production")
         if self.UVICORN_WORKERS < 1:
             problems.append("UVICORN_WORKERS must be >= 1")
         elif self.UVICORN_WORKERS > 1 and not self.REDIS_URL.strip():

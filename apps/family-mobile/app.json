@@ -3,7 +3,7 @@
     "name": "LUMO Gia đình",
     "slug": "lumo-family-mobile",
     "scheme": "lumofamily",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "orientation": "portrait",
     "jsEngine": "hermes",
     "newArchEnabled": true,
