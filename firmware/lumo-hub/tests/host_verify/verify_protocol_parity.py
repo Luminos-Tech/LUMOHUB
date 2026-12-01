@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import subprocess
 import sys
@@ -178,7 +179,7 @@ print(json.dumps({"wav_b64": base64.b64encode(wav_bytes).decode(), "sha256": enc
             "-e", "VAPID_PUBLIC_KEY=test",
             "-e", "VAPID_PRIVATE_KEY=test",
             "-v", f"{ROOT}:/repo:ro",
-            "lumohub-lumo-api:latest",
+            os.environ.get("LUMOHUB_PARITY_BACKEND_IMAGE", "lumohub-lumo-api:latest"),
             "-c", inner_script,
         ],
         input=vec_json,
