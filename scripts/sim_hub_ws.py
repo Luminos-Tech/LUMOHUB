@@ -194,10 +194,12 @@ async def run_simulation(
                     summary["last_voice_sr"] = sr
 
             await ws.send(json.dumps({"type": "ping"}))
-            pong = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
-            while pong.get("type") == "sync_config":
-                pong = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
-            summary["pong"] = pong.get("type") == "pong"
+            async with asyncio.timeout(5.0):
+                while True:
+                    frame = json.loads(await ws.recv())
+                    if frame.get("type") == "pong":
+                        summary["pong"] = True
+                        break
     return summary
 
 
