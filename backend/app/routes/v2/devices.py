@@ -17,11 +17,11 @@ from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import Household, LumoBand, LumoHub, VoiceMessage
-from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_member_or_403, time_limiter, verify_hub_hmac
+from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_member_or_403, speak_now_limiter, time_limiter, verify_hub_hmac
 from app.routes.v2._hub_helpers import apply_hub_telemetry, build_sync_config, build_telemetry_snapshot, clear_hub_household_data, is_quiet_hours_active, resolve_band_elder_id, serialize_checkin_summary, sync_hub_released
 from app.schemas.v2 import Contract
 from app.schemas.v2.device import BandPair, HubClaim, SpeakNow
-from app.services.tts_service import SAMPLE_RATE_HZ, cached_pcm, pcm_to_wav_bytes
+from app.services.tts_service import SAMPLE_RATE_HZ, pcm_to_wav_bytes, synthesize_pcm
 from app.services.v2.ai_memory import ai_memory
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.web_push import notify_incident_channels
@@ -33,6 +33,7 @@ router = APIRouter(tags=["v2-devices"])
 MAX_HUB_AUDIO_BYTES = 1024 * 1024
 HUB_AUDIO_MAX_PER_MIN = 10
 HUB_DAILY_AI_QUOTA = 100
+HOUSEHOLD_TTS_MAX_PER_MIN = 6
 
 
 class HubSettingsPatch(Contract):
@@ -72,7 +73,7 @@ def run_v2_audio_pipeline(raw_audio: bytes, *, household_id: int | None, hub_id:
     ).strip()
     if not resp_text:
         raise ValueError("EMPTY_LLM")
-    _, pcm_bytes = cached_pcm(resp_text, voice="Kore")
+    pcm_bytes = synthesize_pcm(resp_text, voice="Kore")
     return stt_text, resp_text, pcm_bytes
 
 
@@ -173,10 +174,13 @@ async def speak_now(hub_id: int, body: SpeakNow, user: User = Depends(get_curren
             raise V2ApiError(404, "VOICE_NOT_FOUND", "Không tìm thấy lời nhắn gia đình.")
         sent = await ws_manager_v2.send_to_hub(hub.id, {"type": "play_voice_slot", "slot_key": msg.slot_key, "volume": hub.speaker_volume})
         return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key}
+    household_id = hub.household_id
+    if not speak_now_limiter.allow(f"household:{household_id}", HOUSEHOLD_TTS_MAX_PER_MIN, 60.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Nhà mình vừa gửi nhiều lời nhắn. Vui lòng thử lại sau.")
     scope = hub_tts_scope(hub.id, hub.claimed_at)
-    _, pcm_bytes = await asyncio.to_thread(cached_pcm, body.text or "", "Kore")
+    pcm_bytes = await asyncio.to_thread(synthesize_pcm, body.text or "", "Kore")
     db.refresh(hub)
-    if hub.household_id is None or hub_tts_scope(hub.id, hub.claimed_at) != scope:
+    if hub.household_id != household_id or hub_tts_scope(hub.id, hub.claimed_at) != scope:
         raise V2ApiError(409, "HUB_ASSIGNMENT_CHANGED", "Thiết bị đã đổi hộ gia đình. Vui lòng tải lại.")
     job_id = v2_tts_jobs.put(scope, pcm_bytes)
     if not job_id:

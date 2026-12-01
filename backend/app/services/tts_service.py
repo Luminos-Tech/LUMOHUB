@@ -23,7 +23,6 @@ import shutil
 import sqlite3
 import struct
 import subprocess
-import tempfile
 import threading
 import time
 from typing import Any
@@ -245,7 +244,7 @@ def _resample_wav_in_python(data: bytes) -> bytes | None:
     return struct.pack(f"<{len(resampled)}h", *resampled)
 
 
-def _transcode_with_pyav(data: bytes) -> bytes | None:
+def _transcode_with_pyav(data: bytes, input_format: str) -> bytes | None:
     """Fallback chuyển MP3/WAV sang PCM16 mono 24 kHz bằng PyAV nếu thiếu ffmpeg."""
     try:
         import av  # type: ignore
@@ -253,7 +252,7 @@ def _transcode_with_pyav(data: bytes) -> bytes | None:
         return None
 
     try:
-        container = av.open(io.BytesIO(data))
+        container = av.open(io.BytesIO(data), format=input_format)
         resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
         chunks: list[bytes] = []
         total_bytes = 0
@@ -276,51 +275,41 @@ def _transcode_with_pyav(data: bytes) -> bytes | None:
         return None
 
 
-def transcode(data: bytes) -> bytes:
+def transcode(data: bytes, input_format: str) -> bytes:
     """Chuyển MP3/WAV khác định dạng sang PCM16 mono 24 kHz chuẩn cho ESP32."""
     executable = shutil.which("ffmpeg")
     if executable:
-        # Limit output, run without a shell, and disable network protocols in the decoder.
-        with tempfile.TemporaryDirectory(prefix="lumo-audio-") as tmp:
-            src, dst = Path(tmp) / "source.audio", Path(tmp) / "output.pcm"
-            src.write_bytes(data)
-            try:
-                result = subprocess.run(
-                    [
-                        executable,
-                        "-nostdin",
-                        "-v",
-                        "error",
-                        "-protocol_whitelist",
-                        "file,pipe",
-                        "-i",
-                        str(src),
-                        "-t",
-                        "61",
-                        "-f",
-                        "s16le",
-                        "-acodec",
-                        "pcm_s16le",
-                        "-ar",
-                        str(RATE),
-                        "-ac",
-                        "1",
-                        str(dst),
-                    ],
-                    capture_output=True,
-                    timeout=30,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired:
-                raise HTTPException(502, "Audio conversion timed out")
-            if result.returncode == 0 and dst.exists():
-                return dst.read_bytes()
+        try:
+            result = subprocess.run(
+                [
+                    executable,
+                    "-nostdin",
+                    "-v", "error",
+                    "-protocol_whitelist", "pipe",
+                    "-f", input_format,
+                    "-i", "pipe:0",
+                    "-t", str(MAX_AUDIO_SECONDS + 1),
+                    "-f", "s16le",
+                    "-acodec", "pcm_s16le",
+                    "-ar", str(RATE),
+                    "-ac", "1",
+                    "pipe:1",
+                ],
+                input=data,
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise HTTPException(502, "Audio conversion timed out") from exc
+        if result.returncode == 0 and result.stdout:
+            return result.stdout
 
     wav_fallback = _resample_wav_in_python(data)
     if wav_fallback is not None:
         return wav_fallback
 
-    pyav_fallback = _transcode_with_pyav(data)
+    pyav_fallback = _transcode_with_pyav(data, input_format)
     if pyav_fallback is not None:
         return pyav_fallback
 
@@ -340,11 +329,11 @@ def normalize_audio(data: bytes, fmt: str) -> bytes:
                 if (source.getnchannels(), source.getsampwidth(), source.getframerate()) == (1, 2, RATE):
                     pcm = source.readframes(source.getnframes())
                 else:
-                    pcm = transcode(data)
+                    pcm = transcode(data, "wav")
         except (wave.Error, EOFError):
             raise HTTPException(502, "Invalid WAV from TTS")
     elif normalized_fmt == "mp3":
-        pcm = transcode(data)
+        pcm = transcode(data, "mp3")
     else:
         raise HTTPException(503, "TTS_RESPONSE_FORMAT must be pcm, wav or mp3")
 

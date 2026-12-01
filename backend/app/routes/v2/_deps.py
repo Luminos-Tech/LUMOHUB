@@ -173,6 +173,7 @@ class SlidingWindowLimiter:
 time_limiter = SlidingWindowLimiter(namespace="time")
 login_fail_limiter = SlidingWindowLimiter(namespace="login")
 hub_audio_limiter = SlidingWindowLimiter(namespace="hub_audio")
+speak_now_limiter = SlidingWindowLimiter(namespace="speak_now")
 hub_auth_limiter = SlidingWindowLimiter(namespace="hub_auth")
 join_fail_limiter = SlidingWindowLimiter(namespace="join")
 claim_fail_limiter = SlidingWindowLimiter(namespace="claim")

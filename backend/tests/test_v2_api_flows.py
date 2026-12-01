@@ -241,6 +241,27 @@ def test_full_household_hub_voice_ws_and_incident_flow(api_client, tmp_path):
     assert dev_wav.status_code == 200 and dev_wav.content[:4] == b"RIFF"
     assert struct.unpack("<I", dev_wav.content[40:44])[0] == len(dev_wav.content) - 44
 
+    speak_path = f"/api/v2/hubs/{hub_id}/speak-now"
+    speak_body = {"mode": "tts", "text": "Ba mẹ ngủ ngon", "override_quiet_hours": True}
+    pcm = b"\x02\x00" * 2400
+    with (
+        patch.object(devices_route, "HOUSEHOLD_TTS_MAX_PER_MIN", 1),
+        patch.object(devices_route, "synthesize_pcm", return_value=pcm) as synthesize,
+    ):
+        spoken = client.post(speak_path, json=speak_body, headers=oh)
+        assert spoken.status_code == 200
+        tts_path = spoken.json()["audio_path"]
+        assert client.get(tts_path).status_code == 401
+        downloaded = client.get(tts_path, headers=_sign(secret, "GET", tts_path, serial=serial))
+        assert downloaded.status_code == 200
+        assert downloaded.headers["cache-control"] == "no-store"
+        assert downloaded.content[44:] == pcm
+        limited = client.post(speak_path, json=speak_body, headers=mh)
+        assert limited.status_code == 429 and limited.json()["error"]["code"] == "RATE_LIMITED"
+        synthesize.assert_called_once_with(speak_body["text"], "Kore")
+        slot = {"mode": "voice_slot", "voice_message_id": vid, "override_quiet_hours": True}
+        assert client.post(speak_path, json=slot, headers=mh).status_code == 200
+
     # /api/v2/time + HMAC telemetry + replay rejection
     assert "unix_ts" in client.get("/api/v2/time").json()
     tel_body = json.dumps({"rssi_dbm": -58, "battery_pct": 94, "is_charging_ac": True, "mic_muted_hw": False, "bands": [{"slot": 1, "connected": True, "battery_pct": 88, "steps": 500, "activity_min": 12}]}).encode()
