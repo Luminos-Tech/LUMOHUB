@@ -64,7 +64,7 @@ export interface HttpRequester {
   setUnauthorizedHandler: (fn: (() => void) | null) => void;
   requestJson: <T>(
     path: string,
-    schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+    schema: z.ZodType<T, unknown>,
     options?: RequestOptions
   ) => Promise<T>;
 }
@@ -139,7 +139,7 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
 
   async function requestJson<T>(
     path: string,
-    schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+    schema: z.ZodType<T, unknown>,
     options: RequestOptions = {}
   ): Promise<T> {
     const exec = async (): Promise<Response> => {

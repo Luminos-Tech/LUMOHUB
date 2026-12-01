@@ -25,7 +25,7 @@
     "test:contracts": "node --experimental-strip-types scripts/verify-contracts.ts && node --experimental-strip-types scripts/verify-shared-runtime.ts"
   },
   "dependencies": {
-    "zod": "^3.23.8",
+    "zod": "4.6.6",
     "zustand": "^4.5.2"
   },
   "devDependencies": {

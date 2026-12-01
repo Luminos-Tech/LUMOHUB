@@ -10,7 +10,7 @@ export const AdminAuditLogReadSchema = z.object({
   household_id: z.number().int().positive().nullable(),
   hub_id: z.number().int().positive().nullable(),
   ip_masked: z.string().nullable(),
-  metadata: z.record(z.unknown()),
+  metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
 });
 
