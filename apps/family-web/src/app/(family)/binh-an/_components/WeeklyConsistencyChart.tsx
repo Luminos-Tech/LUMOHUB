@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { CalendarDays, Check, X } from "lucide-react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import type { WeekDot } from "@lumohub/family-shared";
 import { formatShortDate, getShortWeekdayVi } from "@/lib/format";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 interface WeeklyConsistencyChartProps {
@@ -21,9 +22,19 @@ export function WeeklyConsistencyChart({
   modalOpen,
   onModalOpenChange,
 }: WeeklyConsistencyChartProps) {
+  const titleId = useId();
   const [internalOpen, setInternalOpen] = useState(false);
   const showModal = modalOpen !== undefined ? modalOpen : internalOpen;
   const setShowModal = onModalOpenChange ?? setInternalOpen;
+
+  useEffect(() => {
+    if (!showModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showModal, setShowModal]);
 
   if (weekDots.length === 0) return null;
 
@@ -94,58 +105,60 @@ export function WeeklyConsistencyChart({
         </div>
       </div>
 
-      <AnimatePresence>
-        {showModal ? (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="week-modal-title"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 lumo-backdrop p-4 flex items-center justify-center"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setShowModal(false);
-            }}
-          >
+      <ModalPortal lockScroll={showModal}>
+        <AnimatePresence>
+          {showModal ? (
             <motion.div
-              initial={{ opacity: 0, y: 14, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.985 }}
-              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="lumo-card w-full max-w-md p-5 space-y-3.5"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="fixed inset-0 z-[60] lumo-backdrop p-0 sm:p-4 flex items-end sm:items-center justify-center overscroll-contain"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setShowModal(false);
+              }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 id="week-modal-title" className="text-base sm:text-lg font-bold text-ink">
-                  Chi tiết điểm danh 7 ngày
-                </h2>
-                <button
-                  type="button"
-                  aria-label="Đóng cửa sổ chi tiết"
-                  onClick={() => setShowModal(false)}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted"
-                >
-                  <X aria-hidden="true" className="h-5 w-5" />
-                </button>
-              </div>
-              <ul className="divide-y divide-border">
-                {weekDots.map((dot) => (
-                  <li key={dot.date} className="py-3 flex items-center justify-between gap-3 text-sm">
-                    <span className="font-semibold text-ink tabular-nums">
-                      {getShortWeekdayVi(dot.date)} · {formatShortDate(dot.date, timezone)}
-                    </span>
-                    <StatusBadge
-                      tone={dot.checked_in ? "safe" : "offline"}
-                      label={dot.checked_in ? "Đã điểm danh" : "Chưa có dữ liệu"}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <motion.div
+                initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.985 }}
+                transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                className="lumo-card w-full sm:max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[20px] rounded-b-none sm:rounded-card"
+              >
+                <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-surface shrink-0">
+                  <h2 id={titleId} className="text-base sm:text-lg font-bold text-ink truncate">
+                    Chi tiết điểm danh 7 ngày
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Đóng cửa sổ chi tiết"
+                    onClick={() => setShowModal(false)}
+                    className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted shrink-0"
+                  >
+                    <X aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                </div>
+                <ul className="overflow-y-auto overscroll-contain px-5 py-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 divide-y divide-border">
+                  {weekDots.map((dot) => (
+                    <li key={dot.date} className="py-3 flex items-center justify-between gap-3 text-sm">
+                      <span className="font-semibold text-ink tabular-nums">
+                        {getShortWeekdayVi(dot.date)} · {formatShortDate(dot.date, timezone)}
+                      </span>
+                      <StatusBadge
+                        tone={dot.checked_in ? "safe" : "offline"}
+                        label={dot.checked_in ? "Đã điểm danh" : "Chưa có dữ liệu"}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          ) : null}
+        </AnimatePresence>
+      </ModalPortal>
     </>
   );
 }

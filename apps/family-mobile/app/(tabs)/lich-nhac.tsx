@@ -120,7 +120,7 @@ export default function LichNhacScreen() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 14 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

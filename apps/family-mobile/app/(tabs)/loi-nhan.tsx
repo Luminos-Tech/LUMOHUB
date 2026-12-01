@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Mic } from "lucide-react-native";
-import { LUMO_RADIUS, VOICE_SLOTS_ORDERED } from "@lumohub/family-shared";
+import { LUMO_RADIUS, VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
@@ -12,8 +12,10 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { VoiceSlotCard } from "@/features/loi-nhan/VoiceSlotCard";
+import { VoiceSlotSheetModal } from "@/features/loi-nhan/VoiceSlotSheetModal";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function LoiNhanScreen() {
@@ -30,6 +32,7 @@ export default function LoiNhanScreen() {
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -40,10 +43,15 @@ export default function LoiNhanScreen() {
     }
   };
 
+  const openNextSlot = () => {
+    const nextUnrecorded = VOICE_SLOTS_ORDERED.find((s) => !voices.some((v) => v.slot_key === s.slot_key));
+    setActiveSlot(nextUnrecorded ?? VOICE_SLOTS_ORDERED[0] ?? null);
+  };
+
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 14 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
@@ -88,7 +96,14 @@ export default function LoiNhanScreen() {
                   );
                 })}
               </View>
-              <AppText variant="caption">{voices.length}/4 lời nhắn đã sẵn sàng phát về LUMO Hub</AppText>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <AppText variant="caption" style={{ flex: 1 }}>
+                  {voices.length}/4 lời nhắn sẵn sàng trên LUMO Hub
+                </AppText>
+                <TouchButton size="sm" onPress={openNextSlot}>
+                  {voices.length < 4 ? "Thu mục tiếp theo" : "Mở Studio"}
+                </TouchButton>
+              </View>
             </SurfaceCard>
 
             {VOICE_SLOTS_ORDERED.map((slot) => {
@@ -98,19 +113,30 @@ export default function LoiNhanScreen() {
                   key={slot.slot_key}
                   slot={slot}
                   voice={existing}
-                  householdId={activeHouseholdId}
-                  hubId={overview?.hub?.id ?? null}
-                  codec="pcm_24k"
                   isOffline={!isOnlineBrowser}
-                  onChanged={async () => {
-                    await refreshVoices();
-                  }}
+                  onOpenSheet={() => setActiveSlot(slot)}
                 />
               );
             })}
           </View>
         )}
       </ScrollView>
+
+      {activeHouseholdId !== null ? (
+        <VoiceSlotSheetModal
+          visible={activeSlot !== null}
+          slot={activeSlot}
+          voice={activeSlot ? voices.find((v) => v.slot_key === activeSlot.slot_key) : undefined}
+          householdId={activeHouseholdId}
+          hubId={overview?.hub?.id ?? null}
+          codec="pcm_24k"
+          isOffline={!isOnlineBrowser}
+          onClose={() => setActiveSlot(null)}
+          onChanged={async () => {
+            await refreshVoices();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

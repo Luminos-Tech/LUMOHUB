@@ -68,7 +68,7 @@ export default function BinhAnScreen() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 14 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
@@ -149,7 +149,11 @@ export default function BinhAnScreen() {
               </View>
             ) : null}
 
-            <HeroStatusCard overview={overview} onOpenHubSheet={() => setDeviceSheet("hub")} />
+            <HeroStatusCard
+              overview={overview}
+              onOpenHubSheet={() => setDeviceSheet("hub")}
+              onOpenBandSheet={() => setDeviceSheet("band")}
+            />
 
             <View style={{ gap: 10 }}>
               <TouchButton

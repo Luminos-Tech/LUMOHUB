@@ -63,7 +63,7 @@ export default function GiaDinhScreen() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 16 }}
+        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 16 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />}
       >
         <MobileTopBar title="Gia đình" subtitle="Hồ sơ Ba Mẹ, thành viên, giờ yên tĩnh & nhật ký" />
@@ -148,13 +148,13 @@ export default function GiaDinhScreen() {
       </ScrollView>
 
       <Modal visible={activeSheet !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setActiveSheet(null)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }}>
-            <AppText variant="h2">{sheetTitle}</AppText>
+            <AppText variant="h2" style={{ flex: 1 }} numberOfLines={1}>{sheetTitle}</AppText>
             <TouchButton variant="ghost" accessibilityLabel="Đóng mục gia đình" icon={<X size={18} color={colors.text} />} onPress={() => setActiveSheet(null)}>Đóng</TouchButton>
           </View>
 
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 12 }}>
               {activeHouseholdId !== null && activeSheet === "elders" ? (
                 <SurfaceCard style={{ gap: 12 }}>

@@ -6,6 +6,7 @@ import { ActiveIncidentOverview, Resolution } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatTimeHHMM, incidentLabelVi } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
@@ -106,14 +107,16 @@ export function EmergencyTakeoverModal() {
   const isChecking = activeIncident?.status === "checking";
 
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="emergency-modal-title"
-      className="fixed inset-0 z-50 overflow-y-auto lumo-backdrop p-4 flex items-center justify-center"
-    >
-      <div className="lumo-card w-full max-w-lg p-6 space-y-5 bg-surface">
-        {isStep3 && resolvedResult ? (
+    <ModalPortal lockScroll>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="emergency-modal-title"
+        className="fixed inset-0 z-[70] lumo-backdrop p-3 sm:p-4 flex items-center justify-center overscroll-contain"
+      >
+        <div className="lumo-card w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden bg-surface">
+          <div className="overflow-y-auto overscroll-contain p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5">
+            {isStep3 && resolvedResult ? (
           <>
             <div className="flex items-start gap-3">
               <div className="h-12 w-12 rounded-full bg-safe-soft text-safe-ink flex items-center justify-center shrink-0">
@@ -285,7 +288,9 @@ export function EmergencyTakeoverModal() {
             )}
           </>
         ) : null}
+          </div>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

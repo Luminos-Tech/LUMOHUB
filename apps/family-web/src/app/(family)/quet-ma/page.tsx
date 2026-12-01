@@ -37,6 +37,7 @@ export default function QuetMaPage() {
 
   const [scanned, setScanned] = useState<ScannedPayload | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [mobileMode, setMobileMode] = useState<"camera" | "manual">("camera");
   const [guideTab, setGuideTab] = useState<"hub" | "band">("hub");
   const [slotIndex, setSlotIndex] = useState<1 | 2>(1);
   const [wearMode, setWearMode] = useState<WearMode>("wrist_band");
@@ -160,8 +161,28 @@ export default function QuetMaPage() {
         </p>
       ) : null}
 
+      {!scanned ? (
+        <div role="tablist" aria-label="Chọn cách ghép nối trên điện thoại" className="lg:hidden grid grid-cols-2 gap-1.5 rounded-subcard bg-bg-muted p-1">
+          {(["camera", "manual"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mobileMode === m}
+              onClick={() => setMobileMode(m)}
+              className={clsx(
+                "min-h-[40px] rounded-btn px-3 text-xs font-bold transition-colors",
+                mobileMode === m ? "bg-surface text-accent-ink shadow-lumo-card" : "text-ink-secondary"
+              )}
+            >
+              {m === "camera" ? "Quét QR camera" : "Nhập mã thủ công"}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-4 lg:col-span-7">
+        <div className={clsx("min-w-0 space-y-4 lg:col-span-7", !scanned && mobileMode === "manual" && "hidden lg:block")}>
           <section className="lumo-card p-4 sm:p-5 space-y-3.5 min-w-0">
             {scanned ? (
               <ScannedConfirmCard
@@ -193,7 +214,7 @@ export default function QuetMaPage() {
           </section>
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5">
+        <div className={clsx("min-w-0 flex flex-col-reverse lg:flex-col gap-4 lg:col-span-5", !scanned && mobileMode === "camera" && "hidden lg:flex")}>
           <section className="lumo-card p-4 sm:p-5 space-y-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] sm:text-base font-bold text-ink">Tìm tem QR ở đâu?</h2>

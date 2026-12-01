@@ -14,11 +14,12 @@ import { formatShortDate, formatTimeHHMM, getShortWeekdayVi } from "@/lib/format
 interface HeroStatusCardProps {
   overview: OverviewResponse;
   onOpenHubSheet?: () => void;
+  onOpenBandSheet?: () => void;
 }
 
 const BAND_DAILY_STEP_GOAL = 3000;
 
-export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps) {
+export function HeroStatusCard({ overview, onOpenHubSheet, onOpenBandSheet }: HeroStatusCardProps) {
   const { colors } = useLumoTheme();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showWeekModal, setShowWeekModal] = useState(false);
@@ -99,36 +100,38 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
             : "safe";
 
   return (
-    <SurfaceCard style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-        <AppText variant="caption">{overview.household.name}</AppText>
-      </View>
+    <>
+      <SurfaceCard style={{ gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
+          <AppText variant="caption">{overview.household.name}</AppText>
+        </View>
 
-      <View style={{ gap: 5 }}>
-        <AppText variant="hero">{headline}</AppText>
-        <AppText variant="secondary">{subline}</AppText>
-      </View>
+        <View style={{ gap: 5 }}>
+          <AppText variant="hero">{headline}</AppText>
+          <AppText variant="secondary">{subline}</AppText>
+        </View>
 
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <TelemetryDial
-          title="Bình An"
-          valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
-          subtitle={weekDots.length > 0 ? "7 ngày qua" : "Chưa có"}
-          progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
-          tone={checkinDialTone}
-          ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
-          onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
-        />
-        <TelemetryDial
-          title="Vận Động"
-          valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
-          unit={bands.length > 0 ? "bước" : undefined}
-          subtitle={bands.length > 0 ? `${totalActiveMin} phút` : "Chưa ghép"}
-          progressPct={movementDialPct}
-          tone={movementDialTone}
-          ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
-        />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <TelemetryDial
+            title="Bình An"
+            valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
+            subtitle={weekDots.length > 0 ? "7 ngày qua" : "Chưa có"}
+            progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
+            tone={checkinDialTone}
+            ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
+            onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
+          />
+          <TelemetryDial
+            title="Vận Động"
+            valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
+            unit={bands.length > 0 ? "bước" : undefined}
+            subtitle={bands.length > 0 ? `${totalActiveMin} phút` : "Chưa ghép"}
+            progressPct={movementDialPct}
+            tone={movementDialTone}
+            ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
+            onPress={hub ? onOpenBandSheet : undefined}
+          />
         <TelemetryDial
           title="Pin & Hub"
           valueText={powerPct !== null ? `${powerPct}%` : "--"}
@@ -260,26 +263,28 @@ export function HeroStatusCard({ overview, onOpenHubSheet }: HeroStatusCardProps
         </View>
       ) : null}
 
-        <Modal visible={showWeekModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowWeekModal(false)}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-            <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <AppText variant="h1">Chi tiết điểm danh 7 ngày</AppText>
-                <TouchButton variant="ghost" accessibilityLabel="Đóng chi tiết 7 ngày" icon={<X size={20} color={colors.text} />} onPress={() => setShowWeekModal(false)}>
-                  Đóng
-                </TouchButton>
-              </View>
-              <SurfaceCard style={{ gap: 12 }}>
-                {weekDots.map((dot) => (
-                  <View key={dot.date} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    <AppText variant="num">{getShortWeekdayVi(dot.date)} · {formatShortDate(dot.date, tz)}</AppText>
-                    <StatusBadge tone={dot.checked_in ? "safe" : "offline"} label={dot.checked_in ? "Đã điểm danh" : "Chưa có dữ liệu"} />
-                  </View>
-                ))}
-              </SurfaceCard>
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
       </SurfaceCard>
+
+      <Modal visible={showWeekModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowWeekModal(false)}>
+        <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }}>
+            <AppText variant="h2" style={{ flex: 1 }} numberOfLines={1}>Chi tiết điểm danh 7 ngày</AppText>
+            <TouchButton variant="ghost" accessibilityLabel="Đóng chi tiết 7 ngày" icon={<X size={20} color={colors.text} />} onPress={() => setShowWeekModal(false)}>
+              Đóng
+            </TouchButton>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
+            <SurfaceCard style={{ gap: 12 }}>
+              {weekDots.map((dot) => (
+                <View key={dot.date} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                  <AppText variant="num">{getShortWeekdayVi(dot.date)} · {formatShortDate(dot.date, tz)}</AppText>
+                  <StatusBadge tone={dot.checked_in ? "safe" : "offline"} label={dot.checked_in ? "Đã điểm danh" : "Chưa có dữ liệu"} />
+                </View>
+              ))}
+            </SurfaceCard>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+    </>
   );
 }

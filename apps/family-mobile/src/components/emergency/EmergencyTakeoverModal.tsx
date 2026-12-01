@@ -109,8 +109,8 @@ export function EmergencyTakeoverModal() {
         if (isStep3) setResolvedResult(null);
       }}
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: "center" }}>
           {isStep3 && resolvedResult ? (
             <SurfaceCard style={{ gap: 16 }}>
@@ -133,7 +133,13 @@ export function EmergencyTakeoverModal() {
             </SurfaceCard>
           ) : activeIncident ? (
             <SurfaceCard style={{ gap: 16 }}>
-              <SurfaceCard tone={isChecking ? "warn" : "danger"} style={{ padding: 16 }}>
+              <View
+                style={{
+                  borderRadius: LUMO_RADIUS.subcard,
+                  padding: 16,
+                  backgroundColor: isChecking ? colors.warnSoft : colors.dangerSoft,
+                }}
+              >
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                   {isChecking ? <AlertTriangle size={24} color={colors.warnInk} /> : <ShieldAlert size={24} color={colors.dangerInk} />}
                   <View style={{ flex: 1, gap: 6 }}>
@@ -145,19 +151,19 @@ export function EmergencyTakeoverModal() {
                     </AppText>
                   </View>
                 </View>
-              </SurfaceCard>
+              </View>
 
               {addressText ? (
-                <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated, padding: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
                   <MapPin size={16} color={colors.accentInk} style={{ marginTop: 2 }} />
                   <AppText variant="label" style={{ flex: 1 }}>{addressText}</AppText>
-                </SurfaceCard>
+                </View>
               ) : null}
 
               {errorMsg ? (
-                <SurfaceCard tone="danger" style={{ padding: 12 }}>
+                <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 12 }}>
                   <AppText variant="label" color={colors.dangerInk}>{errorMsg}</AppText>
-                </SurfaceCard>
+                </View>
               ) : null}
 
               {elderPhones.length > 0 || bandPhones.length > 0 || neighborPhone ? (

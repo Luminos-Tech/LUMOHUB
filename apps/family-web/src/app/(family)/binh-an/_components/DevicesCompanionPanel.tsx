@@ -144,7 +144,7 @@ export function DevicesCompanionPanel({
             <BatteryRingGauge pct={hub.battery_pct} charging={hub.is_charging_ac} size={50} label="Pin dự phòng LUMO Hub" />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs font-medium text-ink-secondary">
             <span className="inline-flex items-center gap-1.5">
               {hub.is_charging_ac ? (
                 <BatteryCharging aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
@@ -156,21 +156,16 @@ export function DevicesCompanionPanel({
               <span>{hub.is_charging_ac ? "Đang cắm điện" : "Pin dự phòng"}</span>
             </span>
 
-            <span aria-hidden="true" className="text-ink-muted">·</span>
-
             <span className="inline-flex items-center gap-1.5">
               {hubOnline ? <Wifi aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" /> : <WifiOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />}
               <span>{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</span>
             </span>
 
             {hub.mic_muted_hw ? (
-              <>
-                <span aria-hidden="true" className="text-ink-muted">·</span>
-                <span className="inline-flex items-center gap-1.5 text-ink">
-                  <MicOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />
-                  <span>Mic đang tắt</span>
-                </span>
-              </>
+              <span className="inline-flex items-center gap-1.5 text-ink">
+                <MicOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />
+                <span>Mic đang tắt</span>
+              </span>
             ) : null}
           </div>
 

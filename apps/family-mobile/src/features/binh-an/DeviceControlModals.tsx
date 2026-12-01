@@ -67,7 +67,7 @@ export function DeviceControlModals({
         presentationStyle="pageSheet"
         onRequestClose={() => setActiveSheet(null)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
           <View
             style={{
               flexDirection: "row",
@@ -91,7 +91,7 @@ export function DeviceControlModals({
             </TouchButton>
           </View>
 
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 36 }}>
               {householdId !== null && activeSheet === "hub" ? (
                 <HubDeviceCard

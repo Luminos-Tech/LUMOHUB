@@ -111,18 +111,30 @@ export function BleProvisionModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 14 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Bluetooth size={22} color={colors.accentInk} />
-              <AppText variant="h1">Cài đặt Wi-Fi cho Hub</AppText>
-            </View>
-            <TouchButton variant="ghost" accessibilityLabel="Đóng cài đặt BLE" icon={<X size={20} color={colors.text} />} onPress={onClose}>
-              Đóng
-            </TouchButton>
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 18,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
+            backgroundColor: colors.surface,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+            <Bluetooth size={20} color={colors.accentInk} />
+            <AppText variant="h2" style={{ flex: 1 }} numberOfLines={1}>Cài đặt Wi-Fi cho Hub</AppText>
           </View>
+          <TouchButton variant="ghost" accessibilityLabel="Đóng cài đặt BLE" icon={<X size={20} color={colors.text} />} onPress={onClose}>
+            Đóng
+          </TouchButton>
+        </View>
+
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
 
           <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 }}>
             <StatusBadge tone={adapter.isNativeBleAvailable() ? "safe" : "warn"} label={adapter.isNativeBleAvailable() ? "Bluetooth sẵn sàng" : "Cần bản cài đặt hỗ trợ Bluetooth"} />

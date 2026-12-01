@@ -7,6 +7,7 @@ import {
   AdminOtaDispatchRequestSchema,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface AdminHubModalsProps {
@@ -86,30 +87,33 @@ export function AdminHubModals({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 lumo-backdrop p-4 flex items-center justify-center overflow-y-auto"
-    >
-      <div className="lumo-card w-full max-w-lg p-6 space-y-4 bg-surface">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-ink">
-            {unclaimTarget
-              ? `Xác nhận ngắt ghép nối Hub ${unclaimTarget.serial_code}`
-              : `Phát lệnh OTA cho Hub ${otaTarget?.serial_code ?? ""}`}
-          </h2>
-          <button
-            type="button"
-            aria-label="Đóng hộp thoại"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted"
-          >
-            <X aria-hidden="true" className="h-5 w-5" />
-          </button>
-        </div>
+    <ModalPortal lockScroll>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+        className="fixed inset-0 z-[60] lumo-backdrop p-3 sm:p-4 flex items-center justify-center overscroll-contain"
+      >
+        <div className="lumo-card w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface">
+          <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-surface shrink-0">
+            <h2 className="text-base sm:text-lg font-bold text-ink truncate">
+              {unclaimTarget
+                ? `Xác nhận ngắt ghép nối Hub ${unclaimTarget.serial_code}`
+                : `Phát lệnh OTA cho Hub ${otaTarget?.serial_code ?? ""}`}
+            </h2>
+            <button
+              type="button"
+              aria-label="Đóng hộp thoại"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted shrink-0"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
 
         {unclaimTarget ? (
           <div className="space-y-4">
@@ -200,7 +204,9 @@ export function AdminHubModals({
             </div>
           </form>
         ) : null}
+          </div>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

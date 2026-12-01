@@ -126,13 +126,29 @@ export function ScheduleFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <AppText variant="h1">{editingSchedule ? "Sửa lịch nhắc" : "Thêm lịch nhắc chăm sóc"}</AppText>
-            <TouchButton variant="ghost" accessibilityLabel="Đóng biểu mẫu lịch nhắc" icon={<X size={20} color={colors.text} />} onPress={onClose}>Đóng</TouchButton>
-          </View>
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 18,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
+            backgroundColor: colors.surface,
+          }}
+        >
+          <AppText variant="h2" style={{ flex: 1 }} numberOfLines={1}>
+            {editingSchedule ? "Sửa lịch nhắc" : "Thêm lịch nhắc chăm sóc"}
+          </AppText>
+          <TouchButton variant="ghost" accessibilityLabel="Đóng biểu mẫu lịch nhắc" icon={<X size={20} color={colors.text} />} onPress={onClose}>
+            Đóng
+          </TouchButton>
+        </View>
+
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: 32, gap: 14 }}>
 
           {!editingSchedule ? (
             <View style={{ gap: 8 }}>

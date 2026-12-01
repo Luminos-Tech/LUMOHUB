@@ -147,24 +147,20 @@ export function DevicesCompanionPanel({
             <BatteryRingBadge pct={hub.battery_pct} charging={hub.is_charging_ac} size={50} />
           </View>
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 6 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               {hub.is_charging_ac ? <BatteryCharging size={14} color={colors.safeInk} /> : hub.battery_pct !== null && hub.battery_pct < 25 ? <BatteryWarning size={14} color={colors.dangerInk} /> : <BatteryMedium size={14} color={colors.warnInk} />}
               <AppText variant="caption" color={colors.textSecondary}>{hub.is_charging_ac ? "Đang cắm điện" : "Pin dự phòng"}</AppText>
             </View>
-            <AppText variant="caption" color={colors.textMuted}>·</AppText>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               {hubOnline ? <Wifi size={14} color={colors.safeInk} /> : <WifiOff size={14} color={colors.offline} />}
               <AppText variant="caption" color={colors.textSecondary}>{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</AppText>
             </View>
             {hub.mic_muted_hw ? (
-              <>
-                <AppText variant="caption" color={colors.textMuted}>·</AppText>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <MicOff size={14} color={colors.offline} />
-                  <AppText variant="caption" color={colors.text}>Mic đã tắt</AppText>
-                </View>
-              </>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <MicOff size={14} color={colors.offline} />
+                <AppText variant="caption" color={colors.text}>Mic đã tắt</AppText>
+              </View>
             ) : null}
           </View>
 

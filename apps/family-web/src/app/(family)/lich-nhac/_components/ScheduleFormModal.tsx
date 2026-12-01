@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   ScheduleCreateSchema,
   SchedulePatchSchema,
@@ -11,6 +11,7 @@ import {
   type VoiceRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface ScheduleFormModalProps {
@@ -68,14 +69,7 @@ export function ScheduleFormModal({
       setVoiceId("");
       setTtsText("Ba mẹ nhớ uống thuốc đúng giờ nhé!");
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, editingSchedule, onClose]);
-
-  if (!open) return null;
+  }, [open, editingSchedule]);
 
   const toggleDay = (bit: number) => {
     const next = daysMask ^ bit;
@@ -147,31 +141,12 @@ export function ScheduleFormModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="schedule-modal-title"
-      className="fixed inset-0 z-40 overflow-y-auto lumo-backdrop p-4 flex items-end sm:items-center justify-center"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <SettingsSheet
+      open={open}
+      title={editingSchedule ? "Chỉnh sửa lịch nhắc" : "Thêm lịch nhắc trong ngày"}
+      onClose={onClose}
     >
-      <div className="lumo-card w-full max-w-lg p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="schedule-modal-title" className="text-lg font-bold text-ink">
-            {editingSchedule ? "Chỉnh sửa lịch nhắc" : "Thêm lịch nhắc trong ngày"}
-          </h2>
-          <button
-            type="button"
-            aria-label="Đóng biểu mẫu lịch nhắc"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted"
-          >
-            <X aria-hidden="true" className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <label htmlFor="sch-type" className="block text-sm font-semibold text-ink">Nhóm nhắc</label>
@@ -290,7 +265,6 @@ export function ScheduleFormModal({
             <TouchButton type="submit" size="md" loading={submitting}>{editingSchedule ? "Lưu thay đổi" : "Lưu lịch nhắc"}</TouchButton>
           </div>
         </form>
-      </div>
-    </div>
+      </SettingsSheet>
   );
 }
