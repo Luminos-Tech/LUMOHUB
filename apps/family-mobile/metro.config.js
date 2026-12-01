@@ -18,6 +18,10 @@ config.resolver.unstable_enablePackageExports = true;
 
 const originalResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Expo Router 4 uses the CommonJS namespace. Version 9 exports it as default.
+  if (moduleName === "query-string" && /[\\/]node_modules[\\/]expo-router[\\/]/.test(context.originModulePath)) {
+    return context.resolveRequest(context, path.join(projectRoot, "src/lib/expo-router-query-string.js"), platform);
+  }
   const isSharedOrigin =
     typeof context.originModulePath === "string" &&
     path.resolve(context.originModulePath).startsWith(sharedSrcRoot);
