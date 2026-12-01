@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Trash2, UserPlus } from "lucide-react";
 import {
-  OrgMemberAddSchema,
+  OrgInviteRequestSchema,
   type OrgMemberRead,
   type OrgRole,
   type OrganizationRead,
@@ -24,6 +24,7 @@ interface OrgMembersPanelProps {
 export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProps) {
   const isOrgAdmin = org.my_role === "org_admin";
   const [identifier, setIdentifier] = useState("");
+  const [code, setCode] = useState<string | null>(null);
   const [newRole, setNewRole] = useState<OrgRole>("care_staff");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -31,26 +32,17 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    const trimmed = identifier.trim();
-    if (/^\d+$/.test(trimmed)) {
-      setFeedback({ type: "err", msg: "Vui lòng nhập email nhân sự để thêm vào tổ chức." });
-      return;
-    }
-    const parsed = OrgMemberAddSchema.safeParse({
-      user_id: null,
-      email: trimmed,
-      role: newRole,
-    });
+    const parsed = OrgInviteRequestSchema.safeParse({ email: identifier, role: newRole });
     if (!parsed.success) {
       setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin nhân sự chưa hợp lệ." });
       return;
     }
     setBusyKey("add");
     try {
-      await apiClient.upsertOrgMember(org.id, parsed.data);
+      const invite = await apiClient.createOrgInvite(org.id, parsed.data);
+      setCode(invite.invite_code);
       setIdentifier("");
-      await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật danh sách nhân sự tổ chức." });
+      setFeedback({ type: "ok", msg: "Đã tạo mã mời. Gửi mã cho người có email trên lời mời." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể thêm nhân sự." });
     } finally {
@@ -105,15 +97,15 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
           <form onSubmit={(e) => void handleAddMember(e)} className="flex flex-wrap items-end gap-2">
             <div className="flex-1 min-w-[200px]">
               <label htmlFor="member-ident" className="block text-xs font-semibold text-ink-muted mb-1">
-                Email tài khoản hoặc User ID
+                Email người được mời
               </label>
               <input
                 id="member-ident"
-                type="text"
+                type="email"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="dieuduong@example.com hoặc 15"
+                placeholder="dieuduong@example.com"
                 className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
               />
             </div>
@@ -136,9 +128,16 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
             </div>
             <TouchButton type="submit" loading={busyKey === "add"}>
               <UserPlus aria-hidden="true" className="h-4 w-4" />
-              <span>Thêm / Cập nhật</span>
+              <span>Tạo mã mời</span>
             </TouchButton>
           </form>
+        ) : null}
+
+        {code && isOrgAdmin ? (
+          <div className="lumo-subcard p-3 flex flex-wrap gap-3 items-center">
+            <code>{code}</code>
+            <TouchButton variant="secondary" onClick={() => void navigator.clipboard.writeText(code).catch(() => {})}>Sao chép</TouchButton>
+          </div>
         ) : null}
 
         <div className="space-y-2">

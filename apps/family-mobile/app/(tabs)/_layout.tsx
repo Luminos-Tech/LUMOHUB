@@ -1,3 +1,5 @@
+import { Redirect } from "expo-router";
+import { useMobileSessionStore } from "@/store/mobile-session-store";
 import React from "react";
 import { Platform, View } from "react-native";
 import { Tabs } from "expo-router";
@@ -9,6 +11,10 @@ export default function FamilyTabsLayout() {
   const insets = useSafeAreaInsets();
   const { colors } = useLumoTheme();
   const bottomPad = Math.max(8, insets.bottom);
+
+  const authStatus = useMobileSessionStore((state) => state.authStatus);
+  if (authStatus === "hydrating") return null;
+  if (authStatus === "unauthenticated") return <Redirect href="/(auth)/dang-nhap" />;
 
   return (
     <Tabs

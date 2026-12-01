@@ -44,7 +44,7 @@ export const BffSessionResultSchema = z.object({
 
 export const WsTicketResponseSchema = z.object({
   ticket: z.string().min(1),
-  expires_in: z.literal(30),
+  expires_in: z.number().int().positive(),
 });
 
 export const WsAuthFrameSchema = z.object({

@@ -1,3 +1,4 @@
+import { PHONE_PATTERN } from "../utils/phone.ts";
 import { z } from "zod";
 import { IncidentStatusSchema, SeveritySchema } from "./incident.ts";
 
@@ -20,7 +21,7 @@ export const OrganizationCreateSchema = z.object({
     .toLowerCase()
     .regex(SLUG_REGEX, "Slug chỉ gồm chữ thường, số và dấu gạch ngang (3-64 ký tự)."),
   org_type: OrgTypeSchema.default("nursing_home"),
-  contact_phone: z.string().trim().max(20).nullable().optional(),
+  contact_phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
   address: z.string().trim().max(255).nullable().optional(),
   timezone: z.string().trim().max(50).default("Asia/Ho_Chi_Minh"),
   ios_critical_alerts_enabled: z.boolean().default(false),
@@ -29,7 +30,7 @@ export const OrganizationCreateSchema = z.object({
 export const OrganizationPatchSchema = z.object({
   name: z.string().trim().min(1).max(150).optional(),
   org_type: OrgTypeSchema.optional(),
-  contact_phone: z.string().trim().max(20).nullable().optional(),
+  contact_phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
   address: z.string().trim().max(255).nullable().optional(),
   timezone: z.string().trim().max(50).optional(),
   ios_critical_alerts_enabled: z.boolean().optional(),
@@ -125,3 +126,19 @@ export type OrgHouseholdAttach = z.infer<typeof OrgHouseholdAttachSchema>;
 export type OrgRoomSummary = z.infer<typeof OrgRoomSummarySchema>;
 export type OrgDashboardRead = z.infer<typeof OrgDashboardReadSchema>;
 export type OrgIncidentRead = z.infer<typeof OrgIncidentReadSchema>;
+
+export const OrgInviteRequestSchema = z.object({
+  email: z.string().trim().email(),
+  role: OrgRoleSchema.default("care_staff"),
+});
+
+export const OrgInviteResponseSchema = z.object({
+  id: z.number().int().positive(),
+  organization_id: z.number().int().positive(),
+  invited_email: z.string().email(),
+  role: OrgRoleSchema,
+  invite_code: z.string().min(1),
+  expires_at: z.string(),
+});
+
+export const OrgJoinRequestSchema = z.object({ invite_code: z.string().trim().min(1).max(256) });

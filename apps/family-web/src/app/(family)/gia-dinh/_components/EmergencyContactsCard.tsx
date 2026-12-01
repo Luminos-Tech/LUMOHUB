@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeTelHref } from "@lumohub/family-shared";
 import React, { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, Copy, MapPin, MoonStar, PhoneCall, ShieldAlert } from "lucide-react";
@@ -87,7 +88,7 @@ export function EmergencyContactsCard({
           </div>
           {neighborPhone ? (
             <a
-              href={`tel:${neighborPhone}`}
+              href={sanitizeTelHref(neighborPhone)}
               className="lumo-pressable min-h-[36px] shrink-0 inline-flex items-center gap-1 rounded-btn bg-accent px-3 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
               <PhoneCall aria-hidden="true" className="h-3.5 w-3.5" />

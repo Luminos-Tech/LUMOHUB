@@ -1,5 +1,6 @@
+import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
-import { Linking, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import { MapPin, Moon, Phone, Share2, ShieldAlert, UserCog } from "lucide-react-native";
 import { type HouseholdRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -88,7 +89,7 @@ export function EmergencyContactsCard({
               size="sm"
               variant="secondary"
               icon={<Phone size={14} color={colors.accentInk} />}
-              onPress={() => void Linking.openURL(`tel:${neighborPhone}`).catch(() => {})}
+              onPress={() => void dialPhoneSafe(neighborPhone).catch(() => {})}
             >
               Gọi
             </TouchButton>

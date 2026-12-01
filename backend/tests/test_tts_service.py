@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 import wave
@@ -127,17 +128,27 @@ class TTSServiceTests(unittest.TestCase):
         wav_data = pcm_to_wav_bytes(pcm, sample_rate=RATE)
         self.assertEqual(normalize_audio(wav_data, "wav"), pcm)
 
-    def test_tts_preview_endpoint_returns_wav_without_auth(self):
+    def test_tts_preview_endpoint_requires_auth_and_returns_wav(self):
         self.queue.update_tts_settings({"provider": "tone"})
         app = FastAPI()
         app.include_router(lumo_routes.router, prefix="/api/v1")
         client = TestClient(app)
 
-        with patch.object(lumo_routes, "cached_pcm", side_effect=self.queue.cached_pcm):
-            res = client.get("/api/v1/lumo/tts-preview?text=Xin%20chao&voice_name=Kore")
+        unauth = client.get("/api/v1/lumo/tts-preview?text=Xin%20chao&voice_name=Kore")
+        self.assertEqual(unauth.status_code, 401)
+
+        app.dependency_overrides[lumo_routes.get_current_active_user] = lambda: SimpleNamespace(
+            id=1, role="user", is_active=True
+        )
+        try:
+            with patch.object(lumo_routes, "cached_pcm", side_effect=self.queue.cached_pcm):
+                res = client.get("/api/v1/lumo/tts-preview?text=Xin%20chao&voice_name=Kore")
+        finally:
+            app.dependency_overrides.clear()
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.headers["content-type"], "audio/wav")
+        self.assertEqual(res.headers["cache-control"], "private, max-age=300")
         self.assertTrue(res.content.startswith(b"RIFF"))
         self.assertEqual(len(res.content), 44 + 48000)
 

@@ -12,6 +12,7 @@ export type { WsConnectionState };
 interface MobileWsCallbacks {
   wsBaseUrl?: string;
   onMessage: (event: WsFamilyServerMessage) => void;
+  onAuthFailure?: () => void;
   onStateChange: (state: WsConnectionState) => void;
 }
 
@@ -23,6 +24,7 @@ export class MobileFamilyWsClient extends SharedFamilyWsClient {
       networkAdapter: mobileNetworkAdapter,
       onMessage: callbacks.onMessage,
       onStateChange: callbacks.onStateChange,
+      onAuthFailure: callbacks.onAuthFailure,
     });
   }
 }

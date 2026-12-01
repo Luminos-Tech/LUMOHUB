@@ -4,9 +4,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import EmailStr, Field, field_validator, model_validator
 
-from . import Contract
+from . import Contract, validate_phone_optional
 from .household import validate_iana_timezone
 
 OrgType = Literal["nursing_home", "disability_center", "clinic", "insurance_partner"]
@@ -27,6 +27,11 @@ class OrganizationCreate(Contract):
     def _check_timezone(cls, value: str) -> str:
         return validate_iana_timezone(value)
 
+    @field_validator("contact_phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
+
 
 class OrganizationPatch(Contract):
     name: str | None = Field(None, min_length=1, max_length=150)
@@ -41,6 +46,11 @@ class OrganizationPatch(Contract):
     @classmethod
     def _check_timezone(cls, value: str | None) -> str | None:
         return validate_iana_timezone(value) if value is not None else None
+
+    @field_validator("contact_phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
 
 
 class OrganizationRead(Contract):
@@ -74,6 +84,24 @@ class OrgMemberRead(Contract):
     full_name: str
     role: OrgRole
     joined_at: datetime
+
+
+class OrgInviteCreate(Contract):
+    email: EmailStr
+    role: OrgRole = "care_staff"
+
+
+class OrgInviteRead(Contract):
+    id: int
+    organization_id: int
+    invited_email: str
+    role: OrgRole
+    invite_code: str
+    expires_at: datetime
+
+
+class OrgJoinRequest(Contract):
+    invite_code: str = Field(min_length=4, max_length=64)
 
 
 class OrgHouseholdCreate(Contract):

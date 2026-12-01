@@ -320,8 +320,8 @@ esp_err_t recorder_stop(void)
     ESP_LOGI(TAG, "Đang dừng record...");
     s_stop_flag = true;
 
-    if (s_done_sem)
-        xSemaphoreTake(s_done_sem, portMAX_DELAY);
+    if (s_done_sem && xSemaphoreTake(s_done_sem, pdMS_TO_TICKS(1500)) != pdTRUE)
+        return ESP_ERR_TIMEOUT;
 
     return ESP_OK;
 }

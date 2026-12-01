@@ -15,6 +15,7 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "sdkconfig.h"
 #include "esp_system.h"
 
 #include "wifi_manager.h"
@@ -128,7 +129,7 @@ static void disarm_backoff(void)
     s_fast_retry_num   = 0;
 }
 
-static void IRAM_ATTR wifi_event_handler(void *arg,
+static void wifi_event_handler(void *arg,
                                          esp_event_base_t event_base,
                                          int32_t event_id,
                                          void *event_data)
@@ -211,7 +212,7 @@ static void IRAM_ATTR wifi_event_handler(void *arg,
     }
 }
 
-static void IRAM_ATTR ip_event_handler(void *arg,
+static void ip_event_handler(void *arg,
                                        esp_event_base_t event_base,
                                        int32_t event_id,
                                        void *event_data)
@@ -335,6 +336,15 @@ void wifi_factory_reset(void)
     }
 }
 
+bool wifi_has_saved_credentials(void)
+{
+    wifi_init_common();
+    char ssid[33], password[65];
+    if (wifi_load_credentials(ssid, sizeof(ssid), password, sizeof(password)) && ssid[0] != '\0') return true;
+    wifi_config_t previous = {0};
+    return esp_wifi_get_config(WIFI_IF_STA, &previous) == ESP_OK && previous.sta.ssid[0] != '\0';
+}
+
 bool wifi_try_connect_saved(int timeout_ms)
 {
     wifi_init_common();
@@ -394,7 +404,7 @@ bool wifi_try_connect_saved(int timeout_ms)
     return false;
 }
 
-static void resolve_softap_pass(const uint8_t mac[6], char *out, size_t out_sz)
+static bool resolve_softap_pass(char *out, size_t out_sz)
 {
     nvs_handle_t nvs;
     if (nvs_open("lumo_sec", NVS_READONLY, &nvs) == ESP_OK)
@@ -402,10 +412,12 @@ static void resolve_softap_pass(const uint8_t mac[6], char *out, size_t out_sz)
         size_t sz = out_sz;
         esp_err_t err = nvs_get_str(nvs, "claim_pin", out, &sz);
         nvs_close(nvs);
-        if (err == ESP_OK && strlen(out) >= 8U)
-            return;
+        if (err == ESP_OK && strlen(out) == 8U)
+            return true;
     }
-    snprintf(out, out_sz, "LUMO%02X%02X", mac[4], mac[5]);
+    if (strlen(CONFIG_LUMO_CLAIM_PIN) != 8U) return false;
+    snprintf(out, out_sz, "%s", CONFIG_LUMO_CLAIM_PIN);
+    return true;
 }
 
 void wifi_start_config_portal(void)
@@ -420,7 +432,10 @@ void wifi_start_config_portal(void)
     }
 
     char ap_pass[16] = {0};
-    resolve_softap_pass(mac, ap_pass, sizeof(ap_pass));
+    if (!resolve_softap_pass(ap_pass, sizeof(ap_pass))) {
+        ESP_LOGE(TAG, "Cannot open configuration portal without a provisioned claim PIN");
+        return;
+    }
 
     wifi_config_t ap_config = {
         .ap = {
@@ -434,18 +449,13 @@ void wifi_start_config_portal(void)
     ap_config.ap.ssid_len = (uint8_t)ssid_len;
     strncpy((char *)ap_config.ap.password, ap_pass, sizeof(ap_config.ap.password) - 1);
 
-    if (strlen((char *)ap_config.ap.password) == 0)
-    {
-        ap_config.ap.authmode = WIFI_AUTH_OPEN;
-    }
-
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
     ESP_LOGI(TAG, "Config portal started");
     ESP_LOGI(TAG, "AP SSID: %s", ap_ssid);
-    ESP_LOGI(TAG, "AP PASS: claim_pin/MAC-key (len=%u)", (unsigned)strlen(ap_pass));
+
     ESP_LOGI(TAG, "AP IP: 192.168.4.1");
 
     web_portal_start();

@@ -14,7 +14,7 @@ from app.db.session import SessionLocal
 from app.models.v2 import CareSchedule, DailyCheckin, ElderProfile, Household, LumoBand, LumoHub, SafetyIncident, UserSessionV2, VoiceMessage
 from app.routes.v2._hub_helpers import build_telemetry_snapshot, is_quiet_hours_active
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
-from app.services.tts_service import SAMPLE_RATE_HZ, cached_pcm
+from app.services.tts_service import SAMPLE_RATE_HZ, synthesize_pcm
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.web_push import notify_incident_channels
 from app.services.v2.tts_jobs import hub_tts_scope
@@ -67,7 +67,7 @@ async def dispatch_care_schedules() -> None:
         if reminder.slot_key is not None:
             payload = {"type": "play_voice_slot", "slot_key": reminder.slot_key, "volume": reminder.volume}
         else:
-            _, pcm = await asyncio.to_thread(cached_pcm, reminder.tts_text, "Kore")
+            pcm = await asyncio.to_thread(synthesize_pcm, reminder.tts_text, "Kore")
             job_id = v2_tts_jobs.put(hub_tts_scope(reminder.hub_id, reminder.claimed_at), pcm)
             if not job_id:
                 continue

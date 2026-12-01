@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     APP_ENV: str = ""
-    APP_VERSION: str = "2.1.3"
+    APP_VERSION: str = "2.1.4"
     DEVICE_LOGS_ENABLED: bool = True
 
     GEMINI_API_KEY: str = ""

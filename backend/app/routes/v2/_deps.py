@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -21,19 +22,11 @@ from app.core.config import settings
 from app.core.db_roles import PostgresNonceStore
 from app.core.security import decode_token
 from app.core.security_v2 import (
-    HubAuthError,
-    ProxyTokenError,
-    SecretCryptoError,
-    SecurityError,
-    WsAuthError,
-    WsTicketError,
-    decrypt_device_secret,
-    nonce_store,
-    parse_hub_headers,
-    verify_hub_signature,
-    verify_internal_proxy_token,
+    HubAuthError, ProxyTokenError, SecretCryptoError, SecurityError,
+    WsAuthError, WsTicketError, decrypt_device_secret, nonce_store,
+    parse_hub_headers, verify_hub_signature, verify_internal_proxy_token,
 )
-from app.crud.v2.household import require_member
+from app.crud.v2.household import require_household_access, require_member
 from app.crud.v2.session_audit import append_audit, is_session_family_active
 from app.db.session import get_db
 from app.models.user import User
@@ -128,32 +121,32 @@ class SlidingWindowLimiter:
     def allow(self, key: str, limit: int, window_seconds: float, *, record: bool = True) -> bool:
         rl = self._redis_limiter()
         if rl is not None:
-            return rl.allow(key, limit, window_seconds, record=record)
-        now = self._clock()
-        cutoff = now - window_seconds
+            try:
+                return rl.allow(key, limit, window_seconds, record=record)
+            except RedisError:
+                pass
+        cutoff = self._clock() - window_seconds
         with self._lock:
             if len(self._hits) >= self._max_keys:
-                stale = [k for k, q in self._hits.items() if not q or q[-1] <= cutoff]
-                for k in stale:
+                for k in [k for k, q in self._hits.items() if not q or q[-1] <= cutoff]:
                     del self._hits[k]
-            q = self._hits.get(key)
-            if q is None:
-                q = deque()
-                self._hits[key] = q
+            q = self._hits.setdefault(key, deque())
             while q and q[0] <= cutoff:
                 q.popleft()
             if len(q) >= limit:
                 return False
             if record:
-                q.append(now)
+                q.append(cutoff + window_seconds)
             return True
 
     def count(self, key: str, window_seconds: float) -> int:
         rl = self._redis_limiter()
         if rl is not None:
-            return rl.count(key, window_seconds)
-        now = self._clock()
-        cutoff = now - window_seconds
+            try:
+                return rl.count(key, window_seconds)
+            except RedisError:
+                pass
+        cutoff = self._clock() - window_seconds
         with self._lock:
             q = self._hits.get(key)
             if not q:
@@ -165,15 +158,20 @@ class SlidingWindowLimiter:
     def reset(self, key: str) -> None:
         rl = self._redis_limiter()
         if rl is not None:
-            rl.reset(key)
+            try:
+                rl.reset(key)
+            except RedisError:
+                pass
         with self._lock:
             self._hits.pop(key, None)
 
 
 time_limiter = SlidingWindowLimiter(namespace="time")
 login_fail_limiter = SlidingWindowLimiter(namespace="login")
+register_limiter = SlidingWindowLimiter(namespace="register")
 hub_audio_limiter = SlidingWindowLimiter(namespace="hub_audio")
 speak_now_limiter = SlidingWindowLimiter(namespace="speak_now")
+voice_upload_limiter = SlidingWindowLimiter(namespace="voice_upload")
 hub_auth_limiter = SlidingWindowLimiter(namespace="hub_auth")
 join_fail_limiter = SlidingWindowLimiter(namespace="join")
 claim_fail_limiter = SlidingWindowLimiter(namespace="claim")
@@ -196,9 +194,18 @@ def mask_ip(ip: str | None) -> str | None:
     return ip[:45]
 
 
-def require_member_or_403(db: Session, household_id: int, user_id: int, *, owner: bool = False):
+def require_member_or_403(db: Session, household_id: int, user_id: int, *, owner: bool = False, lock: bool = False):
     try:
-        return require_member(db, household_id, user_id, owner=owner)
+        return require_member(db, household_id, user_id, owner=owner, lock=lock)
+    except PermissionError as exc:
+        raise V2ApiError(403, "HOUSEHOLD_FORBIDDEN", "Bạn không có quyền thực hiện thao tác này trong hộ gia đình.") from exc
+
+
+def require_household_access_or_403(
+    db: Session, household_id: int, user_id: int, *, level: str = "care", allow_org: bool = True, lock: bool = False
+):
+    try:
+        return require_household_access(db, household_id, user_id, level=level, allow_org=allow_org, lock=lock)
     except PermissionError as exc:
         raise V2ApiError(403, "HOUSEHOLD_FORBIDDEN", "Bạn không có quyền thực hiện thao tác này trong hộ gia đình.") from exc
 

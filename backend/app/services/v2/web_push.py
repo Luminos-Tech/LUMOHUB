@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import settings
 from app.models.push_subscription import PushSubscription
 from app.models.user import User
-from app.models.v2 import HouseholdMember
+from app.models.v2 import Household, HouseholdMember, Organization, OrganizationMember
 from app.services.v2.push_payloads import IncidentAlert, build_incident_copy
 from app.services.v2.push_service import mobile_push_service
 
@@ -39,7 +39,7 @@ def web_push_endpoint_host(endpoint: str) -> str | None:
         return None
     if host in _BROWSER_PUSH_HOSTS or host in settings.web_push_extra_hosts:
         return host
-    if host.endswith(".notify.windows.com"):
+    if host.endswith(".notify.windows.com") or host.endswith(".push.apple.com"):
         return host
     return None
 
@@ -60,13 +60,31 @@ def _notify_browsers(session_factory, alert: IncidentAlert) -> None:
     if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
         return
     with session_factory() as db:
-        subscriptions = db.execute(
+        family_subs = db.execute(
             select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
             .join(HouseholdMember, HouseholdMember.user_id == PushSubscription.user_id)
             .join(User, User.id == HouseholdMember.user_id)
             .where(HouseholdMember.household_id == alert.household_id, User.is_active.is_(True),
                    PushSubscription.is_active.is_(True))
         ).all()
+        org_subs = db.execute(
+            select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
+            .join(OrganizationMember, OrganizationMember.user_id == PushSubscription.user_id)
+            .join(Organization, Organization.id == OrganizationMember.organization_id)
+            .join(Household, Household.organization_id == Organization.id)
+            .join(User, User.id == OrganizationMember.user_id)
+            .where(
+                Household.id == alert.household_id,
+                Organization.is_active.is_(True),
+                OrganizationMember.role.in_(("org_admin", "care_staff")),
+                User.is_active.is_(True),
+                PushSubscription.is_active.is_(True),
+            )
+        ).all()
+        by_id = {sub.id: sub for sub in family_subs}
+        for sub in org_subs:
+            by_id.setdefault(sub.id, sub)
+        subscriptions = list(by_id.values())
     if not subscriptions:
         return
 

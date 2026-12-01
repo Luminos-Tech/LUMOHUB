@@ -81,6 +81,15 @@ async function handleProxy(
     }
   }
 
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  request.signal.addEventListener("abort", cancel, { once: true });
+  if (request.signal.aborted) cancel();
+  const timeout = setTimeout(cancel, 30_000);
+  const finish = () => {
+    clearTimeout(timeout);
+    request.signal.removeEventListener("abort", cancel);
+  };
   let upstream: Response;
   try {
     upstream = await fetch(targetUrl.toString(), {
@@ -89,8 +98,10 @@ async function handleProxy(
       body: bodyBuffer,
       cache: "no-store",
       redirect: "manual",
+      signal: controller.signal,
     });
   } catch {
+    finish();
     return createErrorEnvelope(
       "UPSTREAM_UNAVAILABLE",
       "Không thể kết nối máy chủ LUMO. Vui lòng thử lại sau ít giây.",
@@ -100,27 +111,36 @@ async function handleProxy(
 
   const safeContentType = resolveAllowedContentType(upstream.headers.get("content-type"));
 
-  if (safeContentType.startsWith("audio/")) {
-    const audioData = await upstream.arrayBuffer();
-    const res = new NextResponse(audioData, {
-      status: upstream.status,
-      headers: {
-        "content-type": safeContentType,
-        "x-content-type-options": "nosniff",
-        "cache-control": "no-store",
-      },
+  if (safeContentType.startsWith("audio/") || upstream.headers.has("content-range")) {
+    finish();
+    const headers = new Headers({
+      "content-type": safeContentType,
+      "x-content-type-options": "nosniff",
+      "cache-control": "no-store",
     });
+    for (const key of ["content-range", "content-length", "accept-ranges"]) {
+      const value = upstream.headers.get(key);
+      if (value && (key !== "content-length" || !upstream.headers.has("content-encoding"))) headers.set(key, value);
+    }
+    const res = new NextResponse(upstream.body, { status: upstream.status, headers });
     applyUpstreamCookies(upstream, res, request);
     return res;
   }
 
-  const rawText = await upstream.text();
+  let rawText: string;
+  try {
+    rawText = await upstream.text();
+  } catch {
+    return createErrorEnvelope("UPSTREAM_UNAVAILABLE", "Không thể đọc phản hồi từ máy chủ LUMO.", 502);
+  } finally {
+    finish();
+  }
   const safeBody = redactAuthBodyIfNeeded(
     normalizedSubpath,
     upstream.status,
     rawText
   );
-  const res = new NextResponse(safeBody, {
+  const res = new NextResponse([204, 205, 304].includes(upstream.status) ? null : safeBody, {
     status: upstream.status,
     headers: {
       "content-type": safeContentType,

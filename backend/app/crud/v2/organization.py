@@ -1,14 +1,16 @@
 """Atomic B2B organization, staff RBAC, and room CRUD operations."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
+import secrets
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.security_v2 import sha256_hex
 from app.crud.v2.household import require_member
 from app.models.user import User
-from app.models.v2 import Household, Organization, OrganizationMember
+from app.models.v2 import Household, Organization, OrganizationInvite, OrganizationMember
 
 
 def require_org_member(
@@ -17,13 +19,16 @@ def require_org_member(
     user_id: int,
     *,
     allowed_roles: tuple[str, ...] | None = None,
+    lock: bool = False,
 ) -> tuple[Organization, OrganizationMember]:
     org = db.scalar(select(Organization).where(Organization.id == org_id, Organization.is_active.is_(True)))
-    member = db.scalar(
-        select(OrganizationMember)
-        .where(OrganizationMember.organization_id == org_id, OrganizationMember.user_id == user_id)
-        .with_for_update(read=True)
+    member_stmt = select(OrganizationMember).where(
+        OrganizationMember.organization_id == org_id,
+        OrganizationMember.user_id == user_id,
     )
+    if lock:
+        member_stmt = member_stmt.with_for_update(read=True)
+    member = db.scalar(member_stmt)
     if org is None or member is None:
         raise PermissionError("ORG_FORBIDDEN")
     if allowed_roles is not None and member.role not in allowed_roles:
@@ -170,3 +175,61 @@ def detach_household_from_org(db: Session, org_id: int, household_id: int, now: 
     household.updated_at = now
     db.flush()
     return household
+
+
+def create_org_invite(
+    db: Session,
+    org_id: int,
+    *,
+    invited_email: str,
+    role: str,
+    invited_by_user_id: int,
+    now: datetime,
+    ttl_hours: int = 72,
+) -> tuple[OrganizationInvite, str]:
+    clean_email = invited_email.strip().lower()
+    raw_code = code_hash = None
+    for _ in range(5):
+        candidate = f"LUMO-{secrets.token_hex(4).upper()}"
+        cand_hash = sha256_hex(candidate)
+        if db.scalar(select(OrganizationInvite.id).where(OrganizationInvite.invite_code_hash == cand_hash)) is None:
+            raw_code, code_hash = candidate, cand_hash
+            break
+    if raw_code is None or code_hash is None:
+        raise RuntimeError("INVITE_CODE_GENERATION_FAILED")
+    invite = OrganizationInvite(
+        organization_id=org_id,
+        invited_email=clean_email,
+        role=role,
+        invite_code_hash=code_hash,
+        invited_by_user_id=invited_by_user_id,
+        expires_at=now + timedelta(hours=ttl_hours),
+    )
+    db.add(invite)
+    db.flush()
+    return invite, raw_code
+
+
+def accept_org_invite(
+    db: Session,
+    *,
+    invite_code: str,
+    user_id: int,
+    user_email: str,
+    now: datetime,
+) -> tuple[Organization, OrganizationMember]:
+    code_hash = sha256_hex((invite_code or "").strip().upper())
+    invite = db.scalar(select(OrganizationInvite).where(OrganizationInvite.invite_code_hash == code_hash).with_for_update())
+    if invite is None or invite.accepted_at is not None:
+        raise LookupError("INVITE_NOT_FOUND")
+    if invite.expires_at <= now:
+        raise ValueError("INVITE_EXPIRED")
+    org = db.scalar(select(Organization).where(Organization.id == invite.organization_id, Organization.is_active.is_(True)))
+    if org is None:
+        raise LookupError("ORG_NOT_FOUND")
+    if invite.invited_email.strip().lower() != user_email.strip().lower():
+        raise PermissionError("INVITE_EMAIL_MISMATCH")
+    invite.accepted_at = now
+    member = upsert_org_member(db, org.id, target_user_id=user_id, role=invite.role)
+    db.flush()
+    return org, member

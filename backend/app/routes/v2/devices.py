@@ -17,11 +17,11 @@ from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import Household, LumoBand, LumoHub, VoiceMessage
-from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_member_or_403, speak_now_limiter, time_limiter, verify_hub_hmac
+from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_household_access_or_403, speak_now_limiter, time_limiter, verify_hub_hmac
 from app.routes.v2._hub_helpers import apply_hub_telemetry, build_sync_config, build_telemetry_snapshot, clear_hub_household_data, is_quiet_hours_active, resolve_band_elder_id, serialize_checkin_summary, sync_hub_released
-from app.schemas.v2 import Contract
-from app.schemas.v2.device import BandPair, HubClaim, SpeakNow
+from app.schemas.v2.device import BandPatch, BandPair, HubClaim, HubSettingsPatch, SpeakNow
 from app.services.tts_service import SAMPLE_RATE_HZ, pcm_to_wav_bytes, synthesize_pcm
+from app.services.v2.ai_clients import run_voice_llm_pipeline
 from app.services.v2.ai_memory import ai_memory
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.web_push import notify_incident_channels
@@ -36,52 +36,16 @@ HUB_DAILY_AI_QUOTA = 100
 HOUSEHOLD_TTS_MAX_PER_MIN = 6
 
 
-class HubSettingsPatch(Contract):
-    speaker_volume: int | None = Field(None, ge=0, le=100)
-    led_brightness: int | None = Field(None, ge=0, le=100)
-    grace_period_sec: int | None = Field(None, ge=10, le=30)
-
-
-class BandPatch(Contract):
-    elder_profile_id: int | None = Field(None, gt=0)
-    wear_mode: str | None = Field(None, pattern=r"^(wrist_band|chest_pendant)$")
-
-
 def run_v2_audio_pipeline(raw_audio: bytes, *, household_id: int | None, hub_id: int) -> tuple[str, str, bytes]:
     """Isolated STT -> LLM -> TTS pipeline using per-hub RAM memory (no system.log)."""
-    from app.routes.lumo import get_gemini_client, get_groq_client
-
-    stt_text = get_groq_client().audio.transcriptions.create(
-        file=("record.wav", raw_audio), model="whisper-large-v3-turbo", temperature=0, response_format="verbose_json"
-    ).text.strip()
-    if not stt_text:
-        raise ValueError("EMPTY_STT")
-    history = ai_memory.format_history(household_id, hub_id)
-    prompt = (
-        "Bạn là LUMO, trợ lý gia đình ấm áp. Trả lời ngắn gọn dưới 25 chữ bằng tiếng Việt.\n"
-        f"[LỊCH SỬ]\n{history}\n[CÂU HỎI]\n{stt_text}\nLUMO:"
-    )
-    resp_text = (
-        getattr(
-            get_gemini_client().models.generate_content(
-                model="gemini-3.1-flash-lite-preview", contents=prompt
-            ),
-            "text",
-            None,
-        )
-        or ""
-    ).strip()
-    if not resp_text:
-        raise ValueError("EMPTY_LLM")
-    pcm_bytes = synthesize_pcm(resp_text, voice="Kore")
-    return stt_text, resp_text, pcm_bytes
+    return run_voice_llm_pipeline(raw_audio, household_id=household_id, hub_id=hub_id)
 
 
-def _owned_hub(db: Session, hub_id: int, user_id: int, *, owner: bool = False) -> LumoHub:
-    hub = db.get(LumoHub, hub_id, with_for_update=owner)
+def _owned_hub(db: Session, hub_id: int, user_id: int, *, level: str = "care", lock: bool = False) -> LumoHub:
+    hub = db.get(LumoHub, hub_id, with_for_update=(lock or level == "owner"))
     if hub is None or hub.household_id is None:
         raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị.")
-    require_member_or_403(db, hub.household_id, user_id, owner=owner)
+    require_household_access_or_403(db, hub.household_id, user_id, level=level, lock=lock)
     return hub
 
 
@@ -99,7 +63,7 @@ def get_server_time(request: Request):
 
 @router.post("/hubs/claim")
 async def claim_hub(body: HubClaim, request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, body.household_id, user.id, owner=True)
+    require_household_access_or_403(db, body.household_id, user.id, level="owner")
     user_rl, ip_rl = f"claim:u:{user.id}", f"claim:ip:{client_ip(request)}"
     if not claim_fail_limiter.allow(user_rl, 5, 900.0, record=False) or not claim_fail_limiter.allow(ip_rl, 10, 900.0, record=False):
         raise V2ApiError(429, "RATE_LIMITED", "Thử ghép nối quá nhiều lần, vui lòng đợi 15 phút.")
@@ -137,7 +101,7 @@ async def unclaim_hub(hub_id: int, user: User = Depends(get_current_v2_user), db
     if hub is None or hub.household_id is None:
         raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị trong hộ gia đình.")
     old_hh = hub.household_id
-    require_member_or_403(db, old_hh, user.id, owner=True)
+    require_household_access_or_403(db, old_hh, user.id, level="owner", lock=True)
     clear_hub_household_data(db, hub)
     hub.household_id, hub.claimed_at = None, None
     sync_msg = build_sync_config(db, hub)
@@ -149,10 +113,7 @@ async def unclaim_hub(hub_id: int, user: User = Depends(get_current_v2_user), db
 
 @router.patch("/hubs/{hub_id}/settings")
 async def patch_hub_settings(hub_id: int, body: HubSettingsPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    hub = db.scalar(select(LumoHub).where(LumoHub.id == hub_id).with_for_update())
-    if hub is None or hub.household_id is None:
-        raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị.")
-    require_member_or_403(db, hub.household_id, user.id)
+    hub = _owned_hub(db, hub_id, user.id, level="owner", lock=True)
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(hub, field, value)
     sync_msg = build_sync_config(db, hub)
@@ -200,7 +161,7 @@ async def self_test_hub(hub_id: int, user: User = Depends(get_current_v2_user), 
 
 @router.post("/hubs/{hub_id}/bands", status_code=status.HTTP_201_CREATED)
 async def pair_band(hub_id: int, body: BandPair, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    hub = _owned_hub(db, hub_id, user.id, owner=True)
+    hub = _owned_hub(db, hub_id, user.id, level="owner", lock=True)
     mac = body.ble_mac.upper()
     if db.scalar(select(LumoBand.id).where(LumoBand.ble_mac == mac)) is not None:
         raise V2ApiError(409, "BAND_ALREADY_PAIRED", "Vòng đeo đã được ghép nối trước đó.")
@@ -221,7 +182,7 @@ async def pair_band(hub_id: int, body: BandPair, user: User = Depends(get_curren
 async def patch_band(bid: int, body: BandPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     band = db.get(LumoBand, bid)
     if band is None: raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
-    hub = _owned_hub(db, band.hub_id, user.id, owner=True)
+    hub = _owned_hub(db, band.hub_id, user.id, level="owner", lock=True)
     if "elder_profile_id" in body.model_fields_set:
         band.elder_profile_id = None if body.elder_profile_id is None else resolve_band_elder_id(db, hub.household_id, body.elder_profile_id, exclude_band_id=band.id)
     if body.wear_mode is not None:
@@ -237,7 +198,7 @@ async def patch_band(bid: int, body: BandPatch, user: User = Depends(get_current
 async def delete_band(bid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     band = db.get(LumoBand, bid)
     if band is None: raise V2ApiError(404, "BAND_NOT_FOUND", "Không tìm thấy vòng đeo.")
-    hub = _owned_hub(db, band.hub_id, user.id, owner=True)
+    hub = _owned_hub(db, band.hub_id, user.id, level="owner", lock=True)
     db.delete(band)
     db.flush()
     sync_msg = build_sync_config(db, hub)

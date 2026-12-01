@@ -1,5 +1,6 @@
 "use client";
 
+import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { Radio, Unlink, UploadCloud } from "lucide-react";
 import { type AdminHubRead, isHubHeartbeatStale } from "@lumohub/family-shared";
@@ -18,6 +19,7 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
   const [otaTarget, setOtaTarget] = useState<AdminHubRead | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const nowMs = useNowTick();
   return (
     <section className="lumo-card p-5 space-y-4">
       <div>
@@ -38,7 +40,7 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
       ) : (
         <div className="space-y-3">
           {hubs.map((hub) => {
-            const online = hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at);
+            const online = hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs);
             return (
               <div key={hub.id} className="lumo-subcard p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">

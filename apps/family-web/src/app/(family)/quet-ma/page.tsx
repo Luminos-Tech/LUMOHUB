@@ -7,6 +7,8 @@ import { QrCode } from "lucide-react";
 import clsx from "clsx";
 import {
   BandPairRequestSchema,
+  HubClaimRequestSchema,
+  parseInviteQrPayload,
   isHubHeartbeatStale,
   parseBandQrPayload,
   parseHubQrPayload,
@@ -46,7 +48,8 @@ export default function QuetMaPage() {
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const bands = useMemo(() => overview?.bands ?? [], [overview?.bands]);
-  const occupiedSlots = useMemo(() => bands.map((b) => b.slot_index), [bands]);
+  const slotKey = bands.map((b) => b.slot_index).sort().join(",");
+  const occupiedSlots = useMemo(() => slotKey ? slotKey.split(",").map(Number) : [], [slotKey]);
   const assignedElderIds = useMemo(
     () => new Set(bands.map((b) => b.elder_profile_id).filter((id): id is number => id != null)),
     [bands]
@@ -60,6 +63,14 @@ export default function QuetMaPage() {
     (raw: string) => {
       setFeedback(null);
       setScanError(null);
+      const invite = parseInviteQrPayload(raw);
+      if (invite) {
+        if (!window.confirm("Tham gia ngôi nhà bằng mã mời vừa quét?")) return;
+        void apiClient.joinHousehold({ invite_code: invite }).then(bootstrap).catch((error) => {
+          setScanError(error instanceof ApiError ? error.message : "Chưa thể dùng mã mời này.");
+        });
+        return;
+      }
       const hubData = parseHubQrPayload(raw);
       if (hubData) {
         setScanned({ kind: "hub", ...hubData, raw });
@@ -73,7 +84,7 @@ export default function QuetMaPage() {
       }
       setScanError("Mã QR chưa đúng định dạng của LUMO Hub hoặc LUMO Band.");
     },
-    [occupiedSlots]
+    [bootstrap, occupiedSlots]
   );
 
   const handleConfirmHub = async () => {
@@ -81,7 +92,8 @@ export default function QuetMaPage() {
     setBusy(true);
     setFeedback(null);
     try {
-      await apiClient.claimHub({ household_id: activeHouseholdId, serial_code: scanned.serial_code, claim_pin: scanned.claim_pin });
+      const payload = HubClaimRequestSchema.parse({ household_id: activeHouseholdId, serial_code: scanned.serial_code, claim_pin: scanned.claim_pin });
+      await apiClient.claimHub(payload);
       await refreshHardware();
       setScanned(null);
       setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub ${scanned.serial_code} vào ngôi nhà.` });

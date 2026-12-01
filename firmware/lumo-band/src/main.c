@@ -92,10 +92,7 @@ static void log_ble_mac(void)
     }
 }
 
-static int sample_access(uint16_t conn_handle,
-                         uint16_t attr_handle,
-                         struct ble_gatt_access_ctxt *ctxt,
-                         void *arg)
+static int sample_access(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     uint8_t snapshot[LUMO_BAND_PKT_SAMPLE_SIZE];
     (void)conn_handle; (void)attr_handle; (void)arg;
@@ -104,8 +101,7 @@ static int sample_access(uint16_t conn_handle,
     portENTER_CRITICAL(&state_lock);
     memcpy(snapshot, sample_value, sizeof(snapshot));
     portEXIT_CRITICAL(&state_lock);
-    return os_mbuf_append(ctxt->om, snapshot, sizeof(snapshot)) == 0
-               ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    return os_mbuf_append(ctxt->om, snapshot, sizeof(snapshot)) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
 }
 
 static const struct ble_gatt_svc_def gatt_services[] = {
@@ -179,9 +175,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         struct ble_gap_conn_desc desc = {0};
         if (ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0) {
             ESP_LOGI(TAG, "BLE encryption status=%d enc=%d bonded=%d",
-                     event->enc_change.status,
-                     (int)desc.sec_state.encrypted,
-                     (int)desc.sec_state.bonded);
+                     event->enc_change.status, (int)desc.sec_state.encrypted, (int)desc.sec_state.bonded);
         }
         return 0;
     }
@@ -207,47 +201,37 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         start_advertising();
         return 0;
 
-    default:
-        return 0;
+    default: return 0;
     }
 }
 
 static void on_reset(int reason) { ESP_LOGE(TAG, "NimBLE reset; reason=%d", reason); }
-
-static void on_sync(void)
-{
-    if (ble_hs_util_ensure_addr(0) == 0 && ble_hs_id_infer_auto(0, &own_addr_type) == 0) {
-        start_advertising();
-    }
+static void on_sync(void) {
+    if (ble_hs_util_ensure_addr(0) == 0 && ble_hs_id_infer_auto(0, &own_addr_type) == 0) start_advertising();
 }
-
 static void nimble_host_task(void *param) { (void)param; nimble_port_run(); nimble_port_freertos_deinit(); }
 
 static void send_notify_packet(const uint8_t *data, size_t len)
 {
-    uint16_t conn;
-    bool subscribed;
     portENTER_CRITICAL(&state_lock);
-    conn = connection_handle;
-    subscribed = notify_enabled;
+    uint16_t conn = connection_handle;
+    bool subscribed = notify_enabled;
     portEXIT_CRITICAL(&state_lock);
     if (conn == BLE_HS_CONN_HANDLE_NONE || !subscribed) return;
 
+    struct ble_gap_conn_desc desc;
+    if (ble_gap_conn_find(conn, &desc) != 0 || !desc.sec_state.encrypted || !desc.sec_state.bonded) return;
     struct os_mbuf *pkt = ble_hs_mbuf_from_flat(data, (uint16_t)len);
-    if (pkt != NULL) {
-        (void)ble_gatts_notify_custom(conn, sample_handle, pkt);
-    }
+    if (pkt != NULL) (void)ble_gatts_notify_custom(conn, sample_handle, pkt);
 }
 
 static void sample_task(void *param)
 {
     (void)param;
     TickType_t next_wake = xTaskGetTickCount();
-    int64_t next_regular_ms = 0;
-    int64_t last_fall_notify_ms = -BLE_FALL_NOTIFY_PERIOD_MS;
+    int64_t next_regular_ms = 0, last_fall_notify_ms = -BLE_FALL_NOTIFY_PERIOD_MS;
+    int64_t next_diagnostic_ms = 0, burst_until_ms = 0;
     bool was_fall_confirmed = false;
-    int64_t next_diagnostic_ms = 0;
-    int64_t burst_until_ms = 0;
     uint32_t last_diag_seq = 0;
 
     for (;;) {
@@ -256,26 +240,20 @@ static void sample_task(void *param)
         const int64_t now_ms = esp_timer_get_time() / 1000LL;
         const uint8_t state = payload_state(&snapshot);
 
-        if (lumo_band_should_burst(snapshot.sensor_online, state,
-                                   snapshot.magnitude_g, snapshot.peak1s_g)) {
+        if (lumo_band_should_burst(snapshot.sensor_online, state, snapshot.magnitude_g, snapshot.peak1s_g)) {
             if (burst_until_ms <= now_ms) {
-                ESP_LOGW(TAG, "Impact burst mode ON (10 Hz 0x03 stream for %lld ms)",
-                         LUMO_BAND_BURST_DURATION_MS);
+                ESP_LOGW(TAG, "Impact burst mode ON (10 Hz 0x03 stream for %lld ms)", LUMO_BAND_BURST_DURATION_MS);
             }
             burst_until_ms = now_ms + LUMO_BAND_BURST_DURATION_MS;
         }
         const bool burst_active = (now_ms < burst_until_ms) || (state == 2U);
-        if (burst_active && next_diagnostic_ms > now_ms + MPU_DIAGNOSTIC_BURST_PERIOD_MS) {
-            next_diagnostic_ms = now_ms;
-        }
+        if (burst_active && next_diagnostic_ms > now_ms + MPU_DIAGNOSTIC_BURST_PERIOD_MS) next_diagnostic_ms = now_ms;
 
         const bool fall_confirmed = (state == 3U);
         bool should_send = !fall_confirmed && (now_ms >= next_regular_ms);
-        if (fall_confirmed &&
-            (!was_fall_confirmed || (now_ms - last_fall_notify_ms) >= BLE_FALL_NOTIFY_PERIOD_MS)) {
+        if (fall_confirmed && (!was_fall_confirmed || (now_ms - last_fall_notify_ms) >= BLE_FALL_NOTIFY_PERIOD_MS)) {
             should_send = true;
         }
-
         if (should_send) {
             uint8_t pkt02[LUMO_BAND_PKT_SAMPLE_SIZE];
             (void)lumo_band_encode_0x02(pkt02, state, snapshot.magnitude_g, snapshot.peak1s_g,
@@ -285,24 +263,20 @@ static void sample_task(void *param)
             portEXIT_CRITICAL(&state_lock);
             send_notify_packet(pkt02, sizeof(pkt02));
 
-            ESP_LOGD(TAG, "0x02 st=%s |a|=%.2fg peak=%.2fg steps=%u",
-                     payload_state_name(state), (double)snapshot.magnitude_g,
-                     (double)snapshot.peak1s_g, (unsigned)snapshot.steps);
+            ESP_LOGD(TAG, "0x02 st=%s |a|=%.2fg peak=%.2fg steps=%u", payload_state_name(state),
+                     (double)snapshot.magnitude_g, (double)snapshot.peak1s_g, (unsigned)snapshot.steps);
             if (fall_confirmed) last_fall_notify_ms = now_ms;
             next_regular_ms = now_ms + BLE_SAMPLE_PERIOD_MS;
         }
 
         if (now_ms >= next_diagnostic_ms) {
-            bool new_seq = (snapshot.sample_sequence != last_diag_seq);
-            if (!burst_active || new_seq || !snapshot.sensor_online) {
+            if (!burst_active || (snapshot.sample_sequence != last_diag_seq) || !snapshot.sensor_online) {
                 uint8_t pkt03[LUMO_BAND_PKT_DIAG_SIZE];
                 int64_t sample_age = now_ms - snapshot.sampled_at_ms;
                 uint16_t age_ms = (snapshot.sample_sequence == 0) ? UINT16_MAX :
-                    (sample_age < 0) ? 0U :
-                    (sample_age > UINT16_MAX) ? UINT16_MAX : (uint16_t)sample_age;
+                    (sample_age < 0) ? 0U : (sample_age > UINT16_MAX) ? UINT16_MAX : (uint16_t)sample_age;
                 (void)lumo_band_encode_0x03(pkt03, state, (uint16_t)snapshot.sample_sequence,
-                                            age_ms, snapshot.accel_raw, snapshot.gyro_raw,
-                                            snapshot.magnitude_g);
+                                            age_ms, snapshot.accel_raw, snapshot.gyro_raw, snapshot.magnitude_g);
                 send_notify_packet(pkt03, sizeof(pkt03));
                 last_diag_seq = snapshot.sample_sequence;
             }

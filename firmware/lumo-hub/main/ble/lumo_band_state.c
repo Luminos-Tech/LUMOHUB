@@ -9,17 +9,25 @@
 #include <string.h>
 
 #ifdef ESP_PLATFORM
+#include "net/lumo_time.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-static portMUX_TYPE s_pending_lock = portMUX_INITIALIZER_UNLOCKED;
-#define PENDING_LOCK()   portENTER_CRITICAL(&s_pending_lock)
-#define PENDING_UNLOCK() portEXIT_CRITICAL(&s_pending_lock)
+portMUX_TYPE g_lumo_band_lock = portMUX_INITIALIZER_UNLOCKED;
+#define PENDING_LOCK()   portENTER_CRITICAL(&g_lumo_band_lock)
+#define PENDING_UNLOCK() portEXIT_CRITICAL(&g_lumo_band_lock)
 #else
 #define PENDING_LOCK()   do {} while (0)
 #define PENDING_UNLOCK() do {} while (0)
 #endif
 
 lumo_band_slot_t g_band_slots[LUMO_BAND_MAX_SLOTS];
+
+void lumo_band_slots_snapshot(lumo_band_slot_t slots[LUMO_BAND_MAX_SLOTS])
+{
+    PENDING_LOCK();
+    memcpy(slots, g_band_slots, sizeof(g_band_slots));
+    PENDING_UNLOCK();
+}
 
 static const char *const s_state_str[] = {
     [BAND_STATE_IDLE]           = "IDLE",
@@ -185,7 +193,17 @@ void band_slot_update_telemetry(uint8_t slot_idx,
     s->peak_x100 = peak_x100;
     s->last_update_ms = now_ms;
 
-    if (state == BAND_STATE_MOVE || steps > s->prev_steps) {
+#ifdef ESP_PLATFORM
+    uint32_t day;
+    if (lumo_time_local_hhmm(NULL, &day) && s->activity_day != day) {
+        s->activity_day = day;
+        s->active_ms = 0;
+        s->activity_minutes = 0;
+        s->last_move_sample_ms = 0;
+    }
+#endif
+    const uint16_t step_delta = (uint16_t)(steps - s->prev_steps);
+    if (state == BAND_STATE_MOVE || (step_delta > 0 && step_delta < 128)) {
         if (s->last_move_sample_ms > 0 && now_ms > s->last_move_sample_ms) {
             uint64_t dt = now_ms - s->last_move_sample_ms;
             if (dt <= 10000ULL) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeTelHref } from "@lumohub/family-shared";
 import React from "react";
 import { Pencil, Phone, Plus, Users, Watch } from "lucide-react";
 import type { BandOverview, ElderRead } from "@lumohub/family-shared";
@@ -91,7 +92,7 @@ export function EldersRosterCard({
 
                 {el.phone?.trim() ? (
                   <a
-                    href={`tel:${el.phone.trim()}`}
+                    href={sanitizeTelHref(el.phone.trim())}
                     className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn bg-accent px-3 text-xs font-semibold text-on-accent hover:bg-accent-hover shrink-0 whitespace-nowrap"
                   >
                     <Phone aria-hidden="true" className="h-3.5 w-3.5" />

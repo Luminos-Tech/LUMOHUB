@@ -27,15 +27,14 @@ def record_button_click(
     body: EventButtonCreateRequest,
     request: Request,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """Ghi nhận 1 lần bấm nút vật lý trên Hub.
-
-    Mỗi lần firmware POST lên:
-    - Tạo 1 bản ghi trong bảng `event_buttons` (lịch sử chi tiết)
-    - Cập nhật `last_checkin_at` trên bảng `devices` (mốc gần nhất)
-    KHÔNG đếm số lần bấm — chỉ ghi nhận thời điểm.
-    """
-    device = get_device_by_code(db, user_id=None, device_code=body.device_id)
+    """Ghi nhận 1 lần bấm nút vật lý trên Hub (chỉ chủ thiết bị hoặc admin)."""
+    device = get_device_by_code(
+        db,
+        user_id=None if current_user.role == "admin" else current_user.id,
+        device_code=body.device_id,
+    )
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
     if not device.is_active:
@@ -106,12 +105,12 @@ def device_checkin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    """Trả về mốc điểm danh gần nhất của 1 device (theo mã 4 số).
-
-    Bất kỳ user đăng nhập nào cũng có thể xem — dữ liệu này thuộc về device,
-    không phải user sở hữu.
-    """
-    device = get_device_by_code(db, user_id=None, device_code=device_code)
+    """Trả về mốc điểm danh gần nhất của 1 device thuộc quyền người dùng."""
+    device = get_device_by_code(
+        db,
+        user_id=None if current_user.role == "admin" else current_user.id,
+        device_code=device_code,
+    )
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
     stats = get_device_checkin(db, device.id)

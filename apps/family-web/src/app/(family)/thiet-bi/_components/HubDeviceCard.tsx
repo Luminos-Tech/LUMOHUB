@@ -1,5 +1,6 @@
 "use client";
 
+import { useNowTick } from "@/lib/use-now-tick";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { ChevronDown, Mic, MicOff, Volume2 } from "lucide-react";
@@ -48,7 +49,8 @@ export function HubDeviceCard({
     if (typeof hubGrace === "number") setGraceSec(hubGrace);
   }, [hubId, hubVol, hubLed, hubGrace]);
 
-  const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at) : false;
+  const nowMs = useNowTick();
+  const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs) : false;
 
   const handleSaveSettings = async () => {
     if (!hub) return;

@@ -110,20 +110,22 @@ void lumo_runtime_start(const lumo_feature_config_t *features)
         if (err != ESP_OK) halt_forever("Mic I2S init failed", err);
     }
 
+    lumo_ws_v2_callbacks_t ws_cbs;
+    err = lumo_hub_fsm_start(&s_hub_cfg, &ws_cbs);
+    if (err != ESP_OK) halt_forever("Hub FSM failed", err);
+
+    const bool needs_setup = features->network && !wifi_has_saved_credentials();
     if (features->network) {
-        if (wifi_try_connect_saved(15000)) {
-            ESP_LOGI(TAG, "WiFi connected");
-        } else {
-            ESP_LOGW(TAG, "Saved WiFi unavailable; trying BLE Provisioning Sec1");
-            lumo_hw_set_led(LUMO_LED_PAIR_PURPLE, s_hub_cfg.led_brightness);
-            if (lumo_ble_prov_run(&s_hub_cfg, CONFIG_LUMO_BLE_PROV_TIMEOUT_SEC * 1000U) !=
-                LUMO_PROV_STATE_STA_READY) {
-                ESP_LOGW(TAG, "Starting Captive Portal LUMO-SETUP-XXXX fallback");
-                wifi_start_config_portal();
-            }
-        }
+        (void)lumo_uplink_start_supervisor();
         lumo_time_init();
-        (void)lumo_time_ensure_synced(s_hub_cfg.backend_base_url, 3000);
+    }
+
+    // ESP-IDF's BLE provisioning owns the NimBLE host during first setup.
+    // Start central immediately when credentials already exist, even if the network is down.
+    if (needs_setup && lumo_ble_prov_run(&s_hub_cfg, CONFIG_LUMO_BLE_PROV_TIMEOUT_SEC * 1000U) !=
+        LUMO_PROV_STATE_STA_READY) {
+        ESP_LOGW(TAG, "Starting Captive Portal LUMO-SETUP-XXXX fallback");
+        wifi_start_config_portal();
     }
 
     err = lumo_band_central_start();
@@ -131,11 +133,7 @@ void lumo_runtime_start(const lumo_feature_config_t *features)
     if (!ble_ok) ESP_LOGE(TAG, "BLE central failed: %s", esp_err_to_name(err));
     else lumo_band_central_apply_whitelist(s_hub_cfg.bands, LUMO_BAND_MAX_SLOTS);
 
-    if (features->network) (void)lumo_uplink_start_supervisor();
-
-    lumo_ws_v2_callbacks_t ws_cbs;
-    err = lumo_hub_fsm_start(&s_hub_cfg, &ws_cbs);
-    if (err != ESP_OK) halt_forever("Hub FSM failed", err);
+    if (features->network && !needs_setup) (void)wifi_try_connect_saved(0);
 
     if (features->network && features->server_events) {
         err = lumo_ws_v2_start(&s_hub_cfg, &ws_cbs);
@@ -145,7 +143,9 @@ void lumo_runtime_start(const lumo_feature_config_t *features)
     ESP_LOGI(TAG, "LUMO Hub v2 runtime online (Zero-UI, no OLED)");
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10000));
-        lumo_hw_refresh_led_power_cap(s_hub_cfg.led_brightness);
+        lumo_hub_config_t settings;
+        lumo_config_snapshot(&s_hub_cfg, &settings);
+        lumo_hw_refresh_led_power_cap(settings.led_brightness);
         lumo_ota_tick_health(true, lumo_hw_is_ok(), ble_ok,
                              lumo_uplink_is_online() && lumo_ws_v2_is_ready());
     }

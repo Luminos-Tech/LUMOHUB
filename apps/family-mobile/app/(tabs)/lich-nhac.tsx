@@ -1,3 +1,5 @@
+import { selectNextSchedule } from "@lumohub/family-shared";
+import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,13 +47,9 @@ export default function LichNhacScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const nextSchedule = useMemo(() => {
-    const enabled = schedules.filter((s) => s.is_enabled).sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
-    if (enabled.length === 0) return null;
-    const now = new Date();
-    const nowHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    return enabled.find((s) => s.time_of_day >= nowHHMM) ?? enabled[0] ?? null;
-  }, [schedules]);
+  const nowMs = useNowTick();
+  const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
+  const nextSchedule = useMemo(() => selectNextSchedule(schedules, timezone, nowMs), [schedules, timezone, nowMs]);
 
   const handleToggle = async (item: ScheduleRead) => {
     setBusyId(item.id);

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mic } from "lucide-react";
 import {
@@ -29,12 +30,8 @@ export default function LoiNhanPage() {
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   if (loadingBootstrap) return <SkeletonList rows={4} />;
   if (errorMessage && households.length === 0) {

@@ -199,7 +199,7 @@ int main(void)
 
         if (now >= next_regular) {
             uint8_t pkt[LUMO_BAND_PKT_SAMPLE_SIZE];
-            (void)lumo_band_encode_0x02(pkt, state, mag, peak, age_ms, step_count, batt);
+            (void)lumo_band_encode_0x02(pkt, state, mag, peak, 0U, step_count, batt);
             k_mutex_lock(&s_ble_lock, K_FOREVER);
             memcpy(s_sample, pkt, sizeof(s_sample));
             k_mutex_unlock(&s_ble_lock);

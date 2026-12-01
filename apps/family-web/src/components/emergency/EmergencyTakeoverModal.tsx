@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { sanitizeTelHref } from "@lumohub/family-shared";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, Copy, MapPin, PhoneCall, ShieldAlert } from "lucide-react";
 import { ActiveIncidentOverview, Resolution } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -26,17 +27,18 @@ export function EmergencyTakeoverModal() {
     resolution: Resolution;
   } | null>(null);
   const [note, setNote] = useState("");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (activeIncident) {
-      setErrorMsg(null);
-      setCopiedAddr(false);
-    }
-  }, [activeIncident]);
-
+    if (!activeIncident?.id) return;
+    setResolvedResult((previous) => previous?.incident.id === activeIncident.id ? previous : null);
+    setErrorMsg(null);
+    setCopiedAddr(false);
+  }, [activeIncident?.id]);
   useEffect(() => {
     if (!resolvedResult) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -59,7 +61,8 @@ export function EmergencyTakeoverModal() {
     try {
       await navigator.clipboard.writeText(addressText);
       setCopiedAddr(true);
-      setTimeout(() => setCopiedAddr(false), 2500);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedAddr(false), 2500);
     } catch {
       // Ignore clipboard rejection
     }
@@ -214,7 +217,7 @@ export function EmergencyTakeoverModal() {
                   {elderPhones.map((el) => (
                     <a
                       key={`elder-${el.id}`}
-                      href={`tel:${el.phone}`}
+                      href={sanitizeTelHref(el.phone)}
                       className="lumo-pressable min-h-[50px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-2.5 text-sm sm:text-base font-bold text-accent-ink hover:bg-bg-muted"
                     >
                       <PhoneCall aria-hidden="true" className="h-5 w-5" />
@@ -225,7 +228,7 @@ export function EmergencyTakeoverModal() {
                     bandPhones.map((b) => (
                       <a
                         key={`band-${b.id}`}
-                        href={`tel:${b.elder_phone}`}
+                        href={sanitizeTelHref(b.elder_phone)}
                         className="lumo-pressable min-h-[50px] inline-flex items-center justify-center gap-2 rounded-btn border border-accent bg-accent-soft px-4 py-2.5 text-sm sm:text-base font-bold text-accent-ink hover:bg-bg-muted"
                       >
                         <PhoneCall aria-hidden="true" className="h-5 w-5" />
@@ -234,7 +237,7 @@ export function EmergencyTakeoverModal() {
                     ))}
                   {neighborPhone ? (
                     <a
-                      href={`tel:${neighborPhone}`}
+                      href={sanitizeTelHref(neighborPhone)}
                       className="lumo-pressable min-h-[50px] inline-flex items-center justify-center gap-2 rounded-btn border border-warn/40 bg-warn-soft px-4 py-2.5 text-sm sm:text-base font-bold text-warn-ink hover:opacity-90"
                     >
                       <PhoneCall aria-hidden="true" className="h-5 w-5" />

@@ -1,5 +1,6 @@
+import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { Phone, Users } from "lucide-react-native";
 import { type BandOverview, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -94,7 +95,7 @@ export function EldersRosterCard({
                     size="sm"
                     variant="secondary"
                     icon={<Phone size={14} color={colors.accentInk} />}
-                    onPress={() => void Linking.openURL(`tel:${el.phone}`).catch(() => {})}
+                    onPress={() => void dialPhoneSafe(el.phone).catch(() => {})}
                   >
                     Gọi
                   </TouchButton>

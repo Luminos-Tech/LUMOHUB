@@ -11,6 +11,7 @@ extern "C" {
 
 typedef struct {
     uint16_t major, minor, patch;
+    bool prerelease;
 } lumo_semver_t;
 
 typedef struct {

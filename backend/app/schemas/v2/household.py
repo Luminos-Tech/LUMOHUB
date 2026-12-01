@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field, field_validator
-from . import Contract
+from . import Contract, validate_phone_optional
 
 Role = Literal["owner", "member"]
 
@@ -44,6 +44,15 @@ class ElderCreate(Contract):
     gender: Literal["male", "female", "other"] | None = None
     mobility_group: Literal["independent", "rehab", "assisted"] = "independent"
 
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
 
-class ElderRead(ElderCreate):
+
+class ElderRead(Contract):
     id: int
+    display_name: str = Field(min_length=1, max_length=80)
+    phone: str | None = Field(None, max_length=20)
+    gender: Literal["male", "female", "other"] | None = None
+    mobility_group: Literal["independent", "rehab", "assisted"] = "independent"

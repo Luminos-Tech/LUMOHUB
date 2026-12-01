@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import React from "react";
 import { View } from "react-native";
 import { RefreshCw, WifiOff } from "lucide-react-native";
 import { isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
@@ -21,12 +22,8 @@ export function OfflineDegradedBanner({
   const loadingOverview = useFamilyStore((s) => s.loadingOverview);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
 
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const hub = overview?.hub ?? null;
   const tz = overview?.household.timezone ?? "Asia/Ho_Chi_Minh";

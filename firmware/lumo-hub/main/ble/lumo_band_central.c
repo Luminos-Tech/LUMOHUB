@@ -5,7 +5,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-
 #include "sdkconfig.h"
 #include "esp_err.h"
 #include "esp_log.h"
@@ -18,40 +17,32 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "os/os_mbuf.h"
-
 #include "lumo_band_central.h"
 #include "lumo_band_gatt.h"
 #include "lumo_band_policy.h"
 #include "lumo_band_state.h"
 #include "lumo_imu_ai.h"
-
 #ifdef CONFIG_LUMO_BLE_REQUIRE_BONDING
 #define LUMO_REQUIRE_BONDING true
 #else
 #define LUMO_REQUIRE_BONDING false
 #endif
-
 void ble_store_config_init(void);
-
 static const char *TAG = "BAND_BLE";
-static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
-
+#define s_lock g_lumo_band_lock
 static lumo_ble_slot_conn_t s_conns[LUMO_BAND_MAX_SLOTS];
 static lumo_ble_slot_sec_t s_slot_sec[LUMO_BAND_MAX_SLOTS];
 static lumo_pair_session_t s_pair_sess;
 static lumo_band_discovered_t s_last_discovered;
 static bool s_has_discovered = false;
-
 static uint8_t s_own_addr_type;
 static bool s_ble_ready = false;
 static bool s_scanning = false;
 static bool s_connect_pending = false;
 static uint8_t s_pending_slot = 0;
 static ble_addr_t s_pending_addr;
-
 static int gap_event(struct ble_gap_event *event, void *arg);
 static void ensure_scanning(void);
-
 static uint64_t now_ms(void) { return (uint64_t)(esp_timer_get_time() / 1000ULL); }
 
 static int find_slot_by_conn_handle(uint16_t conn_handle)
@@ -87,7 +78,7 @@ static void on_gatt_subscribed(uint8_t slot)
     portEXIT_CRITICAL(&s_lock);
 }
 
-static bool needs_scan(void)
+static bool needs_scan_locked(void)
 {
     if (lumo_pair_session_is_active(&s_pair_sess, now_ms()) && band_slots_find_free_slot() >= 0) return true;
     for (int i = 0; i < (int)LUMO_BAND_MAX_SLOTS; i++) {
@@ -116,11 +107,14 @@ static void connect_pending_target(void)
 
 static void ensure_scanning(void)
 {
-    if (!s_ble_ready || s_scanning || s_connect_pending || any_slot_connecting() || !needs_scan()) return;
+    portENTER_CRITICAL(&s_lock);
+    const bool can_scan = s_ble_ready && !s_scanning && !s_connect_pending && !any_slot_connecting() && needs_scan_locked();
+    portEXIT_CRITICAL(&s_lock);
+    if (!can_scan) return;
     struct ble_gap_disc_params params = {.itvl = 0x0020, .window = 0x0010, .passive = 0};
     if (ble_gap_disc(s_own_addr_type, BLE_HS_FOREVER, &params, gap_event, NULL) == 0) {
         s_scanning = true;
-        ESP_LOGI(TAG, "BLE scan active (pairing=%d)", (int)s_pair_sess.active);
+        ESP_LOGI(TAG, "BLE scan active (pairing=%d)", (int)lumo_band_central_is_pairing());
     }
 }
 
@@ -129,12 +123,13 @@ static void handle_disc_event(const struct ble_gap_disc_desc *disc)
     if (!s_scanning || s_connect_pending || any_slot_connecting()) return;
     uint8_t mac[6];
     lumo_ble_mac_from_nimble(disc->addr.val, mac);
+    portENTER_CRITICAL(&s_lock);
     int target_slot = band_slots_find_by_mac(mac);
-
-    if (target_slot >= 0) {
-        if (!g_band_slots[target_slot].whitelisted ||
-            s_conns[target_slot].conn_handle != BLE_HS_CONN_HANDLE_NONE) return;
-    } else {
+    const bool skip = target_slot >= 0 && (!g_band_slots[target_slot].whitelisted ||
+        s_conns[target_slot].conn_handle != BLE_HS_CONN_HANDLE_NONE);
+    portEXIT_CRITICAL(&s_lock);
+    if (skip) return;
+    if (target_slot < 0) {
         lumo_ble_adv_info_t adv;
         lumo_band_gatt_parse_adv(disc->data, disc->length_data, mac, disc->rssi, &adv);
         lumo_band_discovered_t found;
@@ -149,15 +144,15 @@ static void handle_disc_event(const struct ble_gap_disc_desc *disc)
             return;
         }
 #if CONFIG_LUMO_BLE_DEV_AUTO_CONNECT
+        portENTER_CRITICAL(&s_lock);
         if (band_slots_configured_count() == 0 && s_conns[0].conn_handle == BLE_HS_CONN_HANDLE_NONE &&
             (lumo_band_name_matches(adv.name, adv.name_len) || adv.has_lumo_svc_uuid)) {
             target_slot = 0;
-            portENTER_CRITICAL(&s_lock);
             g_band_slots[0].configured = true; g_band_slots[0].whitelisted = true;
             memcpy(g_band_slots[0].mac, mac, 6);
             lumo_ai_slot_assign(0, mac, LUMO_WEAR_WRIST_BAND);
-            portEXIT_CRITICAL(&s_lock);
         }
+        portEXIT_CRITICAL(&s_lock);
 #endif
     }
     if (target_slot < 0) return;
@@ -225,6 +220,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         return 0;
     }
     case BLE_GAP_EVENT_REPEAT_PAIRING: {
+        if (!lumo_band_central_is_pairing()) return BLE_GAP_REPEAT_PAIRING_IGNORE;
         struct ble_gap_conn_desc desc;
         if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) (void)ble_store_util_delete_peer(&desc.peer_id_addr);
         return BLE_GAP_REPEAT_PAIRING_RETRY;
@@ -313,11 +309,10 @@ void lumo_band_central_apply_whitelist(const lumo_band_whitelist_entry_t *entrie
 
 bool lumo_band_central_start_pair_mode(uint32_t duration_ms)
 {
-    int free_slot = band_slots_find_free_slot();
-    if (free_slot < 0) return false;
     portENTER_CRITICAL(&s_lock);
-    s_has_discovered = false;
-    bool ok = lumo_pair_session_start(&s_pair_sess, now_ms(), duration_ms, free_slot);
+    const int free_slot = band_slots_find_free_slot();
+    const bool ok = free_slot >= 0 && lumo_pair_session_start(&s_pair_sess, now_ms(), duration_ms, free_slot);
+    if (free_slot >= 0) s_has_discovered = false;
     portEXIT_CRITICAL(&s_lock);
     if (ok) ensure_scanning();
     return ok;
@@ -328,7 +323,13 @@ void lumo_band_central_stop_pair_mode(void)
     portENTER_CRITICAL(&s_lock); lumo_pair_session_stop(&s_pair_sess); portEXIT_CRITICAL(&s_lock);
 }
 
-bool lumo_band_central_is_pairing(void) { return lumo_pair_session_is_active(&s_pair_sess, now_ms()); }
+bool lumo_band_central_is_pairing(void)
+{
+    portENTER_CRITICAL(&s_lock);
+    const bool pairing = lumo_pair_session_is_active(&s_pair_sess, now_ms());
+    portEXIT_CRITICAL(&s_lock);
+    return pairing;
+}
 
 bool lumo_band_central_consume_discovered(lumo_band_discovered_t *out)
 {
@@ -340,10 +341,10 @@ bool lumo_band_central_consume_discovered(lumo_band_discovered_t *out)
     return hit;
 }
 
-uint8_t lumo_band_central_paired_count(void) { return band_slots_configured_count(); }
-
-void lumo_band_get_diagnostic(uint8_t slot_idx, lumo_band_diagnostic_t *snapshot)
+uint8_t lumo_band_central_paired_count(void)
 {
-    if (snapshot == NULL || slot_idx >= LUMO_BAND_MAX_SLOTS) return;
-    portENTER_CRITICAL(&s_lock); *snapshot = g_band_slots[slot_idx].diagnostic; portEXIT_CRITICAL(&s_lock);
+    portENTER_CRITICAL(&s_lock);
+    const uint8_t count = band_slots_configured_count();
+    portEXIT_CRITICAL(&s_lock);
+    return count;
 }

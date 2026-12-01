@@ -14,7 +14,6 @@ from app.routes.devices import (
 )
 from app.schemas.device import DeviceTTSAckRequest, DeviceTTSAckResponse, DeviceTTSJob
 from app.websocket.routes import router as ws_router
-from app.websocket import api_router as ws_api_router
 from app.tasks.scheduler import start_scheduler, stop_scheduler
 from app.db.init_db import init_db
 from app.services.v2.redis_state import close_sync_redis
@@ -53,7 +52,6 @@ mount_v2(app)
 if not settings.v2_strict:
     app.include_router(api_router)
     app.include_router(ws_router)
-    app.include_router(ws_api_router)
 
     # ── Tương thích đường dẫn DSOFT-AudioTTS cho ESP32 (dev only; blocked in v2_strict) ──
     @app.get(

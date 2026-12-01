@@ -152,12 +152,18 @@ def to_admin_user_read(db: Session, user: User, now: datetime) -> AdminUserRead:
 
 
 def revoke_all_user_sessions(db: Session, *, user_id: int, now: datetime) -> int:
+    from app.services.v2.refresh_grace import invalidate_family_grace
+
     res = db.execute(
         update(UserSessionV2)
         .where(UserSessionV2.user_id == user_id, UserSessionV2.revoked_at.is_(None))
         .values(revoked_at=now)
+        .returning(UserSessionV2.family_id)
     )
-    return int(res.rowcount or 0)
+    fids = list(dict.fromkeys(res.scalars().all()))
+    for fid in fids:
+        invalidate_family_grace(user_id, fid)
+    return len(fids)
 
 
 def list_admin_hubs(db: Session, now: datetime, *, limit: int = 50, offset: int = 0) -> list[AdminHubRead]:
@@ -208,10 +214,18 @@ def validate_ota_dispatch(
     *,
     current_version: str | None = None,
 ) -> tuple[str, str, str]:
+    from app.core.config import settings
+
     clean_url = (url or "").strip()
     parsed = urlparse(clean_url)
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not host or parsed.port == 5000 or _BLOCKED_LEGACY_HOST in host:
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.port == 5000
+        or _BLOCKED_LEGACY_HOST in host
+        or host not in settings.ota_allowed_hosts_set
+    ):
         raise ValueError("OTA_URL_INVALID")
 
     clean_ver = (version or "").strip()

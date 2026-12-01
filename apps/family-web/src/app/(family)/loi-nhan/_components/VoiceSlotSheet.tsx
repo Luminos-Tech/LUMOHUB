@@ -10,6 +10,7 @@ import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { VoiceRecorderPanel } from "@/app/(family)/loi-nhan/_components/VoiceRecorderPanel";
+import { SavedVoicePlayer } from "./SavedVoicePlayer";
 import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
 
 interface VoiceSlotSheetProps {
@@ -199,7 +200,7 @@ export function VoiceSlotSheet({
             <span>Bản hiện tại · {formatDurationSec(voice.duration_ms)}</span>
             <span>Sẵn sàng trên Hub</span>
           </div>
-          <audio controls preload="none" src={`/api/v2/voice-messages/${voice.id}/stream`} className="w-full" />
+          {open ? <SavedVoicePlayer key={voice.id} voiceId={voice.id} /> : null}
         </div>
       ) : null}
 

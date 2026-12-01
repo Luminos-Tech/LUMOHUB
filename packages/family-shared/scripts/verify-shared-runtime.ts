@@ -95,14 +95,7 @@ async function testBearerRefreshAndMobilePush(): Promise<void> {
       if (url.endsWith("/push/register-mobile") && init?.method === "POST") {
         assert.equal(headers.get("authorization"), "Bearer acc-2");
         captured.pushBody = JSON.parse(String(init.body)) as Record<string, unknown>;
-        return jsonRes({
-          id: 9,
-          platform: "android",
-          token_provider: "fcm",
-          device_name: "Pixel",
-          is_active: true,
-          status: "registered",
-        });
+        return jsonRes({ id: 9, platform: "android", token_provider: "fcm", device_name: "Pixel", is_active: true, status: "registered" });
       }
       if (url.endsWith("/auth/logout")) {
         captured.logoutBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -193,44 +186,21 @@ async function testSharedStoreEvents(): Promise<void> {
       if (url.endsWith("/households/5/overview")) {
         return jsonRes({
           household: { id: 5, name: "Nhà Ba Mẹ", timezone: "Asia/Ho_Chi_Minh" },
-          hero_state: "PENDING_CHECKIN",
-          active_incident: null,
-          today_checkin: null,
-          hub: null,
-          bands: [],
-          quick_voices: [],
+          hero_state: "PENDING_CHECKIN", active_incident: null, today_checkin: null, hub: null, bands: [], quick_voices: [],
         });
       }
-      if (url.endsWith("/push/vapid-public-key")) {
-        return jsonRes({ public_key: "BEl62iUYg...", enabled: true });
-      }
+      if (url.endsWith("/push/vapid-public-key")) return jsonRes({ public_key: "BEl62iUYg...", enabled: true });
       if (url.endsWith("/admin/overview")) {
         return jsonRes({
-          users_total: 2,
-          active_users: 2,
-          households_total: 1,
-          hubs_total: 1,
-          hubs_online: 1,
-          hubs_offline: 0,
-          bands_total: 1,
-          open_incidents: 0,
-          checking_incidents: 0,
-          recent_audit_logs: [],
+          users_total: 2, active_users: 2, households_total: 1, hubs_total: 1, hubs_online: 1,
+          hubs_offline: 0, bands_total: 1, open_incidents: 0, checking_incidents: 0, recent_audit_logs: [],
         });
       }
       if (url.endsWith("/orgs")) {
-        return jsonRes([
-          {
-            id: 1,
-            name: "An Tâm",
-            slug: "an-tam",
-            org_type: "nursing_home",
-            timezone: "Asia/Ho_Chi_Minh",
-            ios_critical_alerts_enabled: false,
-            is_active: true,
-            my_role: "org_admin",
-          },
-        ]);
+        return jsonRes([{
+          id: 1, name: "An Tâm", slug: "an-tam", org_type: "nursing_home", timezone: "Asia/Ho_Chi_Minh",
+          ios_critical_alerts_enabled: false, is_active: true, my_role: "org_admin",
+        }]);
       }
       return jsonRes([]);
     },
@@ -249,7 +219,8 @@ async function testSharedStoreEvents(): Promise<void> {
       week_dots: [{ date: "2026-11-29", checked_in: true }],
     },
   });
-  assert.equal(store.getState().overview?.hero_state, "SAFE_CHECKED_IN");
+  assert.equal(store.getState().overview?.hero_state, "PENDING_CHECKIN");
+  assert.equal(store.getState().overview?.today_checkin?.source, "hub_button");
   store.getState().applyWsEvent({
     type: "band.discovered",
     household_id: 5,

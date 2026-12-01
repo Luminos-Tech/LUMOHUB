@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import QRCode from "qrcode";
 import { Copy, QrCode, UserPlus } from "lucide-react";
 import { JoinInviteRequestSchema } from "@lumohub/family-shared";
@@ -17,7 +18,7 @@ export function InviteShareSheetContent({
   onChanged,
 }: InviteShareSheetContentProps) {
   const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const [inviteSvg, setInviteSvg] = useState<string>("");
+  const [inviteQr, setInviteQr] = useState<string>("");
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -28,12 +29,11 @@ export function InviteShareSheetContent({
     try {
       const res = await apiClient.createInvite(householdId);
       setInviteCode(res.invite_code);
-      const svg = await QRCode.toString(res.invite_code, {
-        type: "svg",
+      const image = await QRCode.toDataURL(res.invite_code, {
         margin: 1,
         width: 148,
       });
-      setInviteSvg(svg);
+      setInviteQr(image);
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời." });
     } finally {
@@ -77,11 +77,14 @@ export function InviteShareSheetContent({
 
         {inviteCode ? (
           <div className="lumo-subcard p-4 flex flex-wrap items-center gap-4">
-            {inviteSvg ? (
-              <div
-                aria-label={`Mã QR mời gia đình ${inviteCode}`}
+            {inviteQr ? (
+              <Image
+                alt="Mã QR mời gia đình"
+                src={inviteQr}
+                width={148}
+                height={148}
+                unoptimized
                 className="rounded-btn bg-surface p-2 border border-border"
-                dangerouslySetInnerHTML={{ __html: inviteSvg }}
               />
             ) : null}
             <div className="space-y-2">

@@ -9,6 +9,8 @@ import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { formatShortDate, formatTimeHHMM } from "@/lib/format";
 
+import { useMobileSessionStore } from "@/store/mobile-session-store";
+
 function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
   const clean = ipPrefix?.trim();
   if (!clean) return "Mạng không rõ";
@@ -19,6 +21,7 @@ function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
 }
 
 export function SessionsCard() {
+  const authenticated = useMobileSessionStore((state) => state.authStatus === "authenticated" && !state.signingOut);
   const { colors } = useLumoTheme();
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,6 +29,7 @@ export function SessionsCard() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
+    if (!authenticated) return;
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -35,7 +39,7 @@ export function SessionsCard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authenticated]);
 
   useEffect(() => {
     void loadSessions();
@@ -53,6 +57,8 @@ export function SessionsCard() {
       setBusyId(null);
     }
   };
+
+  if (!authenticated) return null;
 
   const visibleSessions = sessions.slice(0, 6);
 

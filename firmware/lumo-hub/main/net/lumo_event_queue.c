@@ -6,6 +6,7 @@
 #include "storage/lumo_storage.h"
 
 #ifdef ESP_PLATFORM
+#include "cJSON.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -225,6 +226,24 @@ bool lumo_event_queue_format_json(const lumo_queued_event_t *ev,
     } else if (ev->kind == LUMO_QEV_BAND_DISCOVERED) {
         uint8_t slot = (ev->band_slot == 1U || ev->band_slot == 2U) ? ev->band_slot : 1U;
         const char *bname = ev->band_name[0] ? ev->band_name : "LUMO Band v2";
+#ifdef ESP_PLATFORM
+        char qr[sizeof(ev->band_mac) + sizeof("LUMOBAND:")];
+        snprintf(qr, sizeof(qr), "LUMOBAND:%s", ev->band_mac);
+        cJSON *message = cJSON_CreateObject();
+        if (!message) return false;
+        const bool ok = cJSON_AddStringToObject(message, "type", "band_discovered") &&
+            cJSON_AddStringToObject(message, "event_uuid", ev->event_uuid) &&
+            cJSON_AddNumberToObject(message, "occurred_at", (double)ev->occurred_at) &&
+            cJSON_AddNumberToObject(message, "uptime_offset_ms", (double)offset_ms) &&
+            cJSON_AddStringToObject(message, "ble_mac", ev->band_mac) &&
+            cJSON_AddNumberToObject(message, "suggested_slot", slot) &&
+            cJSON_AddNumberToObject(message, "rssi_dbm", ev->band_rssi_dbm) &&
+            cJSON_AddStringToObject(message, "device_name", bname) &&
+            cJSON_AddStringToObject(message, "qr_payload", qr) &&
+            cJSON_PrintPreallocated(message, out, (int)out_len, false);
+        cJSON_Delete(message);
+        return ok;
+#else
         n = snprintf(out, out_len,
                      "{\"type\":\"band_discovered\",\"event_uuid\":\"%s\","
                      "\"occurred_at\":%lld,\"uptime_offset_ms\":%llu,"
@@ -239,6 +258,7 @@ bool lumo_event_queue_format_json(const lumo_queued_event_t *ev,
                      (int)ev->band_rssi_dbm,
                      bname,
                      ev->band_mac);
+#endif
     }
     return n > 0 && (size_t)n < out_len;
 }

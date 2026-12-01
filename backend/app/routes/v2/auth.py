@@ -17,15 +17,17 @@ from app.core.security_v2 import (
     hash_password,
     issue_ws_ticket,
     sha256_hex,
-    verify_and_lazy_rehash,
     verify_internal_proxy_token,
+    verify_password_constant_time,
 )
-from app.crud.v2.session_audit import append_audit, create_session, revoke_family, rotate_session
+from app.crud.v2.household import list_accessible_household_ids
+from app.crud.v2.session_audit import append_audit, create_session, is_session_family_active, revoke_family, rotate_session
 from app.db.session import get_db
 from app.models.user import User
-from app.models.v2 import HouseholdMember, UserSessionV2
-from app.routes.v2._deps import V2ApiError, client_ip, error_payload, get_current_v2_user, login_fail_limiter, mask_ip
+from app.models.v2 import UserSessionV2
+from app.routes.v2._deps import V2ApiError, client_ip, error_payload, get_current_v2_user, login_fail_limiter, mask_ip, register_limiter
 from app.schemas.v2.auth import Login, Refresh, Register, Tokens, WsTicket
+from app.services.v2.refresh_grace import invalidate_family_grace, lookup_refresh_grace, store_refresh_grace
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(prefix="/auth", tags=["v2-auth"])
@@ -34,6 +36,8 @@ ACCESS_COOKIE = "lumo_access_token"
 REFRESH_COOKIE = "lumo_refresh_token"
 LOGIN_WINDOW_SECONDS = 15 * 60
 LOGIN_MAX_FAILURES = 5
+LOGIN_IP_MAX_FAILURES = 20
+LOGIN_EMAIL_MAX_FAILURES = 10
 
 
 def _has_valid_proxy_header(request: Request) -> bool:
@@ -44,8 +48,9 @@ def _has_valid_proxy_header(request: Request) -> bool:
     return True
 
 
-def _issue_access_token(user: User, session: UserSessionV2) -> str:
-    return create_access_token({"sub": str(user.id), "role": user.role, "sid": str(session.family_id)})
+def _issue_access_token(user: User, session_or_family: UserSessionV2 | UUID) -> str:
+    fid = session_or_family.family_id if isinstance(session_or_family, UserSessionV2) else session_or_family
+    return create_access_token({"sub": str(user.id), "role": user.role, "sid": str(fid)})
 
 
 def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
@@ -74,6 +79,8 @@ def _extract_logout_access_token(request: Request) -> str | None:
 
 @router.post("/register", response_model=Tokens, status_code=status.HTTP_201_CREATED)
 def register(body: Register, request: Request, response: Response, db: Session = Depends(get_db)):
+    if not register_limiter.allow(f"reg:ip:{client_ip(request)}", 10, 900.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Đăng ký quá nhiều lần từ địa chỉ này. Vui lòng đợi 15 phút.")
     use_cookie = _has_valid_proxy_header(request)
     email = body.email.strip().lower()
     if db.scalar(select(User.id).where(User.email == email)) is not None:
@@ -101,12 +108,7 @@ def register(body: Register, request: Request, response: Response, db: Session =
     )
     append_audit(db, "USER_REGISTERED", actor_user_id=user.id, ip_masked=ip_masked)
     db.commit()
-
-    access_token = _issue_access_token(user, session)
-    if use_cookie:
-        _set_auth_cookies(response, access_token, refresh_raw)
-        return Tokens(access_token=access_token, refresh_token=None)
-    return Tokens(access_token=access_token, refresh_token=refresh_raw)
+    return _token_response(response, user, session, refresh_raw, use_cookie)
 
 
 @router.post("/login", response_model=Tokens)
@@ -115,20 +117,27 @@ def login(body: Login, request: Request, response: Response, db: Session = Depen
     email = body.email.strip().lower()
     ip_raw = client_ip(request)
     ip_masked = mask_ip(ip_raw)
-    rate_key = f"login:{email}:{ip_raw}"
+    pair_key, ip_key, email_key = f"login:{email}:{ip_raw}", f"login_ip:{ip_raw}", f"login_email:{email}"
 
-    if not login_fail_limiter.allow(rate_key, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=False):
+    if (
+        not login_fail_limiter.allow(pair_key, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=False)
+        or not login_fail_limiter.allow(ip_key, LOGIN_IP_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=False)
+        or not login_fail_limiter.allow(email_key, LOGIN_EMAIL_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=False)
+    ):
         raise V2ApiError(429, "RATE_LIMITED", "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi 15 phút.")
 
     user = db.scalar(select(User).where(User.email == email))
-    ok, new_hash = verify_and_lazy_rehash(body.password, user.password_hash if user else "")
+    ok, new_hash = verify_password_constant_time(body.password, user.password_hash if user else None)
     if not ok or user is None or not user.is_active:
-        login_fail_limiter.allow(rate_key, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=True)
+        login_fail_limiter.allow(pair_key, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=True)
+        login_fail_limiter.allow(ip_key, LOGIN_IP_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=True)
+        login_fail_limiter.allow(email_key, LOGIN_EMAIL_MAX_FAILURES, LOGIN_WINDOW_SECONDS, record=True)
         append_audit(db, "LOGIN_FAILED", actor_user_id=user.id if user else None, ip_masked=ip_masked, metadata={"email": email})
         db.commit()
         raise V2ApiError(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.")
 
-    login_fail_limiter.reset(rate_key)
+    login_fail_limiter.reset(pair_key)
+    login_fail_limiter.reset(email_key)
     if new_hash:
         user.password_hash = new_hash
 
@@ -145,12 +154,15 @@ def login(body: Login, request: Request, response: Response, db: Session = Depen
     )
     append_audit(db, "LOGIN_SUCCESS", actor_user_id=user.id, ip_masked=ip_masked)
     db.commit()
+    return _token_response(response, user, session, refresh_raw, use_cookie)
 
-    access_token = _issue_access_token(user, session)
+
+def _token_response(response: Response, user: User, session_or_family: UserSessionV2 | UUID, refresh_token: str, use_cookie: bool) -> Tokens:
+    access_token = _issue_access_token(user, session_or_family)
     if use_cookie:
-        _set_auth_cookies(response, access_token, refresh_raw)
+        _set_auth_cookies(response, access_token, refresh_token)
         return Tokens(access_token=access_token, refresh_token=None)
-    return Tokens(access_token=access_token, refresh_token=refresh_raw)
+    return Tokens(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/refresh", response_model=Tokens)
@@ -169,11 +181,21 @@ async def refresh_tokens(request: Request, response: Response, body: Refresh | N
         raise V2ApiError(401, "INVALID_REFRESH_TOKEN", "Thiếu mã làm mới phiên đăng nhập.")
 
     now = datetime.now(timezone.utc)
+    ip_masked = mask_ip(client_ip(request))
+    if settings.REFRESH_GRACE_SECONDS > 0:
+        grace = lookup_refresh_grace(old_token=token, ip_prefix=ip_masked)
+        if grace is not None:
+            uid, fid = int(grace["user_id"]), UUID(str(grace["family_id"]))
+            user = db.get(User, uid)
+            if user is not None and user.is_active and is_session_family_active(db, user_id=uid, family_id=fid, now=now):
+                return _token_response(response, user, fid, str(grace["refresh_token"]), use_cookie)
+
     replacement = secrets.token_urlsafe(48)
     result = rotate_session(db, token=token, replacement=replacement, now=now, expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
     if result.status == "reuse":
         db.commit()
         if result.user_id is not None and result.family_id is not None:
+            invalidate_family_grace(result.user_id, result.family_id)
             await ws_manager_v2.revoke_family_session_async(result.user_id, str(result.family_id))
         err_resp = JSONResponse(
             status_code=401,
@@ -190,11 +212,13 @@ async def refresh_tokens(request: Request, response: Response, body: Refresh | N
         raise V2ApiError(401, "UNAUTHORIZED", "Tài khoản không khả dụng.")
 
     db.commit()
-    access_token = _issue_access_token(user, result.session)
-    if use_cookie:
-        _set_auth_cookies(response, access_token, replacement)
-        return Tokens(access_token=access_token, refresh_token=None)
-    return Tokens(access_token=access_token, refresh_token=replacement)
+    if settings.REFRESH_GRACE_SECONDS > 0:
+        store_refresh_grace(
+            old_token_hash=sha256_hex(token), user_id=result.session.user_id, family_id=str(result.session.family_id),
+            successor_token_hash=result.session.token_hash, replacement_refresh_token=replacement,
+            platform=result.session.platform, ip_prefix=ip_masked, ttl_seconds=settings.REFRESH_GRACE_SECONDS,
+        )
+    return _token_response(response, user, result.session, replacement, use_cookie)
 
 
 @router.post("/logout")
@@ -232,7 +256,7 @@ async def logout(request: Request, response: Response, body: Refresh | None = No
 
 @router.post("/ws-ticket", response_model=WsTicket)
 def create_ws_ticket(request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    household_ids = list(db.scalars(select(HouseholdMember.household_id).where(HouseholdMember.user_id == user.id)))
+    household_ids = list_accessible_household_ids(db, user.id)
     sid = getattr(request.state, "session_family_id", None)
     extra = {"sid": str(sid)} if sid is not None else {}
     return WsTicket(ticket=issue_ws_ticket(user.id, household_ids=household_ids, **extra), expires_in=30)

@@ -15,6 +15,9 @@ import {
   OrgHouseholdAttachSchema,
   OrgHouseholdCreateSchema,
   OrgIncidentReadSchema,
+  OrgInviteRequestSchema,
+  OrgInviteResponseSchema,
+  OrgJoinRequestSchema,
   OrgMemberAddSchema,
   OrgMemberReadSchema,
   OrganizationCreateSchema,
@@ -39,6 +42,16 @@ export function verifyPhase4Contracts(
   verify("PATCH /api/v2/orgs/{org_id}", OrganizationPatchSchema, rest["PATCH /api/v2/orgs/{org_id}"]?.request);
   verify("GET /api/v2/orgs/{org_id}/members", z.array(OrgMemberReadSchema), rest["GET /api/v2/orgs/{org_id}/members"]?.response);
   verify("POST /api/v2/orgs/{org_id}/members", OrgMemberAddSchema, rest["POST /api/v2/orgs/{org_id}/members"]?.request);
+  const orgInvite = rest["POST /api/v2/orgs/{org_id}/invites"];
+  const orgJoin = rest["POST /api/v2/orgs/join"];
+  if (orgInvite && orgJoin) {
+    verify("POST /api/v2/orgs/{org_id}/invites (request)", OrgInviteRequestSchema, orgInvite.request);
+    verify("POST /api/v2/orgs/{org_id}/invites (response)", OrgInviteResponseSchema, orgInvite.response);
+    verify("POST /api/v2/orgs/join", OrgJoinRequestSchema, orgJoin.request);
+    if (orgJoin.response) verify("POST /api/v2/orgs/join (response)", OrganizationReadSchema, orgJoin.response);
+  } else {
+    console.log("Org invite fixture pending backend handoff.");
+  }
   verify("GET /api/v2/orgs/{org_id}/households", z.array(HouseholdReadSchema), rest["GET /api/v2/orgs/{org_id}/households"]?.response);
   verify("POST /api/v2/orgs/{org_id}/households", OrgHouseholdCreateSchema, rest["POST /api/v2/orgs/{org_id}/households"]?.request);
   verify("POST /api/v2/orgs/{org_id}/households/attach", OrgHouseholdAttachSchema, rest["POST /api/v2/orgs/{org_id}/households/attach"]?.request);

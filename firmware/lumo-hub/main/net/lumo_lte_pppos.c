@@ -19,6 +19,7 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 
 #include "wifi/wifi_manager.h"
 
@@ -41,6 +42,7 @@ typedef struct {
 static esp_netif_t *s_ppp_netif = NULL;
 static ppp_uart_driver_t s_ppp_drv;
 static bool s_uart_ready = false;
+static SemaphoreHandle_t s_uart_mutex;
 static bool s_ppp_dialed = false;
 static uint64_t s_ppp_dial_ms = 0;
 static volatile bool s_ppp_lost = false;
@@ -48,8 +50,10 @@ static volatile bool s_ppp_lost = false;
 static esp_err_t ppp_transmit(void *h, void *buffer, size_t len)
 {
     (void)h;
-    if (!s_uart_ready || !buffer || len == 0U) return ESP_FAIL;
+    if (!s_uart_ready || !buffer || len == 0U || !s_uart_mutex ||
+        xSemaphoreTake(s_uart_mutex, pdMS_TO_TICKS(200)) != pdTRUE) return ESP_FAIL;
     int wr = uart_write_bytes(LTE_UART_NUM, (const char *)buffer, len);
+    xSemaphoreGive(s_uart_mutex);
     return (wr == (int)len) ? ESP_OK : ESP_FAIL;
 }
 
@@ -80,10 +84,12 @@ static void ppp_ip_event_handler(void *arg, esp_event_base_t base, int32_t id, v
 
 static bool send_at_expect(const char *cmd, const char *expect, char *out, size_t out_sz, uint32_t wait_ms)
 {
+    if (!s_uart_mutex || xSemaphoreTake(s_uart_mutex, pdMS_TO_TICKS(200)) != pdTRUE) return false;
     (void)uart_flush_input(LTE_UART_NUM);
     uart_write_bytes(LTE_UART_NUM, cmd, strlen(cmd));
     uart_write_bytes(LTE_UART_NUM, "\r\n", 2);
 
+    bool found = false;
     size_t used = 0;
     uint64_t deadline = now_ms() + wait_ms;
     while (now_ms() < deadline && used + 1U < out_sz) {
@@ -92,10 +98,11 @@ static bool send_at_expect(const char *cmd, const char *expect, char *out, size_
         if (n > 0) {
             used += (size_t)n;
             out[used] = '\0';
-            if (expect && strstr(out, expect) != NULL) return true;
+            if (expect && strstr(out, expect) != NULL) { found = true; break; }
         }
     }
-    return false;
+    xSemaphoreGive(s_uart_mutex);
+    return found;
 }
 
 static void lte_pulse_pwrkey(void)
@@ -114,6 +121,8 @@ static void lte_pulse_pwrkey(void)
 static void init_lte_hardware(void)
 {
     if (s_uart_ready) return;
+    if (!s_uart_mutex) s_uart_mutex = xSemaphoreCreateMutex();
+    if (!s_uart_mutex) return;
     const uart_config_t ucfg = {
         .baud_rate = CONFIG_LUMO_LTE_UART_BAUD,
         .data_bits = UART_DATA_8_BITS,
@@ -183,7 +192,10 @@ static void stop_lte_pppos(void)
     esp_netif_action_stop(s_ppp_netif, NULL, 0, NULL);
     /* Return modem from PPP data state to AT command mode */
     vTaskDelay(pdMS_TO_TICKS(1100));
-    (void)uart_write_bytes(LTE_UART_NUM, "+++", 3);
+    if (xSemaphoreTake(s_uart_mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+        (void)uart_write_bytes(LTE_UART_NUM, "+++", 3);
+        xSemaphoreGive(s_uart_mutex);
+    }
     vTaskDelay(pdMS_TO_TICKS(1100));
     char resp[64] = {0};
     (void)send_at_expect("ATH", "OK", resp, sizeof(resp), 1000);
@@ -197,6 +209,7 @@ static void uplink_supervisor_task(void *arg)
 {
     (void)arg;
     uint8_t rx_buf[512];
+    uint64_t last_signal_check = 0;
     for (;;) {
         if (s_ppp_dialed && s_uart_ready && s_ppp_netif) {
             int n = uart_read_bytes(LTE_UART_NUM, rx_buf, sizeof(rx_buf), pdMS_TO_TICKS(100));
@@ -205,6 +218,15 @@ static void uplink_supervisor_task(void *arg)
             vTaskDelay(pdMS_TO_TICKS(500));
         }
         uint64_t t_now = now_ms();
+        // UART carries only PPP frames while a data session is active.
+        if (s_uart_ready && !s_ppp_dialed && t_now - last_signal_check >= 60000U) {
+            last_signal_check = t_now;
+            char resp[64] = {0};
+            if (send_at_expect("AT+CSQ", "OK", resp, sizeof(resp), 500)) {
+                const char *csq = strstr(resp, "+CSQ:");
+                if (csq) s_lte_rssi_dbm = lumo_lte_csq_to_dbm(atoi(csq + 5));
+            }
+        }
         if (s_ppp_dialed && !s_lte_up &&
             (s_ppp_lost || (s_ppp_dial_ms > 0ULL && t_now - s_ppp_dial_ms >= 30000ULL))) {
             ESP_LOGW(TAG, "4G PPPoS link down/timeout; tearing down for retry");

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models.user import User
@@ -46,10 +46,13 @@ def upsert_mobile_push_token(
                 "is_active": True,
                 "updated_at": now,
             },
+            where=or_(MobilePushToken.user_id == user_id, MobilePushToken.is_active.is_(False)),
         )
         .returning(MobilePushToken)
     )
     row = db.scalar(stmt)
+    if row is None:
+        raise PermissionError("PUSH_TOKEN_CONFLICT")
     db.flush()
     return row
 

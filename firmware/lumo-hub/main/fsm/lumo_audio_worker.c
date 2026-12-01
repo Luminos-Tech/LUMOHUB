@@ -23,7 +23,7 @@
 static const char *TAG = "AUDIO_WORKER";
 
 static lumo_hub_config_t *s_cfg = NULL;
-static volatile lumo_hub_mode_t *s_mode = NULL;
+static _Atomic(lumo_hub_mode_t) *s_mode = NULL;
 static QueueHandle_t s_audio_q = NULL;
 static QueueHandle_t s_network_q = NULL;
 static atomic_uint s_audio_generation;
@@ -62,8 +62,10 @@ bool lumo_audio_worker_is_quiet_now(void)
 {
     uint16_t hhmm_min = 0;
     if (!s_cfg || !lumo_time_local_hhmm(&hhmm_min, NULL)) return false;
+    lumo_hub_config_t settings;
+    lumo_config_snapshot(s_cfg, &settings);
     return lumo_is_quiet_hours_active(
-        s_cfg->quiet_hours_enabled, s_cfg->quiet_start_min, s_cfg->quiet_end_min, hhmm_min);
+        settings.quiet_hours_enabled, settings.quiet_start_min, settings.quiet_end_min, hhmm_min);
 }
 
 static void play_verified_slot(const char *slot_key, uint8_t vol)
@@ -88,6 +90,8 @@ static void audio_worker_task(void *arg)
         if (xQueueReceive(s_audio_q, &request, portMAX_DELAY) != pdTRUE) continue;
         if (!request_is_current(&request)) continue;
         lumo_audio_job_t job = request.job;
+        lumo_hub_config_t settings;
+        lumo_config_snapshot(s_cfg, &settings);
 
         if (job.kind == AUDIO_JOB_PLAY_FILE) {
             (void)audio_play_volume(job.arg, job.volume);
@@ -106,13 +110,13 @@ static void audio_worker_task(void *arg)
                 }
             }
         } else if (job.kind == AUDIO_JOB_SELF_TEST) {
-            lumo_hw_set_led(LUMO_LED_SELF_TEST, s_cfg->led_brightness);
+            lumo_hw_set_led(LUMO_LED_SELF_TEST, settings.led_brightness);
             (void)audio_play_volume(LUMO_SYS_WAV_BEEP, job.volume);
         }
 
         if (s_mode && *s_mode == LUMO_MODE_IDLE) {
             lumo_hw_set_led(lumo_uplink_is_online() ? LUMO_LED_IDLE : LUMO_LED_OFFLINE_AMBER,
-                            s_cfg->led_brightness);
+                            settings.led_brightness);
         }
     }
 }
@@ -170,7 +174,7 @@ static void http_sync_task(void *arg)
     }
 }
 
-esp_err_t lumo_audio_worker_start(lumo_hub_config_t *cfg, volatile lumo_hub_mode_t *mode_ptr)
+esp_err_t lumo_audio_worker_start(lumo_hub_config_t *cfg, _Atomic(lumo_hub_mode_t) *mode_ptr)
 {
     s_cfg = cfg;
     s_mode = mode_ptr;

@@ -1,5 +1,6 @@
+import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { PhoneCall } from "lucide-react-native";
 import { type BandOverview, type ElderRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -27,7 +28,7 @@ export function EmergencyCallButtons({
 
   const dialPhone = (phone: string) => {
     const clean = phone.replace(/\s+/g, "");
-    void Linking.openURL(`tel:${clean}`).catch(() => {
+    void dialPhoneSafe(clean).catch(() => {
       onDialError("Thiết bị này không mở được ứng dụng gọi điện.");
     });
   };

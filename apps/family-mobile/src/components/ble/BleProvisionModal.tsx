@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Linking, PermissionsAndroid, Platform, View } from "react-native";
+import Constants from "expo-constants";
+import { getNativeBleBridgeStatus } from "@/lib/ble-native-bridge";
 import { Eye, EyeOff, ShieldCheck, Wifi } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -41,19 +43,26 @@ export function BleProvisionModal({
   onClose,
 }: BleProvisionModalProps) {
   const { colors } = useLumoTheme();
-  const adapter = useMemo(() => createDefaultBleProvisioningAdapter(), []);
+  const bridge = getNativeBleBridgeStatus(Constants);
+  const attempt = useRef(0);
   const [serialCode, setSerialCode] = useState(defaultSerial);
   const [claimPin, setClaimPin] = useState("");
   const [ssid, setSsid] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [devices, setDevices] = useState<BleProvisionDevice[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("auto");
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [step, setStep] = useState<BleProvisionStep>("idle");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    ++attempt.current;
+    setPassword("");
+    setClaimPin("");
+    setSelectedDeviceId("");
+    setDevices([]);
+    setShowPass(false);
     if (!visible) return;
     setErrorMsg(null);
     setStatusMessage(null);
@@ -66,18 +75,33 @@ export function BleProvisionModal({
   const handleScan = async () => {
     setErrorMsg(null);
     setStep("scanning");
+    const scan = ++attempt.current;
     try {
-      const found = await adapter.scanLumoHubs(5000);
+      if (Platform.OS === "android") {
+        const permissions: Parameters<typeof PermissionsAndroid.requestMultiple>[0] = Number(Platform.Version) >= 31
+          ? ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"]
+          : ["android.permission.ACCESS_FINE_LOCATION"];
+        const granted = await PermissionsAndroid.requestMultiple(permissions);
+        if (scan !== attempt.current) return;
+        if (permissions.some((permission) => granted[permission] !== PermissionsAndroid.RESULTS.GRANTED)) {
+          throw new BleProvisionError("BLE_SCAN_FAILED", "Vui lòng cấp quyền Bluetooth trong Cài đặt.");
+        }
+      }
+      const found = await createDefaultBleProvisioningAdapter().scanLumoHubs(5000);
+      if (scan !== attempt.current) return;
       setDevices(found);
-      if (found[0]) setSelectedDeviceId(found[0].id);
+      setSelectedDeviceId(found.length === 1 ? (found[0]?.id ?? "") : "");
       setStep("idle");
     } catch (err) {
+      if (scan !== attempt.current) return;
       setStep("error");
       setErrorMsg(err instanceof BleProvisionError ? err.message : "Không quét được thiết bị Bluetooth gần bạn.");
     }
   };
 
   const handleProvision = async () => {
+    if (!selectedDeviceId || busy) return;
+    const operation = ++attempt.current;
     setErrorMsg(null);
     setStatusMessage(null);
     const parsed = BleSec1ProvisionInputSchema.safeParse({ serial_code: serialCode, claim_pin: claimPin, ssid, password });
@@ -88,13 +112,18 @@ export function BleProvisionModal({
 
     try {
       setStep("connecting");
-      const res = await adapter.provisionWifiSec1(selectedDeviceId, parsed.data, (nextStep, msg) => {
+      const res = await createDefaultBleProvisioningAdapter().provisionWifiSec1(selectedDeviceId, parsed.data, (nextStep, msg) => {
+        if (operation !== attempt.current) return;
         setStep(nextStep);
         setStatusMessage(msg);
       });
+      if (operation !== attempt.current) return;
+      setPassword("");
+      setClaimPin("");
       setStep("success");
       setStatusMessage(`Hub đã nhận mạng ${res.connectedSsid}.`);
     } catch (err) {
+      if (operation !== attempt.current) return;
       setStep("error");
       setErrorMsg(err instanceof BleProvisionError ? err.message : "Quá trình cấp Wi-Fi qua BLE chưa thành công.");
     }
@@ -105,19 +134,31 @@ export function BleProvisionModal({
       visible={visible}
       title="Cài đặt Wi-Fi cho Hub"
       subtitle={`Kết nối Bluetooth gần (${BLE_PROV_SECURITY_SCHEME})`}
-      onClose={onClose}
+      onClose={() => {
+        ++attempt.current;
+        setPassword("");
+        setClaimPin("");
+        onClose();
+      }}
     >
       <SurfaceCard style={{ gap: 10 }}>
         <StatusBadge
-          tone={adapter.isNativeBleAvailable() ? "safe" : "warn"}
-          label={adapter.isNativeBleAvailable() ? "Bluetooth sẵn sàng" : "Cần bản cài đặt hỗ trợ Bluetooth"}
+          tone={bridge.available ? "safe" : "warn"}
+          label={bridge.available ? "Bluetooth sẵn sàng" : "Cần bản cài đặt hỗ trợ Bluetooth"}
         />
         <AppText variant="secondary">
           Dùng mã PIN 8 ký tự dưới đáy Hub để gửi tên và mật khẩu Wi-Fi 2.4 GHz trực tiếp qua kết nối gần.
         </AppText>
-        <TouchButton variant="secondary" loading={step === "scanning"} onPress={() => void handleScan()}>
-          Tìm LUMO Hub ở gần
-        </TouchButton>
+        {bridge.registered && !bridge.isExpoGo ? (
+          <TouchButton variant="secondary" loading={step === "scanning"} disabled={busy} onPress={() => void handleScan()}>
+            Tìm LUMO Hub ở gần
+          </TouchButton>
+        ) : (
+          <>
+            <AppText variant="secondary">Bản cài này chưa có bộ kết nối Bluetooth. Hãy vào mạng LUMO-SETUP-XXXX và mở trang cài đặt của Hub.</AppText>
+            <TouchButton variant="secondary" onPress={() => void Linking.openSettings().catch(() => setErrorMsg("Hãy mở Cài đặt Wi-Fi của điện thoại."))}>Cài đặt Wi-Fi</TouchButton>
+          </>
+        )}
         {devices.length > 0 ? (
           <View style={{ gap: 6 }}>
             {devices.map((d) => (
@@ -172,7 +213,7 @@ export function BleProvisionModal({
         </View>
       </SurfaceCard>
 
-      <TouchButton size="lg" fullWidth loading={busy} icon={<ShieldCheck size={20} color={colors.onAccent} />} onPress={() => void handleProvision()}>
+      <TouchButton size="lg" fullWidth loading={busy} disabled={!selectedDeviceId || !bridge.registered} icon={<ShieldCheck size={20} color={colors.onAccent} />} onPress={() => void handleProvision()}>
         Gửi cấu hình Wi-Fi qua Bluetooth
       </TouchButton>
 

@@ -1,7 +1,3 @@
-const scriptPolicy = process.env.NODE_ENV === "production"
-  ? "'self' 'unsafe-inline'"
-  : "'self' 'unsafe-inline' 'unsafe-eval'";
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -20,11 +16,6 @@ const nextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(self), geolocation=()",
-          },
-          {
-            key: "Content-Security-Policy",
-            value:
-              `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`,
           },
         ],
       },

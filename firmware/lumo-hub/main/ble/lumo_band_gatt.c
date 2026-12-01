@@ -181,7 +181,7 @@ void lumo_band_gatt_handle_notify(uint8_t slot, const uint8_t *payload, uint16_t
 
     if (lumo_band_decode_0x03(payload, length, &diag)) {
         bool run_ai = false;
-        float ai_win[LUMO_AI_WINDOW_LEN][LUMO_AI_CHANNELS];
+        static float ai_win[LUMO_AI_WINDOW_LEN][LUMO_AI_CHANNELS];
         lumo_wear_mode_t wear_mode = LUMO_WEAR_WRIST_BAND;
         portENTER_CRITICAL(lock);
         band_slot_update_diagnostic(slot, diag.state, diag.sequence, diag.age_ms,

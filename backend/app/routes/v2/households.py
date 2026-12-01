@@ -15,9 +15,9 @@ from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import ElderProfile, Household, HouseholdMember, LumoHub, SafetyIncident, VoiceMessage
-from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, require_member_or_403
+from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, require_household_access_or_403, require_member_or_403
 from app.routes.v2._hub_helpers import build_sync_config, serialize_bands, serialize_checkin_summary, serialize_hub
-from app.schemas.v2 import Contract
+from app.schemas.v2 import Contract, validate_phone_optional
 from app.schemas.v2.household import ElderCreate, ElderRead, HouseholdCreate, HouseholdRead, validate_iana_timezone
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
@@ -41,6 +41,11 @@ class HouseholdPatch(Contract):
     def _check_tz(cls, value: str | None) -> str | None:
         return validate_iana_timezone(value) if value is not None else None
 
+    @field_validator("neighbor_phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
+
 
 class JoinInvite(Contract):
     invite_code: str = Field(pattern=r"^[0-9]{6}$")
@@ -56,6 +61,11 @@ class ElderPatch(Contract):
     phone: str | None = Field(None, max_length=20)
     gender: str | None = Field(None, pattern=r"^(male|female|other)$")
     mobility_group: str | None = Field(None, pattern=r"^(independent|rehab|assisted)$")
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
 
 
 @router.get("/households", response_model=list[HouseholdRead])
@@ -75,7 +85,7 @@ def post_household(body: HouseholdCreate, user: User = Depends(get_current_v2_us
 async def patch_household(
     household_id: int, body: HouseholdPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)
 ):
-    require_member_or_403(db, household_id, user.id, owner=True)
+    require_household_access_or_403(db, household_id, user.id, level="owner", lock=True)
     household = db.get(Household, household_id)
     if household is None:
         raise V2ApiError(404, "HOUSEHOLD_NOT_FOUND", "Không tìm thấy hộ gia đình.")
@@ -84,13 +94,7 @@ async def patch_household(
         setattr(household, field, value)
     household.updated_at = datetime.now(timezone.utc)
     if "ios_critical_alerts_enabled" in updates:
-        append_audit(
-            db,
-            "HOUSEHOLD_CRITICAL_ALERTS_UPDATED",
-            actor_user_id=user.id,
-            household_id=household_id,
-            metadata={"enabled": bool(household.ios_critical_alerts_enabled)},
-        )
+        append_audit(db, "HOUSEHOLD_CRITICAL_ALERTS_UPDATED", actor_user_id=user.id, household_id=household_id, metadata={"enabled": bool(household.ios_critical_alerts_enabled)})
     hub = db.scalar(select(LumoHub).where(LumoHub.household_id == household_id))
     sync_msg = build_sync_config(db, hub, household) if hub is not None else None
     db.commit()
@@ -102,7 +106,7 @@ async def patch_household(
 
 @router.get("/households/{household_id}/overview")
 def get_overview(household_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, household_id, user.id)
+    require_household_access_or_403(db, household_id, user.id, level="read")
     household = db.get(Household, household_id)
     if household is None:
         raise V2ApiError(404, "HOUSEHOLD_NOT_FOUND", "Không tìm thấy hộ gia đình.")
@@ -211,7 +215,7 @@ def join_household(body: JoinInvite, request: Request, user: User = Depends(get_
 @router.post("/households/{household_id}/transfer-owner")
 def transfer_owner(household_id: int, body: TransferOwner, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     db.scalar(select(Household.id).where(Household.id == household_id).with_for_update())
-    current_owner = require_member_or_403(db, household_id, user.id, owner=True)
+    current_owner = require_member_or_403(db, household_id, user.id, owner=True, lock=True)
     target = db.scalar(
         select(HouseholdMember)
         .where(HouseholdMember.household_id == household_id, HouseholdMember.user_id == body.user_id)
@@ -231,7 +235,7 @@ def transfer_owner(household_id: int, body: TransferOwner, user: User = Depends(
 @router.delete("/households/{household_id}/members/{uid}")
 def remove_member(household_id: int, uid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     db.scalar(select(Household.id).where(Household.id == household_id).with_for_update())
-    caller = require_member_or_403(db, household_id, user.id, owner=(uid != user.id))
+    caller = require_member_or_403(db, household_id, user.id, owner=(uid != user.id), lock=True)
     target = db.scalar(
         select(HouseholdMember).where(HouseholdMember.household_id == household_id, HouseholdMember.user_id == uid).with_for_update()
     )
@@ -252,13 +256,13 @@ def remove_member(household_id: int, uid: int, user: User = Depends(get_current_
 
 @router.get("/households/{household_id}/elders", response_model=list[ElderRead])
 def list_elders(household_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, household_id, user.id)
+    require_household_access_or_403(db, household_id, user.id, level="read")
     return list(db.scalars(select(ElderProfile).where(ElderProfile.household_id == household_id).order_by(ElderProfile.id)))
 
 
 @router.post("/households/{household_id}/elders", response_model=ElderRead, status_code=status.HTTP_201_CREATED)
 def create_elder(household_id: int, body: ElderCreate, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, household_id, user.id, owner=True)
+    require_household_access_or_403(db, household_id, user.id, level="owner")
     elder = ElderProfile(household_id=household_id, **body.model_dump())
     db.add(elder)
     db.commit()
@@ -266,12 +270,17 @@ def create_elder(household_id: int, body: ElderCreate, user: User = Depends(get_
     return elder
 
 
-@router.patch("/elders/{eid}", response_model=ElderRead)
-def patch_elder(eid: int, body: ElderPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
+def _owned_elder(db: Session, eid: int, user_id: int) -> ElderProfile:
     elder = db.get(ElderProfile, eid)
     if elder is None:
         raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân.")
-    require_member_or_403(db, elder.household_id, user.id, owner=True)
+    require_household_access_or_403(db, elder.household_id, user_id, level="owner", lock=True)
+    return elder
+
+
+@router.patch("/elders/{eid}", response_model=ElderRead)
+def patch_elder(eid: int, body: ElderPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
+    elder = _owned_elder(db, eid, user.id)
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(elder, field, value)
     elder.updated_at = datetime.now(timezone.utc)
@@ -282,10 +291,7 @@ def patch_elder(eid: int, body: ElderPatch, user: User = Depends(get_current_v2_
 
 @router.delete("/elders/{eid}")
 def delete_elder(eid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    elder = db.get(ElderProfile, eid)
-    if elder is None:
-        raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân.")
-    require_member_or_403(db, elder.household_id, user.id, owner=True)
+    elder = _owned_elder(db, eid, user.id)
     db.delete(elder)
     db.commit()
     return {"status": "deleted"}

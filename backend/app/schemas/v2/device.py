@@ -31,3 +31,14 @@ class BandPair(Contract):
     ble_mac: str = Field(pattern=r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
     wear_mode: Literal["wrist_band", "chest_pendant"] = "wrist_band"
     elder_profile_id: int | None = Field(None, gt=0)
+
+
+class HubSettingsPatch(Contract):
+    speaker_volume: int | None = Field(None, ge=0, le=100)
+    led_brightness: int | None = Field(None, ge=0, le=100)
+    grace_period_sec: int | None = Field(None, ge=10, le=30)
+
+
+class BandPatch(Contract):
+    elder_profile_id: int | None = Field(None, gt=0)
+    wear_mode: str | None = Field(None, pattern=r"^(wrist_band|chest_pendant)$")

@@ -22,8 +22,10 @@ from app.services.tts_service import (
     SAMPLE_RATE_HZ,
     cached_pcm,
     pcm_to_wav_bytes,
+    synthesize_pcm,
     tts_queue,
 )
+from app.services.v2.ai_clients import get_gemini_client, get_groq_client
 from app.models.user import User
 from app.utils.timezone import local_now
 
@@ -35,37 +37,6 @@ executor = ThreadPoolExecutor(max_workers=4)
 # LOGGING
 # =========================
 lumo_logger = logging.getLogger("LumoApp")
-if not lumo_logger.handlers:
-    handler = logging.FileHandler(settings.LUMO_LOG_PATH, encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    lumo_logger.addHandler(handler)
-    lumo_logger.setLevel(logging.INFO)
-
-# =========================
-# CLIENTS (lazy init)
-# =========================
-_client_gemini = None
-_client_groq = None
-
-
-def get_gemini_client():
-    global _client_gemini
-    if _client_gemini is None:
-        if not settings.GEMINI_API_KEY:
-            raise ValueError("GEMINI_API_KEY not set")
-        from google import genai
-        _client_gemini = genai.Client(api_key=settings.GEMINI_API_KEY)
-    return _client_gemini
-
-
-def get_groq_client():
-    global _client_groq
-    if _client_groq is None:
-        if not settings.GROQ_API_KEY:
-            raise ValueError("GROQ_API_KEY not set")
-        from groq import Groq
-        _client_groq = Groq(api_key=settings.GROQ_API_KEY)
-    return _client_groq
 
 
 # =========================
@@ -132,22 +103,9 @@ def _needs_web_search(query: str) -> bool:
     return any(kw in lowered for kw in _SEARCH_KEYWORDS)
 
 
-def get_lumo_history_string(file_path: str, limit: int = 20) -> str:
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            lines = f.readlines()
-        history_lines = []
-        for line in lines:
-            line = line.strip()
-            if "- INFO - user:" in line:
-                history_lines.append(f"Người dùng: {line.split('- INFO - user:')[-1].strip()}")
-            elif "- INFO - Lumo:" in line:
-                history_lines.append(f"LUMO: {line.split('- INFO - Lumo:')[-1].strip()}")
-        return "\n".join(history_lines[-(limit * 2) :]) if history_lines else ""
-    except FileNotFoundError:
-        return f"Error: File {file_path} not found."
-    except Exception as e:
-        return f"Error: {str(e)}"
+def get_lumo_history_string(_file_path: str = "", limit: int = 20) -> str:
+    # Shared disk log persistence removed for cross-user privacy isolation.
+    return ""
 
 
 def _search_web_text(query: str) -> str:
@@ -176,7 +134,6 @@ def _search_web_text(query: str) -> str:
 def _build_lumo_prompt(text: str, search_result: str | None = None) -> str:
     now = local_now()
     date_now = f"thời gian ngày {now.day} tháng {now.month} năm {now.year}"
-    history = get_lumo_history_string(settings.LUMO_LOG_PATH, limit=40)
     context = f"- {search_result}\n" if search_result else ""
     return f"""[SYSTEM INSTRUCTIONS]
 Bạn là LUMO, một trợ lý ảo AI thân thiện, ấm áp và luôn sẵn sàng giúp đỡ mọi người, được tạo ra bởi công ty Luminos Tech.
@@ -205,7 +162,7 @@ Bạn là LUMO, một trợ lý ảo AI thân thiện, ấm áp và luôn sẵn 
 
 [CHAT HISTORY]
 Dựa vào lịch sử hội thoại để hiểu ngữ cảnh và cảm xúc của người dùng. Trả lời phù hợp với tình huống, không máy móc hay lặp lại.
-{history}
+
 
 [USER QUERY]
 Người dùng: {text}
@@ -311,7 +268,7 @@ async def update_tts_settings(
     return tts_queue.update_tts_settings(body.model_dump())
 
 
-@router.get("/tts-preview", tags=["LUMO"], response_class=Response)
+@router.get("/tts-preview", tags=["LUMO"], response_class=Response, dependencies=[Depends(get_current_active_user)])
 async def lumo_tts_preview(
     text: str = Query(..., min_length=1, max_length=500),
     voice_name: str = Query("Kore"),
@@ -329,13 +286,13 @@ async def lumo_tts_preview(
         content=audio_bytes,
         media_type=mime,
         headers={
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "private, max-age=300",
             "Content-Length": str(len(audio_bytes)),
         },
     )
 
 
-@router.get("/version1", tags=["LUMO Versions"])
+@router.get("/version1", tags=["LUMO Versions"], dependencies=[Depends(get_current_active_user)])
 async def lumo_version1(
     idLumo: int = 1,
     textLumoCallServer: str = Query(..., min_length=1),
@@ -354,8 +311,6 @@ async def lumo_version1(
             ),
         )
     )
-    lumo_logger.info(f"user: {textLumoCallServer}")
-    lumo_logger.info(f"Lumo: {response.text}")
     return {
         "idLumo": idLumo,
         "assistant_name": assistant_name,
@@ -363,7 +318,7 @@ async def lumo_version1(
     }
 
 
-@router.get("/version2", tags=["LUMO Versions"])
+@router.get("/version2", tags=["LUMO Versions"], dependencies=[Depends(get_current_active_user)])
 async def lumo_version2(
     idLumo: int = 1,
     textLumoCallServer: str = Query(..., min_length=1),
@@ -379,8 +334,6 @@ async def lumo_version2(
         ).text
 
     response_text = await _run_sync_in_executor(_call)
-    lumo_logger.info(f"user: {textLumoCallServer}")
-    lumo_logger.info(f"Lumo: {response_text}")
     return {
         "idLumo": idLumo,
         "assistant_name": assistant_name,
@@ -388,14 +341,14 @@ async def lumo_version2(
     }
 
 
-@router.get("/version3", tags=["LUMO Versions"])
+@router.get("/version3", tags=["LUMO Versions"], dependencies=[Depends(get_current_active_user)])
 async def lumo_version3(
     idLumo: int = 1,
     textLumoCallServer: str = Query(..., min_length=1),
     assistant_name: str = "LUMO",
 ):
     if not settings.PERPLEXITY_API_KEY:
-        raise ValueError("PERPLEXITY_API_KEY not set")
+        raise HTTPException(status_code=503, detail="Perplexity provider is not configured")
 
     prompt = _build_lumo_prompt(textLumoCallServer)
     url = "https://api.perplexity.ai/v1/sonar"
@@ -417,8 +370,6 @@ async def lumo_version3(
         return resp.json()["choices"][0]["message"]["content"]
 
     response_text = await _run_sync_in_executor(_call)
-    lumo_logger.info(f"user: {textLumoCallServer}")
-    lumo_logger.info(f"Lumo: {response_text}")
     return {
         "idLumo": idLumo,
         "assistant_name": assistant_name,
@@ -426,7 +377,7 @@ async def lumo_version3(
     }
 
 
-@router.post("/wakeword/verify", tags=["LUMO Wakeword"])
+@router.post("/wakeword/verify", tags=["LUMO Wakeword"], dependencies=[Depends(get_current_active_user)])
 async def lumo_wakeword_verify(audio: UploadFile = File(...)):
     pid = os.getpid()
     suffix = os.path.splitext(audio.filename or "audio.wav")[-1] or ".wav"
@@ -452,9 +403,7 @@ async def lumo_wakeword_verify(audio: UploadFile = File(...)):
         transcription = await _run_sync_in_executor(_stt)
         matched_phrase = _match_wakeword(transcription)
         verified = matched_phrase is not None
-        lumo_logger.info(
-            f"[WAKEWORD] transcription='{transcription}' verified={verified} matched={matched_phrase}"
-        )
+        lumo_logger.info("[WAKEWORD] verified=%s", verified)
 
         return {
             "verified": verified,
@@ -462,8 +411,8 @@ async def lumo_wakeword_verify(audio: UploadFile = File(...)):
             "matched_phrase": matched_phrase,
         }
     except Exception as e:
-        lumo_logger.error(f"[WAKEWORD] Verify error: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Wakeword verify error: {str(e)}")
+        lumo_logger.error("[WAKEWORD] Verify error: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Wakeword verification failed")
     finally:
         if os.path.exists(tmp_in):
             os.unlink(tmp_in)
@@ -504,7 +453,6 @@ async def lumo_audio(request: Request, audio: UploadFile = File(...)):
 
             lumo_logger.info("[AUDIO] STT start")
             stt_text = await _run_sync_in_executor(_stt)
-            lumo_logger.info(f"[AUDIO] STT result: '{stt_text}'")
             if not stt_text:
                 lumo_logger.error("[AUDIO] STT returned empty")
                 raise HTTPException(status_code=422, detail="STT returned empty text")
@@ -513,7 +461,6 @@ async def lumo_audio(request: Request, audio: UploadFile = File(...)):
             if _needs_web_search(stt_text):
                 lumo_logger.info("[AUDIO] Search web start")
                 search_result = await _run_sync_in_executor(_search_web_text, stt_text)
-                lumo_logger.info(f"[AUDIO] Search done: '{search_result}'")
 
             prompt = _build_lumo_prompt(stt_text, search_result)
             gemini_cli = get_gemini_client()
@@ -526,20 +473,17 @@ async def lumo_audio(request: Request, audio: UploadFile = File(...)):
 
             lumo_logger.info("[AUDIO] TTT start")
             v2_answer = await _run_sync_in_executor(_ttt)
-            lumo_logger.info(f"[AUDIO] TTT result: '{v2_answer}'")
             if not v2_answer:
                 lumo_logger.error("[AUDIO] TTT returned empty")
-                raise HTTPException(status_code=500, detail="version2 returned empty response")
+                raise HTTPException(status_code=500, detail="AI response generation failed")
 
-            lumo_logger.info("[AUDIO] Fast TTS/cache start")
-            _, pcm_bytes = await _run_sync_in_executor(cached_pcm, v2_answer, "Kore")
-            lumo_logger.info(f"[AUDIO] TTS done: pcm={len(pcm_bytes)} bytes")
+            lumo_logger.info("[AUDIO] Fast TTS start")
+            pcm_bytes = await _run_sync_in_executor(synthesize_pcm, v2_answer, "Kore")
+            lumo_logger.info("[AUDIO] TTS done: pcm=%d bytes", len(pcm_bytes))
 
             return stt_text, v2_answer, pcm_bytes
 
         stt_text, v2_answer, pcm_bytes = await _run_pipeline()
-        lumo_logger.info(f"user: {stt_text}")
-        lumo_logger.info(f"Lumo: {v2_answer}")
 
         if want_pcm:
             return Response(
@@ -574,8 +518,8 @@ async def lumo_audio(request: Request, audio: UploadFile = File(...)):
     except HTTPException:
         raise
     except Exception as e:
-        lumo_logger.error(f"[AUDIO] Pipeline error: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Pipeline error: {str(e)}")
+        lumo_logger.error("[AUDIO] Pipeline error: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Audio pipeline error")
     finally:
         if os.path.exists(tmp_in):
             os.unlink(tmp_in)

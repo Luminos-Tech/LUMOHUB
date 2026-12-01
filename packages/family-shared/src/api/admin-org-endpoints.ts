@@ -17,6 +17,7 @@ import { VapidPublicKeyResponseSchema, type VapidPublicKeyResponse } from "../sc
 import { HouseholdReadSchema, type HouseholdRead } from "../schemas/household.ts";
 import { type IncidentResolveRequest, type IncidentStatus } from "../schemas/incident.ts";
 import {
+  OrgInviteResponseSchema,
   OrgDashboardReadSchema,
   OrgIncidentReadSchema,
   OrgMemberReadSchema,
@@ -91,6 +92,10 @@ export function createAdminOrgEndpoints(http: HttpRequester) {
         method: "PATCH",
         body: payload,
       }),
+    createOrgInvite: (orgId: number, payload: { email: string; role?: OrgMemberAdd["role"] }) =>
+      http.requestJson(`/orgs/${orgId}/invites`, OrgInviteResponseSchema, { method: "POST", body: payload }),
+    joinOrg: (inviteCode: string): Promise<OrganizationRead> =>
+      http.requestJson("/orgs/join", OrganizationReadSchema, { method: "POST", body: { invite_code: inviteCode } }),
     listOrgMembers: (orgId: number): Promise<OrgMemberRead[]> =>
       http.requestJson(`/orgs/${orgId}/members`, z.array(OrgMemberReadSchema)),
     upsertOrgMember: (orgId: number, payload: OrgMemberAdd): Promise<OrgMemberRead> =>

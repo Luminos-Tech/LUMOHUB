@@ -7,21 +7,34 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.crud.v2.household import require_household_access
 from app.crud.v2.incident import IncidentConflict, claim_incident, resolve_incident
 from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
-from app.models.v2 import HouseholdMember, SafetyIncident
-from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_member_or_403
+from app.models.v2 import SafetyIncident
+from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_household_access_or_403
 from app.schemas.v2.incident import IncidentRead, IncidentResolve
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(tags=["v2-incidents"])
 
 
+def _load_incident_for_care(db: Session, iid: int, user_id: int) -> SafetyIncident:
+    target = db.get(SafetyIncident, iid)
+    if target is None:
+        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố.")
+    try:
+        require_household_access(db, target.household_id, user_id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố.") from exc
+    require_household_access_or_403(db, target.household_id, user_id, level="care")
+    return target
+
+
 @router.get("/households/{household_id}/incidents", response_model=list[IncidentRead])
 def list_incidents(household_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, household_id, user.id)
+    require_household_access_or_403(db, household_id, user.id, level="read")
     return list(
         db.scalars(
             select(SafetyIncident)
@@ -34,11 +47,7 @@ def list_incidents(household_id: int, user: User = Depends(get_current_v2_user),
 
 @router.post("/incidents/{iid}/claim-check", response_model=IncidentRead)
 async def claim_check_incident(iid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    target = db.scalar(select(SafetyIncident).join(
-        HouseholdMember, HouseholdMember.household_id == SafetyIncident.household_id
-    ).where(SafetyIncident.id == iid, HouseholdMember.user_id == user.id))
-    if target is None:
-        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố.")
+    target = _load_incident_for_care(db, iid, user.id)
     now = datetime.now(timezone.utc)
     try:
         inc = claim_incident(db, target.household_id, user.id, iid, now)
@@ -82,11 +91,7 @@ async def resolve_safety_incident(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    target = db.scalar(select(SafetyIncident).join(
-        HouseholdMember, HouseholdMember.household_id == SafetyIncident.household_id
-    ).where(SafetyIncident.id == iid, HouseholdMember.user_id == user.id))
-    if target is None:
-        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố.")
+    target = _load_incident_for_care(db, iid, user.id)
     now = datetime.now(timezone.utc)
     try:
         inc = resolve_incident(db, target.household_id, user.id, iid, body, now)

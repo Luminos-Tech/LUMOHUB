@@ -48,9 +48,7 @@ uint16_t lumo_band_step_update(lumo_band_step_detector_t *det,
         det->peak_armed = false;
         if (det->last_step_ms == 0ULL ||
             (now_ms >= det->last_step_ms && (now_ms - det->last_step_ms) >= STEP_MIN_INTERVAL_MS)) {
-            if (det->steps < UINT16_MAX) {
-                det->steps++;
-            }
+            det->steps = (uint16_t)(det->steps + 1U);
             det->last_step_ms = now_ms;
         }
     }
@@ -147,7 +145,7 @@ uint8_t lumo_band_fall_fsm_step(lumo_band_fall_fsm_t *f, bool sensor_online,
                                 float accel_g, float gyro_dps, uint64_t now_ms, uint32_t dt_ms)
 {
     if (!f) return 4U;
-    if (!sensor_online) { f->state = 4U; return f->state; }
+    if (!sensor_online) { f->freefall_seen = false; f->state = 4U; return f->state; }
     const bool moving = accel_g > 1.5f || gyro_dps > 50.0f;
     const bool still = accel_g >= 0.85f && accel_g <= 1.15f && gyro_still(gyro_dps);
 
@@ -156,8 +154,17 @@ uint8_t lumo_band_fall_fsm_step(lumo_band_fall_fsm_t *f, bool sensor_online,
     case 0U:
     case 1U:
         f->state = moving ? 1U : 0U;
-        if (accel_g >= LUMO_BAND_FALL_IMPACT_G) {
-            f->state = 2U; f->impact_ms = now_ms; f->still_ms = 0; f->move_samples = 0;
+        if (accel_g > 0.0f && accel_g < LUMO_BAND_BURST_FREEFALL_G) {
+            f->freefall_ms = now_ms;
+            f->freefall_seen = true;
+        }
+        if (f->freefall_seen && now_ms - f->freefall_ms > 1000U) f->freefall_seen = false;
+        if (f->freefall_seen && accel_g >= LUMO_BAND_FALL_IMPACT_G) {
+            f->freefall_seen = false;
+            f->state = 2U;
+            f->impact_ms = now_ms;
+            f->still_ms = 0;
+            f->move_samples = 0;
         }
         break;
     case 2U:

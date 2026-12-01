@@ -1,3 +1,4 @@
+import { VoiceQuietHoursConfirmation } from "./VoiceQuietHoursConfirmation";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Linking, View } from "react-native";
 import { Mic, Square, Trash2 } from "lucide-react-native";
@@ -206,7 +207,6 @@ export function VoiceSlotSheetModal({
   const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
   const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã lưu trên Hub" : "Đang chờ đồng bộ";
   const scripts = slot && slot.samplePhrases.length > 0 ? slot.samplePhrases : slot ? [slot.samplePhrase] : [];
-
   return (
     <SettingsSheetModal
       visible={visible && slot !== null}
@@ -222,7 +222,6 @@ export function VoiceSlotSheetModal({
             </AppText>
             <StatusBadge tone={syncTone} label={syncLabel} />
           </SurfaceCard>
-
           <VoiceSampleScriptCard
             scripts={scripts}
             selectedIdx={selectedScriptIdx}
@@ -287,17 +286,7 @@ export function VoiceSlotSheetModal({
             </TouchButton>
           ) : null}
 
-          {quietConfirm ? (
-            <SurfaceCard tone="warn" style={{ gap: 10 }}>
-              <AppText variant="label">
-                Hiện đang trong Giờ yên tĩnh ban đêm. Bạn có muốn phát bản thu này ngay không?
-              </AppText>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TouchButton style={{ flex: 1 }} onPress={() => void handlePlayOnHub(true)}>Vẫn phát ngay</TouchButton>
-                <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => setQuietConfirm(false)}>Để sau</TouchButton>
-              </View>
-            </SurfaceCard>
-          ) : null}
+          {quietConfirm ? <VoiceQuietHoursConfirmation onPlay={() => void handlePlayOnHub(true)} onCancel={() => setQuietConfirm(false)} /> : null}
 
           {feedback ? (
             <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 12 }}>

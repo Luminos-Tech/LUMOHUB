@@ -15,6 +15,7 @@ typedef struct
 } wifi_network_info_t;
 
 bool wifi_try_connect_saved(int timeout_ms);
+bool wifi_has_saved_credentials(void);
 bool wifi_save_credentials(const char *ssid, const char *pass);
 bool wifi_load_credentials(char *ssid, int ssid_len, char *pass, int pass_len);
 

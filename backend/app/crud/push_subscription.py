@@ -24,6 +24,8 @@ def upsert_subscription(
 
     now = datetime.now(timezone.utc)
     if existing:
+        if existing.is_active and existing.user_id != user_id:
+            raise PermissionError("PUSH_SUBSCRIPTION_CONFLICT")
         existing.user_id = user_id
         existing.p256dh = p256dh
         existing.auth = auth

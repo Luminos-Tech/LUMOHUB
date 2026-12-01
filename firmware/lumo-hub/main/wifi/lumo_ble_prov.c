@@ -29,6 +29,7 @@
 #define PROV_BTN_GPIO           GPIO_NUM_42
 #define PROV_FORCE_PORTAL_MS    2000ULL
 #define PROV_DONE_BIT           BIT0
+#define PROV_ENDED_BIT          BIT1
 
 static const char *TAG = "BLE_PROV";
 
@@ -41,17 +42,18 @@ static const uint8_t s_prov_service_uuid[16] = {
 typedef struct {
     lumo_ble_prov_fsm_t fsm;
     EventGroupHandle_t ev_group;
-    bool prov_ended;
+    wifi_sta_config_t pending;
+    portMUX_TYPE fsm_lock;
 } prov_ctx_t;
 
 static uint64_t now_ms(void) { return (uint64_t)(esp_timer_get_time() / 1000ULL); }
 
-static void finish_if_terminal(prov_ctx_t *ctx)
+static lumo_prov_action_t step_provisioning(prov_ctx_t *ctx, lumo_prov_event_t event, uint64_t ts)
 {
-    if (ctx->fsm.state == LUMO_PROV_STATE_STA_READY ||
-        ctx->fsm.state == LUMO_PROV_STATE_PORTAL_FALLBACK) {
-        xEventGroupSetBits(ctx->ev_group, PROV_DONE_BIT);
-    }
+    portENTER_CRITICAL(&ctx->fsm_lock);
+    const lumo_prov_action_t action = lumo_ble_prov_fsm_step(&ctx->fsm, event, ts);
+    portEXIT_CRITICAL(&ctx->fsm_lock);
+    return action;
 }
 
 static void apply_prov_action(prov_ctx_t *ctx, lumo_prov_action_t act)
@@ -60,7 +62,7 @@ static void apply_prov_action(prov_ctx_t *ctx, lumo_prov_action_t act)
         ESP_LOGW(TAG, "Wi-Fi credentials rejected; resetting BLE provisioning SM for retry");
         (void)wifi_prov_mgr_reset_sm_state_on_failure();
     } else if (act == LUMO_PROV_ACT_HANDOFF_STA || act == LUMO_PROV_ACT_START_PORTAL_FALLBACK) {
-        finish_if_terminal(ctx);
+        xEventGroupSetBits(ctx->ev_group, PROV_DONE_BIT);
     }
 }
 
@@ -98,56 +100,54 @@ static void prov_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
         switch (id) {
         case WIFI_PROV_CRED_RECV: {
             const wifi_sta_config_t *sta = (const wifi_sta_config_t *)data;
-            if (sta != NULL) {
-                char ssid_buf[sizeof(sta->ssid) + 1U];
-                char pass_buf[sizeof(sta->password) + 1U];
-                memcpy(ssid_buf, sta->ssid, sizeof(sta->ssid));
-                ssid_buf[sizeof(sta->ssid)] = '\0';
-                memcpy(pass_buf, sta->password, sizeof(sta->password));
-                pass_buf[sizeof(sta->password)] = '\0';
-                ESP_LOGI(TAG, "Received BLE Sec1 Wi-Fi SSID (len=%u)", (unsigned)strlen(ssid_buf));
-                (void)wifi_manager_sync_provisioned_credentials(ssid_buf, pass_buf);
-                memset(pass_buf, 0, sizeof(pass_buf));
-            }
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_CRED_RECV, now_ms());
+            if (sta) ctx->pending = *sta;
+            act = step_provisioning(ctx, LUMO_PROV_EV_CRED_RECV, now_ms());
             break;
         }
         case WIFI_PROV_CRED_FAIL:
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_CRED_FAIL, now_ms());
+            act = step_provisioning(ctx, LUMO_PROV_EV_CRED_FAIL, now_ms());
             break;
-        case WIFI_PROV_CRED_SUCCESS:
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_CRED_SUCCESS, now_ms());
+        case WIFI_PROV_CRED_SUCCESS: {
+            char ssid[sizeof(ctx->pending.ssid) + 1U] = {0};
+            char pass[sizeof(ctx->pending.password) + 1U] = {0};
+            memcpy(ssid, ctx->pending.ssid, sizeof(ctx->pending.ssid));
+            memcpy(pass, ctx->pending.password, sizeof(ctx->pending.password));
+            (void)wifi_manager_sync_provisioned_credentials(ssid, pass);
+            memset(pass, 0, sizeof(pass));
+            memset(&ctx->pending, 0, sizeof(ctx->pending));
+            act = step_provisioning(ctx, LUMO_PROV_EV_CRED_SUCCESS, now_ms());
             break;
+        }
         case WIFI_PROV_END:
-            ctx->prov_ended = true;
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_PROV_END, now_ms());
+            act = step_provisioning(ctx, LUMO_PROV_EV_PROV_END, now_ms());
             break;
         default:
             break;
         }
     } else if (base == PROTOCOMM_TRANSPORT_BLE_EVENT) {
         if (id == PROTOCOMM_TRANSPORT_BLE_CONNECTED) {
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_BLE_CONNECTED, now_ms());
+            act = step_provisioning(ctx, LUMO_PROV_EV_BLE_CONNECTED, now_ms());
         }
     } else if (base == PROTOCOMM_SECURITY_SESSION_EVENT) {
         if (id == PROTOCOMM_SECURITY_SESSION_SETUP_OK) {
             ESP_LOGI(TAG, "BLE Sec1 Curve25519 + PoP verified");
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_SEC1_AUTH_OK, now_ms());
+            act = step_provisioning(ctx, LUMO_PROV_EV_SEC1_AUTH_OK, now_ms());
         } else if (id == PROTOCOMM_SECURITY_SESSION_CREDENTIALS_MISMATCH ||
                    id == PROTOCOMM_SECURITY_SESSION_INVALID_SECURITY_PARAMS) {
             ESP_LOGW(TAG, "BLE Sec1 PoP authentication failed (event=%ld)", (long)id);
-            act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_SEC1_AUTH_FAIL, now_ms());
+            act = step_provisioning(ctx, LUMO_PROV_EV_SEC1_AUTH_FAIL, now_ms());
         }
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        act = lumo_ble_prov_fsm_step(&ctx->fsm, LUMO_PROV_EV_STA_GOT_IP, now_ms());
+        act = step_provisioning(ctx, LUMO_PROV_EV_STA_GOT_IP, now_ms());
     }
     apply_prov_action(ctx, act);
+    if (base == WIFI_PROV_EVENT && id == WIFI_PROV_END) xEventGroupSetBits(ctx->ev_group, PROV_ENDED_BIT);
 }
 
 lumo_prov_state_t lumo_ble_prov_run(const lumo_hub_config_t *cfg, uint32_t timeout_ms)
 {
     uint32_t eff_timeout = (timeout_ms > 0U) ? timeout_ms : LUMO_PROV_DEFAULT_TIMEOUT_MS;
-    prov_ctx_t ctx = {0};
+    prov_ctx_t ctx = {.fsm_lock = portMUX_INITIALIZER_UNLOCKED};
     lumo_ble_prov_fsm_init(&ctx.fsm, eff_timeout);
 
     bool enabled = false;
@@ -206,19 +206,16 @@ lumo_prov_state_t lumo_ble_prov_run(const lumo_hub_config_t *cfg, uint32_t timeo
     (void)wifi_prov_mgr_endpoint_register("lumo-info", lumo_info_ep_handler, (void *)cfg);
 
     ESP_LOGI(TAG, "BLE Provisioning Sec1 active: name=%s (hold GPIO42 >=2s for Portal)", service_name);
-    (void)gpio_reset_pin(PROV_BTN_GPIO);
-    (void)gpio_set_direction(PROV_BTN_GPIO, GPIO_MODE_INPUT);
-    (void)gpio_set_pull_mode(PROV_BTN_GPIO, GPIO_PULLUP_ONLY);
     uint64_t btn_down_ms = 0;
     while ((xEventGroupWaitBits(ctx.ev_group, PROV_DONE_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(100)) &
             PROV_DONE_BIT) == 0) {
         uint64_t t = now_ms();
-        lumo_prov_action_t act = lumo_ble_prov_fsm_step(&ctx.fsm, LUMO_PROV_EV_TICK, t);
+        lumo_prov_action_t act = step_provisioning(&ctx, LUMO_PROV_EV_TICK, t);
         if (gpio_get_level(PROV_BTN_GPIO) == 0) {
             if (btn_down_ms == 0) btn_down_ms = t;
             else if ((t - btn_down_ms) >= PROV_FORCE_PORTAL_MS) {
                 ESP_LOGW(TAG, "GPIO42 held >=2s -> switching to Captive Portal fallback");
-                act = lumo_ble_prov_fsm_step(&ctx.fsm, LUMO_PROV_EV_FORCE_PORTAL, t);
+                act = step_provisioning(&ctx, LUMO_PROV_EV_FORCE_PORTAL, t);
             }
         } else {
             btn_down_ms = 0;
@@ -226,9 +223,11 @@ lumo_prov_state_t lumo_ble_prov_run(const lumo_hub_config_t *cfg, uint32_t timeo
         apply_prov_action(&ctx, act);
     }
 
-    if (!ctx.prov_ended) {
+    if (!(xEventGroupGetBits(ctx.ev_group) & PROV_ENDED_BIT)) {
         (void)wifi_prov_mgr_stop_provisioning();
+        (void)xEventGroupWaitBits(ctx.ev_group, PROV_ENDED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(3000));
     }
+    memset(&ctx.pending, 0, sizeof(ctx.pending));
     wifi_prov_mgr_deinit();
     goto cleanup_done;
 

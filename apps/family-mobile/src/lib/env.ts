@@ -49,11 +49,21 @@ export function getApiOrigin(envOverride?: Record<string, string | undefined>): 
   return sanitizeServiceOrigin(raw, DEFAULT_LAN_API_ORIGIN);
 }
 
+export function getApiConfigError(): string | null {
+  try {
+    getApiOrigin();
+    return null;
+  } catch {
+    return "Bản cài đặt LUMO thiếu địa chỉ HTTPS hợp lệ. Vui lòng liên hệ đội hỗ trợ.";
+  }
+}
+
 export function getApiV2BaseUrl(envOverride?: Record<string, string | undefined>): string {
   return `${getApiOrigin(envOverride)}/api/v2`;
 }
 
 export function getWsBaseUrl(envOverride?: Record<string, string | undefined>): string {
+  const apiUrl = new URL(getApiOrigin(envOverride));
   const rawWs = envOverride
     ? envOverride["EXPO_PUBLIC_WS_URL"]
     : process.env.EXPO_PUBLIC_WS_URL;
@@ -63,6 +73,7 @@ export function getWsBaseUrl(envOverride?: Record<string, string | undefined>): 
       const parsed = new URL(trimmed);
       if (
         parsed.port !== "5000" &&
+        parsed.hostname === apiUrl.hostname &&
         !LEGACY_HOSTS.some((h) => parsed.hostname.toLowerCase() === h) &&
         (isReleaseBundle() ? parsed.protocol === "wss:" : parsed.protocol === "ws:" || parsed.protocol === "wss:")
       ) {
@@ -72,7 +83,6 @@ export function getWsBaseUrl(envOverride?: Record<string, string | undefined>): 
       // Fall through to derived origin
     }
   }
-  const apiUrl = new URL(getApiOrigin(envOverride));
   const wsProto = apiUrl.protocol === "https:" ? "wss:" : "ws:";
   return `${wsProto}//${apiUrl.host}`;
 }

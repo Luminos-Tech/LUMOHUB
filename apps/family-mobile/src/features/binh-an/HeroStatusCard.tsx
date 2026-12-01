@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { dialPhoneSafe } from "@/lib/dial-phone";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useState } from "react";
+import { View } from "react-native";
 import {
   BatteryCharging,
   BatteryWarning,
@@ -40,13 +42,9 @@ export function HeroStatusCard({
   onOpenBandSheet,
 }: HeroStatusCardProps) {
   const { colors } = useLumoTheme();
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
   const [showWeekModal, setShowWeekModal] = useState(false);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const tz = overview.household.timezone;
   const hub = overview.hub;
@@ -215,7 +213,7 @@ export function HeroStatusCard({
                   variant="secondary"
                   style={{ flexGrow: 1, minWidth: 128 }}
                   icon={<Phone size={15} color={colors.accentInk} />}
-                  onPress={() => void Linking.openURL(`tel:${el.phone?.trim().replace(/\s+/g, "")}`).catch(() => {})}
+                  onPress={() => void dialPhoneSafe(el.phone?.trim().replace(/\s+/g, "")).catch(() => {})}
                 >
                   {`Gọi ${el.display_name}`}
                 </TouchButton>
@@ -225,7 +223,7 @@ export function HeroStatusCard({
                   variant="secondary"
                   style={{ flexGrow: 1, minWidth: 140, borderColor: colors.warn, backgroundColor: colors.warnSoft }}
                   icon={<ShieldAlert size={15} color={colors.warnInk} />}
-                  onPress={() => void Linking.openURL(`tel:${neighborPhone.replace(/\s+/g, "")}`).catch(() => {})}
+                  onPress={() => void dialPhoneSafe(neighborPhone.replace(/\s+/g, "")).catch(() => {})}
                 >
                   <AppText variant="label" color={colors.warnInk} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {`Nhờ ${neighborName}`}

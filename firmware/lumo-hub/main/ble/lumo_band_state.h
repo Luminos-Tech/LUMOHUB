@@ -9,6 +9,9 @@
 #include <stdint.h>
 
 #include "lumo_imu_ai.h"
+#ifdef ESP_PLATFORM
+#include "freertos/FreeRTOS.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -61,6 +64,7 @@ typedef struct {
     uint16_t steps;
     uint16_t prev_steps;
     uint64_t active_ms;
+    uint32_t activity_day;
     uint16_t activity_minutes;
     uint8_t battery;
     uint16_t magnitude_x100;
@@ -89,6 +93,10 @@ typedef struct {
 } lumo_band_slot_t;
 
 extern lumo_band_slot_t g_band_slots[LUMO_BAND_MAX_SLOTS];
+#ifdef ESP_PLATFORM
+extern portMUX_TYPE g_lumo_band_lock;
+#endif
+void lumo_band_slots_snapshot(lumo_band_slot_t slots[LUMO_BAND_MAX_SLOTS]);
 
 void lumo_band_slots_init(void);
 

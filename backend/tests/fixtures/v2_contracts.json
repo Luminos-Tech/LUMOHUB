@@ -60,6 +60,8 @@
     "PATCH /api/v2/orgs/{org_id}": {"request":{"ios_critical_alerts_enabled":true}},
     "GET /api/v2/orgs/{org_id}/members": {"response":[]},
     "POST /api/v2/orgs/{org_id}/members": {"request":{"email":"staff@example.com","role":"care_staff"}},
+    "POST /api/v2/orgs/{org_id}/invites": {"request":{"email":"staff@example.com","role":"care_staff"},"response":{"id":1,"organization_id":1,"invited_email":"staff@example.com","role":"care_staff","invite_code":"LUMO-ABCD1234","expires_at":"2026-12-05T00:00:00+00:00"}},
+    "POST /api/v2/orgs/join": {"request":{"invite_code":"LUMO-ABCD1234"},"response":{"id":1,"name":"Viện Dưỡng Lão An Tâm","slug":"an-tam-care","org_type":"nursing_home","timezone":"Asia/Ho_Chi_Minh","ios_critical_alerts_enabled":true,"is_active":true,"my_role":"care_staff"}},
     "DELETE /api/v2/orgs/{org_id}/members/{uid}": {},
     "GET /api/v2/orgs/{org_id}/households": {"response":[]},
     "POST /api/v2/orgs/{org_id}/households": {"request":{"name":"Phòng 201","timezone":"Asia/Ho_Chi_Minh","ios_critical_alerts_enabled":false}},
@@ -75,7 +77,7 @@
     "PATCH /api/v2/admin/users/{uid}": {"request":{"role":"user","is_active":false}},
     "GET /api/v2/admin/hubs": {"response":[]},
     "POST /api/v2/admin/hubs/{hub_id}/unclaim": {"response":{"status":"unclaimed","hub_id":10,"previous_household_id":1}},
-    "POST /api/v2/admin/hubs/{hub_id}/ota-update": {"request":{"url":"https://ota.example.com/fw/lumo-hub-2.2.0.bin","version":"2.2.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"response":{"status":"dispatched","hub_id":10,"version":"2.2.0","url":"https://ota.example.com/fw/lumo-hub-2.2.0.bin","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    "POST /api/v2/admin/hubs/{hub_id}/ota-update": {"request":{"url":"https://ota.luminostech.pro.vn/fw/lumo-hub-2.2.0.bin","version":"2.2.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"response":{"status":"dispatched","hub_id":10,"version":"2.2.0","url":"https://ota.luminostech.pro.vn/fw/lumo-hub-2.2.0.bin","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
   },
   "websocket": {
     "/ws/lumo": [
@@ -86,7 +88,7 @@
       {"type":"band_discovered","ble_mac":"AA:BB:CC:DD:EE:02","suggested_slot":2,"rssi_dbm":-48,"device_name":"LUMO Band v2","qr_payload":"LUMOBAND:AA:BB:CC:DD:EE:02"},
       {"type":"voice_sync_ack","voice_message_id":5,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"synced"},
       {"type":"sync_config","speaker_volume":80,"led_brightness":70,"grace_period_sec":20,"quiet_hours":{"enabled":true,"start":"21:30","end":"06:00"},"band_whitelist":[{"slot":1,"mac":"AA:BB:CC:DD:EE:01","wear_mode":"wrist_band"}]},
-      {"type":"ota_update","url":"https://ota.example.com/fw/lumo-hub-2.2.0.bin","version":"2.2.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      {"type":"ota_update","url":"https://ota.luminostech.pro.vn/fw/lumo-hub-2.2.0.bin","version":"2.2.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
       {"type":"play_voice_slot","slot_key":"medicine","volume":80},
       {"type":"speak","job_id":"...","audio_path":"/api/v2/device/tts/{job_id}","sample_rate":24000,"volume":80},
       {"type":"clear_alarm"},

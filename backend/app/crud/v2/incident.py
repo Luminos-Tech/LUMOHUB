@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models.v2 import ElderProfile, LumoBand, LumoHub, SafetyIncident
-from .household import require_member
+from .household import require_household_access
 
 class IncidentConflict(Exception):
     pass
@@ -50,7 +50,7 @@ def record_incident(db, household_id, *, incident_type, severity, client_event_u
     return existing, False
 
 def _lock_incident(db, household_id, user_id, incident_id):
-    require_member(db, household_id, user_id)
+    require_household_access(db, household_id, user_id, level="care", lock=True)
     incident = db.scalar(select(SafetyIncident).where(
         SafetyIncident.household_id == household_id, SafetyIncident.id == incident_id,
     ).with_for_update().execution_options(populate_existing=True))

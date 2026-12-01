@@ -31,6 +31,11 @@ export function EmergencyTakeoverModal() {
     incident: ActiveIncidentOverview;
     resolution: Resolution;
   } | null>(null);
+  useEffect(() => {
+    if (activeIncident?.id !== undefined) setResolvedResult((previous) =>
+      previous?.incident.id === activeIncident.id ? previous : null
+    );
+  }, [activeIncident?.id]);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -253,6 +258,7 @@ export function EmergencyTakeoverModal() {
     </ScrollView>
   );
 
+  const ModalSafeArea = isIos ? React.Fragment : SafeAreaProvider;
   return (
     <Modal
       visible={visible}
@@ -262,7 +268,7 @@ export function EmergencyTakeoverModal() {
         if (isStep3) setResolvedResult(null);
       }}
     >
-      <SafeAreaProvider>
+      <ModalSafeArea>
         <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
           {isIos ? (
             <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -272,7 +278,7 @@ export function EmergencyTakeoverModal() {
             <View style={{ flex: 1 }}>{scrollBody}</View>
           )}
         </SafeAreaView>
-      </SafeAreaProvider>
+      </ModalSafeArea>
     </Modal>
   );
 }

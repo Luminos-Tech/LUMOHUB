@@ -96,6 +96,7 @@ export function createFamilyApiClient(config: FamilyApiClientConfig) {
 
   return {
     setUnauthorizedHandler: (fn: (() => void) | null) => http.setUnauthorizedHandler(fn),
+    fetchVoiceBlob: (voiceId: number) => http.requestBlob(`/voice-messages/${voiceId}/stream`),
     voiceStreamUrl: (voiceId: number): string => `${http.baseUrl}/voice-messages/${voiceId}/stream`,
 
     login: async (payload: LoginRequest): Promise<AuthResult> =>

@@ -24,8 +24,10 @@ bool lumo_semver_parse(const char *str, lumo_semver_t *out)
     if (!parse_num(&p, &out->major) || *p++ != '.') return false;
     if (!parse_num(&p, &out->minor) || *p++ != '.') return false;
     if (!parse_num(&p, &out->patch)) return false;
-    /* Allow pre-release/build suffix such as "-phase3.1" */
-    return *p == '\0' || *p == '-' || *p == '+';
+    out->prerelease = *p == '-';
+    if (*p == '\0') return true;
+    if ((*p != '-' && *p != '+') || p[1] == '\0') return false;
+    return true;
 }
 
 bool lumo_semver_is_newer(const char *current, const char *target)
@@ -34,7 +36,8 @@ bool lumo_semver_is_newer(const char *current, const char *target)
     if (!lumo_semver_parse(current, &c) || !lumo_semver_parse(target, &t)) return false;
     if (t.major != c.major) return t.major > c.major;
     if (t.minor != c.minor) return t.minor > c.minor;
-    return t.patch > c.patch;
+    if (t.patch != c.patch) return t.patch > c.patch;
+    return c.prerelease && !t.prerelease;
 }
 
 static bool sha256_hex_valid(const char *s)

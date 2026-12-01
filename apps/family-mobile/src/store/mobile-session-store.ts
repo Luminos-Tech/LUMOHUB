@@ -8,6 +8,7 @@ import {
 import {
   clearStoredPushToken,
   hasStoredSession,
+  prepareSecureStorage,
   secureStoreTokenAdapter,
 } from "@/lib/secure-storage";
 import { clearVoicePreviewCache } from "@/lib/voice-audio";
@@ -23,16 +24,26 @@ interface MobileSessionState {
   markAuthenticated: () => void;
   refreshPushRegistration: () => Promise<void>;
   signOut: () => Promise<void>;
-  handleUnauthorized: () => void;
+  handleUnauthorized: () => Promise<void>;
+  signingOut: boolean;
 }
 
-export const useMobileSessionStore = create<MobileSessionState>((set) => ({
+let activeSocketStop: (() => void) | null = null;
+
+export function registerMobileSocketStop(stop: () => void): () => void {
+  activeSocketStop = stop;
+  return () => { if (activeSocketStop === stop) activeSocketStop = null; };
+}
+
+export const useMobileSessionStore = create<MobileSessionState>((set, get) => ({
   authStatus: "hydrating",
   pushStatus: "idle",
+  signingOut: false,
   pushMessage: null,
 
   hydrateSession: async () => {
     try {
+      await prepareSecureStorage();
       const present = await hasStoredSession();
       set({ authStatus: present ? "authenticated" : "unauthenticated" });
     } catch {
@@ -58,25 +69,31 @@ export const useMobileSessionStore = create<MobileSessionState>((set) => ({
   },
 
   signOut: async () => {
-    await unregisterMobilePushNotifications();
+    if (get().signingOut) return;
+    set({ signingOut: true });
+    activeSocketStop?.();
+    await unregisterMobilePushNotifications().catch(() => {});
     try {
       await apiClient.logout();
     } catch {
-      await secureStoreTokenAdapter.clearTokens();
+      // Continue local logout if the server is unavailable.
     }
+    await Promise.resolve(secureStoreTokenAdapter.clearTokens()).catch(() => {});
     await clearVoicePreviewCache();
     familyStore.getState().reset();
     set({
       authStatus: "unauthenticated",
       pushStatus: "idle",
       pushMessage: null,
+      signingOut: false,
     });
   },
 
-  handleUnauthorized: () => {
-    void secureStoreTokenAdapter.clearTokens();
-    void clearStoredPushToken();
-    void clearVoicePreviewCache();
+  handleUnauthorized: async () => {
+    if (get().signingOut || get().authStatus === "unauthenticated") return;
+    set({ authStatus: "unauthenticated" });
+    activeSocketStop?.();
+    await Promise.allSettled([secureStoreTokenAdapter.clearTokens(), clearStoredPushToken(), clearVoicePreviewCache()]);
     familyStore.getState().reset();
     set({
       authStatus: "unauthenticated",

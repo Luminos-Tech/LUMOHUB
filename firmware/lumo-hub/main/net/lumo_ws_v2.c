@@ -1,5 +1,6 @@
 #include "lumo_ws_v2.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -38,9 +39,9 @@ static esp_websocket_client_handle_t s_client = NULL;
 static SemaphoreHandle_t s_client_mux = NULL;
 static TaskHandle_t s_ws_task = NULL;
 
-static volatile bool s_ws_ready = false;
-static volatile bool s_ws_closed = false;
-static volatile bool s_auth_rejected = false;
+static atomic_bool s_ws_ready = false;
+static atomic_bool s_ws_closed = false;
+static atomic_bool s_auth_rejected = false;
 static portMUX_TYPE s_rx_lock = portMUX_INITIALIZER_UNLOCKED;
 static uint64_t s_last_rx_ms = 0;
 
@@ -141,31 +142,45 @@ static void ws_event_handler(void *arg, esp_event_base_t base, int32_t id, void 
 {
     (void)arg; (void)base;
     static char rx_buf[4096];
-    static size_t rx_len = 0;
+    static size_t rx_len = 0, frame_base = 0;
+    static bool receiving_text;
     esp_websocket_event_data_t *d = (esp_websocket_event_data_t *)data_ptr;
 
     if (id == WEBSOCKET_EVENT_CONNECTED) {
-        rx_len = 0; s_ws_ready = false; s_ws_closed = false; set_last_rx_ms(now_ms());
+        rx_len = frame_base = 0; receiving_text = false; s_ws_ready = false; s_ws_closed = false; set_last_rx_ms(now_ms());
     } else if (id == WEBSOCKET_EVENT_DISCONNECTED || id == WEBSOCKET_EVENT_CLOSED) {
-        rx_len = 0; s_ws_ready = false; s_ws_closed = true;
+        rx_len = frame_base = 0; receiving_text = false; s_ws_ready = false; s_ws_closed = true;
     } else if (id == WEBSOCKET_EVENT_DATA && d != NULL) {
         set_last_rx_ms(now_ms());
         if (d->op_code == 0x8 && d->data_len >= 2) {
             unsigned code = ((unsigned)(uint8_t)d->data_ptr[0] << 8) | (uint8_t)d->data_ptr[1];
             ESP_LOGW(TAG, "Server closed WS: code=%u", code);
             if (code == 1008) s_auth_rejected = true;
-        } else if (d->op_code == 0x1) {
-            if (d->payload_offset == 0) rx_len = 0;
-            if (d->payload_len >= sizeof(rx_buf) || d->payload_offset != (int)rx_len ||
-                rx_len + (size_t)d->data_len >= sizeof(rx_buf)) {
-                rx_len = 0; return;
+        } else if (d->op_code == 0x1 || d->op_code == 0x0) {
+            if (d->payload_offset == 0) {
+                if (d->op_code == 0x1) {
+                    rx_len = 0;
+                    receiving_text = true;
+                }
+                frame_base = rx_len;
             }
-            memcpy(rx_buf + rx_len, d->data_ptr, (size_t)d->data_len);
+            if (!receiving_text || d->data_len < 0 || d->payload_len < 0 || d->payload_offset < 0 ||
+                (size_t)d->payload_offset != rx_len - frame_base ||
+                (size_t)d->payload_len >= sizeof(rx_buf) - frame_base ||
+                d->payload_offset > d->payload_len ||
+                (size_t)d->data_len > (size_t)(d->payload_len - d->payload_offset) ||
+                (size_t)d->data_len >= sizeof(rx_buf) - rx_len) {
+                receiving_text = false;
+                rx_len = frame_base = 0;
+                return;
+            }
+            if (d->data_len) memcpy(rx_buf + rx_len, d->data_ptr, (size_t)d->data_len);
             rx_len += (size_t)d->data_len;
-            if ((int)rx_len == d->payload_len) {
+            if (d->fin && rx_len - frame_base == (size_t)d->payload_len) {
                 rx_buf[rx_len] = '\0';
                 handle_ws_frame(rx_buf);
-                rx_len = 0;
+                receiving_text = false;
+                rx_len = frame_base = 0;
             }
         }
     }
@@ -220,11 +235,17 @@ static void ws_client_task(void *arg)
             .disable_auto_reconnect = true, .network_timeout_ms = 10000,
             .task_stack = 8192, .buffer_size = 2048,
         };
-        s_client = esp_websocket_client_init(&wcfg);
-        if (!s_client ||
-            esp_websocket_register_events(s_client, WEBSOCKET_EVENT_ANY, ws_event_handler, NULL) != ESP_OK ||
-            esp_websocket_client_start(s_client) != ESP_OK) {
-            if (s_client) { esp_websocket_client_destroy(s_client); s_client = NULL; }
+        esp_websocket_client_handle_t client = esp_websocket_client_init(&wcfg);
+        if (client && esp_websocket_register_events(client, WEBSOCKET_EVENT_ANY, ws_event_handler, NULL) == ESP_OK) {
+            xSemaphoreTake(s_client_mux, portMAX_DELAY);
+            s_client = client;
+            xSemaphoreGive(s_client_mux);
+        }
+        if (s_client == NULL || esp_websocket_client_start(client) != ESP_OK) {
+            xSemaphoreTake(s_client_mux, portMAX_DELAY);
+            s_client = NULL;
+            xSemaphoreGive(s_client_mux);
+            if (client) esp_websocket_client_destroy(client);
             vTaskDelay(pdMS_TO_TICKS(backoff_ms));
             backoff_ms = (backoff_ms * 2U > WS_BACKOFF_MAX_MS) ? WS_BACKOFF_MAX_MS : backoff_ms * 2U;
             continue;
@@ -252,21 +273,12 @@ static void ws_client_task(void *arg)
             (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
         }
 
-        esp_websocket_client_handle_t dead_client = NULL;
-        if (s_client_mux && xSemaphoreTake(s_client_mux, portMAX_DELAY) == pdTRUE) {
-            dead_client = s_client;
-            s_client = NULL;
-            s_ws_ready = false;
-            xSemaphoreGive(s_client_mux);
-        } else {
-            dead_client = s_client;
-            s_client = NULL;
-            s_ws_ready = false;
-        }
-        if (dead_client) {
-            (void)esp_websocket_client_stop(dead_client);
-            (void)esp_websocket_client_destroy(dead_client);
-        }
+        xSemaphoreTake(s_client_mux, portMAX_DELAY);
+        s_client = NULL;
+        s_ws_ready = false;
+        xSemaphoreGive(s_client_mux);
+        (void)esp_websocket_client_stop(client);
+        (void)esp_websocket_client_destroy(client);
 
         if (s_auth_rejected) (void)lumo_time_force_resync(s_cfg->backend_base_url);
         vTaskDelay(pdMS_TO_TICKS(backoff_ms + (esp_random() % 500U)));

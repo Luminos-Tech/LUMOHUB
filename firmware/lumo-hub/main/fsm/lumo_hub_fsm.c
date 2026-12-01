@@ -1,14 +1,12 @@
 #include "lumo_hub_fsm.h"
-
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
-
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
 #include "audio/audio_player.h"
 #include "ble/lumo_band_central.h"
 #include "ble/lumo_band_state.h"
@@ -21,29 +19,24 @@
 #include "net/lumo_time.h"
 #include "record/record.h"
 #include "storage/lumo_storage.h"
-
 static const char *TAG = "HUB_FSM";
-
 #define BUTTON_GPIO        GPIO_NUM_42
 #define BUTTON_DEBOUNCE_MS 30U
-
 static lumo_hub_config_t *s_cfg = NULL;
 static button_t s_btn;
 static lumo_gesture_fsm_t s_gesture;
-
-static volatile lumo_hub_mode_t s_mode = LUMO_MODE_IDLE;
-static volatile bool s_alarm_local_muted = false;
-static volatile bool s_voice_hw_muted_block = false;
-static volatile uint64_t s_mode_started_ms = 0;
-static volatile uint64_t s_last_siren_ms = 0;
+static _Atomic(lumo_hub_mode_t) s_mode = LUMO_MODE_IDLE;
+static atomic_bool s_clear_alarm;
+static bool s_alarm_local_muted = false;
+static bool s_voice_hw_muted_block = false;
+static uint64_t s_mode_started_ms = 0;
+static uint64_t s_last_siren_ms = 0;
 static bool s_voice_rec_active = false;
 static uint8_t s_pending_band_slot = 0;
 static bool s_pending_is_critical = false;
 static uint8_t s_pending_ai_class = 0;
 static uint8_t s_pending_ai_conf = 0;
-
 static uint64_t now_ms(void) { return (uint64_t)(esp_timer_get_time() / 1000ULL); }
-
 static void enqueue_checkin(const char *source)
 {
     lumo_queued_event_t ev = {0};
@@ -114,17 +107,17 @@ static void enter_red_alarm(lumo_safety_kind_t kind, uint8_t slot, int8_t cls, i
     lumo_audio_worker_enqueue(&j, true);
 }
 
-static void handle_gesture(lumo_gesture_event_t ev)
+static void handle_gesture(lumo_gesture_event_t ev, const lumo_hub_config_t *settings)
 {
     switch (ev) {
     case LUMO_GESTURE_CANCEL_GRACE:
         ESP_LOGI(TAG, "Grace period cancelled via GPIO42 -> check-in");
         s_mode = LUMO_MODE_IDLE;
         band_slots_clear_all_pending_falls();
-        lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, s_cfg->led_brightness);
+        lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, settings->led_brightness);
         enqueue_checkin("hub_button");
         {
-            lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = s_cfg->speaker_volume};
+            lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = settings->speaker_volume};
             snprintf(j.arg, sizeof(j.arg), "%s", LUMO_SYS_WAV_BEEP);
             lumo_audio_worker_enqueue(&j, true);
         }
@@ -134,16 +127,16 @@ static void handle_gesture(lumo_gesture_event_t ev)
         ESP_LOGW(TAG, "Red alarm muted locally (>=2s hold); incident stays OPEN");
         s_alarm_local_muted = true;
         lumo_audio_worker_stop_all();
-        lumo_hw_set_led(LUMO_LED_ALARM_RED_SLOW, s_cfg->led_brightness);
+        lumo_hw_set_led(LUMO_LED_ALARM_RED_SLOW, settings->led_brightness);
         enqueue_local_ack();
         break;
 
     case LUMO_GESTURE_SHORT_CHECKIN:
         ESP_LOGI(TAG, "Short press -> Household check-in");
-        lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, s_cfg->led_brightness);
+        lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, settings->led_brightness);
         enqueue_checkin("hub_button");
         {
-            lumo_audio_job_t j = {.kind = AUDIO_JOB_CHECKIN_GREET, .volume = s_cfg->speaker_volume};
+            lumo_audio_job_t j = {.kind = AUDIO_JOB_CHECKIN_GREET, .volume = settings->speaker_volume};
             lumo_audio_worker_enqueue(&j, false);
         }
         break;
@@ -152,8 +145,8 @@ static void handle_gesture(lumo_gesture_event_t ev)
         if (lumo_hw_is_mic_muted()) {
             ESP_LOGW(TAG, "Micro dang tat (GPIO38 active) -> ignoring AI recording");
             s_voice_hw_muted_block = true;
-            lumo_hw_set_led(LUMO_LED_MIC_MUTED, s_cfg->led_brightness);
-            lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = s_cfg->speaker_volume};
+            lumo_hw_set_led(LUMO_LED_MIC_MUTED, settings->led_brightness);
+            lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = settings->speaker_volume};
             snprintf(j.arg, sizeof(j.arg), "%s", LUMO_SYS_WAV_OFF);
             lumo_audio_worker_enqueue(&j, true);
         } else {
@@ -161,7 +154,7 @@ static void handle_gesture(lumo_gesture_event_t ev)
             (void)audio_stop();
             const recorder_config_t rcfg = {.output_path = LUMO_TMP_RECORD_WAV_PATH, .sample_rate = 16000, .duration_ms = 4500};
             s_voice_rec_active = (recorder_start(&rcfg) == ESP_OK);
-            lumo_hw_set_led(s_voice_rec_active ? LUMO_LED_LISTENING_BLUE : LUMO_LED_IDLE, s_cfg->led_brightness);
+            lumo_hw_set_led(s_voice_rec_active ? LUMO_LED_LISTENING_BLUE : LUMO_LED_IDLE, settings->led_brightness);
             if (!s_voice_rec_active) { ESP_LOGE(TAG, "recorder_start failed"); }
         }
         break;
@@ -171,9 +164,9 @@ static void handle_gesture(lumo_gesture_event_t ev)
         if (!s_voice_rec_active) break;
         s_voice_rec_active = false;
         (void)recorder_stop();
-        lumo_hw_set_led(LUMO_LED_THINKING_CYAN, s_cfg->led_brightness);
+        lumo_hw_set_led(LUMO_LED_THINKING_CYAN, settings->led_brightness);
         {
-            lumo_audio_job_t j = {.kind = AUDIO_JOB_UPLOAD_AI, .volume = s_cfg->speaker_volume};
+            lumo_audio_job_t j = {.kind = AUDIO_JOB_UPLOAD_AI, .volume = settings->speaker_volume};
             snprintf(j.arg, sizeof(j.arg), "%s", LUMO_TMP_RECORD_WAV_PATH);
             lumo_audio_worker_enqueue(&j, false);
         }
@@ -184,7 +177,7 @@ static void handle_gesture(lumo_gesture_event_t ev)
         s_voice_rec_active = false;
         (void)recorder_stop();
         (void)remove(LUMO_TMP_RECORD_WAV_PATH);
-        lumo_hw_set_led(LUMO_LED_IDLE, s_cfg->led_brightness);
+        lumo_hw_set_led(LUMO_LED_IDLE, settings->led_brightness);
         break;
 
     case LUMO_GESTURE_SOS_TRIGGER:
@@ -201,7 +194,7 @@ static void handle_gesture(lumo_gesture_event_t ev)
         if (lumo_band_central_start_pair_mode(60000)) {
             s_mode = LUMO_MODE_BAND_PAIR;
             s_mode_started_ms = now_ms();
-            lumo_hw_set_led(LUMO_LED_PAIR_PURPLE, s_cfg->led_brightness);
+            lumo_hw_set_led(LUMO_LED_PAIR_PURPLE, settings->led_brightness);
         }
         break;
 
@@ -213,16 +206,26 @@ static void handle_gesture(lumo_gesture_event_t ev)
 static void hub_fsm_task(void *arg)
 {
     (void)arg;
-    lumo_hw_set_led(LUMO_LED_IDLE, s_cfg->led_brightness);
+    lumo_hub_config_t settings;
+    lumo_config_snapshot(s_cfg, &settings);
+    lumo_hw_set_led(LUMO_LED_IDLE, settings.led_brightness);
 
     for (;;) {
+        lumo_config_snapshot(s_cfg, &settings);
         uint32_t t32 = (uint32_t)now_ms();
         button_update(&s_btn, t32);
+        if (atomic_exchange(&s_clear_alarm, false) && s_mode == LUMO_MODE_ALARM_RED) {
+            s_mode = LUMO_MODE_IDLE;
+            s_alarm_local_muted = false;
+            band_slots_clear_all_pending_falls();
+            lumo_audio_worker_stop_all();
+            lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, settings.led_brightness);
+        }
 
         bool allow_pair = (s_mode == LUMO_MODE_IDLE) && (lumo_band_central_paired_count() < 2U);
         lumo_gesture_event_t ev = lumo_gesture_step(
             &s_gesture, button_is_pressed(&s_btn), t32, s_mode, allow_pair);
-        if (ev != LUMO_GESTURE_NONE) handle_gesture(ev);
+        if (ev != LUMO_GESTURE_NONE) handle_gesture(ev, &settings);
 
         uint64_t t64 = now_ms();
         if (s_mode == LUMO_MODE_IDLE) {
@@ -235,17 +238,17 @@ static void hub_fsm_task(void *arg)
                     s_pending_is_critical = is_crit;
                     s_pending_ai_class = cls;
                     s_pending_ai_conf = conf;
-                    lumo_hw_set_led(LUMO_LED_GRACE_AMBER, s_cfg->led_brightness);
-                    lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = s_cfg->speaker_volume};
+                    lumo_hw_set_led(LUMO_LED_GRACE_AMBER, settings.led_brightness);
+                    lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = settings.speaker_volume};
                     snprintf(j.arg, sizeof(j.arg), "%s", LUMO_SYS_WAV_CHECK_LIFE);
                     lumo_audio_worker_enqueue(&j, true);
                     ESP_LOGW(TAG, "Slot %u fall -> Grace Period (%us)",
-                             (unsigned)s_pending_band_slot, (unsigned)s_cfg->grace_period_sec);
+                             (unsigned)s_pending_band_slot, (unsigned)settings.grace_period_sec);
                     break;
                 }
             }
         } else if (s_mode == LUMO_MODE_GRACE_PERIOD) {
-            if (t64 - s_mode_started_ms >= (uint64_t)s_cfg->grace_period_sec * 1000ULL) {
+            if (t64 - s_mode_started_ms >= (uint64_t)settings.grace_period_sec * 1000ULL) {
                 enter_red_alarm(
                     s_pending_is_critical ? LUMO_SAFETY_CRITICAL_FALL : LUMO_SAFETY_SOFT_FALL,
                     s_pending_band_slot, (int8_t)s_pending_ai_class, (int16_t)s_pending_ai_conf);
@@ -264,14 +267,14 @@ static void hub_fsm_task(void *arg)
                          found.mac_str, (unsigned)found.suggested_slot, (int)found.rssi_dbm);
                 enqueue_band_discovered(&found);
                 s_mode = LUMO_MODE_IDLE;
-                lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, s_cfg->led_brightness);
-                lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = s_cfg->speaker_volume};
+                lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, settings.led_brightness);
+                lumo_audio_job_t j = {.kind = AUDIO_JOB_PLAY_FILE, .volume = settings.speaker_volume};
                 snprintf(j.arg, sizeof(j.arg), "%s", LUMO_SYS_WAV_BEEP);
                 lumo_audio_worker_enqueue(&j, true);
             } else if (!lumo_band_central_is_pairing() || (t64 - s_mode_started_ms) >= 60000ULL) {
                 lumo_band_central_stop_pair_mode();
                 s_mode = LUMO_MODE_IDLE;
-                lumo_hw_set_led(LUMO_LED_IDLE, s_cfg->led_brightness);
+                lumo_hw_set_led(LUMO_LED_IDLE, settings.led_brightness);
             }
         }
         vTaskDelay(pdMS_TO_TICKS(10));
@@ -307,18 +310,16 @@ static void cb_speak(const char *job_id, const char *audio_path, uint8_t vol, co
 static void cb_clear_alarm(void *ctx)
 {
     (void)ctx;
-    s_mode = LUMO_MODE_IDLE;
-    s_alarm_local_muted = false;
-    band_slots_clear_all_pending_falls();
-    lumo_audio_worker_stop_all();
-    lumo_hw_set_led(LUMO_LED_CHECKIN_GREEN, s_cfg->led_brightness);
+    atomic_store(&s_clear_alarm, true);
 }
 
 static void cb_sync_voices(void *ctx) { (void)ctx; lumo_audio_worker_trigger_sync(); }
 static void cb_self_test(void *ctx)
 {
     (void)ctx;
-    lumo_audio_job_t j = {.kind = AUDIO_JOB_SELF_TEST, .volume = s_cfg->speaker_volume};
+    lumo_hub_config_t settings;
+    lumo_config_snapshot(s_cfg, &settings);
+    lumo_audio_job_t j = {.kind = AUDIO_JOB_SELF_TEST, .volume = settings.speaker_volume};
     lumo_audio_worker_enqueue(&j, false);
 }
 

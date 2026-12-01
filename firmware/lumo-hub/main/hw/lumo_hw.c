@@ -5,6 +5,9 @@
 #include "sdkconfig.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+static SemaphoreHandle_t s_led_mutex;
 #if CONFIG_LUMO_POWER_SENSE_ENABLED
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -22,6 +25,7 @@ static uint8_t s_last_effective_brightness = 70;
 static bool s_hw_ready = false;
 
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_POWER_SENSE_ENABLED
+static SemaphoreHandle_t s_adc_mutex;
 static adc_oneshot_unit_handle_t s_adc_handle = NULL;
 static adc_cali_handle_t s_adc_cali = NULL;
 #endif
@@ -102,6 +106,8 @@ esp_err_t lumo_hw_init(void)
 #ifdef ESP_PLATFORM
     if (s_hw_ready) return ESP_OK;
 
+    s_led_mutex = xSemaphoreCreateMutex();
+    if (!s_led_mutex) return ESP_ERR_NO_MEM;
     const int mute_gpio = CONFIG_LUMO_MIC_MUTE_GPIO;
     gpio_config_t mute_cfg = {
         .pin_bit_mask = (1ULL << mute_gpio),
@@ -116,6 +122,8 @@ esp_err_t lumo_hw_init(void)
     }
 
 #if CONFIG_LUMO_POWER_SENSE_ENABLED
+    s_adc_mutex = xSemaphoreCreateMutex();
+    if (!s_adc_mutex) return ESP_ERR_NO_MEM;
     gpio_config_t vbus_cfg = {
         .pin_bit_mask = (1ULL << CONFIG_LUMO_VBUS_GPIO),
         .mode = GPIO_MODE_INPUT,
@@ -171,7 +179,7 @@ void lumo_hw_read_power_detail(lumo_power_status_t *out)
 
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_POWER_SENSE_ENABLED
     out->is_charging_ac = (gpio_get_level(CONFIG_LUMO_VBUS_GPIO) == 1);
-    if (s_adc_handle != NULL) {
+    if (s_adc_handle != NULL && s_adc_mutex && xSemaphoreTake(s_adc_mutex, pdMS_TO_TICKS(100)) == pdTRUE) {
         adc_channel_t ch = (adc_channel_t)(CONFIG_LUMO_BAT_ADC_GPIO - 1);
         uint32_t mv_samples[ADC_MEDIAN_SAMPLES];
         size_t valid = 0;
@@ -185,6 +193,7 @@ void lumo_hw_read_power_detail(lumo_power_status_t *out)
                 }
             }
         }
+        xSemaphoreGive(s_adc_mutex);
         if (valid > 0U) {
             uint32_t adc_mv = lumo_hw_median_u32(mv_samples, valid);
             out->battery_mv = lumo_hw_adc_divider_mv(adc_mv, R_DIV_TOP_KOHM, R_DIV_BOT_KOHM);
@@ -202,11 +211,15 @@ void lumo_hw_read_power(uint8_t *battery_pct, bool *is_charging_ac)
     if (is_charging_ac) *is_charging_ac = st.is_charging_ac;
 }
 
-void lumo_hw_set_led(lumo_led_pattern_t pattern, uint8_t configured_brightness_pct)
+static void apply_led(lumo_led_pattern_t pattern, uint8_t configured_brightness_pct, bool preserve_pattern)
 {
     lumo_power_status_t st;
     lumo_hw_read_power_detail(&st);
     uint8_t eff = lumo_hw_effective_led_brightness(configured_brightness_pct, st.is_charging_ac);
+#ifdef ESP_PLATFORM
+    if (!s_led_mutex || xSemaphoreTake(s_led_mutex, pdMS_TO_TICKS(150)) != pdTRUE) return;
+#endif
+    if (preserve_pattern) pattern = s_pattern;
     if (s_pattern != pattern || s_last_effective_brightness != eff) {
         s_pattern = pattern;
         s_last_effective_brightness = eff;
@@ -217,11 +230,19 @@ void lumo_hw_set_led(lumo_led_pattern_t pattern, uint8_t configured_brightness_p
                  (unsigned)st.battery_mv, (unsigned)st.battery_pct);
 #endif
     }
+#ifdef ESP_PLATFORM
+    xSemaphoreGive(s_led_mutex);
+#endif
+}
+
+void lumo_hw_set_led(lumo_led_pattern_t pattern, uint8_t configured_brightness_pct)
+{
+    apply_led(pattern, configured_brightness_pct, false);
 }
 
 void lumo_hw_refresh_led_power_cap(uint8_t configured_brightness_pct)
 {
-    lumo_hw_set_led(s_pattern, configured_brightness_pct);
+    apply_led(LUMO_LED_IDLE, configured_brightness_pct, true);
 }
 
 lumo_led_pattern_t lumo_hw_get_led_pattern(void) { return s_pattern; }

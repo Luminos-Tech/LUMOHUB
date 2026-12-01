@@ -140,16 +140,18 @@ esp_err_t lumo_http_v2_sync_voices(const lumo_hub_config_t *cfg,
         return ESP_FAIL;
     }
 
-    char *json_buf = malloc(2048);
+    const size_t capacity = 4096;
+    char *json_buf = malloc(capacity);
     if (!json_buf) { esp_http_client_cleanup(client); return ESP_ERR_NO_MEM; }
     size_t used = 0;
-    int rlen;
-    while (used < 2047 && (rlen = esp_http_client_read(client, json_buf + used, (int)(2047 - used))) > 0) {
+    int rlen = 0;
+    while (used < capacity - 1 && (rlen = esp_http_client_read(client, json_buf + used, (int)(capacity - 1 - used))) > 0) {
         used += (size_t)rlen;
     }
     json_buf[used] = '\0';
     esp_http_client_cleanup(client);
 
+    if (rlen < 0 || used == capacity - 1) { free(json_buf); return ESP_FAIL; }
     cJSON *arr = cJSON_Parse(json_buf);
     free(json_buf);
     if (!cJSON_IsArray(arr)) { cJSON_Delete(arr); return ESP_FAIL; }

@@ -20,7 +20,7 @@ export function AppTextInput({
   multiline,
   ...rest
 }: AppTextInputProps) {
-  const { colors, isDark } = useLumoTheme();
+  const { colors } = useLumoTheme();
 
   return (
     <View style={{ gap: 5, flex, minWidth: 0 }}>
@@ -40,7 +40,7 @@ export function AppTextInput({
             borderRadius: LUMO_RADIUS.subcard,
             borderWidth: 1,
             borderColor: colors.border,
-            backgroundColor: isDark ? "#0B1324" : colors.surface,
+            backgroundColor: colors.surface,
             paddingHorizontal: 12,
             paddingVertical: multiline ? 10 : 8,
             fontSize: 15,

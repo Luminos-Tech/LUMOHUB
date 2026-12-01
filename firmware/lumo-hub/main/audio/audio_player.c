@@ -786,6 +786,12 @@ static esp_err_t audio_play_file(const char *filepath, unsigned volume_percent)
 
             if (written < stereo_bytes)
             {
+                if (consumed < got && fseek(fp, -(long)(got - consumed), SEEK_CUR) != 0)
+                {
+                    fclose(fp);
+                    (void)i2s_ensure_enabled(false);
+                    return ESP_FAIL;
+                }
                 ESP_LOGW(TAG,
                          "I2S mono underrun — wrote %u/%u bytes, remaining=%u",
                          (unsigned)written, (unsigned)stereo_bytes,

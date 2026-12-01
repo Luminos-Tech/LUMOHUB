@@ -50,7 +50,7 @@ export function SurfaceCard({
           borderRadius: elevated ? LUMO_RADIUS.subcard : LUMO_RADIUS.card,
           padding: elevated ? 12 : 16,
           overflow: "hidden",
-          shadowColor: "#000000",
+          shadowColor: colors.text,
           shadowOffset: { width: 0, height: 6 },
           shadowOpacity: toneStyle.flat ? 0 : isDark ? 0.32 : 0.07,
           shadowRadius: 16,

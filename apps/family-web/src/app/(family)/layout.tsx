@@ -9,7 +9,7 @@ export default function FamilyGroupLayout({
   children: React.ReactNode;
 }) {
   return (
-    <FamilyShell wsBaseUrl={process.env.NEXT_PUBLIC_WS_URL ?? ""}>
+    <FamilyShell wsBaseUrl={process.env.WS_PUBLIC_URL || process.env.NEXT_PUBLIC_WS_URL || ""}>
       {children}
     </FamilyShell>
   );

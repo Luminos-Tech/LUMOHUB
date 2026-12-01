@@ -10,6 +10,7 @@ export type { WsConnectionState };
 interface WsClientCallbacks {
   wsBaseUrl?: string;
   onMessage: (event: WsFamilyServerMessage) => void;
+  onAuthFailure?: () => void;
   onStateChange: (state: WsConnectionState) => void;
 }
 
@@ -33,6 +34,7 @@ export class FamilyWsClient extends SharedFamilyWsClient {
       wsBaseUrl: resolveWsBaseUrl(callbacks.wsBaseUrl),
       ticketProvider: apiClient,
       onMessage: callbacks.onMessage,
+      onAuthFailure: callbacks.onAuthFailure,
       onStateChange: callbacks.onStateChange,
     });
   }

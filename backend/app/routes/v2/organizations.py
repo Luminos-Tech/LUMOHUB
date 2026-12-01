@@ -8,8 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.crud.v2.organization import (
+    accept_org_invite,
     attach_household_to_org,
     create_org_household,
+    create_org_invite,
     create_organization,
     detach_household_from_org,
     list_org_members,
@@ -22,11 +24,14 @@ from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import Household, Organization, OrganizationMember
-from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, org_member_limiter
+from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, org_member_limiter
 from app.schemas.v2.household import HouseholdRead
 from app.schemas.v2.organization import (
     OrgHouseholdAttach,
     OrgHouseholdCreate,
+    OrgInviteCreate,
+    OrgInviteRead,
+    OrgJoinRequest,
     OrgMemberAdd,
     OrgMemberRead,
     OrganizationCreate,
@@ -145,39 +150,64 @@ def add_or_update_member(
     require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin",))
     if not org_member_limiter.allow(f"org_mem:{user.id}:{client_ip(request)}", 15, 900.0):
         raise V2ApiError(429, "RATE_LIMITED", "Thao tác quá nhanh, vui lòng thử lại sau.")
+    stmt = select(User).join(OrganizationMember, OrganizationMember.user_id == User.id).where(
+        OrganizationMember.organization_id == org_id, User.is_active.is_(True)
+    )
     if body.user_id is not None:
-        existing_mem = db.scalar(
-            select(OrganizationMember).where(
-                OrganizationMember.organization_id == org_id,
-                OrganizationMember.user_id == body.user_id,
-            )
-        )
-        if existing_mem is None:
-            raise V2ApiError(404, "USER_NOT_FOUND", "Không tìm thấy nhân sự trong tổ chức; vui lòng thêm mới bằng email.")
-        target_user = db.get(User, body.user_id)
+        target_user = db.scalar(stmt.where(User.id == body.user_id))
     else:
-        target_user = db.scalar(select(User).where(User.email == (body.email or "").strip().lower()))
-    if target_user is None or not target_user.is_active:
-        raise V2ApiError(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản nhân sự.")
+        target_user = db.scalar(stmt.where(User.email == (body.email or "").strip().lower()))
+    if target_user is None:
+        raise V2ApiError(404, "USER_NOT_FOUND", "Không tìm thấy nhân sự trong tổ chức; vui lòng gửi lời mời tham gia.")
     try:
         member = upsert_org_member(db, org_id, target_user_id=target_user.id, role=body.role)
     except ValueError as exc:
         raise V2ApiError(409, "SOLE_ORG_ADMIN", "Tổ chức phải có ít nhất một quản trị viên.") from exc
-    append_audit(
-        db,
-        "ORG_MEMBER_UPSERTED",
-        actor_user_id=user.id,
-        metadata={"organization_id": org_id, "target_user_id": target_user.id, "role": body.role},
-    )
+    append_audit(db, "ORG_MEMBER_UPSERTED", actor_user_id=user.id, metadata={"organization_id": org_id, "target_user_id": target_user.id, "role": body.role})
     db.commit()
     db.refresh(member)
-    return OrgMemberRead(
-        user_id=target_user.id,
-        email=target_user.email,
-        full_name=target_user.full_name,
-        role=member.role,
-        joined_at=member.joined_at,
-    )
+    return OrgMemberRead(user_id=target_user.id, email=target_user.email, full_name=target_user.full_name, role=member.role, joined_at=member.joined_at)
+
+
+@router.post("/{org_id}/invites", response_model=OrgInviteRead, status_code=status.HTTP_201_CREATED)
+def create_invite_for_org(
+    org_id: int, body: OrgInviteCreate, request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)
+):
+    require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin",))
+    if not org_member_limiter.allow(f"org_inv:{user.id}:{client_ip(request)}", 15, 900.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Thao tác quá nhanh, vui lòng thử lại sau.")
+    invite, raw_code = create_org_invite(db, org_id, invited_email=str(body.email), role=body.role, invited_by_user_id=user.id, now=datetime.now(timezone.utc))
+    append_audit(db, "ORG_INVITE_CREATED", actor_user_id=user.id, metadata={"organization_id": org_id, "role": body.role})
+    db.commit()
+    return OrgInviteRead(id=invite.id, organization_id=org_id, invited_email=invite.invited_email, role=invite.role, invite_code=raw_code, expires_at=invite.expires_at)
+
+
+def _record_org_join_fail(user_rl: str, ip_rl: str) -> None:
+    join_fail_limiter.allow(user_rl, 5, 900.0, record=True)
+    join_fail_limiter.allow(ip_rl, 10, 900.0, record=True)
+
+
+@router.post("/join", response_model=OrganizationRead)
+def join_org_via_invite(body: OrgJoinRequest, request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
+    user_rl, ip_rl = f"org_join:u:{user.id}", f"org_join:ip:{client_ip(request)}"
+    if not join_fail_limiter.allow(user_rl, 5, 900.0, record=False) or not join_fail_limiter.allow(ip_rl, 10, 900.0, record=False):
+        raise V2ApiError(429, "RATE_LIMITED", "Thử quá nhiều lần, vui lòng đợi 15 phút.")
+    try:
+        org, member = accept_org_invite(
+            db, invite_code=body.invite_code, user_id=user.id, user_email=user.email, now=datetime.now(timezone.utc)
+        )
+    except LookupError as exc:
+        _record_org_join_fail(user_rl, ip_rl)
+        raise V2ApiError(404, "ORG_INVITE_NOT_FOUND", "Mã mời tổ chức không hợp lệ hoặc đã được sử dụng.") from exc
+    except ValueError as exc:
+        _record_org_join_fail(user_rl, ip_rl)
+        raise V2ApiError(400, "ORG_INVITE_EXPIRED", "Mã mời tổ chức đã hết hạn.") from exc
+    except PermissionError as exc:
+        _record_org_join_fail(user_rl, ip_rl)
+        raise V2ApiError(403, "ORG_INVITE_EMAIL_MISMATCH", "Tài khoản này không khớp email được mời vào tổ chức.") from exc
+    append_audit(db, "ORG_INVITE_ACCEPTED", actor_user_id=user.id, metadata={"organization_id": org.id, "role": member.role})
+    db.commit()
+    return org_read(org, member.role)
 
 
 @router.delete("/{org_id}/members/{uid}")

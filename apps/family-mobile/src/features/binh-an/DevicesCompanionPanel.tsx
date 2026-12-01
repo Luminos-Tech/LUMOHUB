@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -41,14 +42,10 @@ export function DevicesCompanionPanel({
 }: DevicesCompanionPanelProps) {
   const router = useRouter();
   const { colors } = useLumoTheme();
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const hub = overview.hub;
   const bands = overview.bands;

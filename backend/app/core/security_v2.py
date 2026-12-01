@@ -92,6 +92,11 @@ def hash_password(plain: str) -> str:
     return password_context().hash(plain)
 
 
+@lru_cache(maxsize=1)
+def _dummy_argon2_hash() -> str:
+    return hash_password("lumo-constant-time-dummy-password-9821")
+
+
 def verify_and_lazy_rehash(plain: str, stored_hash: str) -> tuple[bool, Optional[str]]:
     """Return (ok, new_hash). new_hash is set only when ok and the stored hash is
     deprecated (v1 bcrypt) so the caller persists it. Malformed hashes -> (False, None)."""
@@ -105,6 +110,18 @@ def verify_and_lazy_rehash(plain: str, stored_hash: str) -> tuple[bool, Optional
         if exc.__class__.__name__ in {"UnknownHashError", "MalformedHashError"}:
             return False, None
         raise
+
+
+def verify_password_constant_time(plain: str, stored_hash: Optional[str]) -> tuple[bool, Optional[str]]:
+    """Verify password while always running Argon2id even when the user account is absent."""
+    if not stored_hash:
+        if plain:
+            try:
+                password_context().verify(plain, _dummy_argon2_hash())
+            except Exception:
+                pass
+        return False, None
+    return verify_and_lazy_rehash(plain, stored_hash)
 
 
 # ── BFF guard ───────────────────────────────────────────────────────────────

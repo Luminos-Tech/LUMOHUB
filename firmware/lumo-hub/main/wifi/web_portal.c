@@ -458,10 +458,15 @@ static esp_err_t connect_handler(httpd_req_t *req)
     if (!buf) { httpd_resp_send_500(req); return ESP_FAIL; }
 
     int total = 0;
+    unsigned timeouts = 0;
     while (total < req->content_len)
     {
         int ret = httpd_req_recv(req, buf + total, req->content_len - total);
-        if (ret == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (ret == HTTPD_SOCK_ERR_TIMEOUT) {
+            if (++timeouts < 3) continue;
+            free(buf);
+            return httpd_resp_send_err(req, HTTPD_408_REQ_TIMEOUT, NULL);
+        }
         if (ret <= 0) { free(buf); httpd_resp_send_500(req); return ESP_FAIL; }
         total += ret;
     }

@@ -138,13 +138,16 @@ def subscribe_push(
     if not body.keys.get("p256dh") or not body.keys.get("auth"):
         raise HTTPException(status_code=400, detail="Missing encryption keys")
 
-    upsert_subscription(
-        db,
-        user_id=current_user.id,
-        endpoint=body.endpoint,
-        p256dh=body.keys["p256dh"],
-        auth=body.keys["auth"],
-    )
+    try:
+        upsert_subscription(
+            db,
+            user_id=current_user.id,
+            endpoint=body.endpoint,
+            p256dh=body.keys["p256dh"],
+            auth=body.keys["auth"],
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=409, detail="Push subscription belongs to another user") from exc
     return {"subscribed": True}
 
 

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -28,14 +29,10 @@ export default function LoiNhanScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
   const [refreshing, setRefreshing] = useState(false);
   const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const hub = overview?.hub ?? null;
   const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
@@ -114,7 +111,7 @@ export default function LoiNhanScreen() {
           voice={activeSlot ? voices.find((v) => v.slot_key === activeSlot.slot_key) : undefined}
           householdId={activeHouseholdId}
           hubId={hub?.id ?? null}
-          codec="pcm_24k"
+          codec={hub?.capabilities?.includes("audio_16k") ? "pcm_16k" : "pcm_24k"}
           isOffline={!isOnlineBrowser}
           onClose={() => setActiveSlot(null)}
           onChanged={async () => {

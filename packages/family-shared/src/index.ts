@@ -10,3 +10,6 @@ export * from "./adapters.ts";
 export * from "./api/index.ts";
 export * from "./ws/index.ts";
 export * from "./stores/index.ts";
+export * from "./utils/phone.ts";
+export * from "./utils/staleness-clock.ts";
+export * from "./utils/schedule-time.ts";

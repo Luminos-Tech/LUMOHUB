@@ -1,6 +1,6 @@
 from typing import Literal
-from pydantic import EmailStr, Field
-from . import Contract
+from pydantic import EmailStr, Field, field_validator
+from . import Contract, validate_phone_optional
 
 Platform = Literal["web", "ios", "android"]
 
@@ -34,6 +34,11 @@ class WsAuth(Contract):
 class ProfileUpdate(Contract):
     full_name: str = Field(min_length=1, max_length=120)
     phone: str | None = Field(None, max_length=20)
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, value: str | None) -> str | None:
+        return validate_phone_optional(value)
 
 
 class PasswordChange(Contract):

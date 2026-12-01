@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import { sanitizeTelHref } from "@lumohub/family-shared";
+import React, { useState } from "react";
 import {
   BatteryCharging,
   BatteryWarning,
@@ -35,15 +37,11 @@ export function HeroStatusCard({
   onOpenHubSheet,
   onOpenBandSheet,
 }: HeroStatusCardProps) {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
   const [weekModalOpen, setWeekModalOpen] = useState(false);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const currentHousehold = households.find((h) => h.id === activeHouseholdId);
   const tz = overview.household.timezone;
@@ -212,7 +210,7 @@ export function HeroStatusCard({
             {callableElders.map((elder) => (
               <a
                 key={elder.id}
-                href={`tel:${elder.phone?.trim()}`}
+                href={sanitizeTelHref(elder.phone?.trim())}
                 className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-bg-muted px-3.5 py-2 text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap"
               >
                 <Phone aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
@@ -221,7 +219,7 @@ export function HeroStatusCard({
             ))}
             {hubStale && neighborPhone ? (
               <a
-                href={`tel:${neighborPhone}`}
+                href={sanitizeTelHref(neighborPhone)}
                 className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-warn-soft px-3.5 py-2 text-sm font-semibold text-warn-ink hover:opacity-90 whitespace-nowrap"
               >
                 <ShieldAlert aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />

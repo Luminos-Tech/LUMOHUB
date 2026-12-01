@@ -29,6 +29,8 @@ typedef struct {
 } lumo_hub_config_t;
 
 void lumo_config_set_defaults(lumo_hub_config_t *cfg);
+void lumo_config_snapshot(const lumo_hub_config_t *cfg, lumo_hub_config_t *copy);
+void lumo_config_update_settings(lumo_hub_config_t *cfg, const lumo_hub_config_t *settings);
 bool lumo_claim_pin_is_valid(const char *pin);
 bool lumo_parse_hhmm(const char *hhmm, uint16_t *out_minutes);
 bool lumo_is_quiet_hours_active(bool enabled,

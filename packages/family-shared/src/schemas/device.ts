@@ -39,6 +39,7 @@ export const HubOverviewSchema = z.object({
   id: z.number().int().positive(),
   serial_code: z.string(),
   is_online: z.boolean(),
+  capabilities: z.array(z.string()).optional(),
   connection_type: ConnectionTypeSchema,
   is_charging_ac: z.boolean(),
   battery_pct: z.number().int().min(0).max(100).nullable(),
@@ -121,14 +122,20 @@ export const HubTelemetryRequestSchema = z.object({
 });
 
 export function parseHubQrPayload(raw: string): { serial_code: string; claim_pin: string } | null {
-  const parts = raw.trim().split(":");
-  if (parts.length === 3 && parts[0] === "LUMO2" && parts[1] && parts[2]) {
-    return { serial_code: parts[1].trim(), claim_pin: parts[2].trim().toUpperCase() };
-  }
-  return null;
+  if (raw.length > 256 || /\s/.test(raw)) return null;
+  const match = /^LUMO2:([A-Za-z0-9_-]{1,32}):([A-Za-z0-9]{8})$/.exec(raw);
+  const [, serial, pin] = match ?? [];
+  return serial && pin ? { serial_code: serial, claim_pin: pin.toUpperCase() } : null;
+}
+
+export function parseInviteQrPayload(raw: string): string | null {
+  if (raw.length > 256) return null;
+  const match = /^LUMOINVITE:([0-9]{6})$/.exec(raw);
+  return match?.[1] ?? null;
 }
 
 export function parseBandQrPayload(raw: string): string | null {
+  if (raw.length > 256) return null;
   const trimmed = raw.trim();
   const match = trimmed.match(/^LUMOBAND:((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})$/i);
   if (match && match[1]) {

@@ -44,6 +44,7 @@ export type FamilyStoreApi = StoreApi<FamilyState>;
 
 export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
   let syncSeq = 0;
+  let overviewSeq = 0;
 
   return createStore<FamilyState>((set, get) => ({
     user: null,
@@ -114,7 +115,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
 
     setActiveHousehold: async (householdId) => {
       ++syncSeq;
-      set({ activeHouseholdId: householdId, recentBandDiscovery: null });
+      set({ activeHouseholdId: householdId, overview: null, recentBandDiscovery: null });
       await Promise.all([
         get().refreshOverview(),
         get().refreshVoices(),
@@ -127,18 +128,18 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshOverview: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
-      const reqSeq = syncSeq;
+      const reqSeq = ++overviewSeq;
       set({ loadingOverview: true, errorMessage: null });
       try {
         const overview = await api.getOverview(id);
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== overviewSeq || get().activeHouseholdId !== id) return;
         set({
           overview,
           loadingOverview: false,
           lastSyncedAt: new Date().toISOString(),
         });
       } catch (err) {
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== overviewSeq || get().activeHouseholdId !== id) return;
         const msg =
           err instanceof ApiError
             ? err.message
@@ -207,6 +208,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       const nowIso = new Date().toISOString();
 
       if (event.type === "telemetry.updated" && overview) {
+        ++overviewSeq;
         const nextHero = overview.active_incident
           ? overview.active_incident.status === "checking"
             ? "CHECKING_BY_MEMBER"
@@ -218,21 +220,22 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
               : "PENDING_CHECKIN";
         set({
           overview: { ...overview, hub: event.hub, bands: event.bands, hero_state: nextHero },
+          loadingOverview: false,
           lastSyncedAt: nowIso,
         });
         return;
       }
       if (event.type === "checkin.recorded" && overview) {
-        const nextHero =
-          overview.active_incident === null
-            ? "SAFE_CHECKED_IN"
-            : overview.hero_state;
+        ++overviewSeq;
+        const nextHero = !overview.active_incident && overview.hub?.is_online
+          ? "SAFE_CHECKED_IN" : overview.hero_state;
         set({
           overview: {
             ...overview,
             today_checkin: event.checkin,
             hero_state: nextHero,
           },
+          loadingOverview: false,
           lastSyncedAt: nowIso,
         });
         return;
@@ -258,6 +261,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
 
     reset: () => {
       ++syncSeq;
+      ++overviewSeq;
       set({
         user: null,
         households: [],
@@ -268,6 +272,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
         schedules: [],
         incidents: [],
         recentBandDiscovery: null,
+        wsState: "offline",
         lastSyncedAt: null,
         loadingBootstrap: false,
         loadingOverview: false,

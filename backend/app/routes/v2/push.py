@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.crud.v2.push import delete_mobile_push_token, upsert_mobile_push_token
 from app.db.session import get_db
 from app.models.user import User
-from app.routes.v2._deps import get_current_v2_user
+from app.routes.v2._deps import V2ApiError, get_current_v2_user
 from app.schemas.v2.push import MobileTokenDelete, MobileTokenRead, MobileTokenRegister
 
 router = APIRouter(tags=["v2-push"])
@@ -31,16 +31,19 @@ def register_mobile_push_token(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    tok = upsert_mobile_push_token(
-        db,
-        user_id=user.id,
-        session_family_id=request.state.session_family_id,
-        platform=body.platform,
-        push_token=body.push_token.strip(),
-        token_provider=body.token_provider,
-        device_name=body.device_name,
-        now=datetime.now(timezone.utc),
-    )
+    try:
+        tok = upsert_mobile_push_token(
+            db,
+            user_id=user.id,
+            session_family_id=request.state.session_family_id,
+            platform=body.platform,
+            push_token=body.push_token.strip(),
+            token_provider=body.token_provider,
+            device_name=body.device_name,
+            now=datetime.now(timezone.utc),
+        )
+    except PermissionError as exc:
+        raise V2ApiError(409, "PUSH_TOKEN_CONFLICT", "Thiết bị nhận thông báo đang gắn với tài khoản khác.") from exc
     db.commit()
     return MobileTokenRead(
         id=tok.id,

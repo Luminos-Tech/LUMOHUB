@@ -8,11 +8,42 @@
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+static portMUX_TYPE s_settings_lock = portMUX_INITIALIZER_UNLOCKED;
 #include "nvs.h"
 #include "nvs_flash.h"
 #endif
 
 static const char *TAG = "LUMO_CFG";
+
+void lumo_config_snapshot(const lumo_hub_config_t *cfg, lumo_hub_config_t *copy)
+{
+#ifdef ESP_PLATFORM
+    portENTER_CRITICAL(&s_settings_lock);
+#endif
+    *copy = *cfg;
+#ifdef ESP_PLATFORM
+    portEXIT_CRITICAL(&s_settings_lock);
+#endif
+}
+
+void lumo_config_update_settings(lumo_hub_config_t *cfg, const lumo_hub_config_t *settings)
+{
+#ifdef ESP_PLATFORM
+    portENTER_CRITICAL(&s_settings_lock);
+#endif
+    cfg->speaker_volume = settings->speaker_volume;
+    cfg->led_brightness = settings->led_brightness;
+    cfg->grace_period_sec = settings->grace_period_sec;
+    cfg->quiet_hours_enabled = settings->quiet_hours_enabled;
+    cfg->quiet_start_min = settings->quiet_start_min;
+    cfg->quiet_end_min = settings->quiet_end_min;
+    memcpy(cfg->bands, settings->bands, sizeof(cfg->bands));
+#ifdef ESP_PLATFORM
+    portEXIT_CRITICAL(&s_settings_lock);
+#endif
+}
 
 bool lumo_claim_pin_is_valid(const char *pin)
 {

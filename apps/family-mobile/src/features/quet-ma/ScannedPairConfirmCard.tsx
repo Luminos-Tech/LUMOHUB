@@ -90,7 +90,7 @@ export function ScannedPairConfirmCard({
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <AppText variant="h2">LUMO Hub</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Mã máy {scanned.serial_code} · PIN {scanned.claim_pin}
+                Mã máy {scanned.serial_code} · PIN ****{scanned.claim_pin.slice(-4)}
               </AppText>
             </View>
           </View>

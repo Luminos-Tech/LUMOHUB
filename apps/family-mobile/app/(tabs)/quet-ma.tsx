@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -9,6 +10,7 @@ import {
   LUMO_RADIUS,
   parseBandQrPayload,
   parseHubQrPayload,
+  parseInviteQrPayload,
   type WearMode,
 } from "@lumohub/family-shared";
 import { BleProvisionModal } from "@/components/ble/BleProvisionModal";
@@ -28,6 +30,7 @@ import { QrScannerInlineCard } from "@/features/quet-ma/QrScannerInlineCard";
 import { ScannedPairConfirmCard, type ScannedQrTarget } from "@/features/quet-ma/ScannedPairConfirmCard";
 import { useQuetMaPairing } from "@/features/quet-ma/useQuetMaPairing";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function QuetMaScreen() {
@@ -46,7 +49,7 @@ export default function QuetMaScreen() {
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
 
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
   const [mobileMode, setMobileMode] = useState<"camera" | "manual">("camera");
   const [guideTab, setGuideTab] = useState<"hub" | "band">("hub");
   const [torchOn, setTorchOn] = useState(false);
@@ -58,10 +61,6 @@ export default function QuetMaScreen() {
   const [bleVisible, setBleVisible] = useState(false);
   const scannedLockRef = useRef(false);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -105,6 +104,22 @@ export default function QuetMaScreen() {
       if (scanned || scannedLockRef.current) return;
       setFeedback(null);
       setScanError(null);
+      const invite = parseInviteQrPayload(raw);
+      if (invite) {
+        scannedLockRef.current = true;
+        Alert.alert("Tham gia ngôi nhà?", "Dùng mã mời vừa quét để tham gia.", [
+          { text: "Hủy", style: "cancel", onPress: () => { scannedLockRef.current = false; } },
+          { text: "Tham gia", onPress: () => {
+            void apiClient.joinHousehold({ invite_code: invite }).then(bootstrap).then(() => {
+              router.replace("/(tabs)/binh-an");
+            }).catch((error) => {
+              setScanError(error instanceof ApiError ? error.message : "Chưa thể dùng mã mời này.");
+              scannedLockRef.current = false;
+            });
+          } },
+        ]);
+        return;
+      }
       const hubParsed = parseHubQrPayload(raw);
       if (hubParsed) {
         scannedLockRef.current = true;
@@ -121,7 +136,7 @@ export default function QuetMaScreen() {
       }
       setScanError("Mã QR chưa khớp thiết bị LUMO Hub hoặc LUMO Band.");
     },
-    [occupiedSlots, scanned, setFeedback]
+    [bootstrap, occupiedSlots, router, scanned, setFeedback]
   );
 
   const hub = overview?.hub ?? null;

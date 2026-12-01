@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -193,9 +194,14 @@ print(json.dumps({"wav_b64": base64.b64encode(wav_bytes).decode(), "sha256": enc
     return base64.b64decode(payload["wav_b64"]), payload["sha256"]
 
 
+def wsl_path_for(path: Path) -> str:
+    return subprocess.check_output(
+        ["wsl", "wslpath", "-u", path.as_posix()], text=True
+    ).strip()
+
+
 def check_c_parity() -> None:
-    wsl_bin = "/tmp/test_hub_v2"
-    wsl_fw = subprocess.check_output(["wsl", "wslpath", "-u", str(FW_DIR).replace("\\", "/")], text=True).strip()
+    wsl_fw = wsl_path_for(FW_DIR)
     c_srcs = (
         "main/storage/lumo_storage.c main/hw/lumo_hw.c main/button/lumo_gesture.c "
         "main/ble/lumo_imu_ai.c main/ble/lumo_imu_ai_models.c main/ble/lumo_band_state.c "
@@ -206,17 +212,18 @@ def check_c_parity() -> None:
         "main/net/lumo_event_queue.c tests/host_verify/test_ble_phase2.c "
         "tests/host_verify/test_prod_phase3.c tests/host_verify/test_hub_v2.c"
     )
-    subprocess.run(
-        ["wsl", "bash", "-lc", f"cd '{wsl_fw}' && gcc -std=c11 -Wall -Wextra -Werror -O2 -Imain -I../lumo-band/include {c_srcs} -lm -o {wsl_bin} && {wsl_bin}"],
-        check=True,
-    )
-    vec_json = subprocess.check_output(["wsl", "bash", "-lc", f"{wsl_bin} --emit-vectors"], text=True).strip()
-    wav_bytes, sha_hex = _run_backend_container_check(vec_json)
-
     with tempfile.TemporaryDirectory() as td:
+        wsl_bin = wsl_path_for(Path(td) / "test_hub_v2")
+        subprocess.run(
+            ["wsl", "bash", "-lc", f"cd {shlex.quote(wsl_fw)} && gcc -std=c11 -Wall -Wextra -Werror -O2 -Imain -I../lumo-band/include {c_srcs} -lm -o {shlex.quote(wsl_bin)} && {shlex.quote(wsl_bin)}"],
+            check=True,
+        )
+        vec_json = subprocess.check_output(["wsl", wsl_bin, "--emit-vectors"], text=True).strip()
+        wav_bytes, sha_hex = _run_backend_container_check(vec_json)
+
         wav_p = Path(td) / "test_stream.wav"
         wav_p.write_bytes(wav_bytes)
-        wsl_path = subprocess.check_output(["wsl", "wslpath", "-u", str(wav_p).replace("\\", "/")], text=True).strip()
+        wsl_path = wsl_path_for(wav_p)
         out = subprocess.check_output(
             ["wsl", wsl_bin, "--verify-wav", wsl_path, sha_hex], text=True
         ).strip()

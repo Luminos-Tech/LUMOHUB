@@ -2,6 +2,9 @@ import type { z } from "zod";
 import { ErrorEnvelopeSchema, TokensResponseSchema } from "../schemas/auth.ts";
 import type { AuthMode, TokenStorageAdapter } from "../adapters.ts";
 
+const REQUEST_TIMEOUT_MS = 30_000;
+type RefreshStatus = "ok" | "unauthorized" | "network";
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -62,6 +65,7 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
 export interface HttpRequester {
   readonly baseUrl: string;
   setUnauthorizedHandler: (fn: (() => void) | null) => void;
+  requestBlob: (path: string, options?: RequestOptions) => Promise<Blob>;
   requestJson: <T>(
     path: string,
     schema: z.ZodType<T, unknown>,
@@ -74,10 +78,26 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
   const fetchFn: typeof fetch =
     config.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
 
-  let refreshInFlight: Promise<"ok" | "unauthorized" | "network"> | null = null;
+  let refreshInFlight: Promise<RefreshStatus> | null = null;
+  let cookieGeneration = 0;
+  const authChannel = config.authMode === "cookie" && typeof window !== "undefined"
+    && typeof BroadcastChannel === "function" ? new BroadcastChannel("lumo-auth-refresh") : null;
+  authChannel?.addEventListener("message", (event) => {
+    if (event.data === "refreshed") cookieGeneration += 1;
+  });
+
+  async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      return await run(controller.signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   let onUnauthorizedHandler: (() => void) | null = config.onUnauthorized ?? null;
 
-  async function runRefresh(): Promise<"ok" | "unauthorized" | "network"> {
+  async function runRefresh(usedAccessToken: string | null | undefined, signal: AbortSignal): Promise<RefreshStatus> {
     try {
       if (config.authMode === "cookie") {
         const res = await fetchFn(`${normalizedBase}/auth/refresh`, {
@@ -86,11 +106,18 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
           headers: { "content-type": "application/json" },
           body: JSON.stringify({}),
           cache: "no-store",
+          signal,
         });
-        if (res.ok) return "ok";
+        if (res.ok) {
+          cookieGeneration += 1;
+          authChannel?.postMessage("refreshed");
+          return "ok";
+        }
         return res.status === 401 || res.status === 403 ? "unauthorized" : "network";
       }
 
+      const currentToken = await config.tokenStorage?.getAccessToken();
+      if (currentToken !== usedAccessToken) return currentToken ? "ok" : "unauthorized";
       const refreshToken = await config.tokenStorage?.getRefreshToken();
       if (!refreshToken) {
         await config.tokenStorage?.clearTokens();
@@ -103,7 +130,10 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
         cache: "no-store",
+        signal,
       });
+      const activeRefreshToken = await config.tokenStorage?.getRefreshToken();
+      if (activeRefreshToken !== refreshToken) return activeRefreshToken ? "ok" : "unauthorized";
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
           await config.tokenStorage?.clearTokens();
@@ -114,6 +144,8 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
 
       const raw = await res.json();
       const parsed = TokensResponseSchema.safeParse(raw);
+      const latestRefreshToken = await config.tokenStorage?.getRefreshToken();
+      if (latestRefreshToken !== refreshToken) return latestRefreshToken ? "ok" : "unauthorized";
       if (!parsed.success) {
         await config.tokenStorage?.clearTokens();
         return "unauthorized";
@@ -128,96 +160,108 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
     }
   }
 
-  function singleFlightRefresh(): Promise<"ok" | "unauthorized" | "network"> {
+  function singleFlightRefresh(usedAccessToken: string | null | undefined, generation: number): Promise<RefreshStatus> {
     if (!refreshInFlight) {
-      refreshInFlight = runRefresh().finally(() => {
+      refreshInFlight = withTimeout(async (signal) => {
+        const refresh = () => config.authMode === "cookie" && generation !== cookieGeneration
+          ? Promise.resolve<RefreshStatus>("ok") : runRefresh(usedAccessToken, signal);
+        if (config.authMode === "cookie" && typeof navigator !== "undefined" && navigator.locks) {
+          return navigator.locks.request("lumo-auth-refresh", { signal }, refresh);
+        }
+        return refresh();
+      }).catch((): RefreshStatus => "network").finally(() => {
         refreshInFlight = null;
       });
     }
     return refreshInFlight;
   }
 
-  async function requestJson<T>(
+  async function request<T>(
     path: string,
-    schema: z.ZodType<T, unknown>,
+    readResponse: (response: Response) => Promise<T>,
     options: RequestOptions = {}
   ): Promise<T> {
-    const exec = async (): Promise<Response> => {
-      const headers: Record<string, string> = {};
-      if (config.authMode === "bearer" && !options.skipAuthHeader) {
-        const token = await config.tokenStorage?.getAccessToken();
-        if (token) {
-          headers["authorization"] = `Bearer ${token}`;
-        }
-      }
-      let body: BodyInit | undefined;
-      if (options.formData) {
-        body = options.formData;
-      } else if (options.body !== undefined) {
-        headers["content-type"] = "application/json";
-        body = JSON.stringify(options.body);
-      }
-      return fetchFn(`${normalizedBase}${path}`, {
-        method: options.method ?? "GET",
-        credentials: config.authMode === "cookie" ? "include" : "omit",
-        headers,
-        body,
-        cache: "no-store",
-      });
-    };
-
-    let res: Response;
-    try {
-      res = await exec();
-    } catch {
-      throw new ApiError(
-        "NETWORK_ERROR",
-        "Mất kết nối mạng. Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động.",
-        0
-      );
-    }
-
-    if (res.status === 401 && !options.skipAuthRefresh) {
-      const initialErr = await parseErrorResponse(res);
-      if (initialErr.code === "INVALID_CREDENTIALS" || initialErr.code === "INVALID_PASSWORD") {
-        throw initialErr;
-      }
-      const refreshStatus = await singleFlightRefresh();
-      if (refreshStatus === "ok") {
-        try {
-          res = await exec();
-        } catch {
-          throw new ApiError(
-            "NETWORK_ERROR",
-            "Mất kết nối mạng. Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động.",
-            0
-          );
-        }
-        if (res.status === 401) {
-          const retryErr = await parseErrorResponse(res);
-          if (retryErr.code !== "INVALID_CREDENTIALS" && retryErr.code !== "INVALID_PASSWORD") {
-            onUnauthorizedHandler?.();
+    const generation = cookieGeneration;
+    let usedAccessToken: string | null | undefined;
+    return withTimeout(async (signal) => {
+      const exec = async (): Promise<Response> => {
+        const headers: Record<string, string> = {};
+        if (config.authMode === "bearer" && !options.skipAuthHeader) {
+          const token = await config.tokenStorage?.getAccessToken();
+          usedAccessToken = token;
+          if (token) {
+            headers["authorization"] = `Bearer ${token}`;
           }
-          throw retryErr;
         }
-      } else if (refreshStatus === "unauthorized") {
-        onUnauthorizedHandler?.();
-        throw initialErr;
-      } else {
+        let body: BodyInit | undefined;
+        if (options.formData) {
+          body = options.formData;
+        } else if (options.body !== undefined) {
+          headers["content-type"] = "application/json";
+          body = JSON.stringify(options.body);
+        }
+        return fetchFn(`${normalizedBase}${path}`, {
+          method: options.method ?? "GET",
+          credentials: config.authMode === "cookie" ? "include" : "omit",
+          headers,
+          body,
+          signal,
+          cache: "no-store",
+        });
+      };
+
+      let res: Response;
+      try {
+        res = await exec();
+      } catch {
         throw new ApiError(
           "NETWORK_ERROR",
-          "Mất kết nối tạm thời khi làm mới phiên đăng nhập.",
+          "Mất kết nối mạng. Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động.",
           0
         );
       }
-    }
 
-    if (!res.ok) {
-      throw await parseErrorResponse(res);
-    }
+      if (res.status === 401 && !options.skipAuthRefresh) {
+        const initialErr = await parseErrorResponse(res);
+        if (initialErr.code === "INVALID_CREDENTIALS" || initialErr.code === "INVALID_PASSWORD") {
+          throw initialErr;
+        }
+        const refreshStatus = await singleFlightRefresh(usedAccessToken, generation);
+        if (refreshStatus === "ok") {
+          try {
+            res = await exec();
+          } catch {
+            throw new ApiError(
+              "NETWORK_ERROR",
+              "Mất kết nối mạng. Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động.",
+              0
+            );
+          }
+          if (res.status === 401) {
+            const retryErr = await parseErrorResponse(res);
+            if (retryErr.code !== "INVALID_CREDENTIALS" && retryErr.code !== "INVALID_PASSWORD") {
+              onUnauthorizedHandler?.();
+            }
+            throw retryErr;
+          }
+        } else if (refreshStatus === "unauthorized") {
+          onUnauthorizedHandler?.();
+          throw initialErr;
+        } else {
+          throw new ApiError(
+            "NETWORK_ERROR",
+            "Mất kết nối tạm thời khi làm mới phiên đăng nhập.",
+            0
+          );
+        }
+      }
 
-    const data = await res.json();
-    return schema.parse(data);
+      if (!res.ok) {
+        throw await parseErrorResponse(res);
+      }
+
+      return readResponse(res);
+    });
   }
 
   return {
@@ -225,6 +269,7 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
     setUnauthorizedHandler: (fn) => {
       onUnauthorizedHandler = fn;
     },
-    requestJson,
+    requestJson: (path, schema, options) => request(path, async (response) => schema.parse(await response.json()), options),
+    requestBlob: (path, options) => request(path, (response) => response.blob(), options),
   };
 }

@@ -14,6 +14,9 @@ import {
 import {
   clearStoredPushToken,
   getStoredPushToken,
+  getStoredPushOwner,
+  flushPushUnregister,
+  queuePushUnregister,
   setStoredPushToken,
 } from "@/lib/secure-storage";
 
@@ -145,13 +148,15 @@ export async function registerMobilePushNotifications(): Promise<PushRegistratio
   }
 
   try {
+    const owner = (await apiClient.getMe()).id;
+    await flushPushUnregister(owner, (token) => apiClient.unregisterMobilePushToken({ push_token: token }));
     await apiClient.registerMobilePushToken({
       platform,
       push_token: pushToken,
       token_provider: tokenProvider,
       device_name: deviceName.slice(0, 100),
     });
-    await setStoredPushToken(pushToken);
+    await setStoredPushToken(pushToken, owner);
     return {
       status: "registered",
       tokenProvider,
@@ -165,7 +170,7 @@ export async function registerMobilePushNotifications(): Promise<PushRegistratio
       status: "error",
       message:
         err instanceof ApiError
-          ? err.message
+          ? err.code === "PUSH_TOKEN_CONFLICT" ? "Thiết bị đang nhận thông báo cho một tài khoản khác." : err.message
           : "Không đăng ký được thông báo đẩy với máy chủ.",
     };
   }
@@ -177,7 +182,8 @@ export async function unregisterMobilePushNotifications(): Promise<void> {
   try {
     await apiClient.unregisterMobilePushToken({ push_token: stored });
   } catch {
-    // Best-effort cleanup on logout
+    const owner = await getStoredPushOwner();
+    if (owner !== null) await queuePushUnregister({ owner, token: stored });
   } finally {
     await clearStoredPushToken();
   }

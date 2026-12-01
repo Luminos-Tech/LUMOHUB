@@ -16,6 +16,7 @@ import io
 import json
 import logging
 import math
+import os
 from pathlib import Path
 import re
 import secrets
@@ -754,6 +755,27 @@ class TTSJobQueue:
             merged["voice"] = voice
         return merged
 
+    def _prune_pcm_cache_locked(self, incoming_bytes: int = 0) -> None:
+        max_bytes = 24 * 1024 * 1024
+        max_files = 160
+        files = []
+        total = 0
+        for p in self.cache_dir.glob("*.pcm"):
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            files.append((st.st_mtime, st.st_size, p))
+            total += st.st_size
+        files.sort(key=lambda item: item[0])
+        while files and (total + incoming_bytes > max_bytes or len(files) >= max_files):
+            _, size, victim = files.pop(0)
+            try:
+                victim.unlink()
+                total -= size
+            except OSError:
+                pass
+
     def cached_pcm(
         self,
         text: str,
@@ -766,8 +788,13 @@ class TTSJobQueue:
         audio_path = self.cache_dir / f"{digest}.pcm"
         with self._cache_lock:
             if audio_path.exists():
+                try:
+                    os.utime(audio_path, None)
+                except OSError:
+                    pass
                 return audio_path, audio_path.read_bytes()
             pcm = synthesize_pcm(text, voice=voice, override_settings=cfg)
+            self._prune_pcm_cache_locked(len(pcm))
             temp_path = self.cache_dir / f"{digest}.{secrets.token_hex(6)}.tmp"
             temp_path.write_bytes(pcm)
             temp_path.replace(audio_path)

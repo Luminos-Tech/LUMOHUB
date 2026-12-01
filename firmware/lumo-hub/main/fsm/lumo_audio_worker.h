@@ -27,7 +27,7 @@ typedef struct {
     uint8_t volume;
 } lumo_audio_job_t;
 
-esp_err_t lumo_audio_worker_start(lumo_hub_config_t *cfg, volatile lumo_hub_mode_t *mode_ptr);
+esp_err_t lumo_audio_worker_start(lumo_hub_config_t *cfg, _Atomic(lumo_hub_mode_t) *mode_ptr);
 void lumo_audio_worker_enqueue(const lumo_audio_job_t *job, bool interrupt_current);
 void lumo_audio_worker_stop_all(void);
 void lumo_audio_worker_trigger_sync(void);

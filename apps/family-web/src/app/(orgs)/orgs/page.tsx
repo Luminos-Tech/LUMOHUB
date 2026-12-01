@@ -1,5 +1,6 @@
 "use client";
 
+import { OrgJoinRequestSchema } from "@lumohub/family-shared";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,9 @@ export default function OrgsListPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(true);
+  const [inviteCode, setInviteCode] = useState("");
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   const loadOrgs = useCallback(async () => {
@@ -51,6 +55,23 @@ export default function OrgsListPage() {
       setUnauthorizedHandler(null);
     };
   }, [loadOrgs, router]);
+
+  async function joinOrganization(event: React.FormEvent) {
+    event.preventDefault();
+    if (joining) return;
+    const invite = OrgJoinRequestSchema.safeParse({ invite_code: inviteCode });
+    if (!invite.success) { setJoinError("Vui lòng nhập mã mời tổ chức."); return; }
+    setJoining(true);
+    setJoinError(null);
+    try {
+      const org = await apiClient.joinOrg(invite.data.invite_code);
+      router.push(`/orgs/${org.id}`);
+    } catch (error) {
+      setJoinError(error instanceof ApiError ? error.message : "Chưa thể tham gia tổ chức.");
+    } finally {
+      setJoining(false);
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
@@ -90,6 +111,16 @@ export default function OrgsListPage() {
             <span>Thiết bị đang mất kết nối mạng. Dữ liệu đa phòng có thể không kịp thời.</span>
           </div>
         ) : null}
+
+        <form onSubmit={(event) => void joinOrganization(event)} className="lumo-card p-4 flex flex-wrap items-end gap-3">
+          <label className="flex-1 min-w-[180px] text-sm font-semibold text-ink">
+            Mã mời tổ chức
+            <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} maxLength={256} required
+              className="block w-full min-h-[44px] mt-1 rounded-subcard border border-border bg-surface px-3" />
+          </label>
+          <TouchButton type="submit" loading={joining}>Tham gia tổ chức</TouchButton>
+          {joinError ? <p role="alert" className="basis-full text-sm text-danger">{joinError}</p> : null}
+        </form>
 
         {showForm ? (
           <CreateOrgForm

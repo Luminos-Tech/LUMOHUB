@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -17,6 +19,7 @@ class _HubConn:
     serial_code: str
     household_id: int | None
     pending_futures: dict[str, asyncio.Future[Any]] = field(default_factory=dict)
+    last_sync_hash: str | None = None
 
 
 class FamilyHubWsManager:
@@ -28,6 +31,8 @@ class FamilyHubWsManager:
         self.family_authorizer: Callable[[int, int], bool] | None = None
         self.owner_authorizer: Callable[[int, int], bool] | None = None
         self.session_authorizer: Callable[[int, str], bool] | None = None
+        self.batch_authorizer: Callable[[int, set[int], bool], set[int]] | None = None
+        self.batch_session_authorizer: Callable[[set[tuple[int, str]]], set[tuple[int, str]]] | None = None
         self._bridge = WsPubSubBridge(redis_url=redis_url, key_prefix=key_prefix)
         self._loop: asyncio.AbstractEventLoop | None = None
 
@@ -130,24 +135,19 @@ class FamilyHubWsManager:
                 pass
 
     def _pop_family_session_sockets(self, user_id: int, sid: str) -> list[WebSocket]:
-        matched: list[WebSocket] = []
-        for ws, meta in list(self._family_meta.items()):
-            if meta[0] == user_id and self._family_sids.get(ws) == sid:
-                self.disconnect_family(ws)
-                matched.append(ws)
+        matched = [ws for ws, meta in list(self._family_meta.items()) if meta[0] == user_id and self._family_sids.get(ws) == sid]
+        for ws in matched:
+            self.disconnect_family(ws)
         return matched
 
     def _pop_user_sockets(self, user_id: int) -> list[WebSocket]:
-        matched: list[WebSocket] = []
-        for ws, meta in list(self._family_meta.items()):
-            if meta[0] == user_id:
-                self.disconnect_family(ws)
-                matched.append(ws)
+        matched = [ws for ws, meta in list(self._family_meta.items()) if meta[0] == user_id]
+        for ws in matched:
+            self.disconnect_family(ws)
         return matched
 
     def revoke_family_session(self, user_id: int, sid: str) -> int:
-        matched = self._pop_family_session_sockets(user_id, sid)
-        loop = self._loop
+        matched, loop = self._pop_family_session_sockets(user_id, sid), self._loop
         if matched and loop is not None and loop.is_running():
             try:
                 loop.call_soon_threadsafe(lambda s=matched: loop.create_task(self._close_sockets(s)))
@@ -168,32 +168,47 @@ class FamilyHubWsManager:
         await self._bridge.publish_async({"op": "revoke_user_sessions", "user_id": user_id})
         return len(matched)
 
-    async def _broadcast_household_local(
-        self,
-        household_id: int,
-        payload: dict[str, Any],
-        *,
-        owner_only: bool = False,
-    ) -> int:
-        sockets = list(self._family_by_hh.get(household_id, ()))
+    def _authorize_candidates_sync(
+        self, household_id: int, candidates: list[tuple[WebSocket, int, str | None]], owner_only: bool
+    ) -> tuple[set[tuple[int, str]], set[int], set[int]]:
+        sid_pairs = {(uid, sid) for _, uid, sid in candidates if sid is not None}
+        if self.batch_session_authorizer is not None and sid_pairs:
+            active_sids = self.batch_session_authorizer(sid_pairs)
+        elif self.session_authorizer is not None and sid_pairs:
+            active_sids = {pair for pair in sid_pairs if self.session_authorizer(pair[0], pair[1])}
+        else:
+            active_sids = sid_pairs
+        uids = {uid for _, uid, _ in candidates}
+        if self.batch_authorizer is not None:
+            fam_uids = self.batch_authorizer(household_id, uids, False)
+            own_uids = self.batch_authorizer(household_id, fam_uids, True) if owner_only else fam_uids
+        else:
+            fam_uids = {uid for uid in uids if self.family_authorizer is not None and self.family_authorizer(uid, household_id)}
+            own_uids = {uid for uid in fam_uids if self.owner_authorizer is not None and self.owner_authorizer(uid, household_id)} if owner_only else fam_uids
+        return active_sids, fam_uids, own_uids
+
+    async def _broadcast_household_local(self, household_id: int, payload: dict[str, Any], *, owner_only: bool = False) -> int:
+        candidates = [
+            (ws, meta[0], self._family_sids.get(ws))
+            for ws in list(self._family_by_hh.get(household_id, ()))
+            if (meta := self._family_meta.get(ws)) is not None and household_id in meta[1]
+        ]
+        if not candidates:
+            return 0
+        active_sids, fam_uids, own_uids = await asyncio.to_thread(self._authorize_candidates_sync, household_id, candidates, owner_only)
         sent = 0
-        for ws in sockets:
+        for ws, uid, sid in candidates:
             try:
-                meta = self._family_meta.get(ws)
-                if meta is None or household_id not in meta[1]:
-                    continue
-                sid = self._family_sids.get(ws)
-                if sid is not None and self.session_authorizer is not None and not self.session_authorizer(meta[0], sid):
+                if sid is not None and (uid, sid) not in active_sids:
                     self.disconnect_family(ws)
-                    try:
-                        await ws.close(code=1008)
-                    except Exception:
-                        pass
+                    await self._close_sockets([ws])
                     continue
-                if self.family_authorizer is None or not self.family_authorizer(meta[0], household_id):
-                    self.update_family_households(ws, meta[1] - {household_id})
+                if uid not in fam_uids:
+                    meta = self._family_meta.get(ws)
+                    if meta is not None:
+                        self.update_family_households(ws, meta[1] - {household_id})
                     continue
-                if owner_only and (self.owner_authorizer is None or not self.owner_authorizer(meta[0], household_id)):
+                if owner_only and uid not in own_uids:
                     continue
                 await ws.send_json(payload)
                 sent += 1
@@ -201,34 +216,17 @@ class FamilyHubWsManager:
                 self.disconnect_family(ws)
         return sent
 
-    async def broadcast_household(
-        self,
-        household_id: int,
-        payload: dict[str, Any],
-        *,
-        owner_only: bool = False,
-    ) -> int:
+    async def broadcast_household(self, household_id: int, payload: dict[str, Any], *, owner_only: bool = False) -> int:
         sent = await self._broadcast_household_local(household_id, payload, owner_only=owner_only)
-        await self._bridge.publish_async(
-            {"op": "broadcast_household", "household_id": household_id, "payload": payload, "owner_only": owner_only}
-        )
+        await self._bridge.publish_async({"op": "broadcast_household", "household_id": household_id, "payload": payload, "owner_only": owner_only})
         return sent
 
-    async def connect_hub(
-        self,
-        hub_id: int,
-        serial_code: str,
-        household_id: int | None,
-        websocket: WebSocket,
-    ) -> None:
+    async def connect_hub(self, hub_id: int, serial_code: str, household_id: int | None, websocket: WebSocket) -> None:
         previous = self._hubs.get(hub_id)
         self._hubs[hub_id] = _HubConn(websocket, serial_code, household_id)
         if previous is not None and previous.websocket is not websocket:
             self._cancel_futures(previous)
-            try:
-                await previous.websocket.close(code=1000)
-            except Exception:
-                pass
+            await self._close_sockets([previous.websocket], code=1000)
         await self._bridge.claim_hub_owner(hub_id)
         await self._bridge.publish_async({"op": "hub_replaced", "hub_id": hub_id})
 
@@ -269,8 +267,20 @@ class FamilyHubWsManager:
             self.disconnect_hub(hub_id, conn.websocket)
             return False
 
-    async def send_to_hub(self, hub_id: int, payload: dict[str, Any]) -> bool:
+    @staticmethod
+    def _sync_digest(payload: dict[str, Any]) -> str | None:
+        if payload.get("type") != "sync_config":
+            return None
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+    async def send_to_hub(self, hub_id: int, payload: dict[str, Any], *, dedupe: bool = False) -> bool:
+        digest = self._sync_digest(payload)
+        conn = self._hubs.get(hub_id)
+        if dedupe and digest is not None and conn is not None and conn.last_sync_hash == digest:
+            return True
         if await self._send_to_hub_local(hub_id, payload):
+            if digest is not None and conn is not None and self._hubs.get(hub_id) is conn:
+                conn.last_sync_hash = digest
             return True
         if await self._bridge.has_hub_owner(hub_id):
             return await self._bridge.publish_async({"op": "send_to_hub", "hub_id": hub_id, "payload": payload})

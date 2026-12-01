@@ -21,33 +21,37 @@ export async function downloadProtectedVoicePreview(voiceId: number): Promise<st
     throw new Error("Thiết bị chưa sẵn sàng bộ nhớ đệm âm thanh.");
   }
   await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-  const targetUri = `${dir}voice-${voiceId}.wav`;
+  const unique = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const targetUri = `${dir}voice-${voiceId}-${unique}.wav`;
+  const partialUri = `${targetUri}.part`;
   const url = `${getApiV2BaseUrl()}/voice-messages/${voiceId}/stream`;
 
   const tryDownload = async (retried: boolean): Promise<string> => {
     const token = await secureStoreTokenAdapter.getAccessToken();
-    const res = await FileSystem.downloadAsync(url, targetUri, {
+    const res = await FileSystem.downloadAsync(url, partialUri, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     if (res.status === 401 && !retried) {
+      await discardLocalVoiceFile(partialUri);
       await apiClient.getMe();
       return tryDownload(true);
     }
     if (res.status < 200 || res.status >= 300) {
-      await FileSystem.deleteAsync(targetUri, { idempotent: true }).catch(() => {});
+      await discardLocalVoiceFile(partialUri);
       throw new ApiError(
         "VOICE_STREAM_FAILED",
         "Không tải được bản ghi âm để nghe thử.",
         res.status
       );
     }
-    return res.uri;
+    await FileSystem.moveAsync({ from: res.uri, to: targetUri });
+    return targetUri;
   };
 
   try {
     return await tryDownload(false);
   } catch (error) {
-    await discardLocalVoiceFile(targetUri);
+    await Promise.all([discardLocalVoiceFile(partialUri), discardLocalVoiceFile(targetUri)]);
     throw error;
   }
 }

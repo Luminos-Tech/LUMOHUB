@@ -37,16 +37,18 @@ export default function OrgDetailPage() {
   const [isOnline, setIsOnline] = useState(true);
 
   const loadAll = useCallback(
-    async (filter?: IncidentStatus | "all") => {
+    async (filter?: IncidentStatus | "all", silent = false) => {
       if (!Number.isInteger(orgId) || orgId <= 0) {
         setErrorMsg("Mã tổ chức không hợp lệ.");
         setLoading(false);
         return;
       }
       const activeFilter = filter ?? statusFilterRef.current;
-      setLoading(true);
-      setErrorMsg(null);
-      setForbidden(false);
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+        setForbidden(false);
+      }
       try {
         const [dash, incs, mems] = await Promise.all([
           apiClient.getOrgDashboard(orgId),
@@ -57,13 +59,14 @@ export default function OrgDetailPage() {
         setIncidents(incs);
         setMembers(mems);
       } catch (err) {
+        if (silent && !(err instanceof ApiError && err.status === 403)) return;
         if (err instanceof ApiError && err.status === 403) {
           setForbidden(true);
         } else {
           setErrorMsg(err instanceof ApiError ? err.message : "Chưa tải được dữ liệu tổ chức.");
         }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [orgId]
@@ -83,6 +86,14 @@ export default function OrgDetailPage() {
       setUnauthorizedHandler(null);
     };
   }, [loadAll, router]);
+
+  useEffect(() => {
+    if (!isOnline || forbidden) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadAll(undefined, true);
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [forbidden, isOnline, loadAll]);
 
   const handleFilterChange = async (next: IncidentStatus | "all") => {
     statusFilterRef.current = next;

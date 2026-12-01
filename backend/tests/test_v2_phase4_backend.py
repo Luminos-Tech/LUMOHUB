@@ -130,7 +130,7 @@ def test_admin_rbac_privacy_user_lock_unclaim_and_ota(pg_ctx):
         ("get", "/api/v2/admin/overview", None), ("get", "/api/v2/admin/users", None),
         ("patch", f"/api/v2/admin/users/{target_id}", {"is_active": False}),
         ("get", "/api/v2/admin/hubs", None), ("post", "/api/v2/admin/hubs/1/unclaim", None),
-        ("post", "/api/v2/admin/hubs/1/ota-update", {"url": "https://ota.example.com/a.bin", "version": "2.2.0", "sha256": "a" * 64}),
+        ("post", "/api/v2/admin/hubs/1/ota-update", {"url": "https://ota.luminostech.pro.vn/a.bin", "version": "2.2.0", "sha256": "a" * 64}),
     ):
         res = getattr(client, m)(p, headers=u_hdr, json=b) if b else getattr(client, m)(p, headers=u_hdr)
         assert res.status_code == 403 and res.json()["error"]["code"] == "ADMIN_REQUIRED"
@@ -157,17 +157,19 @@ def test_admin_rbac_privacy_user_lock_unclaim_and_ota(pg_ctx):
     with client.websocket_connect("/ws/lumo", headers=_sign(secret, "GET", "/ws/lumo", serial)) as hub_ws:
         assert hub_ws.receive_json()["type"] == "ready" and hub_ws.receive_json()["type"] == "sync_config"
         hub_ws.send_json({"type": "hello", "fw": "2.1.0"})
-        assert hub_ws.receive_json()["type"] == "sync_config"
-        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "http://ota.example.com/fw.bin", "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
+        hub_ws.send_json({"type": "ping"})
+        assert hub_ws.receive_json()["type"] == "pong"
+        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "http://ota.luminostech.pro.vn/fw.bin", "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
+        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com/fw.bin", "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
         assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": bad_legacy, "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
-        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com:5000/fw.bin", "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
-        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com/fw.bin", "version": "2.2.0", "sha256": "z" * 64}, headers=a_hdr).status_code == 422
-        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com/fw.bin", "version": "2.1.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 409
-        ok_ota = client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com/fw/2.2.0.bin", "version": "2.2.0", "sha256": "AB" * 32}, headers=a_hdr)
+        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.luminostech.pro.vn:5000/fw.bin", "version": "2.2.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 422
+        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.luminostech.pro.vn/fw.bin", "version": "2.2.0", "sha256": "z" * 64}, headers=a_hdr).status_code == 422
+        assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.luminostech.pro.vn/fw.bin", "version": "2.1.0", "sha256": "a" * 64}, headers=a_hdr).status_code == 409
+        ok_ota = client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.luminostech.pro.vn/fw/2.2.0.bin", "version": "2.2.0", "sha256": "AB" * 32}, headers=a_hdr)
         assert ok_ota.status_code == 200 and ok_ota.json()["sha256"] == "ab" * 32
-        assert hub_ws.receive_json() == {"type": "ota_update", "url": "https://ota.example.com/fw/2.2.0.bin", "version": "2.2.0", "sha256": "ab" * 32}
+        assert hub_ws.receive_json() == {"type": "ota_update", "url": "https://ota.luminostech.pro.vn/fw/2.2.0.bin", "version": "2.2.0", "sha256": "ab" * 32}
 
-    assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.example.com/fw/2.2.1.bin", "version": "2.2.1", "sha256": "a" * 64}, headers=a_hdr).status_code == 409
+    assert client.post(f"/api/v2/admin/hubs/{hub_id}/ota-update", json={"url": "https://ota.luminostech.pro.vn/fw/2.2.1.bin", "version": "2.2.1", "sha256": "a" * 64}, headers=a_hdr).status_code == 409
     assert client.post(f"/api/v2/admin/hubs/{hub_id}/unclaim", headers=a_hdr).json()["previous_household_id"] == hh_id
     assert ai_memory.get_history(hh_id, hub_id) == []
 

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, status
 from pydantic import Field, ValidationError, field_validator
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -14,8 +14,9 @@ from app.db.session import get_db
 from app.models.push_subscription import PushSubscription
 from app.models.user import User
 from app.models.v2 import CareSchedule, Household, LumoHub, VoiceMessage
-from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_member_or_403, verify_hub_hmac
+from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_household_access_or_403, verify_hub_hmac
 from app.routes.v2._hub_helpers import serialize_checkin_summary
+from app.routes.v2._ws_lumo_frames import _event_occurred_at
 from app.schemas.v2 import Contract
 from app.schemas.v2.care import ScheduleCreate, ScheduleRead
 from app.schemas.v2.incident import CheckinEvent
@@ -58,7 +59,7 @@ class WebPushDelete(Contract):
 
 @router.get("/households/{household_id}/schedules", response_model=list[ScheduleRead])
 def list_schedules(household_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_member_or_403(db, household_id, user.id)
+    require_household_access_or_403(db, household_id, user.id, level="read")
     return list(
         db.scalars(
             select(CareSchedule).where(CareSchedule.household_id == household_id).order_by(CareSchedule.time_of_day)
@@ -94,7 +95,7 @@ def patch_schedule(
     schedule = db.get(CareSchedule, sid)
     if schedule is None:
         raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.")
-    require_member_or_403(db, schedule.household_id, user.id)
+    require_household_access_or_403(db, schedule.household_id, user.id, level="care")
     updates = body.model_dump(exclude_unset=True)
     if "voice_message_id" in updates and updates["voice_message_id"] is not None:
         vm = db.scalar(
@@ -117,7 +118,7 @@ def delete_schedule(sid: int, user: User = Depends(get_current_v2_user), db: Ses
     schedule = db.get(CareSchedule, sid)
     if schedule is None:
         raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.")
-    require_member_or_403(db, schedule.household_id, user.id)
+    require_household_access_or_403(db, schedule.household_id, user.id, level="care")
     db.delete(schedule)
     db.commit()
     return {"status": "deleted"}
@@ -136,12 +137,7 @@ async def post_hub_checkin(
     if hub.household_id is None:
         raise V2ApiError(403, "HUB_UNCLAIMED", "Thiết bị chưa được gắn vào hộ gia đình.")
     now = datetime.now(timezone.utc)
-    if body.occurred_at > 0:
-        occurred = datetime.fromtimestamp(body.occurred_at, tz=timezone.utc)
-    else:
-        from datetime import timedelta
-
-        occurred = now - timedelta(milliseconds=body.uptime_offset_ms)
+    occurred = _event_occurred_at(body.occurred_at, body.uptime_offset_ms, now)
 
     checkin = record_checkin(
         db,
@@ -168,13 +164,17 @@ def upsert_web_subscription(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    values = dict(p256dh=body.keys.p256dh, auth=body.keys.auth, is_active=True)
-    statement = insert(PushSubscription).values(user_id=user.id, endpoint=body.endpoint, **values)
-    subscription_id = db.scalar(statement.on_conflict_do_update(
-        index_elements=[PushSubscription.endpoint], set_=values, where=PushSubscription.user_id == user.id,
-    ).returning(PushSubscription.id))
+    values = dict(user_id=user.id, p256dh=body.keys.p256dh, auth=body.keys.auth, is_active=True)
+    statement = insert(PushSubscription).values(endpoint=body.endpoint, **values)
+    subscription_id = db.scalar(
+        statement.on_conflict_do_update(
+            index_elements=[PushSubscription.endpoint],
+            set_=values,
+            where=or_(PushSubscription.user_id == user.id, PushSubscription.is_active.is_(False)),
+        ).returning(PushSubscription.id)
+    )
     if subscription_id is None:
-        raise V2ApiError(409, "PUSH_ENDPOINT_IN_USE", "Hãy tắt thông báo cũ trên trình duyệt rồi đăng ký lại.")
+        raise V2ApiError(409, "PUSH_SUBSCRIPTION_CONFLICT", "Hãy tắt thông báo cũ trên trình duyệt rồi đăng ký lại.")
     db.commit()
     return {"status": "subscribed"}
 

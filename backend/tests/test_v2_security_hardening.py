@@ -246,8 +246,9 @@ def test_checkin_hmac_before_json_and_org_member_and_band_unassign_and_reuse_coo
     assert r_login.status_code == 200
     tok1 = r_login.cookies.get("lumo_refresh_token")
     assert tok1
-    r_ref1 = client.post("/api/v2/auth/refresh", json={}, headers=bff_hdr, cookies={"lumo_refresh_token": tok1})
-    assert r_ref1.status_code == 200
-    r_reuse = client.post("/api/v2/auth/refresh", json={}, headers=bff_hdr, cookies={"lumo_refresh_token": tok1})
-    assert r_reuse.status_code == 401
-    assert any("lumo_refresh_token=" in sc and "Max-Age=0" in sc for sc in r_reuse.headers.get_list("set-cookie"))
+    with patch.object(settings, "REFRESH_GRACE_SECONDS", 0):
+        r_ref1 = client.post("/api/v2/auth/refresh", json={}, headers=bff_hdr, cookies={"lumo_refresh_token": tok1})
+        assert r_ref1.status_code == 200
+        r_reuse = client.post("/api/v2/auth/refresh", json={}, headers=bff_hdr, cookies={"lumo_refresh_token": tok1})
+        assert r_reuse.status_code == 401
+        assert any("lumo_refresh_token=" in sc and "Max-Age=0" in sc for sc in r_reuse.headers.get_list("set-cookie"))

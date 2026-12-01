@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -9,6 +11,7 @@ from app.schemas.event import EventResponse
 from app.crud.user import get_all_users, get_user_by_id, set_user_active, set_user_role, create_user, change_password, get_user_by_email
 from app.crud.log import get_system_logs, log_admin_action
 from app.crud.event import get_all_events
+from app.crud.v2.admin_ops import revoke_all_user_sessions
 from app.websocket.manager import manager
 from app.services.deps import get_current_admin
 from app.models.user import User
@@ -45,6 +48,7 @@ def admin_reset_password(user_id: int,
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     change_password(db, user, body.new_password)
+    revoke_all_user_sessions(db, user_id=user.id, now=datetime.now(timezone.utc))
     log_admin_action(db, admin_user_id=admin.id, action="reset_password",
                      target_type="user", target_id=user_id)
 
@@ -56,6 +60,7 @@ def lock_user(user_id: int, db: Session = Depends(get_db),
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     updated = set_user_active(db, user, False)
+    revoke_all_user_sessions(db, user_id=user.id, now=datetime.now(timezone.utc))
     log_admin_action(db, admin_user_id=admin.id, action="lock_user",
                      target_type="user", target_id=user_id)
     return updated

@@ -36,6 +36,8 @@ typedef struct {
 typedef struct {
     uint8_t state;           /* 0 IDLE,1 MOVE,2 IMPACT_WAIT,3 FALL_CONFIRMED,4 SENSOR_OFFLINE */
     uint64_t impact_ms;
+    uint64_t freefall_ms;
+    bool freefall_seen;
     uint32_t still_ms;
     uint8_t move_samples;
 } lumo_band_fall_fsm_t;

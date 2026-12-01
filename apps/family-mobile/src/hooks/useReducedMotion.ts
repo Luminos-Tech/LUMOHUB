@@ -1,26 +1,37 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { AccessibilityInfo } from "react-native";
 
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
+const listeners = new Set<() => void>();
+let reduced = false;
+let subscription: ReturnType<typeof AccessibilityInfo.addEventListener> | undefined;
 
-  useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduced(Boolean(enabled));
-      })
-      .catch(() => {});
+function update(enabled: boolean): void {
+  reduced = Boolean(enabled);
+  listeners.forEach((notify) => notify());
+}
 
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
-      if (active) setReduced(Boolean(enabled));
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  if (!subscription) {
+    let notified = false;
+    const current = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
+      notified = true;
+      update(enabled);
     });
+    subscription = current;
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (subscription === current && !notified) update(enabled);
+    }).catch(() => {});
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      subscription?.remove();
+      subscription = undefined;
+    }
+  };
+}
 
-    return () => {
-      active = false;
-      sub.remove();
-    };
-  }, []);
-
-  return reduced;
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribe, () => reduced, () => false);
 }

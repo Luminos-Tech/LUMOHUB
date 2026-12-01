@@ -96,6 +96,8 @@ static void test_signed_ota_policy_and_rollback(void)
 {
     const char *sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     assert(lumo_semver_is_newer("2.1.0-phase3.1", "2.1.1"));
+    assert(lumo_semver_is_newer("2.1.0-phase3.1", "2.1.0"));
+    assert(!lumo_semver_is_newer("2.1.0", "2.1.0-phase3.1"));
     assert(lumo_semver_is_newer("2.1.0", "2.2.0"));
     assert(lumo_semver_is_newer("2.9.9", "3.0.0"));
     assert(!lumo_semver_is_newer("2.1.0", "2.1.0"));
@@ -165,6 +167,10 @@ static void test_nrf52840_band_v2_shared_proto(void)
     uint64_t t = 0;
     assert(lumo_band_fall_fsm_step(&f, true, 1.0f, 2.0f, t, 100) == 0U);
     t += 100;
+    assert(lumo_band_fall_fsm_step(&f, true, 4.5f, 120.0f, t, 100) == 1U);
+    t += 100;
+    assert(lumo_band_fall_fsm_step(&f, true, 0.15f, 1.0f, t, 100) == 0U);
+    t += 100;
     assert(lumo_band_fall_fsm_step(&f, true, 4.5f, 120.0f, t, 100) == 2U); /* impact */
     for (int i = 0; i < 49; i++) {
         t += 100;
@@ -181,7 +187,8 @@ static void test_nrf52840_band_v2_shared_proto(void)
 
     /* Impact followed by recovery motion never confirms */
     lumo_band_fall_fsm_init(&f);
-    assert(lumo_band_fall_fsm_step(&f, true, 4.5f, 100.0f, 0, 100) == 2U);
+    assert(lumo_band_fall_fsm_step(&f, true, 0.15f, 1.0f, 0, 100) == 0U);
+    assert(lumo_band_fall_fsm_step(&f, true, 4.5f, 100.0f, 100, 100) == 2U);
     uint8_t st = 2;
     for (int i = 1; i <= 3; i++) st = lumo_band_fall_fsm_step(&f, true, 2.0f, 90.0f, (uint64_t)i * 100, 100);
     assert(st == 1U);

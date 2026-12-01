@@ -19,7 +19,6 @@ void lumo_band_central_stop_pair_mode(void);
 bool lumo_band_central_is_pairing(void);
 bool lumo_band_central_consume_discovered(lumo_band_discovered_t *out);
 uint8_t lumo_band_central_paired_count(void);
-void lumo_band_get_diagnostic(uint8_t slot_idx, lumo_band_diagnostic_t *snapshot);
 
 #ifdef __cplusplus
 }

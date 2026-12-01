@@ -80,6 +80,13 @@ def _register(client: TestClient, name: str, platform: str = "ios") -> tuple[str
     return email, {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
+def _invite_and_join(client: TestClient, org_id: int, admin_hdr: dict[str, str], email: str, user_hdr: dict[str, str], role: str):
+    inv = client.post(f"/api/v2/orgs/{org_id}/invites", json={"email": email, "role": role}, headers=admin_hdr)
+    assert inv.status_code == 201
+    joined = client.post("/api/v2/orgs/join", json={"invite_code": inv.json()["invite_code"]}, headers=user_hdr)
+    assert joined.status_code == 200
+
+
 def test_b2b_org_rbac_isolation_and_incident_triage(api_client):
     client, TestSession = api_client
     _, admin_a_hdr = _register(client, "Admin A")
@@ -104,19 +111,20 @@ def test_b2b_org_rbac_isolation_and_incident_triage(api_client):
         headers=admin_b_hdr,
     ).json()["id"]
 
-    # Staff & Viewer management + sole org_admin guard
-    assert client.post(f"/api/v2/orgs/{org_a_id}/members", json={"email": staff_a_email, "role": "care_staff"}, headers=admin_a_hdr).status_code == 200
-    assert client.post(f"/api/v2/orgs/{org_a_id}/members", json={"email": viewer_a_email, "role": "viewer"}, headers=admin_a_hdr).status_code == 200
+    # Staff & Viewer management via invite/join + sole org_admin guard
+    assert client.post(f"/api/v2/orgs/{org_a_id}/members", json={"email": staff_a_email, "role": "care_staff"}, headers=admin_a_hdr).status_code == 404
+    _invite_and_join(client, org_a_id, admin_a_hdr, staff_a_email, staff_a_hdr, "care_staff")
+    _invite_and_join(client, org_a_id, admin_a_hdr, viewer_a_email, viewer_a_hdr, "viewer")
     assert client.post(f"/api/v2/orgs/{org_a_id}/members", json={"email": viewer_a_email, "role": "care_staff"}, headers=staff_a_hdr).status_code == 403
     admin_me = client.get("/api/v2/auth/me", headers=admin_a_hdr).json()
     assert client.delete(f"/api/v2/orgs/{org_a_id}/members/{admin_me['id']}", headers=admin_a_hdr).json()["error"]["code"] == "SOLE_ORG_ADMIN"
 
-    # Org room stays invisible to B2C GET /households and private voice endpoints
+    # Org room stays invisible to B2C GET /households and private voice endpoints, while allowing Org RBAC overview
     room_resp = client.post(f"/api/v2/orgs/{org_a_id}/households", json={"name": "Phòng 201"}, headers=admin_a_hdr)
     assert room_resp.status_code == 201
     room_id = room_resp.json()["id"]
     assert [h["id"] for h in client.get("/api/v2/households", headers=admin_a_hdr).json()] == []
-    assert client.get(f"/api/v2/households/{room_id}/overview", headers=admin_a_hdr).status_code == 403
+    assert client.get(f"/api/v2/households/{room_id}/overview", headers=admin_a_hdr).status_code == 200
     assert client.get(f"/api/v2/households/{room_id}/voice-messages", headers=staff_a_hdr).status_code == 403
 
     # B2C family cannot access Org A, and Admin A cannot attach someone else's household
@@ -206,8 +214,8 @@ def test_ios_critical_alerts_payload_and_org_staff_dispatch(api_client):
         json={"name": "Viện Phúc Thọ", "slug": f"phuc-tho-{uuid.uuid4().hex[:6]}", "ios_critical_alerts_enabled": True},
         headers=admin_hdr,
     ).json()["id"]
-    client.post(f"/api/v2/orgs/{org_id}/members", json={"email": staff_email, "role": "care_staff"}, headers=admin_hdr)
-    client.post(f"/api/v2/orgs/{org_id}/members", json={"email": viewer_email, "role": "viewer"}, headers=admin_hdr)
+    _invite_and_join(client, org_id, admin_hdr, staff_email, staff_hdr, "care_staff")
+    _invite_and_join(client, org_id, admin_hdr, viewer_email, viewer_hdr, "viewer")
     room_id = client.post(f"/api/v2/orgs/{org_id}/households", json={"name": "Phòng VIP 9"}, headers=admin_hdr).json()["id"]
 
     with TestSession() as db, db.begin():

@@ -1,9 +1,9 @@
 import "../global.css";
-import React, { useEffect, useState } from "react";
-import { AppState, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { AppState, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import {
@@ -26,15 +26,14 @@ import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
 import { MobileFamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { registerMobileSocketStop, useMobileSessionStore } from "@/store/mobile-session-store";
+
+import { getApiConfigError } from "@/lib/env";
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const router = useRouter();
-  const segments = useSegments();
-  const rootNavigationState = useRootNavigationState();
-  const isNavReady = Boolean(rootNavigationState?.key);
   const { colors, isDark, themeReady } = useLumoTheme();
 
   const authStatus = useMobileSessionStore((s) => s.authStatus);
@@ -42,6 +41,9 @@ function RootNavigator() {
   const refreshPushRegistration = useMobileSessionStore((s) => s.refreshPushRegistration);
   const handleUnauthorized = useMobileSessionStore((s) => s.handleUnauthorized);
   const households = useFamilyStore((s) => s.households);
+  const previousAppState = useRef(AppState.currentState);
+  const previousHouseholds = useRef("");
+  const configError = getApiConfigError();
   const [wsGeneration, setWsGeneration] = useState(0);
   const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
 
@@ -80,18 +82,9 @@ function RootNavigator() {
     });
   }, []);
 
-  useEffect(() => {
-    if (!isNavReady || !themeReady || (!fontsLoaded && !fontError) || authStatus === "hydrating") return;
-    const inAuthGroup = segments[0] === "(auth)";
-    if (authStatus === "unauthenticated" && !inAuthGroup) {
-      router.replace("/(auth)/dang-nhap");
-    } else if (authStatus === "authenticated" && inAuthGroup) {
-      router.replace("/(tabs)/binh-an");
-    }
-  }, [isNavReady, themeReady, fontsLoaded, fontError, authStatus, segments, router]);
 
   useEffect(() => {
-    if (authStatus !== "authenticated") return;
+    if (authStatus !== "authenticated" || configError) return;
     let active = true;
     void familyStore.getState().bootstrap();
     void refreshPushRegistration();
@@ -121,6 +114,9 @@ function RootNavigator() {
         .catch(() => {});
     }
 
+    const unsubscribeNetwork = mobileNetworkAdapter.subscribe((online) => {
+      if (online && !useMobileSessionStore.getState().signingOut) void refreshPushRegistration();
+    });
     const subReceived = Notifications.addNotificationReceivedListener((notification) => {
       handleIncidentPush(notification.request.content.data, false);
     });
@@ -129,7 +125,9 @@ function RootNavigator() {
     });
 
     const appStateSub = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
+      const previous = previousAppState.current;
+      previousAppState.current = nextState;
+      if (nextState === "active" && previous === "background") {
         void familyStore.getState().refreshOverview();
         setWsGeneration((g) => g + 1);
       }
@@ -137,32 +135,43 @@ function RootNavigator() {
 
     return () => {
       active = false;
+      unsubscribeNetwork();
       subReceived.remove();
       subResponse.remove();
       appStateSub.remove();
     };
-  }, [authStatus, refreshPushRegistration, router]);
+  }, [authStatus, configError, refreshPushRegistration, router]);
 
   useEffect(() => {
-    if (authStatus !== "authenticated") return;
+    const previous = previousHouseholds.current;
+    previousHouseholds.current = hhKey;
+    if (previous && hhKey && previous !== hhKey) setWsGeneration((value) => value + 1);
+  }, [hhKey]);
+
+  useEffect(() => {
+    if (authStatus !== "authenticated" || configError) return;
     const wsClient = new MobileFamilyWsClient({
       onMessage: (event) => familyStore.getState().applyWsEvent(event),
       onStateChange: (wsState) => familyStore.getState().setWsState(wsState),
+      onAuthFailure: () => { void handleUnauthorized(); },
     });
+    const unregister = registerMobileSocketStop(() => wsClient.stop());
     wsClient.start();
-    return () => wsClient.stop();
-  }, [authStatus, hhKey, wsGeneration]);
+    return () => { unregister(); wsClient.stop(); };
+  }, [authStatus, configError, handleUnauthorized, wsGeneration]);
 
   if (!themeReady || (!fontsLoaded && !fontError) || authStatus === "hydrating") {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
+
+  if (configError) return <View style={{ flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.bg }}><Text accessibilityRole="alert" style={{ color: colors.text }}>{configError}</Text></View>;
 
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.bg} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)/dang-nhap" />
+        <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="tai-khoan" />
       </Stack>

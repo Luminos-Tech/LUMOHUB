@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 
 from app.core.security_v2 import sha256_hex
 from app.models.v2 import SecurityAuditLog, UserSessionV2
+from app.services.v2.refresh_grace import invalidate_family_grace
 
 @dataclass(frozen=True)
 class Rotation:
@@ -39,6 +40,7 @@ def revoke_family(db, *, family_id, user_id, now):
         UserSessionV2.family_id == family_id, UserSessionV2.user_id == user_id,
         UserSessionV2.revoked_at.is_(None),
     ).values(revoked_at=now))
+    invalidate_family_grace(user_id, family_id)
 
 def rotate_session(db, *, token, replacement, now, expires_at):
     """Commit even when status is 'reuse' so revocation and audit survive."""

@@ -1,7 +1,6 @@
 # LUMO Hub v2: Production Security, 4G & Signed OTA
 
-> Trạng thái trung thực: toàn bộ nội dung dưới đây là **cấu hình và mã nguồn đã viết + kiểm thử logic trên host**.
-> Chưa biên dịch bằng ESP-IDF, chưa flash board thật, chưa đốt eFuse, chưa đo pin/IP67/độ chính xác té ngã.
+> Cấu hình Hub được kiểm tra bằng host tests và ESP-IDF 5.4.3. Kết quả từng cấu hình build nằm trong nhật ký bàn giao. Chưa flash board thật, đốt eFuse hoặc đo pin, IP67 và độ chính xác té ngã.
 > Các chỉ số IP67, pin 1-3 năm, khối lượng < 20 g, độ chính xác té ngã > 90% là **mục tiêu thiết kế**, cần dữ liệu đo thật.
 
 ## 3 mức build
@@ -37,7 +36,7 @@ Repo không chứa `.pem`/`.key`; `verify_protocol_parity.py` kiểm tra điều
 
 ## Signed HTTPS OTA (`ota_0`/`ota_1`)
 - Backend gửi WS `{"type":"ota_update","url":"https://...","version":"2.2.0","sha256":"<64 hex>"}`.
-- Hub chỉ nhận khi: đang `IDLE` (không Grace/Báo động đỏ), URL `https://`, SHA-256 hợp lệ, version mới hơn (chống hạ cấp).
+- Hub chỉ nhận khi: đang `IDLE` (không Grace/Báo động đỏ), URL `https://`, SHA-256 hợp lệ, version mới hơn (chống hạ cấp). Bản release được xem là mới hơn bản pre-release có cùng `major.minor.patch`.
 - Sau boot ảnh mới (`PENDING_VERIFY`): trong 180 s phải có storage + HAL OK, BLE OK, và uplink + `/ws/lumo` ready -> `mark_app_valid`; thiếu storage/HAL -> rollback ngay; hết 180 s -> rollback.
 - Chữ ký ảnh do Secure Boot v2 xác minh (`SECURE_SIGNED_ON_UPDATE`) ở mức Release.
 - Backend hiện chưa có route phát `ota_update`; việc này thuộc phase backend sau.

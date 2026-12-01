@@ -140,13 +140,14 @@ def test_sid_revocation_on_logout_session_delete_and_reuse(api_client):
 
     # Refresh token reuse on Session C revokes rotated access tokens immediately
     login_c = client.post("/api/v2/auth/login", json={"email": email, "password": "Password123!", "platform": "web"}).json()
-    rot = client.post("/api/v2/auth/refresh", json={"refresh_token": login_c["refresh_token"]})
-    assert rot.status_code == 200
-    rotated_access = rot.json()["access_token"]
-    assert client.get("/api/v2/auth/me", headers={"Authorization": f"Bearer {rotated_access}"}).status_code == 200
-    reuse = client.post("/api/v2/auth/refresh", json={"refresh_token": login_c["refresh_token"]})
-    assert reuse.status_code == 401 and reuse.json()["error"]["code"] == "REFRESH_TOKEN_REUSE"
-    assert client.get("/api/v2/auth/me", headers={"Authorization": f"Bearer {rotated_access}"}).status_code == 401
+    with patch.object(settings, "REFRESH_GRACE_SECONDS", 0):
+        rot = client.post("/api/v2/auth/refresh", json={"refresh_token": login_c["refresh_token"]})
+        assert rot.status_code == 200
+        rotated_access = rot.json()["access_token"]
+        assert client.get("/api/v2/auth/me", headers={"Authorization": f"Bearer {rotated_access}"}).status_code == 200
+        reuse = client.post("/api/v2/auth/refresh", json={"refresh_token": login_c["refresh_token"]})
+        assert reuse.status_code == 401 and reuse.json()["error"]["code"] == "REFRESH_TOKEN_REUSE"
+        assert client.get("/api/v2/auth/me", headers={"Authorization": f"Bearer {rotated_access}"}).status_code == 401
 
     # BFF cookie login + logout -> replaying captured access cookie with proxy header returns 401 SESSION_REVOKED
     bff = client.post("/api/v2/auth/login", json={"email": email, "password": "Password123!", "platform": "web"}, headers={"X-Internal-Proxy-Token": PROXY_TOK})

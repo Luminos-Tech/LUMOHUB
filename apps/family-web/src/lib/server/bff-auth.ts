@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 const DEFAULT_INTERNAL_API_URL = "http://127.0.0.1:8000";
 const ALLOWED_COOKIE_NAMES = new Set(["lumo_access_token", "lumo_refresh_token"]);
+const SESSION_FLAG = "lumo_has_session";
 const TOKEN_REDACT_PATHS = new Set(["auth/login", "auth/register", "auth/refresh"]);
 
 export interface BffServerConfig {
@@ -47,6 +48,8 @@ export function buildUpstreamHeaders(
   if (accept) {
     headers.set("accept", accept);
   }
+  const range = request.headers.get("range");
+  if (range) headers.set("range", range);
   const filteredCookie = filterSessionCookies(request.headers.get("cookie"));
   if (filteredCookie) {
     headers.set("cookie", filteredCookie);
@@ -113,10 +116,15 @@ export function applyUpstreamCookies(
 ): void {
   const isSecure = shouldUseSecureCookie(request);
   for (const cookie of getUpstreamSetCookies(upstream)) {
-    target.headers.append(
-      "set-cookie",
-      enforceStrictCookieFlags(cookie, isSecure)
-    );
+    const name = cookie.slice(0, cookie.indexOf("="));
+    if (!ALLOWED_COOKIE_NAMES.has(name)) continue;
+    target.headers.append("set-cookie", enforceStrictCookieFlags(cookie, isSecure));
+    if (name === "lumo_refresh_token") {
+      const expired = /^lumo_refresh_token=\s*(?:;|$)/.test(cookie) || /;\s*max-age=0(?:;|$)/i.test(cookie);
+      const maxAge = /;\s*max-age=(\d+)(?:;|$)/i.exec(cookie)?.[1];
+      const flag = expired ? `${SESSION_FLAG}=; Max-Age=0` : `${SESSION_FLAG}=1${maxAge ? `; Max-Age=${maxAge}` : ""}`;
+      target.headers.append("set-cookie", enforceStrictCookieFlags(flag, isSecure));
+    }
   }
 }
 

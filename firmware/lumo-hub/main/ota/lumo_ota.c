@@ -19,6 +19,8 @@
 #include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #include "lumo_version.h"
 #include "net/lumo_hmac.h"
@@ -140,7 +142,9 @@ esp_err_t lumo_ota_perform_https_update(const lumo_hub_config_t *cfg,
         return ESP_ERR_INVALID_VERSION;
     }
 
-    while ((err = esp_https_ota_perform(handle)) == ESP_ERR_HTTPS_OTA_IN_PROGRESS) {}
+    while ((err = esp_https_ota_perform(handle)) == ESP_ERR_HTTPS_OTA_IN_PROGRESS) {
+        taskYIELD();
+    }
     if (err != ESP_OK || !esp_https_ota_is_complete_data_received(handle)) {
         (void)esp_https_ota_abort(handle);
         return err != ESP_OK ? err : ESP_FAIL;

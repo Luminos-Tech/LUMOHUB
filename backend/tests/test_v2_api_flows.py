@@ -159,10 +159,11 @@ def test_auth_bff_cookie_reuse_and_rate_limit(api_client):
     assert bff.status_code == 200 and bff.json()["refresh_token"] is None
     assert "lumo_access_token" in client.cookies
 
-    rot = client.post("/api/v2/auth/refresh", json={"refresh_token": toks["refresh_token"]})
-    assert rot.status_code == 200
-    reuse = client.post("/api/v2/auth/refresh", json={"refresh_token": toks["refresh_token"]})
-    assert reuse.status_code == 401 and reuse.json()["error"]["code"] == "REFRESH_TOKEN_REUSE"
+    with patch.object(settings, "REFRESH_GRACE_SECONDS", 0):
+        rot = client.post("/api/v2/auth/refresh", json={"refresh_token": toks["refresh_token"]})
+        assert rot.status_code == 200
+        reuse = client.post("/api/v2/auth/refresh", json={"refresh_token": toks["refresh_token"]})
+        assert reuse.status_code == 401 and reuse.json()["error"]["code"] == "REFRESH_TOKEN_REUSE"
     # Successor is also revoked after reuse
     assert client.post("/api/v2/auth/refresh", json={"refresh_token": rot.json()["refresh_token"]}).status_code == 401
 

@@ -26,8 +26,8 @@ class IncidentRead(Contract):
 
 class HubEvent(Contract):
     event_uuid: str = Field(min_length=1, max_length=64)
-    occurred_at: int = Field(ge=0)
-    uptime_offset_ms: int = Field(0, ge=0)
+    occurred_at: int = Field(ge=0, le=4_102_444_800)
+    uptime_offset_ms: int = Field(0, ge=0, le=31_536_000_000)
 
 class CheckinEvent(HubEvent):
     type: Literal["checkin_event"]
@@ -49,8 +49,8 @@ class BandDiscoveredEvent(Contract):
     qr_payload: str = Field(pattern=r"^LUMOBAND:(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
     device_name: str | None = Field(None, max_length=64)
     event_uuid: str | None = Field(None, min_length=1, max_length=64)
-    occurred_at: int | None = Field(None, ge=0)
-    uptime_offset_ms: int | None = Field(None, ge=0)
+    occurred_at: int | None = Field(None, ge=0, le=4_102_444_800)
+    uptime_offset_ms: int | None = Field(None, ge=0, le=31_536_000_000)
 
     @model_validator(mode="after")
     def validate_qr_matches_mac(self):

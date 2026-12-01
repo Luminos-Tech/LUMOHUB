@@ -55,7 +55,7 @@ export function MobilePushCard() {
         {pushMessage ??
           (Platform.OS === "android"
             ? "Ưu tiên âm báo lớn và rung liên tục khi có tín hiệu khẩn cấp hoặc té ngã."
-            : "Ưu tiên gửi cảnh báo khẩn cấp ngay cả khi điện thoại đang ở chế độ im lặng.")}
+            : "Thông báo ưu tiên có thể vượt qua chế độ Tập trung nếu bạn cho phép trong Cài đặt.")}
       </AppText>
 
       <View style={{ flexDirection: "row", gap: 8 }}>

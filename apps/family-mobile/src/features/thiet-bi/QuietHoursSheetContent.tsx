@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Platform, Switch, View } from "react-native";
+import { Switch, View } from "react-native";
 import { HouseholdPatchSchema, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
@@ -100,7 +100,7 @@ export function QuietHoursSheetContent({
           value={quietEnabled}
           onValueChange={setQuietEnabled}
           trackColor={{ false: colors.borderStrong, true: colors.accent }}
-          thumbColor={Platform.OS === "android" ? "#FFFFFF" : colors.onAccent}
+          thumbColor={colors.onAccent}
         />
       </View>
 

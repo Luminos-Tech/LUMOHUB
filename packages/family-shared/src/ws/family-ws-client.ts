@@ -17,6 +17,7 @@ export interface FamilyWsClientOptions {
   wsBaseUrl: string;
   ticketProvider: RealtimeTicketProvider;
   onMessage: (event: WsFamilyServerMessage) => void;
+  onAuthFailure?: () => void;
   onStateChange: (state: WsConnectionState) => void;
   networkAdapter?: NetworkStateAdapter;
   webSocketFactory?: WebSocketFactory;
@@ -170,6 +171,12 @@ export class FamilyWsClient {
     return new WebSocket(url) as unknown as WebSocketLike;
   }
 
+  private failAuthentication(): void {
+    this.stop();
+    this.options.onStateChange("offline");
+    this.options.onAuthFailure?.();
+  }
+
   private async connect(): Promise<void> {
     if (this.closedByUser) return;
     const gen = ++this.connectGen;
@@ -182,8 +189,11 @@ export class FamilyWsClient {
     try {
       const res = await this.options.ticketProvider.getWsTicket();
       ticket = res.ticket;
-    } catch {
-      if (gen === this.connectGen) this.scheduleReconnect();
+    } catch (error) {
+      if (this.closedByUser || gen !== this.connectGen) return;
+      const status = error && typeof error === "object" && "status" in error ? error.status : null;
+      if (status === 401 || status === 403) this.failAuthentication();
+      else this.scheduleReconnect();
       return;
     }
     if (this.closedByUser || gen !== this.connectGen) return;
@@ -207,12 +217,13 @@ export class FamilyWsClient {
       if (this.closedByUser || this.socket !== ws) return;
       this.lastActivityMs = Date.now();
       ws.send(JSON.stringify({ type: "auth", ticket }));
-      this.authTimer = setTimeout(() => {
-        if (!isReady && this.socket === ws) {
-          ws.close();
-        }
-      }, authTimeoutMs);
     };
+    this.authTimer = setTimeout(() => {
+      if (!isReady && this.socket === ws) {
+        this.cleanupSocket();
+        this.scheduleReconnect();
+      }
+    }, authTimeoutMs);
 
     ws.onmessage = (ev) => {
       this.lastActivityMs = Date.now();
@@ -262,8 +273,12 @@ export class FamilyWsClient {
       this.options.onMessage(parsed);
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (this.socket !== ws) return;
+      if (event && typeof event === "object" && "code" in event && event.code === 1008) {
+        this.failAuthentication();
+        return;
+      }
       this.cleanupSocket();
       this.scheduleReconnect();
     };

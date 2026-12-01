@@ -170,27 +170,21 @@ class RedisSlidingWindowLimiter:
     def allow(self, key: str, limit: int, window_seconds: float, *, record: bool = True) -> bool:
         win_ms = max(1, int(round(window_seconds * 1000)))
         member = f"{win_ms}:{secrets.token_hex(8)}"
-        try:
-            res = self._client.eval(
-                _RL_ALLOW_LUA,
-                1,
-                self._key(key),
-                win_ms,
-                max(1, int(limit)),
-                1 if record else 0,
-                member,
-            )
-            return bool(int(res))
-        except RedisError:
-            return True
+        res = self._client.eval(
+            _RL_ALLOW_LUA,
+            1,
+            self._key(key),
+            win_ms,
+            max(1, int(limit)),
+            1 if record else 0,
+            member,
+        )
+        return bool(int(res))
 
     def count(self, key: str, window_seconds: float) -> int:
         win_ms = max(1, int(round(window_seconds * 1000)))
-        try:
-            res = self._client.eval(_RL_COUNT_LUA, 1, self._key(key), win_ms)
-            return int(res)
-        except RedisError:
-            return 0
+        res = self._client.eval(_RL_COUNT_LUA, 1, self._key(key), win_ms)
+        return int(res)
 
     def reset(self, key: str) -> None:
         try:

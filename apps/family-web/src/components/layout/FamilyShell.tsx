@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useNowTick } from "@/lib/use-now-tick";
+import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -34,7 +35,7 @@ export function FamilyShell({
   const pathname = usePathname();
   const router = useRouter();
   const { resolved, toggleTheme } = useTheme();
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMs = useNowTick();
 
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
@@ -46,10 +47,6 @@ export function FamilyShell({
   const setBrowserOnline = useFamilyStore((s) => s.setBrowserOnline);
   const applyWsEvent = useFamilyStore((s) => s.applyWsEvent);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   const hasUser = user !== null;
   const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
@@ -83,10 +80,14 @@ export function FamilyShell({
       wsBaseUrl,
       onMessage: (ev) => applyWsEvent(ev),
       onStateChange: (st) => setWsState(st),
+      onAuthFailure: () => {
+        familyStore.getState().reset();
+        router.replace("/dang-nhap");
+      },
     });
     wsClient.start();
     return () => wsClient.stop();
-  }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState]);
+  }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState, router]);
 
   const hub = overview?.hub ?? null;
   const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));

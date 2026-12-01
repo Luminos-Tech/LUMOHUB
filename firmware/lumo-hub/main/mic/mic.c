@@ -38,6 +38,8 @@ static inline int16_t raw_to_pcm16(int32_t raw_sample)
     return (int16_t)s16;
 }
 
+static int32_t *s_raw_buffer;
+
 esp_err_t mic_init(const mic_config_t *cfg)
 {
     if (cfg == NULL)
@@ -55,7 +57,7 @@ esp_err_t mic_init(const mic_config_t *cfg)
     s_cfg = *cfg;
     s_frame_samples = (size_t)((s_cfg.sample_rate * s_cfg.frame_ms) / 1000);
 
-    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
     chan_cfg.auto_clear = true;
 
     esp_err_t err = i2s_new_channel(&chan_cfg, NULL, &s_rx_handle);
@@ -104,6 +106,13 @@ esp_err_t mic_init(const mic_config_t *cfg)
         return err;
     }
 
+    s_raw_buffer = malloc(s_frame_samples * sizeof(*s_raw_buffer));
+    if (!s_raw_buffer)
+    {
+        i2s_del_channel(s_rx_handle);
+        s_rx_handle = NULL;
+        return ESP_ERR_NO_MEM;
+    }
     s_initialized = true;
     s_running = false;
 
@@ -170,6 +179,8 @@ esp_err_t mic_deinit(void)
         s_rx_handle = NULL;
     }
 
+    free(s_raw_buffer);
+    s_raw_buffer = NULL;
     memset(&s_cfg, 0, sizeof(s_cfg));
     s_frame_samples = 0;
     s_initialized = false;
@@ -211,21 +222,16 @@ esp_err_t mic_read_frame(int16_t *buffer, size_t samples_capacity, size_t *sampl
      */
     size_t raw_bytes_needed = s_frame_samples * sizeof(int32_t);
 
-    int32_t *raw_buffer = (int32_t *)malloc(raw_bytes_needed);
-    if (raw_buffer == NULL)
-        return ESP_ERR_NO_MEM;
-
     size_t bytes_read = 0;
     esp_err_t err = i2s_channel_read(
         s_rx_handle,
-        raw_buffer,
+        s_raw_buffer,
         raw_bytes_needed,
         &bytes_read,
-        portMAX_DELAY);
+        500);
 
     if (err != ESP_OK)
     {
-        free(raw_buffer);
         ESP_LOGE(TAG, "i2s_channel_read failed: %s", esp_err_to_name(err));
         return err;
     }
@@ -235,10 +241,9 @@ esp_err_t mic_read_frame(int16_t *buffer, size_t samples_capacity, size_t *sampl
 
     for (size_t i = 0; i < raw_count && out_count < s_frame_samples; i++)
     {
-        buffer[out_count++] = raw_to_pcm16(raw_buffer[i]);
+        buffer[out_count++] = raw_to_pcm16(s_raw_buffer[i]);
     }
 
-    free(raw_buffer);
     *samples_read = out_count;
 
     if (out_count == 0)

@@ -21,17 +21,8 @@
 #define MPU6050_SAMPLE_PERIOD_MS 100
 #define MPU6050_PEAK_WINDOW_SAMPLES 10
 
-#define FALL_IMPACT_G 4.0f
 #define MOVE_G 1.5f
 #define MOVE_DPS 50.0f
-#define STILL_G_LOW 0.85f
-#define STILL_G_HIGH 1.15f
-#define STILL_GYRO_DPS 10.0f
-#define RECOVERY_WINDOW_MS 10000
-#define STILL_REQUIRED_MS 5000
-#define MOVE_SAMPLES_TO_RECOVER 3
-#define MOVE_SAMPLES_TO_CLEAR_ALARM 5
-#define ALARM_LOG_PERIOD_MS 5000
 
 #define MPU6050_REG_ACCEL_XOUT_H 0x3B
 #define MPU6050_REG_GYRO_CONFIG 0x1B
@@ -62,43 +53,21 @@ static lumo_band_step_detector_t s_step_det;
 static float s_accel_window[MPU6050_PEAK_WINDOW_SAMPLES];
 static uint8_t s_accel_window_index;
 static uint8_t s_accel_window_count;
-static int64_t s_time_impact_ms;
-static int64_t s_last_alarm_log_ms;
-static uint32_t s_counter_still_ms;
-static uint32_t s_next_still_log_ms = 1000;
-static uint8_t s_move_samples;
+static lumo_band_fall_fsm_t s_fall;
 
 static const char *fall_state_name(fall_state_t state)
 {
     switch (state) {
-    case STATE_IDLE:
-        return "IDLE";
-    case STATE_IMPACT_WAIT:
-        return "IMPACT_WAIT";
-    case STATE_FALL_CONFIRMED:
-        return "FALL_CONFIRMED";
-    case STATE_RECOVERED:
-        return "RECOVERED";
-    case STATE_SENSOR_OFFLINE:
-        return "SENSOR_OFFLINE";
-    default:
-        return "UNKNOWN";
+    case STATE_IDLE: return "IDLE";
+    case STATE_IMPACT_WAIT: return "IMPACT_WAIT";
+    case STATE_FALL_CONFIRMED: return "FALL_CONFIRMED";
+    case STATE_RECOVERED: return "RECOVERED";
+    case STATE_SENSOR_OFFLINE: return "SENSOR_OFFLINE";
+    default: return "UNKNOWN";
     }
 }
 
-static float vector_magnitude(float x, float y, float z)
-{
-    return sqrtf((x * x) + (y * y) + (z * z));
-}
-
-static void reset_fall_tracking(void)
-{
-    s_time_impact_ms = 0;
-    s_last_alarm_log_ms = 0;
-    s_counter_still_ms = 0;
-    s_next_still_log_ms = 1000;
-    s_move_samples = 0;
-}
+static float vector_magnitude(float x, float y, float z) { return sqrtf((x * x) + (y * y) + (z * z)); }
 
 static void publish_snapshot(float magnitude_g, float peak1s_g,
                              bool moving, bool sensor_online,
@@ -125,6 +94,7 @@ static void publish_snapshot(float magnitude_g, float peak1s_g,
 static void mark_sensor_offline(void)
 {
     portENTER_CRITICAL(&s_state_lock);
+    (void)lumo_band_fall_fsm_step(&s_fall, false, 0, 0, 0, 0);
     g_fall_state = STATE_SENSOR_OFFLINE;
     s_peak1s_g = 0.0f;
     s_accel_window_index = 0;
@@ -157,169 +127,41 @@ void mpu6050_get_snapshot(mpu6050_snapshot_t *snapshot)
     portEXIT_CRITICAL(&s_state_lock);
 }
 
-static void enter_impact_wait(int64_t now_ms)
-{
-    reset_fall_tracking();
-    s_time_impact_ms = now_ms;
-    g_fall_state = STATE_IMPACT_WAIT;
-}
-
-static void log_fall_alarm(int64_t now_ms)
-{
-    const int seconds_since_impact =
-        (int)((now_ms - s_time_impact_ms) / 1000LL);
-
-    ESP_LOGE(TAG,
-             "!!! CRITICAL: FALL + NO MOTION detected, still for %d s "
-             "since impact !!!",
-             seconds_since_impact);
-}
-
-void __attribute__((weak)) on_fall_critical(void)
-{
-    /* TODO: gui BLE notify 'FALL' qua characteristic hien tai. */
-}
+void __attribute__((weak)) on_fall_critical(void) {}
 
 void force_impact_for_test(void)
 {
     portENTER_CRITICAL(&s_state_lock);
-    enter_impact_wait(esp_timer_get_time() / 1000LL);
+    lumo_band_fall_fsm_init(&s_fall);
+    s_fall.state = 2U;
+    s_fall.impact_ms = (uint64_t)(esp_timer_get_time() / 1000LL);
+    g_fall_state = STATE_IMPACT_WAIT;
     portEXIT_CRITICAL(&s_state_lock);
-    ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
 }
 
-static void update_fall_state(float accel_magnitude_g,
-                              float gyro_magnitude_dps,
-                              int64_t now_ms)
+static void update_fall_state(float accel_g, float gyro_dps, uint64_t now_ms)
 {
-    const bool moving = accel_magnitude_g > MOVE_G ||
-                        gyro_magnitude_dps > MOVE_DPS;
-    const bool still = accel_magnitude_g >= STILL_G_LOW &&
-                       accel_magnitude_g <= STILL_G_HIGH &&
-                       gyro_magnitude_dps < STILL_GYRO_DPS;
-
-    bool log_impact = false, log_recovered = false, log_still = false;
-    bool log_alarm = false, fire_fall_cb = false, log_timeout = false, log_cleared = false;
-    uint32_t still_ms_snap = 0;
-    int64_t impact_ms_snap = 0;
-
     portENTER_CRITICAL(&s_state_lock);
-    switch (g_fall_state) {
-    case STATE_IDLE:
-        if (accel_magnitude_g >= FALL_IMPACT_G) {
-            enter_impact_wait(now_ms);
-            log_impact = true;
-        }
-        break;
-
-    case STATE_IMPACT_WAIT:
-        if (moving) {
-            s_counter_still_ms = 0;
-            s_next_still_log_ms = 1000;
-            if (s_move_samples < UINT8_MAX) {
-                ++s_move_samples;
-            }
-            if (s_move_samples >= MOVE_SAMPLES_TO_RECOVER) {
-                g_fall_state = STATE_RECOVERED;
-                log_recovered = true;
-            }
-        } else {
-            s_move_samples = 0;
-            if (still) {
-                s_counter_still_ms += MPU6050_SAMPLE_PERIOD_MS;
-                if (s_counter_still_ms >= s_next_still_log_ms) {
-                    still_ms_snap = s_counter_still_ms;
-                    log_still = true;
-                    s_next_still_log_ms += 1000;
-                }
-                if (s_counter_still_ms >= STILL_REQUIRED_MS) {
-                    g_fall_state = STATE_FALL_CONFIRMED;
-                    s_move_samples = 0;
-                    s_last_alarm_log_ms = now_ms;
-                    impact_ms_snap = s_time_impact_ms;
-                    log_alarm = true;
-                    fire_fall_cb = true;
-                }
-            } else {
-                s_counter_still_ms = 0;
-                s_next_still_log_ms = 1000;
-            }
-        }
-
-        if (g_fall_state == STATE_IMPACT_WAIT &&
-            now_ms - s_time_impact_ms >= RECOVERY_WINDOW_MS) {
-            g_fall_state = STATE_IDLE;
-            reset_fall_tracking();
-            log_timeout = true;
-        }
-        break;
-
-    case STATE_FALL_CONFIRMED:
-        if (moving) {
-            if (s_move_samples < UINT8_MAX) {
-                ++s_move_samples;
-            }
-            if (s_move_samples >= MOVE_SAMPLES_TO_CLEAR_ALARM) {
-                g_fall_state = STATE_IDLE;
-                reset_fall_tracking();
-                log_cleared = true;
-                break;
-            }
-        } else {
-            s_move_samples = 0;
-        }
-
-        if (now_ms - s_last_alarm_log_ms >= ALARM_LOG_PERIOD_MS) {
-            impact_ms_snap = s_time_impact_ms;
-            log_alarm = true;
-            s_last_alarm_log_ms = now_ms;
-        }
-        break;
-
-    case STATE_RECOVERED:
-        g_fall_state = STATE_IDLE;
-        reset_fall_tracking();
-        break;
-
-    default:
-        g_fall_state = STATE_IDLE;
-        reset_fall_tracking();
-        break;
+    const bool already_confirmed = g_fall_state == STATE_FALL_CONFIRMED;
+    switch (lumo_band_fall_fsm_step(&s_fall, true, accel_g, gyro_dps, now_ms, MPU6050_SAMPLE_PERIOD_MS)) {
+    case 2U: g_fall_state = STATE_IMPACT_WAIT; break;
+    case 3U: g_fall_state = STATE_FALL_CONFIRMED; break;
+    default: g_fall_state = STATE_IDLE; break;
     }
+    const bool newly_confirmed = g_fall_state == STATE_FALL_CONFIRMED && !already_confirmed;
     portEXIT_CRITICAL(&s_state_lock);
-
-    if (log_impact) ESP_LOGW(TAG, "IMPACT detected, watching for recovery...");
-    if (log_recovered) ESP_LOGW(TAG, "Motion after impact, marking RECOVERED");
-    if (log_still) ESP_LOGI(TAG, "STILL %d ms", (int)still_ms_snap);
-    if (log_alarm) {
-        ESP_LOGE(TAG,
-                 "!!! CRITICAL: FALL + NO MOTION detected, still for %d s "
-                 "since impact !!!",
-                 (int)((now_ms - impact_ms_snap) / 1000LL));
-    }
-    if (fire_fall_cb) on_fall_critical();
-    if (log_timeout) ESP_LOGW(TAG, "impact unresolved, timeout");
-    if (log_cleared) ESP_LOGW(TAG, "ALARM CLEARED by motion");
+    if (newly_confirmed) on_fall_critical();
 }
 
-static esp_err_t write_register(uint8_t register_address, uint8_t value)
+static esp_err_t write_register(uint8_t reg, uint8_t value)
 {
-    const uint8_t data[2] = {register_address, value};
-
-    return i2c_master_transmit(s_mpu6050, data, sizeof(data),
-                               MPU6050_I2C_TIMEOUT_MS);
+    const uint8_t data[2] = {reg, value};
+    return i2c_master_transmit(s_mpu6050, data, sizeof(data), MPU6050_I2C_TIMEOUT_MS);
 }
 
-static esp_err_t read_registers(uint8_t register_address,
-                                uint8_t *data,
-                                size_t data_size)
+static esp_err_t read_registers(uint8_t reg, uint8_t *data, size_t data_size)
 {
-    return i2c_master_transmit_receive(s_mpu6050,
-                                       &register_address,
-                                       sizeof(register_address),
-                                       data,
-                                       data_size,
-                                       MPU6050_I2C_TIMEOUT_MS);
+    return i2c_master_transmit_receive(s_mpu6050, &reg, sizeof(reg), data, data_size, MPU6050_I2C_TIMEOUT_MS);
 }
 
 static int16_t read_i16_be(const uint8_t *data)
@@ -330,99 +172,69 @@ static int16_t read_i16_be(const uint8_t *data)
 static void scan_mpu_addresses(void)
 {
     static const uint8_t addresses[] = {0x68, 0x69};
-
     for (size_t i = 0; i < sizeof(addresses); ++i) {
-        esp_err_t err = i2c_master_probe(s_i2c_bus, addresses[i],
-                                         MPU6050_I2C_TIMEOUT_MS);
-        if (err == ESP_OK) {
-            ESP_LOGI(TAG, "I2C scan 0x%02X: ACK", addresses[i]);
-        } else if (err == ESP_ERR_NOT_FOUND) {
-            ESP_LOGI(TAG, "I2C scan 0x%02X: no ACK", addresses[i]);
-        } else {
-            ESP_LOGW(TAG, "I2C scan 0x%02X: %s", addresses[i],
-                     esp_err_to_name(err));
-        }
+        esp_err_t err = i2c_master_probe(s_i2c_bus, addresses[i], MPU6050_I2C_TIMEOUT_MS);
+        if (err == ESP_OK) ESP_LOGI(TAG, "I2C scan 0x%02X: ACK", addresses[i]);
+        else if (err == ESP_ERR_NOT_FOUND) ESP_LOGI(TAG, "I2C scan 0x%02X: no ACK", addresses[i]);
+        else ESP_LOGW(TAG, "I2C scan 0x%02X: %s", addresses[i], esp_err_to_name(err));
     }
 }
 
 static void release_i2c(void)
 {
-    if (s_mpu6050 != NULL) {
-        (void)i2c_master_bus_rm_device(s_mpu6050);
-        s_mpu6050 = NULL;
-    }
-    if (s_i2c_bus != NULL) {
-        (void)i2c_del_master_bus(s_i2c_bus);
-        s_i2c_bus = NULL;
-    }
+    if (s_mpu6050 != NULL) { (void)i2c_master_bus_rm_device(s_mpu6050); s_mpu6050 = NULL; }
+    if (s_i2c_bus != NULL) { (void)i2c_del_master_bus(s_i2c_bus); s_i2c_bus = NULL; }
 }
 
 static void mpu6050_task(void *param)
 {
     TickType_t next_wake = xTaskGetTickCount();
-
     (void)param;
 
     while (true) {
         uint8_t raw[14];
-        esp_err_t err = read_registers(MPU6050_REG_ACCEL_XOUT_H,
-                                       raw, sizeof(raw));
+        esp_err_t err = read_registers(MPU6050_REG_ACCEL_XOUT_H, raw, sizeof(raw));
+        if (err != ESP_OK) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            err = read_registers(MPU6050_REG_ACCEL_XOUT_H, raw, sizeof(raw));
+        }
 
         if (err == ESP_OK) {
-            const int16_t accel_x_raw = read_i16_be(&raw[0]);
-            const int16_t accel_y_raw = read_i16_be(&raw[2]);
-            const int16_t accel_z_raw = read_i16_be(&raw[4]);
-            const int16_t gyro_x_raw = read_i16_be(&raw[8]);
-            const int16_t gyro_y_raw = read_i16_be(&raw[10]);
-            const int16_t gyro_z_raw = read_i16_be(&raw[12]);
-            const float accel_x = (float)accel_x_raw / MPU6050_ACCEL_LSB_PER_G;
-            const float accel_y = (float)accel_y_raw / MPU6050_ACCEL_LSB_PER_G;
-            const float accel_z = (float)accel_z_raw / MPU6050_ACCEL_LSB_PER_G;
-            const float gyro_x = (float)gyro_x_raw / MPU6050_GYRO_LSB_PER_DPS;
-            const float gyro_y = (float)gyro_y_raw / MPU6050_GYRO_LSB_PER_DPS;
-            const float gyro_z = (float)gyro_z_raw / MPU6050_GYRO_LSB_PER_DPS;
-            const long long timestamp_ms =
-                (long long)(esp_timer_get_time() / 1000LL);
-            const float accel_magnitude =
-                vector_magnitude(accel_x, accel_y, accel_z);
-            const float gyro_magnitude =
-                vector_magnitude(gyro_x, gyro_y, gyro_z);
-            const bool moving = accel_magnitude > MOVE_G ||
-                                gyro_magnitude > MOVE_DPS;
-            float peak1s_g;
+            int16_t accel_raw[3], gyro_raw[3];
+            for (int i = 0; i < 3; ++i) {
+                accel_raw[i] = read_i16_be(&raw[i * 2]);
+                gyro_raw[i] = read_i16_be(&raw[8 + i * 2]);
+            }
+            const float ax = (float)accel_raw[0] / MPU6050_ACCEL_LSB_PER_G;
+            const float ay = (float)accel_raw[1] / MPU6050_ACCEL_LSB_PER_G;
+            const float az = (float)accel_raw[2] / MPU6050_ACCEL_LSB_PER_G;
+            const float gx = (float)gyro_raw[0] / MPU6050_GYRO_LSB_PER_DPS;
+            const float gy = (float)gyro_raw[1] / MPU6050_GYRO_LSB_PER_DPS;
+            const float gz = (float)gyro_raw[2] / MPU6050_GYRO_LSB_PER_DPS;
+            const long long timestamp_ms = (long long)(esp_timer_get_time() / 1000LL);
+            const float accel_magnitude = vector_magnitude(ax, ay, az);
+            const float gyro_magnitude = vector_magnitude(gx, gy, gz);
+            const bool moving = accel_magnitude > MOVE_G || gyro_magnitude > MOVE_DPS;
+            float peak1s_g = 0.0f;
 
             portENTER_CRITICAL(&s_state_lock);
             s_accel_window[s_accel_window_index] = accel_magnitude;
-            s_accel_window_index =
-                (s_accel_window_index + 1) % MPU6050_PEAK_WINDOW_SAMPLES;
-            if (s_accel_window_count < MPU6050_PEAK_WINDOW_SAMPLES) {
-                ++s_accel_window_count;
-            }
+            s_accel_window_index = (s_accel_window_index + 1) % MPU6050_PEAK_WINDOW_SAMPLES;
+            if (s_accel_window_count < MPU6050_PEAK_WINDOW_SAMPLES) ++s_accel_window_count;
             s_peak1s_g = 0.0f;
             for (uint8_t i = 0; i < s_accel_window_count; ++i) {
-                if (s_accel_window[i] > s_peak1s_g) {
-                    s_peak1s_g = s_accel_window[i];
-                }
+                if (s_accel_window[i] > s_peak1s_g) s_peak1s_g = s_accel_window[i];
             }
             peak1s_g = s_peak1s_g;
             portEXIT_CRITICAL(&s_state_lock);
 
-            update_fall_state(accel_magnitude, gyro_magnitude,
-                              (int64_t)timestamp_ms);
-            const uint16_t steps = lumo_band_step_update(
-                &s_step_det, true, accel_magnitude, (uint64_t)timestamp_ms);
-            const int16_t accel_raw[3] = {accel_x_raw, accel_y_raw, accel_z_raw};
-            const int16_t gyro_raw[3] = {gyro_x_raw, gyro_y_raw, gyro_z_raw};
+            update_fall_state(accel_magnitude, gyro_magnitude, (uint64_t)timestamp_ms);
+            const uint16_t steps = lumo_band_step_update(&s_step_det, true, accel_magnitude, (uint64_t)timestamp_ms);
             publish_snapshot(accel_magnitude, peak1s_g, moving, true, steps, accel_raw, gyro_raw);
 
-            ESP_LOGD(TAG,
-                     "MPU ax=%6.2fg ay=%6.2fg az=%6.2fg "
-                     "gx=%7.2f gy=%7.2f gz=%7.2f "
-                     "|a|=%5.2fg |gyro|=%7.2fdps t=%lld ms state=%s",
-                     (double)accel_x, (double)accel_y, (double)accel_z,
-                     (double)gyro_x, (double)gyro_y, (double)gyro_z,
-                     (double)accel_magnitude, (double)gyro_magnitude,
-                     timestamp_ms, fall_state_name(g_fall_state));
+            ESP_LOGD(TAG, "MPU a=(%.2f,%.2f,%.2f)g |a|=%.2fg |g|=%.2fdps t=%lld st=%s",
+                     (double)ax, (double)ay, (double)az, (double)accel_magnitude,
+                     (double)gyro_magnitude, timestamp_ms, fall_state_name(g_fall_state));
         } else {
             mark_sensor_offline();
             ESP_LOGW(TAG, "MPU6050 read failed: %s", esp_err_to_name(err));

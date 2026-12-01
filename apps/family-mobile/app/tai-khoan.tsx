@@ -1,7 +1,7 @@
 import React from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { ArrowLeft, Check, Home, LogOut, Monitor, Moon, Sun } from "lucide-react-native";
 import { LUMO_RADIUS, type ThemeMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -37,6 +37,8 @@ export default function TaiKhoanScreen() {
   const loadingBootstrap = useFamilyStore((s) => s.loadingBootstrap);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
+  const authStatus = useMobileSessionStore((s) => s.authStatus);
+  const signingOut = useMobileSessionStore((s) => s.signingOut);
   const signOut = useMobileSessionStore((s) => s.signOut);
 
   const isIos = Platform.OS === "ios";
@@ -193,6 +195,7 @@ export default function TaiKhoanScreen() {
             fullWidth
             style={{ borderColor: colors.danger, backgroundColor: colors.dangerSoft }}
             icon={<LogOut size={18} color={colors.dangerInk} />}
+            loading={signingOut}
             onPress={() => void signOut()}
           >
             Đăng xuất khỏi thiết bị này
@@ -201,6 +204,8 @@ export default function TaiKhoanScreen() {
       )}
     </ScrollView>
   );
+
+  if (authStatus !== "authenticated") return <Redirect href="/(auth)/dang-nhap" />;
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
