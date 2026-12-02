@@ -109,11 +109,11 @@ export function BandManagerCard({
         <Image
           source={require("../../../assets/images/band-wrist.webp")}
           accessibilityLabel="Band đeo tay và mặt dây chuyền LUMO Band không nút bấm"
-          style={{ width: 68, height: 68, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border }}
+          style={{ width: 64, height: 64, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated }}
         />
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <AppText variant="h2">{showElders ? "Hồ sơ Ba Mẹ & LUMO Band" : "Quản lý LUMO Band"}</AppText>
-          <AppText variant="secondary">Thiết kế không nút bấm, mỗi Hub hỗ trợ tối đa 2 Band đeo tay hoặc dây chuyền.</AppText>
+          <AppText variant="secondary">Hỗ trợ tối đa 2 LUMO Band không nút bấm.</AppText>
         </View>
       </View>
 
@@ -131,7 +131,7 @@ export function BandManagerCard({
                 <Image
                   source={b.wear_mode === "chest_pendant" ? require("../../../assets/images/band-pendant.webp") : require("../../../assets/images/band-wrist.webp")}
                   accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo cổ tay"}
-                  style={{ width: 42, height: 42, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+                  style={{ width: 42, height: 42, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface }}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <AppText variant="label">{`Band ${b.slot_index} · ${b.elder_name} · Pin ${b.battery_pct ?? "--"}%`}</AppText>
@@ -191,7 +191,7 @@ export function BandManagerCard({
                 <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
               </View>
               <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép vào vị trí Band ${slotIndex}`}</TouchButton>
-              <AppText variant="caption">Mẹo dự phòng: bấm nhanh 3 lần nút giữa trên Hub (đèn tím) rồi đặt Band sát Hub trong 20cm.</AppText>
+              <AppText variant="caption">Mẹo: bấm 3 lần nút Hub rồi đặt Band cách &lt; 20cm.</AppText>
             </View>
           ) : null}
         </View>

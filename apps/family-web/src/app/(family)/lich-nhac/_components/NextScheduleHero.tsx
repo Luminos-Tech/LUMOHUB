@@ -29,8 +29,8 @@ function countdownLabelVi(hhmm: string): string {
 
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
-  const timeText = h > 0 ? (m > 0 ? `${h} giờ ${m} phút` : `${h} giờ`) : `${m} phút`;
-  return isTomorrow ? `Ngày mai · Còn ${timeText}` : diffMin === 0 ? "Sắp phát ngay bây giờ" : `Còn ${timeText}`;
+  const timeText = h > 0 ? (m > 0 ? `${h}g ${m}p` : `${h}g`) : `${m}p`;
+  return isTomorrow ? `Ngày mai · ${timeText}` : diffMin === 0 ? "Sắp phát" : `Còn ${timeText}`;
 }
 
 export function NextScheduleHero({
@@ -46,11 +46,11 @@ export function NextScheduleHero({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
             tone={nextSchedule ? "accent" : "offline"}
-            label={nextSchedule ? "Lịch nhắc tiếp theo" : "Chưa bật lịch nào"}
+            label={nextSchedule ? "Lịch tiếp theo" : "Chưa bật lịch"}
           />
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
             <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>Đang bật {enabledCount}/{totalCount} lịch</span>
+            <span>Bật {enabledCount}/{totalCount}</span>
           </span>
         </div>
 
@@ -75,16 +75,16 @@ export function NextScheduleHero({
                   ) : (
                     <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
                   )}
-                  <span>{voiceTitle ? `Giọng gia đình (${voiceTitle})` : "Giọng đọc LUMO"}</span>
+                  <span>{voiceTitle ?? "Giọng LUMO"}</span>
                 </span>
               </div>
             </div>
           </div>
         ) : (
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold text-ink">Lịch nhắc chăm sóc hằng ngày</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-ink">Lịch nhắc hằng ngày</h1>
             <p className="text-xs sm:text-sm text-ink-secondary">
-              Đặt giờ để LUMO Hub chủ động chào buổi sáng, nhắc uống thuốc hoặc mời ba mẹ điểm danh.
+              Đặt giờ để LUMO Hub chủ động nhắc ba mẹ.
             </p>
           </div>
         )}
@@ -92,7 +92,7 @@ export function NextScheduleHero({
 
       <TouchButton size="md" className="w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onAdd}>
         <Plus aria-hidden="true" className="h-4 w-4" />
-        <span>Thêm lịch mới</span>
+        <span>Thêm lịch</span>
       </TouchButton>
     </section>
   );

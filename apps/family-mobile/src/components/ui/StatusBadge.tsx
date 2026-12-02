@@ -69,16 +69,29 @@ export function StatusBadge({ tone, label, pulse = false }: StatusBadgeProps) {
         paddingVertical: 5,
       }}
     >
-      <Animated.View
-        style={{
-          width: 7,
-          height: 7,
-          flexShrink: 0,
-          borderRadius: LUMO_RADIUS.pill,
-          backgroundColor: palette.dot,
-          opacity: pulse && !reducedMotion ? pulseAnim : 1,
-        }}
-      />
+      <View style={{ width: 12, height: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        {tone === "safe" ? (
+          <View
+            style={{
+              position: "absolute",
+              width: 12,
+              height: 12,
+              borderRadius: LUMO_RADIUS.pill,
+              backgroundColor: colors.safe,
+              opacity: 0.24,
+            }}
+          />
+        ) : null}
+        <Animated.View
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: LUMO_RADIUS.pill,
+            backgroundColor: palette.dot,
+            opacity: pulse && !reducedMotion ? pulseAnim : 1,
+          }}
+        />
+      </View>
       <AppText
         variant="caption"
         color={palette.fg}

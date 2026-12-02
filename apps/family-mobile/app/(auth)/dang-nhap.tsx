@@ -150,18 +150,15 @@ export default function DangNhapScreen() {
           }}
         >
           <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "BeVietnamPro_700Bold" }}>
-            Nguyên mẫu đồng hành không camera
+            Không camera · Giọng nói tiếng Việt
           </AppText>
         </View>
 
         <View style={{ gap: 4 }}>
-          <AppText variant="hero">Mở ứng dụng là biết nhà ba mẹ bình an</AppText>
-          <AppText variant="secondary">
-            Tôn trọng sự riêng tư, giúp ba mẹ trò chuyện bằng giọng tiếng Việt và một nút bấm trên LUMO Hub.
-          </AppText>
+          <AppText variant="hero">An tâm về nhà ba mẹ</AppText>
         </View>
 
-        <View style={{ overflow: "hidden", borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ overflow: "hidden", borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }}>
           <Image
             source={require("../../assets/images/hub-on-shelf.webp")}
             accessibilityLabel="Thiết bị LUMO Hub đặt trên kệ gỗ gia đình"
@@ -170,18 +167,18 @@ export default function DangNhapScreen() {
           />
         </View>
 
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <ShieldCheck size={16} color={colors.safeInk} />
-            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Không dùng camera giám sát</AppText>
+            <ShieldCheck size={15} color={colors.safeInk} />
+            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Không dùng camera</AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <HeartHandshake size={16} color={colors.accentInk} />
+            <HeartHandshake size={15} color={colors.accentInk} />
             <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Điểm danh 1 chạm mỗi ngày</AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Mic size={16} color={colors.warnInk} />
-            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Gửi giọng con cháu về Hub</AppText>
+            <Mic size={15} color={colors.warnInk} />
+            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Gửi giọng nói về Hub</AppText>
           </View>
         </View>
       </SurfaceCard>
@@ -190,7 +187,7 @@ export default function DangNhapScreen() {
         <View style={{ gap: 3 }}>
           <AppText variant="h1">LUMO Gia Đình</AppText>
           <AppText variant="secondary">
-            Đăng nhập hoặc tạo tài khoản gia đình để kết nối với ngôi nhà của bạn.
+            Kết nối với ngôi nhà của bạn.
           </AppText>
         </View>
 
@@ -270,7 +267,7 @@ export default function DangNhapScreen() {
         ) : null}
 
         <TouchButton size="lg" fullWidth loading={loading} onPress={() => void handleSubmit()}>
-          {mode === "login" ? "Vào trang gia đình" : "Tạo tài khoản gia đình"}
+          {mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
         </TouchButton>
       </SurfaceCard>
 

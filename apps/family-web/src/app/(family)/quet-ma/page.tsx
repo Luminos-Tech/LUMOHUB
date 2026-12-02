@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { QrCode } from "lucide-react";
+import { ChevronDown, QrCode } from "lucide-react";
 import clsx from "clsx";
 import {
   BandPairRequestSchema,
@@ -147,9 +147,9 @@ export default function QuetMaPage() {
       <div className="max-w-3xl mx-auto">
         <EmptyStateCard
           icon={<QrCode className="h-6 w-6" />}
-          title="Cần có ngôi nhà trước khi ghép thiết bị"
-          description="Hãy tạo ngôi nhà hoặc nhập mã mời gia đình ở mục Bình An trước."
-          ctaLabel="Về mục Bình An"
+          title="Chưa có ngôi nhà"
+          description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+          ctaLabel="Về Bình An"
           onAction={() => router.push("/binh-an")}
         />
       </div>
@@ -227,9 +227,12 @@ export default function QuetMaPage() {
         </div>
 
         <div className={clsx("min-w-0 flex flex-col-reverse lg:flex-col gap-4 lg:col-span-5", !scanned && mobileMode === "camera" && "hidden lg:flex")}>
-          <section className="lumo-card p-4 sm:p-5 space-y-3 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] sm:text-base font-bold text-ink">Tìm tem QR ở đâu?</h2>
+          <details className="lumo-card p-4 sm:p-5 group min-w-0">
+            <summary className="flex items-center justify-between gap-2 text-sm font-bold text-ink list-none cursor-pointer">
+              <span>Xem vị trí tem QR &amp; mẹo ghép</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180 shrink-0" />
+            </summary>
+            <div className="mt-3 pt-3 border-t border-border space-y-3">
               <div className="inline-flex gap-1 rounded-btn bg-bg-muted p-0.5">
                 {(["hub", "band"] as const).map((t) => (
                   <button
@@ -245,21 +248,20 @@ export default function QuetMaPage() {
                   </button>
                 ))}
               </div>
+              <Image
+                src={guideTab === "hub" ? "/images/products/setup-qr-pairing.webp" : "/images/products/band-wrist.webp"}
+                alt={guideTab === "hub" ? "Minh họa vị trí tem QR trên mặt đáy LUMO Hub" : "Thiết bị đeo LUMO Band"}
+                width={480}
+                height={260}
+                className="h-36 w-full rounded-subcard bg-bg-muted object-cover"
+              />
+              <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                {guideTab === "hub"
+                  ? "Tem QR dán ở mặt đáy đế cao su LUMO Hub."
+                  : "Tem ở mặt sau hộp, hoặc nhấn 3 lần nút Hub rồi đặt Band cách < 20cm."}
+              </p>
             </div>
-
-            <Image
-              src={guideTab === "hub" ? "/images/products/setup-qr-pairing.webp" : "/images/products/band-wrist.webp"}
-              alt={guideTab === "hub" ? "Minh họa vị trí tem QR trên mặt đáy LUMO Hub" : "Thiết bị đeo LUMO Band"}
-              width={480}
-              height={260}
-              className="h-40 w-full rounded-subcard bg-bg-muted object-cover"
-            />
-            <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-              {guideTab === "hub"
-                ? "Tem QR của LUMO Hub được in ở mặt đáy đế cao su. Lật nhẹ Hub và đưa vào khung ngắm camera."
-                : "Tem QR của LUMO Band nằm ở mặt sau hộp sản phẩm. Hoặc bấm nhanh 3 lần nút giữa trên Hub rồi đặt Band sát Hub trong 20cm."}
-            </p>
-          </section>
+          </details>
 
           <ManualPairCard
             householdId={activeHouseholdId}

@@ -53,52 +53,49 @@ export function HeroStatusCard({
   const hubStale = Boolean(hub && !hubOnline);
 
   let tone: BadgeTone = "offline";
-  let badgeLabel = "Chưa kết nối Hub";
-  let headline = "Kết nối LUMO Hub để theo dõi bình an cùng ba mẹ";
-  let subline = "Chạm Ghép nối thiết bị để quét tem QR dưới đáy Hub.";
+  let badgeLabel = "Chưa ghép Hub";
+  let headline = "Chưa ghép LUMO Hub";
+  let subline = "Quét mã QR dưới đáy Hub để bắt đầu.";
 
   if (overview.active_incident) {
     tone = overview.active_incident.status === "checking" ? "warn" : "danger";
-    badgeLabel = overview.active_incident.status === "checking" ? "Đang gọi kiểm tra" : "Cần kiểm tra ngay";
-    headline = "Gia đình đang xử lý một cảnh báo an toàn";
-    subline = `Ghi nhận lúc ${formatTimeHHMM(overview.active_incident.occurred_at, tz)}.`;
+    badgeLabel = overview.active_incident.status === "checking" ? "Đang kiểm tra" : "Cần kiểm tra";
+    headline = "Cảnh báo an toàn";
+    subline = `Lúc ${formatTimeHHMM(overview.active_incident.occurred_at, tz)}`;
   } else if (!hub) {
     tone = "offline";
   } else if (hubStale) {
     tone = "offline";
     badgeLabel = "Hub ngoại tuyến";
     headline = hub.last_heartbeat_at
-      ? `Mất kết nối từ ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
-      : "LUMO Hub chưa gửi tín hiệu kết nối";
-    subline = "Không hiển thị trạng thái bình an khi Hub mất liên lạc quá 5 phút.";
+      ? `Hub ngoại tuyến · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
+      : "Hub chưa kết nối";
+    subline = "Kiểm tra điện hoặc Wi-Fi tại nhà.";
   } else if (checkin) {
     tone = "safe";
-    badgeLabel = "Hôm nay bình an";
-    headline = `Nhà ba mẹ vừa điểm danh lúc ${formatTimeHHMM(checkin.first_checkin_at, tz)}`;
-    subline =
-      checkin.source === "hub_button"
-        ? "Ba mẹ đã bấm nút trung tâm trên LUMO Hub."
-        : "Ba mẹ vừa trò chuyện bằng giọng nói với LUMO.";
+    badgeLabel = "Bình an";
+    headline = `Đã điểm danh · ${formatTimeHHMM(checkin.first_checkin_at, tz)}`;
+    subline = checkin.source === "hub_button" ? "Nút trên LUMO Hub" : "Giọng nói LUMO";
   } else {
     tone = "warn";
-    badgeLabel = "Chờ điểm danh hôm nay";
-    headline = "Chưa thấy ba mẹ điểm danh trong ngày hôm nay";
+    badgeLabel = "Chờ điểm danh";
+    headline = "Chưa điểm danh hôm nay";
     subline = hub.last_heartbeat_at
-      ? `LUMO Hub đang trực tuyến · Cập nhật lúc ${formatTimeHHMM(hub.last_heartbeat_at, tz)}.`
-      : "LUMO Hub đang trực tuyến.";
+      ? `Hub trực tuyến · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
+      : "Hub trực tuyến";
   }
 
   const weekDots = checkin?.week_dots ?? [];
   const checkedDays = weekDots.filter((d) => d.checked_in).length;
   const checkinDialTone: DialTone =
-    weekDots.length === 0 ? "offline" : checkedDays >= 5 ? "safe" : checkedDays >= 2 ? "accent" : "warn";
+    weekDots.length === 0 || checkedDays === 0 ? "offline" : checkedDays >= 5 ? "safe" : "warn";
 
   const bands = overview.bands;
   const totalSteps = bands.reduce((acc, b) => acc + (b.steps_today || 0), 0);
   const totalActiveMin = bands.reduce((acc, b) => acc + (b.activity_minutes_today || 0), 0);
   const movementDialPct = bands.length > 0 ? Math.min(100, (totalSteps / (BAND_DAILY_STEP_GOAL * bands.length)) * 100) : null;
   const movementDialTone: DialTone =
-    bands.length === 0 ? "offline" : totalSteps >= 2000 ? "safe" : totalSteps > 0 ? "accent" : "offline";
+    bands.length === 0 || totalSteps === 0 ? "offline" : "accent";
 
   const minBandBatt = bands
     .map((b) => b.battery_pct)
@@ -106,21 +103,19 @@ export function HeroStatusCard({
     .sort((a, b) => a - b)[0];
   const powerPct = hub?.battery_pct ?? minBandBatt ?? null;
   const powerTone: DialTone =
-    !hub || powerPct === null
+    !hub || powerPct === null || !hubOnline
       ? "offline"
-      : !hubOnline
-        ? "offline"
-        : powerPct < 20
-          ? "danger"
-          : !hub.is_charging_ac
-            ? "warn"
-            : "safe";
+      : powerPct < 20
+        ? "danger"
+        : !hub.is_charging_ac
+          ? "warn"
+          : "power";
 
   const callableElders = elders.filter((e) => Boolean(e.phone?.trim())).slice(0, 2);
 
   return (
     <>
-      <SurfaceCard ambient style={{ gap: 14 }}>
+      <SurfaceCard ambient ambientTone={tone} style={{ gap: 14 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
           <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -137,7 +132,7 @@ export function HeroStatusCard({
           <TelemetryDial
             title="Bình An"
             valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
-            subtitle={weekDots.length > 0 ? "7 ngày qua" : "Chưa có"}
+            subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
             progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
             tone={checkinDialTone}
             ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
@@ -147,19 +142,19 @@ export function HeroStatusCard({
             title="Vận Động"
             valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
             unit={bands.length > 0 ? "bước" : undefined}
-            subtitle={bands.length > 0 ? `${totalActiveMin} phút` : "Chưa ghép"}
+            subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
             progressPct={movementDialPct}
             tone={movementDialTone}
             ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
             onPress={hub ? onOpenBandSheet : undefined}
           />
           <TelemetryDial
-            title="Pin & Hub"
+            title="Nguồn Hub"
             valueText={powerPct !== null ? `${powerPct}%` : "--"}
             subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Ngoại tuyến" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
             progressPct={powerPct}
             tone={powerTone}
-            ariaLabel={powerPct !== null ? `Pin thiết bị ${powerPct}%` : "Chưa có dữ liệu pin"}
+            ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
             onPress={onOpenHubSheet}
           />
         </View>
@@ -174,7 +169,7 @@ export function HeroStatusCard({
                   <BatteryCharging size={15} color={colors.warnInk} />
                 )}
                 <AppText variant="caption" color={colors.warnInk} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                  Nhà đang mất điện · Dùng pin dự phòng{hub.battery_pct !== null ? ` (${hub.battery_pct}%)` : ""}
+                  Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
                 </AppText>
               </View>
             ) : null}
@@ -182,7 +177,7 @@ export function HeroStatusCard({
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.offlineSoft, paddingHorizontal: 10, paddingVertical: 6 }}>
                 <MicOff size={15} color={colors.textSecondary} />
                 <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                  Công tắc mic trên Hub đang tắt
+                  Mic Hub đang tắt
                 </AppText>
               </View>
             ) : null}
@@ -197,11 +192,11 @@ export function HeroStatusCard({
               icon={<MessageSquareHeart size={19} color={colors.onAccent} />}
               onPress={onSpeakClick}
             >
-              Gửi lời hỏi thăm về Hub
+              Gửi lời hỏi thăm
             </TouchButton>
           ) : (
             <TouchButton size="lg" fullWidth onPress={() => onOpenHubSheet?.()}>
-              Ghép nối LUMO Hub ngay
+              Quét mã ghép Hub
             </TouchButton>
           )}
 

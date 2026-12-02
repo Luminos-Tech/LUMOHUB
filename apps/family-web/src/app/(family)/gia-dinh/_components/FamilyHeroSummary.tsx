@@ -1,59 +1,68 @@
 "use client";
 
 import React from "react";
-import { BellRing, MoonStar, QrCode, Users } from "lucide-react";
-import type { HouseholdRead } from "@lumohub/family-shared";
+import clsx from "clsx";
+import { Activity, QrCode, Users, Watch } from "lucide-react";
+import { isHubHeartbeatStale, type HubOverview } from "@lumohub/family-shared";
+import { formatTimeHHMM } from "@/lib/format";
+import { useNowTick } from "@/lib/use-now-tick";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface FamilyHeroSummaryProps {
-  household: HouseholdRead | undefined;
   householdName: string;
+  hub: HubOverview | null;
+  bandsCount: number;
   eldersCount: number;
+  timezone: string;
   onOpenInvite: () => void;
 }
 
 export function FamilyHeroSummary({
-  household,
   householdName,
+  hub,
+  bandsCount,
   eldersCount,
+  timezone,
   onOpenInvite,
 }: FamilyHeroSummaryProps) {
-  const quietLabel = household
-    ? household.quiet_hours_enabled
-      ? `${household.quiet_start_time} – ${household.quiet_end_time}`
-      : "Đang tắt"
-    : "21:30 – 06:00";
-  const silenceHours = household?.silence_threshold_hours ?? 12;
+  const nowMs = useNowTick();
+  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
+  const heroClass = !hub ? "lumo-hero-ambient" : hubOnline ? "lumo-hero-safe" : "lumo-hero-offline";
 
   return (
-    <section className="lumo-card lumo-hero-ambient p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="space-y-2.5 min-w-0 flex-1">
-        <div className="space-y-1">
+    <section className={clsx("lumo-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4", heroClass)}>
+      <div className="space-y-3 min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-            Gia đình &amp; Quy tắc nhà · {householdName}
+            Gia đình · {householdName}
           </h1>
-          <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-            Quản lý hồ sơ ba mẹ, danh bạ hỗ trợ khẩn cấp, giờ yên tĩnh trên LUMO Hub và nhật ký an toàn của cả nhà.
-          </p>
+          <StatusBadge
+            tone={hub ? (hubOnline ? "safe" : "offline") : "offline"}
+            label={hub ? (hubOnline ? "Trực tuyến" : "Ngoại tuyến") : "Chưa có Hub"}
+          />
         </div>
 
         <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-ink-secondary tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <Users aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
             <span>
-              Ba Mẹ: <strong className="font-semibold text-ink">{eldersCount} hồ sơ</strong>
+              Ba Mẹ: <strong className="font-semibold text-ink">{eldersCount}</strong>
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <MoonStar aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
             <span>
-              Giờ yên tĩnh: <strong className="font-semibold text-ink">{quietLabel}</strong>
+              LUMO Band: <strong className="font-semibold text-ink">{bandsCount}/2</strong>
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <BellRing aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink" />
+            <Activity aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />
             <span>
-              Im lặng: <strong className="font-semibold text-ink">Sau {silenceHours} giờ</strong>
+              Tín hiệu Hub:{" "}
+              <strong className="font-semibold text-ink">
+                {hub ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
+              </strong>
             </span>
           </span>
         </div>

@@ -33,22 +33,22 @@ export function OfflineDegradedBanner({
   if (!overview && isOnlineBrowser && wsState === "connecting") return null;
   if (suppressHubOffline && isOnlineBrowser && hubStale && wsState === "connected") return null;
 
-  let title = "Đang đồng bộ lại kết nối thời gian thực";
+  let title = "Đang kết nối lại máy chủ";
   let detail = lastSyncedAt
     ? `Dữ liệu gần nhất lúc ${formatTimeHHMM(lastSyncedAt, tz)}.`
     : "Đang giữ liên lạc với máy chủ LUMO.";
 
   if (!isOnlineBrowser) {
-    title = "Điện thoại đang mất kết nối mạng";
+    title = "Thiết bị đang mất mạng";
     detail = lastSyncedAt
-      ? `Đang hiển thị dữ liệu đệm từ ${formatTimeHHMM(lastSyncedAt, tz)}.`
+      ? `Dữ liệu đệm lúc ${formatTimeHHMM(lastSyncedAt, tz)}.`
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
   } else if (!suppressHubOffline && hub && hubStale) {
     const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
-    title = "LUMO Hub tạm mất tín hiệu quá 5 phút";
+    title = "LUMO Hub ngoại tuyến quá 5 phút";
     detail = hub.last_heartbeat_at
-      ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra nguồn điện hoặc Wi-Fi tại nhà ba mẹ.`
-      : "Hub chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
+      ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra điện hoặc Wi-Fi tại nhà.`
+      : "Hub chưa kết nối. Kiểm tra điện hoặc Wi-Fi tại nhà.";
   }
 
   return (
@@ -77,7 +77,7 @@ export function OfflineDegradedBanner({
         icon={<RefreshCw size={14} color={colors.text} />}
         onPress={() => void refreshOverview()}
       >
-        Cập nhật lại
+        Tải lại
       </TouchButton>
     </View>
   );

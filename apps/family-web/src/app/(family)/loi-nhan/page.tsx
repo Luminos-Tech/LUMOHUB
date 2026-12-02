@@ -42,9 +42,9 @@ export default function LoiNhanPage() {
     return (
       <EmptyStateCard
         icon={<Mic className="h-6 w-6" />}
-        title="Chưa có ngôi nhà để lưu lời nhắn"
-        description="Hãy tạo ngôi nhà hoặc tham gia bằng mã mời 6 số ở mục Bình An trước."
-        ctaLabel="Về mục Bình An"
+        title="Chưa có ngôi nhà"
+        description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+        ctaLabel="Về Bình An"
         onAction={() => router.push("/binh-an")}
       />
     );

@@ -5,7 +5,7 @@ import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
 
-export type DialTone = "safe" | "accent" | "warn" | "danger" | "offline";
+export type DialTone = "safe" | "accent" | "power" | "warn" | "danger" | "offline";
 
 interface TelemetryDialProps {
   title: string;
@@ -33,23 +33,26 @@ export function TelemetryDial({
 }: TelemetryDialProps) {
   const { colors } = useLumoTheme();
 
+  const isOffline = tone === "offline";
   const clamped =
     progressPct !== null && Number.isFinite(progressPct)
       ? Math.max(0, Math.min(100, Math.round(progressPct)))
       : 0;
   const dashOffset =
-    progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
+    isOffline ? 0 : progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
 
   const toneColor =
     tone === "safe"
       ? colors.safeInk
       : tone === "accent"
         ? colors.accentInk
-        : tone === "warn"
-          ? colors.warnInk
-          : tone === "danger"
-            ? colors.dangerInk
-            : colors.offline;
+        : tone === "power"
+          ? colors.powerInk
+          : tone === "warn"
+            ? colors.warnInk
+            : tone === "danger"
+              ? colors.dangerInk
+              : colors.offline;
 
   const body = (
     <>
@@ -64,10 +67,11 @@ export function TelemetryDial({
             originX={39}
             originY={39}
             fill="none"
-            stroke={toneColor}
+            stroke={isOffline ? colors.borderStrong : toneColor}
+            strokeOpacity={isOffline ? 0.85 : 1}
             strokeWidth={6.5}
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
+            strokeLinecap={isOffline ? "butt" : "round"}
+            strokeDasharray={isOffline ? "5 5" : CIRCUMFERENCE}
             strokeDashoffset={dashOffset}
           />
         </Svg>
@@ -82,11 +86,16 @@ export function TelemetryDial({
         >
           <AppText
             variant="num"
-            color={progressPct === null ? colors.textMuted : toneColor}
+            color={isOffline || progressPct === null ? colors.textMuted : toneColor}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
             numberOfLines={1}
-            style={{ fontSize: 13, lineHeight: 16, textAlign: "center" }}
+            style={{
+              fontSize: 13,
+              lineHeight: 16,
+              textAlign: "center",
+              opacity: isOffline || progressPct === null ? 0.75 : 1,
+            }}
           >
             {valueText}
           </AppText>
@@ -103,7 +112,7 @@ export function TelemetryDial({
         </View>
       </View>
 
-      <View style={{ alignItems: "center", gap: 2, width: "100%" }}>
+      <View style={{ alignItems: "center", gap: 3, width: "100%" }}>
         <AppText
           variant="label"
           numberOfLines={2}
@@ -111,14 +120,35 @@ export function TelemetryDial({
         >
           {title}
         </AppText>
-        <AppText
-          variant="caption"
-          color={colors.textSecondary}
-          numberOfLines={2}
-          style={{ fontSize: 11, lineHeight: 15, textAlign: "center" }}
-        >
-          {subtitle}
-        </AppText>
+        {isOffline ? (
+          <View
+            style={{
+              backgroundColor: colors.offlineBadgeBg,
+              borderRadius: LUMO_RADIUS.pill,
+              paddingHorizontal: 7,
+              paddingVertical: 2,
+              maxWidth: "100%",
+            }}
+          >
+            <AppText
+              variant="caption"
+              color={colors.offlineBadgeFg}
+              numberOfLines={1}
+              style={{ fontSize: 10, lineHeight: 13, fontFamily: "BeVietnamPro_700Bold", textAlign: "center" }}
+            >
+              {subtitle}
+            </AppText>
+          </View>
+        ) : (
+          <AppText
+            variant="caption"
+            color={toneColor}
+            numberOfLines={2}
+            style={{ fontSize: 11, lineHeight: 15, fontFamily: "BeVietnamPro_600SemiBold", textAlign: "center" }}
+          >
+            {subtitle}
+          </AppText>
+        )}
       </View>
     </>
   );

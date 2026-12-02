@@ -19,7 +19,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  safe: "bg-safe-ink",
+  safe: "bg-safe-ink ring-[3px] ring-safe/25",
   warn: "bg-warn-ink",
   danger: "bg-danger-ink",
   offline: "bg-offline-badge-dot",

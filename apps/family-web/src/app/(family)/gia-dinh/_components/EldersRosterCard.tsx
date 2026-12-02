@@ -36,7 +36,7 @@ export function EldersRosterCard({
           {elders.length > 0 ? (
             <>
               <Pencil aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-              <span>Quản lý &amp; Sửa</span>
+              <span>Chỉnh sửa</span>
             </>
           ) : (
             <>
@@ -49,7 +49,7 @@ export function EldersRosterCard({
 
       {elders.length === 0 ? (
         <p className="py-2 text-xs sm:text-sm text-ink-secondary">
-          Chưa lưu hồ sơ Ba/Mẹ. Hãy thêm tên và số điện thoại để bật nút gọi nhanh 1 chạm khi có cảnh báo.
+          Thêm tên và SĐT để gọi nhanh khi cần.
         </p>
       ) : (
         <ul className="divide-y divide-border">

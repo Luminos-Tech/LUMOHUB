@@ -35,16 +35,16 @@ export function ScheduleRowCard({
   };
   const dot = typeVisual[item.schedule_type] ?? typeVisual.custom;
   const sourceLabel = item.voice_message_id
-    ? `Giọng gia đình: ${voiceTitle ?? "Đã chọn"}`
-    : item.tts_text || "Giọng đọc LUMO";
+    ? (voiceTitle ?? "Lời nhắn gia đình")
+    : item.tts_text || "Giọng LUMO";
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "stretch", gap: 10 }}>
-      <View style={{ width: 26, alignItems: "center", paddingTop: 14 }}>
+    <View style={{ flexDirection: "row", alignItems: "stretch", gap: 8 }}>
+      <View style={{ width: 22, alignItems: "center", paddingTop: 12 }}>
         <View
           style={{
-            width: 24,
-            height: 24,
+            width: 20,
+            height: 20,
             borderRadius: LUMO_RADIUS.pill,
             backgroundColor: dot.bg,
             alignItems: "center",
@@ -65,8 +65,8 @@ export function ScheduleRowCard({
           minWidth: 0,
           flexDirection: "row",
           alignItems: "center",
-          gap: 8,
-          paddingVertical: 10,
+          gap: 6,
+          paddingVertical: 8,
           borderTopWidth: showDivider ? 1 : 0,
           borderTopColor: colors.border,
         }}
@@ -79,18 +79,18 @@ export function ScheduleRowCard({
           style={{
             flex: 1,
             minWidth: 0,
-            minHeight: 44,
+            minHeight: 40,
             flexDirection: "row",
             alignItems: "center",
-            gap: 10,
+            gap: 8,
             opacity: item.is_enabled ? 1 : 0.6,
           }}
         >
           <View
             style={{
-              minWidth: 56,
-              paddingHorizontal: 8,
-              paddingVertical: 6,
+              minWidth: 50,
+              paddingHorizontal: 7,
+              paddingVertical: 3,
               borderRadius: LUMO_RADIUS.subcard,
               backgroundColor: item.is_enabled ? colors.accentSoft : colors.surfaceElevated,
               alignItems: "center",
@@ -103,24 +103,24 @@ export function ScheduleRowCard({
             </AppText>
           </View>
 
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <AppText variant="label" numberOfLines={2}>{item.title}</AppText>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <AppText variant="label" numberOfLines={1}>{item.title}</AppText>
             <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
               {formatDaysMaskVi(item.days_mask)}{!item.is_enabled ? " · Tạm tắt" : ""}
             </AppText>
-            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 5 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               {item.voice_message_id ? (
-                <Mic size={13} color={colors.safeInk} style={{ marginTop: 2 }} />
+                <Mic size={12} color={colors.safeInk} />
               ) : (
-                <Volume2 size={13} color={colors.accentInk} style={{ marginTop: 2 }} />
+                <Volume2 size={12} color={colors.accentInk} />
               )}
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
                 {sourceLabel}
               </AppText>
             </View>
           </View>
 
-          <ChevronRight size={15} color={colors.textMuted} style={{ flexShrink: 0 }} />
+          <ChevronRight size={14} color={colors.textMuted} style={{ flexShrink: 0 }} />
         </Pressable>
 
         <Switch

@@ -26,12 +26,7 @@ export function EldersRosterCard({
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <AppText variant="h2">Hồ sơ Ba Mẹ</AppText>
-          <AppText variant="caption" color={colors.textSecondary}>
-            Số điện thoại gọi nhanh và LUMO Band đang đeo
-          </AppText>
-        </View>
+        <AppText variant="h2" style={{ flex: 1, minWidth: 0 }}>Hồ sơ Ba Mẹ</AppText>
         <TouchButton
           size="sm"
           variant="secondary"
@@ -46,17 +41,14 @@ export function EldersRosterCard({
         <View
           style={{
             borderRadius: LUMO_RADIUS.subcard,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: colors.borderStrong,
             backgroundColor: colors.surfaceElevated,
             padding: 14,
             gap: 4,
           }}
         >
-          <AppText variant="label">Chưa có hồ sơ ba mẹ</AppText>
+          <AppText variant="label">Chưa có hồ sơ Ba Mẹ</AppText>
           <AppText variant="caption" color={colors.textSecondary}>
-            Thêm tên gọi và số điện thoại để gia đình gọi trực tiếp ngay khi cần.
+            Thêm tên và SĐT để gọi nhanh khi cần.
           </AppText>
         </View>
       ) : (

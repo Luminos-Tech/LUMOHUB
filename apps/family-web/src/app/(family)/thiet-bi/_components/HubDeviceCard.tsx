@@ -111,7 +111,7 @@ export function HubDeviceCard({
           alt={hub ? "Thiết bị LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
           width={64}
           height={64}
-          className="h-16 w-16 rounded-subcard border border-border object-cover bg-surface-elevated shrink-0"
+          className="h-16 w-16 rounded-subcard object-cover bg-surface-elevated shrink-0"
         />
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -152,7 +152,7 @@ export function HubDeviceCard({
                 alt="Mặt sau LUMO Hub"
                 width={44}
                 height={44}
-                className="h-11 w-11 rounded-btn border border-border object-cover bg-surface shrink-0"
+                className="h-11 w-11 rounded-btn object-cover bg-surface shrink-0"
               />
               <div className="space-y-1 min-w-0">
                 <p className="text-xs font-semibold text-ink-muted">Nút gạt mic mặt sau</p>
@@ -232,7 +232,7 @@ export function HubDeviceCard({
             </TouchButton>
             <TouchButton variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
               <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-              <span>Thử âm thanh & Đèn</span>
+              <span>Thử Hub</span>
             </TouchButton>
           </div>
 

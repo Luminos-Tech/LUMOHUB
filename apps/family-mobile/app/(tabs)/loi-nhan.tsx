@@ -53,13 +53,10 @@ export default function LoiNhanScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <MobileTopBar
-        title="Lời nhắn gia đình"
-        subtitle={`Đã thu ${voices.length}/4 lời nhắn phát trực tiếp về Hub`}
-      />
+      <MobileTopBar title="Lời nhắn" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
@@ -73,13 +70,13 @@ export default function LoiNhanScreen() {
         ) : activeHouseholdId === null ? (
           <EmptyStateCard
             icon={<Mic size={26} color={colors.accentInk} />}
-            title="Chưa có ngôi nhà để gửi lời nhắn"
-            description="Hãy tạo ngôi nhà hoặc nhập mã mời ở mục Bình An trước khi thu âm."
-            ctaLabel="Về mục Bình An"
+            title="Chưa có ngôi nhà"
+            description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+            ctaLabel="Về Bình An"
             onAction={() => router.push("/(tabs)/binh-an")}
           />
         ) : (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 10 }}>
             <VoiceStudioHero
               voices={voices}
               hubOnline={hubOnline}

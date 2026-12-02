@@ -101,17 +101,14 @@ export default function DangNhapPage() {
           <section className="lg:col-span-6 lumo-card lumo-hero-ambient overflow-hidden p-5 sm:p-6 space-y-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent-ink">
-                Nguyên mẫu đồng hành không camera
+                Không camera · Giọng nói tiếng Việt
               </span>
               <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-                Mở ứng dụng là biết nhà ba mẹ bình an
+                An tâm về nhà ba mẹ
               </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                Thiết kế tôn trọng sự riêng tư, giúp ba mẹ tương tác tự nhiên qua giọng nói tiếng Việt và một nút bấm trên LUMO Hub.
-              </p>
             </div>
 
-            <div className="overflow-hidden rounded-subcard border border-border bg-surface-elevated">
+            <div className="overflow-hidden rounded-subcard bg-surface-elevated">
               <Image
                 src="/images/products/hub-on-shelf.webp"
                 alt="Thiết bị LUMO Hub đặt trên kệ gỗ gia đình, không camera và không màn hình"
@@ -122,18 +119,18 @@ export default function DangNhapPage() {
               />
             </div>
 
-            <ul className="grid gap-2.5 sm:grid-cols-3 text-xs">
-              <li className="lumo-subcard p-2.5 flex items-start gap-2">
-                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0 mt-0.5" />
-                <span className="font-semibold text-ink">Không dùng camera giám sát</span>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-secondary">
+              <li className="inline-flex items-center gap-1.5">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
+                <span className="font-semibold text-ink">Không dùng camera</span>
               </li>
-              <li className="lumo-subcard p-2.5 flex items-start gap-2">
-                <HeartHandshake aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
-                <span className="font-semibold text-ink">Điểm danh 1 chạm mỗi ngày</span>
+              <li className="inline-flex items-center gap-1.5">
+                <HeartHandshake aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
+                <span className="font-semibold text-ink">Điểm danh 1 chạm</span>
               </li>
-              <li className="lumo-subcard p-2.5 flex items-start gap-2">
-                <Mic aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0 mt-0.5" />
-                <span className="font-semibold text-ink">Gửi giọng con cháu về Hub</span>
+              <li className="inline-flex items-center gap-1.5">
+                <Mic aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />
+                <span className="font-semibold text-ink">Gửi giọng nói về Hub</span>
               </li>
             </ul>
           </section>
@@ -142,7 +139,7 @@ export default function DangNhapPage() {
             <div className="space-y-1">
               <h2 className="text-lg sm:text-xl font-bold text-ink">LUMO Gia Đình</h2>
               <p className="text-xs sm:text-sm text-ink-secondary">
-                Đăng nhập hoặc tạo tài khoản gia đình để kết nối với ngôi nhà của bạn.
+                Đăng nhập để kết nối với ngôi nhà của bạn.
               </p>
             </div>
 

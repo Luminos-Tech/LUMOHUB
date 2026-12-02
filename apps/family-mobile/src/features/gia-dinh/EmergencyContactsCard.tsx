@@ -31,12 +31,7 @@ export function EmergencyContactsCard({
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <AppText variant="h2">Liên hệ khẩn cấp & Giờ yên tĩnh</AppText>
-          <AppText variant="caption" color={colors.textSecondary}>
-            Hiển thị sẵn khi có cảnh báo té ngã hoặc im lặng bất thường
-          </AppText>
-        </View>
+        <AppText variant="h2" style={{ flex: 1, minWidth: 0 }}>Liên hệ &amp; Quy tắc nhà</AppText>
         <TouchButton size="sm" variant="secondary" onPress={onEditContacts}>
           Chỉnh sửa
         </TouchButton>
@@ -45,8 +40,6 @@ export function EmergencyContactsCard({
       <View
         style={{
           borderRadius: LUMO_RADIUS.subcard,
-          borderWidth: 1,
-          borderColor: colors.border,
           backgroundColor: colors.surfaceElevated,
           padding: 12,
           gap: 10,
@@ -57,7 +50,7 @@ export function EmergencyContactsCard({
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" color={colors.textMuted}>Địa chỉ nhà ba mẹ</AppText>
             <AppText variant="label">
-              {addressText || "Chưa nhập địa chỉ hỗ trợ khi khẩn cấp"}
+              {addressText || "Chưa có địa chỉ"}
             </AppText>
           </View>
           {addressText ? (
@@ -77,11 +70,11 @@ export function EmergencyContactsCard({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <ShieldAlert size={16} color={colors.warnInk} style={{ flexShrink: 0 }} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <AppText variant="caption" color={colors.textMuted}>Hàng xóm hỗ trợ gần nhà</AppText>
+            <AppText variant="caption" color={colors.textMuted}>Hàng xóm gần nhà</AppText>
             <AppText variant="label">
               {neighborName || neighborPhone
                 ? `${neighborName || "Hàng xóm"} · ${neighborPhone || "Chưa có SĐT"}`
-                : "Chưa thêm hàng xóm tin cậy"}
+                : "Chưa có liên hệ"}
             </AppText>
           </View>
           {neighborPhone ? (
@@ -101,11 +94,11 @@ export function EmergencyContactsCard({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Moon size={16} color={colors.textSecondary} style={{ flexShrink: 0 }} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <AppText variant="caption" color={colors.textMuted}>Quy tắc ban đêm & sinh hoạt</AppText>
+            <AppText variant="caption" color={colors.textMuted}>Giờ yên tĩnh</AppText>
             <AppText variant="caption" color={colors.textSecondary}>
               {quietEnabled
-                ? `Giờ yên tĩnh ${quietStart} – ${quietEnd} · Im lặng ${silenceHours} giờ`
-                : `Giờ yên tĩnh đang tắt · Im lặng ${silenceHours} giờ`}
+                ? `${quietStart} – ${quietEnd} · Im lặng > ${silenceHours}g`
+                : `Đang tắt · Im lặng > ${silenceHours}g`}
             </AppText>
           </View>
         </View>
@@ -117,7 +110,7 @@ export function EmergencyContactsCard({
         icon={<UserCog size={16} color={colors.accentInk} />}
         onPress={onOpenAccount}
       >
-        Cài đặt tài khoản, giao diện & bảo mật
+        Tài khoản &amp; Giao diện
       </TouchButton>
     </SurfaceCard>
   );

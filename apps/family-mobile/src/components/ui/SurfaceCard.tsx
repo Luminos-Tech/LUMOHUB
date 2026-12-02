@@ -7,6 +7,7 @@ interface SurfaceCardProps {
   children: ReactNode;
   elevated?: boolean;
   ambient?: boolean;
+  ambientTone?: "accent" | "safe" | "warn" | "danger" | "offline";
   tone?: "default" | "safe" | "warn" | "danger" | "offline";
   style?: StyleProp<ViewStyle>;
   className?: string;
@@ -16,14 +17,26 @@ export function SurfaceCard({
   children,
   elevated = false,
   ambient = false,
+  ambientTone = "accent",
   tone = "default",
   style,
   className,
 }: SurfaceCardProps) {
   const { colors, isDark } = useLumoTheme();
 
+  const ambientBarColor =
+    ambientTone === "safe"
+      ? colors.safe
+      : ambientTone === "warn"
+        ? colors.warn
+        : ambientTone === "danger"
+          ? colors.danger
+          : ambientTone === "offline"
+            ? colors.offlineBadgeBg
+            : colors.accentBright;
+
   const toneStyle = elevated
-    ? { bg: colors.surfaceElevated, border: colors.border, width: 1, flat: true }
+    ? { bg: colors.surfaceElevated, border: "transparent", width: 0, flat: true }
     : tone === "safe"
       ? { bg: colors.safeSoft, border: colors.safe, width: 1, flat: true }
       : tone === "warn"
@@ -67,9 +80,9 @@ export function SurfaceCard({
             top: 0,
             left: 0,
             right: 0,
-            height: 3,
-            backgroundColor: colors.accentBright,
-            opacity: isDark ? 0.6 : 0.75,
+            height: 3.5,
+            backgroundColor: ambientBarColor,
+            opacity: ambientTone === "offline" ? 0.9 : isDark ? 0.72 : 0.85,
           }}
         />
       ) : null}

@@ -96,8 +96,8 @@ export function FamilyShell({
     <div className="min-h-dvh flex flex-col bg-bg text-ink">
       <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
         <div className="lumo-brand-bar w-full" aria-hidden="true" />
-        <div className="mx-auto max-w-5xl px-4 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
-          <Link href="/binh-an" className="flex items-center gap-2.5 min-w-0">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
+          <Link href="/binh-an" className="flex items-center gap-2 shrink-0">
             <Image
               src="/brand/logo-luminostech.png"
               alt="Logo Luminos Tech"
@@ -106,13 +106,12 @@ export function FamilyShell({
               className="h-8 w-8 object-contain shrink-0"
               priority
             />
-            <div className="min-w-0 leading-tight">
-              <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Gia Đình</p>
-              <p className="text-[11px] text-ink-muted truncate">An tâm mỗi ngày</p>
-            </div>
+            <span className="text-[15px] font-bold tracking-tight text-ink whitespace-nowrap">
+              LUMO<span className="hidden xl:inline"> Gia Đình</span>
+            </span>
           </Link>
 
-          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-1">
+          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-0.5 lg:gap-1 shrink-0">
             {FAMILY_TABS.map((tab) => {
               const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
               const Icon = tab.icon;
@@ -123,13 +122,13 @@ export function FamilyShell({
                     href={tab.href}
                     aria-label="Quét mã ghép nối thiết bị"
                     className={clsx(
-                      "lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
+                      "lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-full px-3 lg:px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
                       active
                         ? "bg-accent-hover text-on-accent ring-2 ring-accent/30"
                         : "bg-accent text-on-accent hover:bg-accent-hover"
                     )}
                   >
-                    <Icon aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+                    <Icon aria-hidden="true" className="h-4 w-4 stroke-[2.5] shrink-0" />
                     <span>{tab.label}</span>
                   </Link>
                 );
@@ -139,7 +138,7 @@ export function FamilyShell({
                   key={tab.href}
                   href={tab.href}
                   className={clsx(
-                    "relative lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
+                    "relative lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
                     active ? "text-accent-ink" : "text-ink-secondary hover:bg-bg-muted/70 hover:text-ink"
                   )}
                 >
@@ -150,30 +149,32 @@ export function FamilyShell({
                       className="absolute inset-0 rounded-btn bg-accent-soft -z-10"
                     />
                   ) : null}
-                  <Icon aria-hidden="true" className="h-4 w-4" />
+                  <Icon aria-hidden="true" className="hidden lg:inline h-4 w-4 shrink-0" />
                   <span>{tab.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
             {hub ? (
               <Link
                 href="/binh-an"
+                aria-label={hubOnline ? "LUMO Hub trực tuyến" : "LUMO Hub ngoại tuyến"}
+                title={hubOnline ? "LUMO Hub trực tuyến" : "LUMO Hub ngoại tuyến"}
                 className={clsx(
-                  "lumo-pressable hidden lg:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold hover:opacity-90 whitespace-nowrap",
+                  "lumo-pressable hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center gap-1.5 rounded-full px-2 lg:px-3 py-1 text-xs font-semibold hover:opacity-90 whitespace-nowrap",
                   hubOnline ? "bg-safe-soft text-safe-ink" : "bg-offline-badge-bg text-offline-badge-fg"
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={clsx(
-                    "h-2 w-2 rounded-full",
-                    hubOnline ? "bg-safe-ink" : "bg-offline-badge-dot"
+                    "h-2 w-2 rounded-full shrink-0",
+                    hubOnline ? "bg-safe-ink ring-[3px] ring-safe/25" : "bg-offline-badge-dot"
                   )}
                 />
-                <span>{hubOnline ? "Hub trực tuyến" : "Hub ngoại tuyến"}</span>
+                <span className="hidden lg:inline">{hubOnline ? "Trực tuyến" : "Ngoại tuyến"}</span>
               </Link>
             ) : null}
 
@@ -187,7 +188,7 @@ export function FamilyShell({
                     const id = Number(e.target.value);
                     if (Number.isFinite(id) && id > 0) void setActiveHousehold(id);
                   }}
-                  className="min-h-[38px] rounded-btn border border-border bg-surface px-2.5 py-1 text-xs sm:text-[13px] font-semibold text-ink max-w-[120px] sm:max-w-[155px]"
+                  className="min-h-[36px] rounded-btn border border-border bg-surface px-2 py-1 text-xs sm:text-[13px] font-semibold text-ink max-w-[112px] lg:max-w-[126px] xl:max-w-[144px]"
                 >
                   {households.map((hh) => (
                     <option key={hh.id ?? hh.name} value={hh.id ?? ""}>{hh.name}</option>
@@ -201,7 +202,7 @@ export function FamilyShell({
               onClick={toggleTheme}
               aria-label={resolved === "dark" ? "Chuyển sang giao diện sáng Luminos" : "Chuyển sang giao diện tối Sapphire"}
               title={resolved === "dark" ? "Giao diện sáng Luminos" : "Giao diện tối Sapphire"}
-              className="lumo-pressable min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-bg-muted text-ink-secondary hover:bg-accent-soft hover:text-ink"
+              className="lumo-pressable min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-full bg-bg-muted text-ink-secondary hover:bg-accent-soft hover:text-ink"
             >
               {resolved === "dark" ? (
                 <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />
@@ -214,14 +215,14 @@ export function FamilyShell({
               href="/tai-khoan"
               aria-label="Quản lý tài khoản cá nhân"
               className={clsx(
-                "lumo-pressable min-h-[40px] inline-flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-0.5 transition-colors",
+                "lumo-pressable min-h-[38px] inline-flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-2.5 md:pr-1 xl:pr-3 py-0.5 transition-colors",
                 pathname === "/tai-khoan"
                   ? "bg-accent-soft text-accent-ink"
                   : "bg-bg-muted text-ink hover:bg-accent-soft"
               )}
             >
               <UserAvatar fullName={user?.full_name} size="sm" active={pathname === "/tai-khoan"} />
-              <span className="hidden sm:inline text-[13px] font-semibold max-w-[105px] truncate">
+              <span className="hidden sm:inline md:hidden xl:inline text-[13px] font-semibold max-w-[96px] truncate">
                 {user?.full_name?.trim().split(/\s+/).slice(-1)[0] || "Tài khoản"}
               </span>
             </Link>

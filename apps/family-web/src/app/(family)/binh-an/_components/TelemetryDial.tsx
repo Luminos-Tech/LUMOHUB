@@ -3,7 +3,7 @@
 import React from "react";
 import clsx from "clsx";
 
-export type DialTone = "safe" | "accent" | "warn" | "danger" | "offline";
+export type DialTone = "safe" | "accent" | "power" | "warn" | "danger" | "offline";
 
 interface TelemetryDialProps {
   title: string;
@@ -22,14 +22,16 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const STROKE_MAP: Record<DialTone, string> = {
   safe: "stroke-safe-ink",
   accent: "stroke-accent-ink",
+  power: "stroke-power-ink",
   warn: "stroke-warn-ink",
   danger: "stroke-danger-ink",
-  offline: "stroke-offline",
+  offline: "stroke-border-strong",
 };
 
 const TEXT_MAP: Record<DialTone, string> = {
   safe: "text-safe-ink",
   accent: "text-accent-ink",
+  power: "text-power-ink",
   warn: "text-warn-ink",
   danger: "text-danger-ink",
   offline: "text-ink-muted",
@@ -45,12 +47,13 @@ export function TelemetryDial({
   ariaLabel,
   onClick,
 }: TelemetryDialProps) {
+  const isOffline = tone === "offline";
   const clamped =
     progressPct !== null && Number.isFinite(progressPct)
       ? Math.max(0, Math.min(100, Math.round(progressPct)))
       : 0;
   const dashOffset =
-    progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
+    isOffline ? 0 : progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
 
   const content = (
     <>
@@ -59,7 +62,7 @@ export function TelemetryDial({
         aria-label={ariaLabel}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={progressPct === null ? 0 : clamped}
+        aria-valuenow={isOffline || progressPct === null ? 0 : clamped}
         className="relative h-[72px] w-[72px] sm:h-[86px] sm:w-[86px] shrink-0 flex items-center justify-center"
       >
         <svg viewBox="0 0 92 92" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -77,17 +80,21 @@ export function TelemetryDial({
             r={RADIUS}
             fill="none"
             strokeWidth="7.5"
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
+            strokeLinecap={isOffline ? "butt" : "round"}
+            strokeDasharray={isOffline ? "5 5" : CIRCUMFERENCE}
             strokeDashoffset={dashOffset}
-            className={clsx("lumo-dial-progress", STROKE_MAP[tone])}
+            className={clsx(
+              "lumo-dial-progress",
+              STROKE_MAP[tone],
+              isOffline && "opacity-85"
+            )}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center px-1">
           <span
             className={clsx(
               "text-sm sm:text-base font-bold leading-none tabular-nums",
-              progressPct === null ? "text-ink-muted" : TEXT_MAP[tone]
+              isOffline || progressPct === null ? "text-ink-muted opacity-75" : TEXT_MAP[tone]
             )}
           >
             {valueText}
@@ -100,9 +107,19 @@ export function TelemetryDial({
         </div>
       </div>
 
-      <div className="min-w-0 w-full space-y-0.5">
+      <div className="min-w-0 w-full space-y-1">
         <p className="text-[11px] sm:text-xs font-bold text-ink leading-tight">{title}</p>
-        <p className="text-[10.5px] sm:text-[11px] font-medium text-ink-secondary leading-tight">{subtitle}</p>
+        {isOffline ? (
+          <p className="leading-none">
+            <span className="inline-block rounded-full bg-offline-badge-bg px-2 py-0.5 text-[10px] font-bold text-offline-badge-fg leading-tight">
+              {subtitle}
+            </span>
+          </p>
+        ) : (
+          <p className={clsx("text-[10.5px] sm:text-[11px] font-semibold leading-tight", TEXT_MAP[tone])}>
+            {subtitle}
+          </p>
+        )}
       </div>
     </>
   );

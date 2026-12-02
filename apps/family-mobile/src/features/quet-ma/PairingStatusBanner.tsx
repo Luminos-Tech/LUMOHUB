@@ -30,12 +30,12 @@ export function PairingStatusBanner({
   const { colors } = useLumoTheme();
 
   return (
-    <SurfaceCard ambient style={{ gap: 12 }}>
+    <SurfaceCard ambient ambientTone={!hasHub ? "accent" : hubOnline ? "safe" : "offline"} style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 190, gap: 4 }}>
           <AppText variant="h1">Ghép nối LUMO Hub &amp; Band</AppText>
           <AppText variant="secondary">
-            Đưa camera vào tem QR dưới đáy LUMO Hub hoặc mặt sau hộp LUMO Band để tự động nhận diện.
+            Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
           </AppText>
         </View>
         <TouchButton
@@ -59,8 +59,8 @@ export function PairingStatusBanner({
               LUMO Hub
             </AppText>
             <StatusBadge
-              tone={!hasHub ? "offline" : hubOnline ? "safe" : "warn"}
-              label={!hasHub ? "Chưa ghép" : hubOnline ? "Trực tuyến" : "Đã ghép"}
+              tone={!hasHub ? "offline" : hubOnline ? "safe" : "offline"}
+              label={!hasHub ? "Chưa ghép" : hubOnline ? "Trực tuyến" : "Ngoại tuyến"}
             />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>

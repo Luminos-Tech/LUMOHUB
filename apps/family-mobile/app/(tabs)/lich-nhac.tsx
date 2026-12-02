@@ -106,17 +106,17 @@ export default function LichNhacScreen() {
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
   const sections: { key: "morning" | "afternoon" | "evening"; title: string }[] = [
-    { key: "morning", title: "Buổi sáng (05:00 – 11:59)" },
-    { key: "afternoon", title: "Buổi trưa và chiều (12:00 – 17:59)" },
-    { key: "evening", title: "Buổi tối (18:00 – 04:59)" },
+    { key: "morning", title: "Sáng" },
+    { key: "afternoon", title: "Trưa · Chiều" },
+    { key: "evening", title: "Tối" },
   ];
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <MobileTopBar title="Lịch nhắc" subtitle="Lời nhắc tự phát đúng giờ qua LUMO Hub" />
+      <MobileTopBar title="Lịch nhắc" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -141,13 +141,13 @@ export default function LichNhacScreen() {
         ) : activeHouseholdId === null ? (
           <EmptyStateCard
             icon={<CalendarClock size={26} color={colors.accentInk} />}
-            title="Chưa có ngôi nhà để đặt lịch nhắc"
-            description="Hãy tạo ngôi nhà hoặc nhập mã mời ở mục Bình An trước."
-            ctaLabel="Về mục Bình An"
+            title="Chưa có ngôi nhà"
+            description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+            ctaLabel="Về Bình An"
             onAction={() => router.push("/(tabs)/binh-an")}
           />
         ) : (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 10 }}>
             <NextScheduleHero
               nextSchedule={nextSchedule}
               enabledCount={enabledCount}
@@ -168,9 +168,9 @@ export default function LichNhacScreen() {
             {schedules.length === 0 ? (
               <EmptyStateCard
                 icon={<CalendarClock size={26} color={colors.accentInk} />}
-                title="Chưa có lịch nhắc chăm sóc nào"
-                description="Thêm nhắc uống thuốc, chào buổi sáng hoặc lời hỏi thăm để LUMO Hub tự phát đúng giờ."
-                ctaLabel="Tạo lịch nhắc đầu tiên"
+                title="Chưa có lịch nhắc"
+                description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
+                ctaLabel="Thêm lịch đầu tiên"
                 onAction={() => {
                   setEditing(null);
                   setModalOpen(true);
@@ -183,7 +183,7 @@ export default function LichNhacScreen() {
                   .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
                 if (items.length === 0) return null;
                 return (
-                  <SurfaceCard key={sec.key} style={{ gap: 4 }}>
+                  <SurfaceCard key={sec.key} style={{ paddingHorizontal: 13, paddingVertical: 10, gap: 2 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 4 }}>
                       <AppText variant="caption" color={colors.textMuted} style={{ fontFamily: "BeVietnamPro_700Bold", flexShrink: 1 }}>
                         {sec.title.toUpperCase()}
@@ -218,20 +218,20 @@ export default function LichNhacScreen() {
               onSelectPreset={(preset) => void handleQuickPreset(preset)}
             />
 
-            <SurfaceCard style={{ padding: 14 }}>
+            <SurfaceCard style={{ padding: 11 }}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push("/(tabs)/loi-nhan")}
-                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+                style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
               >
                 <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Mic size={17} color={colors.accentInk} />
+                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Mic size={16} color={colors.accentInk} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="label" numberOfLines={1}>Dùng giọng con cháu</AppText>
-                    <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
-                      {voices.length > 0 ? `Đang có ${voices.length}/4 bản thu gán được vào lịch` : "Thu giọng thật trong Studio Lời Nhắn"}
+                    <AppText variant="label" numberOfLines={1}>Giọng con cháu</AppText>
+                    <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                      {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại mục Lời nhắn"}
                     </AppText>
                   </View>
                 </View>

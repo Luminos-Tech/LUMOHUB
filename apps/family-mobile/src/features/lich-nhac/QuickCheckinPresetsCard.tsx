@@ -26,16 +26,13 @@ export function QuickCheckinPresetsCard({
   const { colors } = useLumoTheme();
 
   return (
-    <SurfaceCard style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Sparkles size={16} color={colors.accentInk} />
-        <AppText variant="h3" style={{ flexShrink: 1 }}>
-          Nhắc điểm danh 1 chạm
+    <SurfaceCard style={{ padding: 12, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Sparkles size={15} color={colors.accentInk} />
+        <AppText variant="label" style={{ flexShrink: 1 }}>
+          Điểm danh nhanh
         </AppText>
       </View>
-      <AppText variant="caption" color={colors.textSecondary}>
-        Chọn nhanh khung giờ quen thuộc để LUMO Hub nhắc ba mẹ bấm nút điểm danh trong ngày.
-      </AppText>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {QUICK_CHECKIN_PRESETS.map((preset) => {
           const active = schedules.some(
@@ -50,13 +47,13 @@ export function QuickCheckinPresetsCard({
               onPress={() => onSelectPreset(preset)}
               style={{
                 flex: 1,
-                minHeight: 50,
+                minHeight: 44,
                 borderRadius: LUMO_RADIUS.subcard,
                 backgroundColor: active ? colors.accentSoft : colors.bgMuted,
                 opacity: busy ? 0.6 : 1,
                 alignItems: "center",
                 justifyContent: "center",
-                paddingVertical: 6,
+                paddingVertical: 5,
                 paddingHorizontal: 4,
               }}
             >

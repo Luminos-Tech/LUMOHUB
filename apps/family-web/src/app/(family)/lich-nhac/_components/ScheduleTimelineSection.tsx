@@ -64,8 +64,8 @@ export function ScheduleTimelineSection({
         {items.map((item) => {
           const style = getTypeStyle(item.schedule_type);
           const voiceLabel = item.voice_message_id
-            ? `Giọng gia đình: ${voiceTitleById.get(item.voice_message_id) ?? "Đã chọn"}`
-            : item.tts_text || "Giọng đọc LUMO";
+            ? (voiceTitleById.get(item.voice_message_id) ?? "Lời nhắn gia đình")
+            : item.tts_text || "Giọng LUMO";
 
           return (
             <div key={item.id} className="group relative flex items-center gap-3">

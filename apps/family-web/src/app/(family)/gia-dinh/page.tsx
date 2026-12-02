@@ -52,9 +52,9 @@ export default function GiaDinhPage() {
       <div className="max-w-3xl mx-auto space-y-5">
         <EmptyStateCard
           icon={<Users className="h-6 w-6" />}
-          title="Chưa có ngôi nhà trong tài khoản"
-          description="Hãy tạo ngôi nhà mới hoặc nhập mã mời gia đình tại mục Bình An trước."
-          ctaLabel="Về mục Bình An"
+          title="Chưa có ngôi nhà"
+          description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+          ctaLabel="Về Bình An"
           onAction={() => router.push("/binh-an")}
         />
       </div>
@@ -70,9 +70,11 @@ export default function GiaDinhPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <FamilyHeroSummary
-        household={currentHousehold}
         householdName={overview?.household.name ?? currentHousehold?.name ?? "Ngôi nhà"}
+        hub={overview?.hub ?? null}
+        bandsCount={overview?.bands.length ?? 0}
         eldersCount={elders.length}
+        timezone={tz}
         onOpenInvite={() => setActiveSheet("invite")}
       />
 
@@ -98,9 +100,9 @@ export default function GiaDinhPage() {
                 <QrCode aria-hidden="true" className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-ink">Mời anh chị em cùng theo dõi</h2>
+                <h2 className="text-sm font-bold text-ink">Mời anh chị em</h2>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Tạo mã 6 số hoặc quét QR để người thân vào cùng ngôi nhà (hoặc tham gia nhà khác).
+                  Tạo mã 6 số hoặc QR để mời người thân.
                 </p>
               </div>
             </div>

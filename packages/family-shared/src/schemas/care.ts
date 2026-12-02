@@ -19,7 +19,7 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     order: "01",
     label: "Chào buổi sáng",
     defaultTitle: "01. Chào buổi sáng",
-    hint: "Lời chào ấm áp khi ba mẹ bấm nút điểm danh buổi sáng.",
+    hint: "Phát khi ba mẹ điểm danh buổi sáng.",
     samplePhrase: "Chúc ba mẹ ngày mới khỏe mạnh, nhớ ăn sáng đầy đủ nhé!",
     samplePhrases: [
       "Chúc ba mẹ ngày mới khỏe mạnh, nhớ ăn sáng đầy đủ nhé!",
@@ -32,7 +32,7 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     order: "02",
     label: "Hỏi thăm sức khỏe",
     defaultTitle: "02. Hỏi thăm sức khỏe",
-    hint: "Nhắc ba mẹ đo huyết áp, uống đủ nước hoặc vận động nhẹ.",
+    hint: "Nhắc đo huyết áp, uống nước, vận động.",
     samplePhrase: "Hôm nay ba mẹ thấy trong người thế nào, nhớ uống đủ nước nha.",
     samplePhrases: [
       "Hôm nay ba mẹ thấy trong người thế nào, nhớ uống đủ nước nha.",
@@ -45,7 +45,7 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     order: "03",
     label: "Nhắc điểm danh",
     defaultTitle: "03. Nhắc điểm danh",
-    hint: "Lời nhắc dịu nhẹ mời ba mẹ bấm nút giữa trên Hub để cả nhà yên tâm.",
+    hint: "Mời ba mẹ bấm nút giữa trên LUMO Hub.",
     samplePhrase: "Ba mẹ nhớ bấm nút giữa trên Hub để cả nhà yên tâm nha!",
     samplePhrases: [
       "Ba mẹ nhớ bấm nút giữa trên Hub để cả nhà yên tâm nha!",
@@ -58,7 +58,7 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
     order: "04",
     label: "Nhắc uống thuốc",
     defaultTitle: "04. Nhắc uống thuốc",
-    hint: "Lời dặn uống thuốc đúng giờ bằng giọng nói quen thuộc.",
+    hint: "Nhắc ba mẹ uống thuốc đúng giờ.",
     samplePhrase: "Đến giờ uống thuốc rồi, ba mẹ nhớ uống kèm nước ấm nhé!",
     samplePhrases: [
       "Đến giờ uống thuốc rồi, ba mẹ nhớ uống kèm nước ấm nhé!",

@@ -41,7 +41,7 @@ export function BandCompanionCard({
   const wearLabel =
     band.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
   const nextActionLabel =
-    band.wear_mode === "chest_pendant" ? "Đổi sang Band đeo tay" : "Đổi sang Band đeo cổ";
+    band.wear_mode === "chest_pendant" ? "Đổi đeo tay" : "Đổi đeo cổ";
 
   return (
     <div className="py-3 first:pt-0 last:pb-0 space-y-2.5">
@@ -67,7 +67,7 @@ export function BandCompanionCard({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <StatusBadge tone={badgeTone} label={badgeText} />
         <span className="text-xs font-medium text-ink-secondary tabular-nums">
-          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút vận động
+          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút
         </span>
       </div>
 

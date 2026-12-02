@@ -25,21 +25,21 @@ const THEME_CHOICES: {
   {
     value: "light",
     label: "Sáng Luminos",
-    desc: "Nền trời sáng dịu, dễ đọc ban ngày (Mặc định)",
+    desc: "Sáng dịu ban ngày",
     swatchClass: "lumo-swatch-light",
     icon: <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />,
   },
   {
     value: "dark",
     label: "Tối Sapphire",
-    desc: "Nền xanh đêm dịu mắt khi xem buổi tối",
+    desc: "Xanh đêm dịu mắt",
     swatchClass: "lumo-swatch-dark",
     icon: <Moon aria-hidden="true" className="h-4 w-4 text-accent-ink" />,
   },
   {
     value: "system",
     label: "Theo thiết bị",
-    desc: "Tự động đổi sáng/tối theo máy của bạn",
+    desc: "Tự động theo máy",
     swatchClass: "lumo-swatch-system",
     icon: <Monitor aria-hidden="true" className="h-4 w-4 text-ink-secondary" />,
   },
@@ -76,7 +76,7 @@ export default function TaiKhoanPage() {
               />
             </div>
             <p className="text-xs sm:text-sm text-ink-secondary break-words">
-              {user?.email || "--"} · Quản lý giao diện, bảo mật và các thiết bị đã đăng nhập
+              {user?.email || "--"}
             </p>
           </div>
         </div>
@@ -93,12 +93,7 @@ export default function TaiKhoanPage() {
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <section className="lumo-card p-4 sm:p-5 space-y-3.5">
-            <div>
-              <h2 className="text-[15px] sm:text-base font-bold text-ink">Giao diện hiển thị</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                Chọn chủ đề phù hợp với mắt bạn; cũng có thể đổi nhanh 1 chạm ngay trên thanh tiêu đề.
-              </p>
-            </div>
+            <h2 className="text-[15px] sm:text-base font-bold text-ink">Giao diện hiển thị</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {THEME_CHOICES.map((opt) => {
                 const active = mode === opt.value;

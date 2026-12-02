@@ -61,8 +61,8 @@ export default function GiaDinhScreen() {
     activeSheet === "elders"
       ? "Hồ sơ Ba Mẹ"
       : activeSheet === "quiet"
-        ? "Giờ yên tĩnh & Liên hệ khẩn cấp"
-        : "Mời anh chị em & Nhà khác";
+        ? "Quy tắc nhà & Liên hệ"
+        : "Thành viên & Mã mời";
 
   const sheetSubtitle =
     activeSheet === "elders"
@@ -73,7 +73,7 @@ export default function GiaDinhScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <MobileTopBar title="Gia đình" subtitle="Hồ sơ Ba Mẹ, thành viên, giờ yên tĩnh & nhật ký" />
+      <MobileTopBar title="Gia đình" subtitle="Hồ sơ, liên hệ & nhật ký" />
 
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
@@ -90,9 +90,9 @@ export default function GiaDinhScreen() {
         ) : activeHouseholdId === null ? (
           <EmptyStateCard
             icon={<Users size={26} color={colors.accentInk} />}
-            title="Chưa có ngôi nhà trong tài khoản"
-            description="Hãy tạo ngôi nhà mới hoặc nhập mã mời gia đình tại mục Bình An trước."
-            ctaLabel="Về mục Bình An"
+            title="Chưa có ngôi nhà"
+            description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+            ctaLabel="Về Bình An"
             onAction={() => router.push("/(tabs)/binh-an")}
           />
         ) : (
@@ -121,13 +121,13 @@ export default function GiaDinhScreen() {
             />
 
             <SettingsMenuGroup
-              title="Thành viên cùng theo dõi"
+              title="Thành viên"
               items={[
                 {
                   key: "invite",
                   icon: <UserPlus size={18} color={colors.accentInk} />,
-                  title: "Mời anh chị em & tham gia nhà khác",
-                  subtitle: "Tạo mã mời 6 số / mã QR (15 phút) hoặc nhập mã tham gia",
+                  title: "Mời người thân",
+                  subtitle: "Mã 6 số, QR hoặc tham gia nhà",
                   onPress: () => setActiveSheet("invite"),
                 },
               ]}

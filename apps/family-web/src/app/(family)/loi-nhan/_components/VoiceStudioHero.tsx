@@ -63,30 +63,32 @@ export function VoiceStudioHero({
     </div>
   );
 
+  const heroClass = hubOnline ? "lumo-hero-safe" : hasHub ? "lumo-hero-offline" : "lumo-hero-ambient";
+
   return (
-    <section className="lumo-card lumo-hero-ambient p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section className={clsx("lumo-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4", heroClass)}>
       <div className="space-y-2.5 min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-2 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge
-                tone={hubOnline ? "safe" : hasHub ? "warn" : "offline"}
+                tone={hubOnline ? "safe" : "offline"}
                 label={
                   hubOnline
-                    ? "LUMO Hub sẵn sàng phát"
+                    ? "Hub trực tuyến"
                     : hasHub
-                      ? "Tự đồng bộ khi Hub có mạng"
-                      : "Chưa ghép LUMO Hub"
+                      ? "Hub ngoại tuyến"
+                      : "Chưa ghép Hub"
                 }
               />
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
                 <Radio aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-                <span>Tổng thời lượng {formatDurationSec(totalMs)}</span>
+                <span>Tổng {formatDurationSec(totalMs)}</span>
               </span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-              Studio Lời Nhắn Gia Đình
+              Lời nhắn gia đình
             </h1>
           </div>
 
@@ -94,7 +96,7 @@ export function VoiceStudioHero({
         </div>
 
         <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed text-pretty">
-          Thu giọng nói ấm áp của con cháu (tối đa 30 giây) để LUMO Hub tự phát cho ba mẹ theo lịch nhắc hoặc khi chạm nút giữa.
+          Mỗi mục tối đa 30s, phát trực tiếp về Hub.
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
@@ -102,18 +104,18 @@ export function VoiceStudioHero({
             {count < 4 ? (
               <>
                 <Mic aria-hidden="true" className="h-4 w-4" />
-                <span>{count === 0 ? "Thu lời nhắn đầu tiên" : "Thu mục tiếp theo"}</span>
+                <span>{count === 0 ? "Thu lời nhắn" : "Thu tiếp"}</span>
               </>
             ) : (
               <>
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-                <span>Đã đủ 4 mục · Xem & Sửa</span>
+                <span>Nghe lại</span>
               </>
             )}
           </TouchButton>
           {count > 0 ? (
             <span className="text-xs font-semibold text-ink-muted tabular-nums">
-              Đã đồng bộ {syncedCount}/{count} bản lên Hub
+              Đồng bộ {syncedCount}/{count}
             </span>
           ) : null}
         </div>

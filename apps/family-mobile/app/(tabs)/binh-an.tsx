@@ -162,9 +162,9 @@ export default function BinhAnScreen() {
                     <Mic size={18} color={colors.accentInk} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="label" numberOfLines={1}>Lời nhắn giọng gia đình</AppText>
+                    <AppText variant="label" numberOfLines={1}>Lời nhắn giọng nói</AppText>
                     <AppText variant="caption" color={colors.textSecondary}>
-                      {voices.length > 0 ? `Đã thu ${voices.length}/4 lời nhắn sẵn sàng phát lên Hub` : "Chưa có bản ghi nào, chạm Studio để thu câu đầu tiên"}
+                      {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Chưa có bản thu nào"}
                     </AppText>
                   </View>
                 </View>
@@ -175,7 +175,7 @@ export default function BinhAnScreen() {
                   onPress={() => router.push("/(tabs)/loi-nhan")}
                   style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
                 >
-                  <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Mở Studio</AppText>
+                  <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
                   <ChevronRight size={15} color={colors.accentInk} />
                 </Pressable>
               </View>

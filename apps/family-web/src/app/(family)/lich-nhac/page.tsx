@@ -61,9 +61,9 @@ export default function LichNhacPage() {
       <div className="max-w-3xl mx-auto">
         <EmptyStateCard
           icon={<CalendarClock className="h-6 w-6" />}
-          title="Chưa có ngôi nhà để đặt lịch nhắc"
-          description="Hãy tạo ngôi nhà hoặc nhập mã mời ở mục Bình An trước."
-          ctaLabel="Về mục Bình An"
+          title="Chưa có ngôi nhà"
+          description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
+          ctaLabel="Về Bình An"
           onAction={() => router.push("/binh-an")}
         />
       </div>
@@ -114,9 +114,9 @@ export default function LichNhacPage() {
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
   const sections: { key: "morning" | "afternoon" | "evening"; title: string }[] = [
-    { key: "morning", title: "Buổi sáng (05:00 – 11:59)" },
-    { key: "afternoon", title: "Buổi trưa và chiều (12:00 – 17:59)" },
-    { key: "evening", title: "Buổi tối (18:00 – 04:59)" },
+    { key: "morning", title: "Sáng" },
+    { key: "afternoon", title: "Trưa · Chiều" },
+    { key: "evening", title: "Tối" },
   ];
 
   const grouped = sections
@@ -152,9 +152,9 @@ export default function LichNhacPage() {
           {grouped.length === 0 ? (
             <EmptyStateCard
               icon={<CalendarClock className="h-6 w-6" />}
-              title="Chưa có lịch nhắc chăm sóc nào"
-              description="Thêm nhắc uống thuốc, chào buổi sáng hoặc lời hỏi thăm để LUMO Hub tự phát đúng giờ."
-              ctaLabel="Tạo lịch nhắc đầu tiên"
+              title="Chưa có lịch nhắc"
+              description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
+              ctaLabel="Thêm lịch đầu tiên"
               onAction={() => {
                 setEditing(null);
                 setModalOpen(true);
@@ -182,11 +182,8 @@ export default function LichNhacPage() {
           <section className="lumo-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
               <Sparkles aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
-              <h2 className="text-[15px] font-bold text-ink">Nhắc điểm danh 1 chạm</h2>
+              <h2 className="text-[15px] font-bold text-ink">Điểm danh nhanh</h2>
             </div>
-            <p className="text-xs text-ink-secondary">
-              Chọn nhanh các khung giờ quen thuộc để LUMO Hub nhắc ba mẹ bấm nút điểm danh trong ngày.
-            </p>
             <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
               {QUICK_PRESETS.map((preset) => {
                 const matched = schedules.find(
@@ -223,9 +220,9 @@ export default function LichNhacPage() {
                 <Mic aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-ink">Dùng giọng con cháu</p>
+                <p className="text-sm font-bold text-ink">Giọng con cháu</p>
                 <p className="text-xs text-ink-secondary tabular-nums">
-                  {voices.length > 0 ? `Đang có ${voices.length}/4 bản thu gán được vào lịch` : "Thu giọng thật trong Studio Lời Nhắn"}
+                  {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại Lời nhắn"}
                 </p>
               </div>
             </div>

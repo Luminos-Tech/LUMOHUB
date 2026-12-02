@@ -6,7 +6,8 @@ import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { formatTimeHHMM } from "@/lib/format";
+import { useNowTick } from "@/lib/use-now-tick";
 
 interface FamilyHeroSummaryProps {
   householdName: string;
@@ -24,25 +25,24 @@ export function FamilyHeroSummary({
   timezone,
 }: FamilyHeroSummaryProps) {
   const { colors } = useLumoTheme();
-  const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at) : false;
+  const nowMs = useNowTick();
+  const hubOnline = hub ? hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs) : false;
 
   const stats = [
-    { label: "Hồ sơ Ba Mẹ", value: `${eldersCount} người` },
+    { label: "Ba Mẹ", value: `${eldersCount}` },
     { label: "LUMO Band", value: `${bandsCount}/2` },
     { label: "Tín hiệu Hub", value: hub ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--" },
   ];
 
   return (
-    <SurfaceCard ambient style={{ gap: 12 }}>
+    <SurfaceCard ambient ambientTone={!hub ? "accent" : hubOnline ? "safe" : "offline"} style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View
           style={{
-            width: 44,
-            height: 44,
+            width: 42,
+            height: 42,
             borderRadius: LUMO_RADIUS.subcard,
             backgroundColor: colors.accentSoft,
-            borderWidth: 1,
-            borderColor: colors.borderStrong,
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
@@ -50,9 +50,9 @@ export function FamilyHeroSummary({
         >
           <Home size={20} color={colors.accentInk} />
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <AppText variant="caption" color={colors.textSecondary}>
-            Ngôi nhà đang theo dõi
+            Ngôi nhà
           </AppText>
           <AppText variant="h2" numberOfLines={2}>
             {householdName}
@@ -64,22 +64,17 @@ export function FamilyHeroSummary({
         />
       </View>
 
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingTop: 10,
+          flexDirection: "row",
+          gap: 10,
+        }}
+      >
         {stats.map((item) => (
-          <View
-            key={item.label}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              borderRadius: LUMO_RADIUS.subcard,
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surfaceElevated,
-              paddingHorizontal: 10,
-              paddingVertical: 10,
-              gap: 3,
-            }}
-          >
+          <View key={item.label} style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
               {item.label}
             </AppText>
@@ -89,16 +84,6 @@ export function FamilyHeroSummary({
           </View>
         ))}
       </View>
-
-      {hub ? (
-        <AppText variant="caption" color={colors.textSecondary}>
-          Kết nối hiện tại: {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} · Phần mềm {hub.firmware_version || "mặc định"}
-        </AppText>
-      ) : (
-        <AppText variant="caption" color={colors.textSecondary}>
-          Chuyển sang tab Quét mã để ghép nối LUMO Hub cho gia đình.
-        </AppText>
-      )}
     </SurfaceCard>
   );
 }

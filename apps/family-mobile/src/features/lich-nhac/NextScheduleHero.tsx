@@ -31,8 +31,8 @@ function countdownLabelVi(hhmm: string): string {
 
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
-  const timeText = h > 0 ? (m > 0 ? `${h} giờ ${m} phút` : `${h} giờ`) : `${m} phút`;
-  return isTomorrow ? `Ngày mai · Còn ${timeText}` : diffMin === 0 ? "Sắp phát ngay bây giờ" : `Còn ${timeText}`;
+  const timeText = h > 0 ? (m > 0 ? `${h}g ${m}p` : `${h}g`) : `${m}p`;
+  return isTomorrow ? `Ngày mai · ${timeText}` : diffMin === 0 ? "Sắp phát" : `Còn ${timeText}`;
 }
 
 export function NextScheduleHero({
@@ -45,38 +45,45 @@ export function NextScheduleHero({
   const { colors } = useLumoTheme();
 
   return (
-    <SurfaceCard ambient style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <StatusBadge
-          tone={nextSchedule ? "accent" : "offline"}
-          label={nextSchedule ? "Lịch nhắc tiếp theo" : "Chưa bật lịch nào"}
-        />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <CalendarClock size={14} color={colors.accentInk} />
-          <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
-            Đang bật {enabledCount}/{totalCount} lịch
-          </AppText>
+    <SurfaceCard ambient style={{ padding: 13, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <StatusBadge
+            tone={nextSchedule ? "accent" : "offline"}
+            label={nextSchedule ? "Lịch tiếp theo" : "Chưa bật lịch"}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <CalendarClock size={13} color={colors.accentInk} />
+            <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+              Bật {enabledCount}/{totalCount}
+            </AppText>
+          </View>
         </View>
+        {nextSchedule ? (
+          <TouchButton size="sm" icon={<Plus size={14} color={colors.onAccent} />} onPress={onAdd}>
+            Thêm
+          </TouchButton>
+        ) : null}
       </View>
 
       {nextSchedule ? (
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 12, rowGap: 4 }}>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
             <AppText
               variant="num"
               color={colors.accentInk}
-              style={{ fontSize: 30, lineHeight: 36 }}
+              style={{ fontSize: 26, lineHeight: 30, flexShrink: 0 }}
             >
               {nextSchedule.time_of_day}
             </AppText>
-            <AppText variant="h1" style={{ flex: 1, minWidth: 160 }}>
+            <AppText variant="h2" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
               {nextSchedule.title}
             </AppText>
           </View>
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-              <Clock size={14} color={colors.accentInk} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Clock size={13} color={colors.accentInk} />
               <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_700Bold" }}>
                 {countdownLabelVi(nextSchedule.time_of_day)}
               </AppText>
@@ -84,35 +91,34 @@ export function NextScheduleHero({
             <AppText variant="caption" color={colors.textSecondary}>
               {formatDaysMaskVi(nextSchedule.days_mask)}
             </AppText>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}>
               {nextSchedule.voice_message_id ? (
-                <Mic size={14} color={colors.safeInk} />
+                <Mic size={13} color={colors.safeInk} />
               ) : (
-                <Volume2 size={14} color={colors.accentInk} />
+                <Volume2 size={13} color={colors.accentInk} />
               )}
-              <AppText variant="caption" color={colors.textSecondary}>
-                {voiceTitle ? `Giọng gia đình (${voiceTitle})` : "Giọng đọc LUMO"}
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {voiceTitle ?? "Giọng LUMO"}
               </AppText>
             </View>
           </View>
         </View>
       ) : (
-        <View style={{ gap: 4 }}>
-          <AppText variant="hero">Lịch nhắc chăm sóc hằng ngày</AppText>
+        <View style={{ gap: 6 }}>
+          <AppText variant="h1">Lịch nhắc hằng ngày</AppText>
           <AppText variant="secondary">
-            Đặt giờ để LUMO Hub chủ động chào buổi sáng, nhắc uống thuốc hoặc mời ba mẹ điểm danh.
+            Đặt giờ để LUMO Hub tự phát nhắc ba mẹ.
           </AppText>
+          <TouchButton
+            size="sm"
+            fullWidth
+            icon={<Plus size={15} color={colors.onAccent} />}
+            onPress={onAdd}
+          >
+            Thêm lịch
+          </TouchButton>
         </View>
       )}
-
-      <TouchButton
-        size="md"
-        fullWidth
-        icon={<Plus size={16} color={colors.onAccent} />}
-        onPress={onAdd}
-      >
-        Thêm lịch mới
-      </TouchButton>
     </SurfaceCard>
   );
 }

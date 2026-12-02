@@ -65,8 +65,8 @@ export function VoiceSlotCard({
   const syncLabel = !voice
     ? "Chưa thu"
     : voice.synced_to_hub_at
-      ? `Sẵn sàng trên Hub · ${formatDurationSec(voice.duration_ms)}`
-      : `Đang đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
+      ? `Sẵn sàng · ${formatDurationSec(voice.duration_ms)}`
+      : `Chờ đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
     <article className="lumo-card lumo-card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5">
@@ -106,16 +106,12 @@ export function VoiceSlotCard({
               {formatDurationSec(voice.duration_ms)}
             </span>
           </div>
-        ) : (
-          <p className="border-l-2 border-accent/45 pl-3 py-0.5 text-xs text-ink-secondary italic leading-relaxed">
-            Gợi ý đọc thử: &ldquo;{slot.samplePhrase}&rdquo;
-          </p>
-        )}
+        ) : null}
       </div>
 
       {quietConfirm ? (
         <div className="rounded-subcard bg-warn-soft p-3 space-y-2">
-          <p className="text-xs font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát lên Hub ngay?</p>
+          <p className="text-xs font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát về Hub ngay?</p>
           <div className="flex flex-wrap gap-2">
             <TouchButton size="sm" loading={busy} onClick={() => void handleQuickPlay(true)}>Phát ngay</TouchButton>
             <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
@@ -134,7 +130,7 @@ export function VoiceSlotCard({
           <>
             <TouchButton variant="primary" disabled={busy || !hubId || isOffline} loading={busy} onClick={() => void handleQuickPlay(false)}>
               <Volume2 aria-hidden="true" className="h-4 w-4" />
-              <span>Phát lên Hub</span>
+              <span>Phát về Hub</span>
             </TouchButton>
             <TouchButton variant="secondary" onClick={onOpenSheet}>
               <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
@@ -144,7 +140,7 @@ export function VoiceSlotCard({
         ) : (
           <TouchButton variant="secondary" fullWidth disabled={isOffline} onClick={onOpenSheet}>
             <Mic aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-            <span>Mở Studio thu âm</span>
+            <span>Thu lời nhắn</span>
           </TouchButton>
         )}
       </div>

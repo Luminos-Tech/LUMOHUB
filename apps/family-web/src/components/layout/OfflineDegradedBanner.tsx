@@ -36,22 +36,22 @@ export function OfflineDegradedBanner({
     return null;
   }
 
-  let title = "Đang đồng bộ lại kết nối thời gian thực";
+  let title = "Đang kết nối lại máy chủ";
   let detail = lastSyncedAt
     ? `Dữ liệu gần nhất lúc ${formatTimeHHMM(lastSyncedAt, tz)}.`
     : "Đang giữ liên lạc với máy chủ LUMO.";
 
   if (!isOnlineBrowser) {
-    title = "Điện thoại hoặc máy tính đang mất mạng";
+    title = "Thiết bị đang mất mạng";
     detail = lastSyncedAt
-      ? `Đang hiển thị dữ liệu đệm từ ${formatTimeHHMM(lastSyncedAt, tz)}.`
+      ? `Dữ liệu đệm lúc ${formatTimeHHMM(lastSyncedAt, tz)}.`
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
   } else if (!suppressHubOffline && hub && hubStale) {
     const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
-    title = "LUMO Hub tạm mất tín hiệu quá 5 phút";
+    title = "LUMO Hub ngoại tuyến quá 5 phút";
     detail = hub.last_heartbeat_at
-      ? `Tín hiệu cuối từ Hub lúc ${lastHb}. Kiểm tra nguồn điện hoặc Wi-Fi tại nhà ba mẹ.`
-      : "Hub chưa gửi nhịp kết nối đầu tiên. Vui lòng kiểm tra Wi-Fi tại nhà.";
+      ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra điện hoặc Wi-Fi tại nhà.`
+      : "Hub chưa kết nối. Kiểm tra điện hoặc Wi-Fi tại nhà.";
   }
 
   return (
@@ -74,7 +74,7 @@ export function OfflineDegradedBanner({
         className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-btn bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-sm hover:bg-bg-muted shrink-0 whitespace-nowrap disabled:opacity-55"
       >
         <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
-        <span>Cập nhật lại</span>
+        <span>Tải lại</span>
       </button>
     </div>
   );

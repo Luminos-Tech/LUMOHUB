@@ -20,7 +20,7 @@ import { useMobileSessionStore } from "@/store/mobile-session-store";
 const THEME_OPTIONS: { value: ThemeMode; label: string; desc: string }[] = [
   { value: "light", label: "Sáng Luminos", desc: "Sáng dịu mắt" },
   { value: "dark", label: "Tối Sapphire", desc: "Nền tối sâu" },
-  { value: "system", label: "Theo thiết bị", desc: "Tự động" },
+  { value: "system", label: "Theo máy", desc: "Tự động" },
 ];
 
 function initialsFromName(name: string | null | undefined): string {
@@ -62,8 +62,6 @@ export default function TaiKhoanScreen() {
                   height: 48,
                   borderRadius: 24,
                   backgroundColor: colors.accentSoft,
-                  borderWidth: 1,
-                  borderColor: colors.borderStrong,
                   alignItems: "center",
                   justifyContent: "center",
                   flexShrink: 0,
@@ -101,9 +99,6 @@ export default function TaiKhoanScreen() {
 
           <SurfaceCard style={{ gap: 10 }}>
             <AppText variant="h2">Giao diện hiển thị</AppText>
-            <AppText variant="caption" color={colors.textSecondary}>
-              Mặc định dùng tông xanh sáng Luminos; chuyển sang Tối Sapphire bất cứ lúc nào.
-            </AppText>
             <View style={{ flexDirection: "row", gap: 8 }}>
               {THEME_OPTIONS.map((opt) => {
                 const active = mode === opt.value;
@@ -119,10 +114,10 @@ export default function TaiKhoanScreen() {
                     style={{
                       flex: 1,
                       minWidth: 0,
-                      minHeight: 102,
+                      minHeight: 98,
                       borderRadius: LUMO_RADIUS.subcard,
-                      borderWidth: 2,
-                      borderColor: active ? colors.accent : colors.border,
+                      borderWidth: active ? 2 : 0,
+                      borderColor: active ? colors.accent : "transparent",
                       backgroundColor: active ? colors.accentSoft : colors.surfaceElevated,
                       alignItems: "center",
                       justifyContent: "center",
@@ -143,8 +138,6 @@ export default function TaiKhoanScreen() {
                         height: 22,
                         borderRadius: 8,
                         overflow: "hidden",
-                        borderWidth: 1,
-                        borderColor: colors.border,
                       }}
                     >
                       <View
@@ -198,7 +191,7 @@ export default function TaiKhoanScreen() {
             loading={signingOut}
             onPress={() => void signOut()}
           >
-            Đăng xuất khỏi thiết bị này
+            Đăng xuất
           </TouchButton>
         </>
       )}

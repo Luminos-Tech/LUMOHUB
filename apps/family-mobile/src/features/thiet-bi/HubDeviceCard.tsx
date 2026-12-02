@@ -166,8 +166,6 @@ export function HubDeviceCard({
             height: 78,
             borderRadius: LUMO_RADIUS.subcard,
             backgroundColor: colors.surfaceElevated,
-            borderWidth: 1,
-            borderColor: colors.border,
           }}
         />
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
@@ -234,7 +232,7 @@ export function HubDeviceCard({
           />
 
           <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>
-            Lưu cài đặt âm thanh và đèn Halo
+            Lưu cài đặt Hub
           </TouchButton>
 
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -245,7 +243,7 @@ export function HubDeviceCard({
               icon={<Volume2 size={16} color={colors.accentInk} />}
               onPress={() => void handleSelfTest()}
             >
-              Thử loa & Đèn
+              Thử Hub
             </TouchButton>
             <TouchButton
               variant="secondary"

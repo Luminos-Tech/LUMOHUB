@@ -77,7 +77,7 @@ export function BandCompanionCard({
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <StatusBadge tone={tone} label={badgeText} />
         <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>
-          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút vận động
+          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút
         </AppText>
       </View>
 

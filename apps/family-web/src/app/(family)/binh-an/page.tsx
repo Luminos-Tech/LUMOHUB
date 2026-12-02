@@ -154,11 +154,11 @@ export default function BinhAnPage() {
                   <Mic aria-hidden="true" className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng gia đình</h2>
+                  <h2 className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng nói</h2>
                   <p className="text-xs text-ink-secondary tabular-nums">
                     {voices.length > 0
-                      ? `Đã thu ${voices.length}/4 lời nhắn sẵn sàng phát lên Hub`
-                      : "Chưa có bản ghi nào, chạm Studio để thu câu đầu tiên"}
+                      ? `${voices.length}/4 bản thu sẵn sàng`
+                      : "Chưa có bản thu nào"}
                   </p>
                 </div>
               </div>
@@ -166,7 +166,7 @@ export default function BinhAnPage() {
                 href="/loi-nhan"
                 className="min-h-[36px] inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-bold text-accent-ink hover:bg-bg-muted tabular-nums shrink-0 whitespace-nowrap"
               >
-                <span>Mở Studio</span>
+                <span>Quản lý</span>
                 <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>

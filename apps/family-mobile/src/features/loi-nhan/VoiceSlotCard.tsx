@@ -33,10 +33,10 @@ export function VoiceSlotCard({
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const slotVisual: Record<VoiceSlot, { bg: string; icon: React.ReactNode }> = {
-    greeting: { bg: colors.warnSoft, icon: <Sun size={18} color={colors.warnInk} /> },
-    health: { bg: colors.safeSoft, icon: <HeartPulse size={18} color={colors.safeInk} /> },
-    checkin: { bg: colors.accentSoft, icon: <HandHeart size={18} color={colors.accentInk} /> },
-    medicine: { bg: colors.dangerSoft, icon: <Pill size={18} color={colors.dangerInk} /> },
+    greeting: { bg: colors.warnSoft, icon: <Sun size={16} color={colors.warnInk} /> },
+    health: { bg: colors.safeSoft, icon: <HeartPulse size={16} color={colors.safeInk} /> },
+    checkin: { bg: colors.accentSoft, icon: <HandHeart size={16} color={colors.accentInk} /> },
+    medicine: { bg: colors.dangerSoft, icon: <Pill size={16} color={colors.dangerInk} /> },
   };
 
   const handleQuickPlay = async (overrideQuietHours: boolean) => {
@@ -51,12 +51,12 @@ export function VoiceSlotCard({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lên LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát về Hub." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể phát lên LUMO Hub." });
+        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa phát được về Hub." });
       }
     } finally {
       setBusy(false);
@@ -64,20 +64,16 @@ export function VoiceSlotCard({
   };
 
   const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
-  const syncLabel = !voice
-    ? "Chưa thu"
-    : voice.synced_to_hub_at
-      ? `Sẵn sàng · ${formatDurationSec(voice.duration_ms)}`
-      : `Đang đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
+  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Sẵn sàng" : "Chờ đồng bộ";
 
   return (
-    <SurfaceCard style={{ gap: 12 }}>
+    <SurfaceCard style={{ padding: 12, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1, minWidth: 0 }}>
           <View
             style={{
-              width: 40,
-              height: 40,
+              width: 34,
+              height: 34,
               borderRadius: LUMO_RADIUS.subcard,
               backgroundColor: slotVisual[slot.slot_key].bg,
               alignItems: "center",
@@ -87,16 +83,18 @@ export function VoiceSlotCard({
           >
             {slotVisual[slot.slot_key].icon}
           </View>
-          <AppText variant="caption" color={colors.textMuted} style={{ fontFamily: "BeVietnamPro_700Bold", flexShrink: 1 }}>
-            MỤC {slot.order}
-          </AppText>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <AppText variant="label" numberOfLines={1}>
+              {slot.order} · {slot.label}
+            </AppText>
+            {!voice ? (
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                {slot.hint}
+              </AppText>
+            ) : null}
+          </View>
         </View>
         <StatusBadge tone={syncTone} label={syncLabel} />
-      </View>
-
-      <View style={{ gap: 3 }}>
-        <AppText variant="h2">{slot.label}</AppText>
-        <AppText variant="secondary">{slot.hint}</AppText>
       </View>
 
       {voice ? (
@@ -104,15 +102,15 @@ export function VoiceSlotCard({
           style={{
             borderRadius: LUMO_RADIUS.button,
             backgroundColor: colors.bgMuted,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 10,
+            gap: 8,
           }}
         >
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 3, height: 22 }}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 3, height: 16 }}>
             {WAVE_BARS.map((pct, i) => (
               <View
                 key={i}
@@ -130,18 +128,19 @@ export function VoiceSlotCard({
             {formatDurationSec(voice.duration_ms)}
           </AppText>
         </View>
-      ) : (
-        <View style={{ borderLeftWidth: 2, borderLeftColor: colors.accentInk, paddingLeft: 10, paddingVertical: 2 }}>
-          <AppText variant="caption" color={colors.textSecondary} style={{ fontStyle: "italic" }}>
-            Gợi ý đọc thử: &ldquo;{slot.samplePhrase}&rdquo;
-          </AppText>
-        </View>
-      )}
+      ) : null}
 
       {quietConfirm ? (
-        <SurfaceCard tone="warn" style={{ gap: 8, padding: 12 }}>
+        <View
+          style={{
+            borderRadius: LUMO_RADIUS.subcard,
+            backgroundColor: colors.warnSoft,
+            padding: 10,
+            gap: 8,
+          }}
+        >
           <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
-            Đang trong Giờ yên tĩnh. Vẫn phát lên Hub ngay?
+            Đang trong Giờ yên tĩnh. Vẫn phát về Hub ngay?
           </AppText>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TouchButton size="sm" style={{ flex: 1 }} loading={busy} onPress={() => void handleQuickPlay(true)}>
@@ -151,7 +150,7 @@ export function VoiceSlotCard({
               Để sau
             </TouchButton>
           </View>
-        </SurfaceCard>
+        </View>
       ) : null}
 
       {feedback ? (
@@ -168,30 +167,31 @@ export function VoiceSlotCard({
             style={{ flex: 1 }}
             disabled={busy || !hubId || isOffline}
             loading={busy}
-            icon={<Volume2 size={15} color={colors.onAccent} />}
+            icon={<Volume2 size={14} color={colors.onAccent} />}
             onPress={() => void handleQuickPlay(false)}
           >
-            Phát lên Hub
+            Phát về Hub
           </TouchButton>
           <TouchButton
             variant="secondary"
             size="sm"
             style={{ flex: 1 }}
-            icon={<SlidersHorizontal size={15} color={colors.accentInk} />}
+            icon={<SlidersHorizontal size={14} color={colors.accentInk} />}
             onPress={onOpenSheet}
           >
-            Nghe & Sửa
+            Nghe &amp; Sửa
           </TouchButton>
         </View>
       ) : (
         <TouchButton
           variant="secondary"
+          size="sm"
           fullWidth
           disabled={isOffline}
-          icon={<Mic size={16} color={colors.accentInk} />}
+          icon={<Mic size={15} color={colors.accentInk} />}
           onPress={onOpenSheet}
         >
-          Mở Studio thu âm
+          Thu lời nhắn
         </TouchButton>
       )}
     </SurfaceCard>
