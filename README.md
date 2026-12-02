@@ -133,7 +133,7 @@ Firmware: ESP-IDF/C, FreeRTOS, Wi-Fi + BLE Sec1 Provisioning, NimBLE Central, I2
 
 ## Configuration & Running
 
-See `backend/.env.example` and `apps/family-web/.env.local.example` (never commit `.env*` secrets or keys). For pilot deployment runbooks, see [docs/PILOT_OPERATIONS_RUNBOOK.md](docs/PILOT_OPERATIONS_RUNBOOK.md) and `deploy/`.
+See `backend/.env.example` and `apps/family-web/.env.local.example` (never commit `.env*` secrets or keys). For pilot deployment runbooks, see [docs/PILOT_OPERATIONS_RUNBOOK.md](docs/PILOT_OPERATIONS_RUNBOOK.md) and `deploy/`. For ESP32 hardware wiring, ESP-IDF flashing, HMAC provisioning, and Web/Mobile pairing handoff, see [docs/ESP32_FIRMWARE_BACKEND_APP_GUIDE.md](docs/ESP32_FIRMWARE_BACKEND_APP_GUIDE.md).
 
 ```powershell
 # Monorepo workspace verification (repo root)
