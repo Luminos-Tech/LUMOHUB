@@ -10,7 +10,7 @@ Implemented in this repository:
 
 - FastAPI v2.1 API (`backend/app/routes/v2/`) with PostgreSQL 16 (`lumo_app` / `lumo_migrator` dual-role RBAC), Redis 7 multi-worker state/pub-sub, Alembic migrations, JWT session-bound authentication (`sid`), encrypted voice storage (AES-256-GCM + HKDF), HMAC-SHA256 Hub authentication, FCM/APNs/Expo/Web Push, and admin/B2B operations.
 - Monorepo client apps sharing `@lumohub/family-shared` (`packages/family-shared/`):
-  - `apps/family-web/`: Next.js 14 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived on Git branch `archive/legacy-frontend-web`.
+  - `apps/family-web/`: Next.js 15 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived on Git branch `archive/legacy-frontend-web`.
   - `apps/family-mobile/`: Expo React Native companion app with `expo-secure-store` tokens, BLE Sec1 provisioning, push notifications, and offline voice caching.
 - ESP-IDF firmware for both prototypes (Zero-UI — OLED module permanently removed since `v0.5.1`):
   - `firmware/lumo-hub/`: ESP32-S3 Hub (`2.1.0-phase3.1`) with Wi-Fi + BLE Sec1 Curve25519/PoP provisioning + Captive Portal fallback, I2S mic/audio streaming, GPIO42 physical button gestures, LittleFS + atomic WAV SHA-256 voice sync, signed HTTPS OTA, NimBLE Central 2-band whitelist bonding (`0x02` telemetry + `0x03` 10 Hz IMU stream), optional 4G LTE PPPoS failover scaffolding, and compile-time selectable on-device IMU TinyML (`LumoEventMLP` default; switchable to `Compact RF-25`, `LumoBurst1DCNN`, or ensemble).
@@ -51,7 +51,7 @@ Firmware entry point: `firmware/lumo-hub/main/Lumo-LuminosTech.c` with modules u
 
 ```text
 apps/
-  family-web/                    Next.js 14 Family / Org / Admin BFF & dashboard
+  family-web/                    Next.js 15 Family / Org / Admin BFF & dashboard
   family-mobile/                 Expo React Native mobile companion app
 packages/
   family-shared/                 Shared TypeScript schemas, HTTP/WS client & Zustand store
@@ -68,7 +68,7 @@ firmware/
   lumo-hub/                      ESP32-S3 Hub ESP-IDF firmware (Zero-UI, TinyML, HMAC/OTA)
   lumo-band/                     ESP32-C3 + MPU6050 BLE wearable (+ nRF52840 scaffold)
 ml_pipeline/                     5-class IMU TinyML dataset, training, C99 export & HF tools
-docs/                            Guides, hardware-flow diagrams & PDF, engineering notes
+docs/                            Pilot runbook, MCP setup, and archived legacy v1 notes
 scripts/                         Pilot preflight, backup/restore, OTA signing & Hub sim
 docker-compose.yml               Local development stack (PostgreSQL, Redis, FastAPI, Web)
 docker-compose.prod.yml          Hardened pilot/prod compose (read-only rootfs, least privilege)
@@ -125,11 +125,11 @@ Health check: `GET /health` returns `{"status":"ok","service":"LumoHub API"}`.
 
 ## Technology
 
-Backend: Python, FastAPI 0.111, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Redis 7, Alembic, Pydantic 2, JWT (`HS256`), bcrypt, cryptography (AES-GCM/HKDF/Ed25519), APScheduler, Google GenAI, Groq, HTTPX (HTTP/2 APNs), and pywebpush.
+Backend: Python, FastAPI 0.111, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Redis 7, Alembic, Pydantic 2, JWT (`HS256`), Argon2id (with legacy bcrypt fallback), cryptography (AES-GCM/HKDF/Ed25519), APScheduler, Google GenAI, Groq, HTTPX (HTTP/2 APNs), and pywebpush.
 
-Frontend & Mobile: pnpm workspaces, Turbo, TypeScript, Next.js 14 (`apps/family-web`), Expo React Native (`apps/family-mobile`), `expo-secure-store`, Tailwind CSS, Zustand, Zod, and Lucide.
+Frontend & Mobile: pnpm workspaces, Turbo, TypeScript, Next.js 15 (`apps/family-web`), Expo React Native (`apps/family-mobile`), `expo-secure-store`, Tailwind CSS, Zustand, Zod, and Lucide.
 
-Firmware: ESP-IDF/C, FreeRTOS, Wi-Fi + BLE Sec1 Provisioning, NimBLE Central, I2S audio, LittleFS, GPIO42 buttons, SNTP, cJSON, and optional 4G PPPoS failover (OLED permanently removed). An experimental nRF52840 + Zephyr target lives in `firmware/lumo-band/nrf52840/` (unbuilt/untested on bench).
+Firmware: ESP-IDF/C, FreeRTOS, Wi-Fi + BLE Sec1 Provisioning, NimBLE Central, I2S audio, LittleFS, GPIO42 buttons, SNTP, cJSON, and optional 4G PPPoS failover (OLED permanently removed). An experimental nRF52840 + Zephyr target lives in `firmware/lumo-band/nrf52840/` (Zephyr 3.7 build verified; pending bench hardware test).
 
 ## Configuration & Running
 
@@ -150,7 +150,7 @@ python firmware/lumo-hub/tests/host_verify/verify_protocol_parity.py
 
 ## Security and Product Limits
 
-- Passwords are hashed with bcrypt; JWT access and refresh sessions are stored and validated by the backend.
+- Passwords are hashed with Argon2id (with legacy bcrypt fallback); JWT access and refresh sessions are stored and validated by the backend.
 - Admin routes require admin authorization; user routes are scoped to the current user.
 - Pydantic validation, SQLAlchemy parameters, and configured CORS provide baseline protections, not a complete security review.
 - Current AI routes call external providers. Do not describe the current deployment as fully self-hosted or third-party-free.
