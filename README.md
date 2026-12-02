@@ -10,7 +10,7 @@ Implemented in this repository:
 
 - FastAPI v2.1 API (`backend/app/routes/v2/`) with PostgreSQL 16 (`lumo_app` / `lumo_migrator` dual-role RBAC), Redis 7 multi-worker state/pub-sub, Alembic migrations, JWT session-bound authentication (`sid`), encrypted voice storage (AES-256-GCM + HKDF), HMAC-SHA256 Hub authentication, FCM/APNs/Expo/Web Push, and admin/B2B operations.
 - Monorepo client apps sharing `@lumohub/family-shared` (`packages/family-shared/`):
-  - `apps/family-web/`: Next.js 15 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived on Git branch `archive/legacy-frontend-web`.
+  - `apps/family-web/`: Next.js 15 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived under Git tag `archive/legacy-v1`.
   - `apps/family-mobile/`: Expo React Native companion app with `expo-secure-store` tokens, BLE Sec1 provisioning, push notifications, and offline voice caching.
 - ESP-IDF firmware for both prototypes (Zero-UI — OLED module permanently removed since `v0.5.1`):
   - `firmware/lumo-hub/`: ESP32-S3 Hub (`2.1.0-phase3.1`) with Wi-Fi + BLE Sec1 Curve25519/PoP provisioning + Captive Portal fallback, I2S mic/audio streaming, GPIO42 physical button gestures, LittleFS + atomic WAV SHA-256 voice sync, signed HTTPS OTA, NimBLE Central 2-band whitelist bonding (`0x02` telemetry + `0x03` 10 Hz IMU stream), optional 4G LTE PPPoS failover scaffolding, and compile-time selectable on-device IMU TinyML (`LumoEventMLP` default; switchable to `Compact RF-25`, `LumoBurst1DCNN`, or ensemble).
@@ -43,7 +43,7 @@ Next.js BFF + Web (:3000) / Expo Mobile
   same-origin /api/v2 proxy -> INTERNAL_API_URL (HttpOnly refresh cookie)
 ```
 
-Backend entry point: `backend/app/main.py` (`app.main:app`). Production enforces `V2_STRICT_SECRETS=true` and `DEV_CREATE_ALL=false` (migrations via Alembic `lumo_migrator`). Legacy v1 `frontend-web/` was archived to branch `archive/legacy-frontend-web`.
+Backend entry point: `backend/app/main.py` (`app.main:app`). Production enforces `V2_STRICT_SECRETS=true` and `DEV_CREATE_ALL=false` (migrations via Alembic `lumo_migrator`). Legacy v1 `frontend-web/` was archived under Git tag `archive/legacy-v1`.
 
 Firmware entry point: `firmware/lumo-hub/main/Lumo-LuminosTech.c` with modules under `main/{wifi,ble,hw,audio,button,mic,record,storage,net,ota,fsm,device_control}`. Band firmware is under `firmware/lumo-band/`.
 

@@ -9,4 +9,4 @@ Thư mục này lưu các ghi chú kỹ thuật lịch sử từ giai đoạn **
 
 ## Khôi phục tài liệu lớn đã gỡ khỏi nhánh chính
 - Sơ đồ & PDF `docs/hardware-flow/` (đối chiếu ở `v0.5.10`): lấy lại từ commit `189fe3c` bằng lệnh `git checkout 189fe3c -- docs/hardware-flow`.
-- Giao diện Web v1 `frontend-web/`: được lưu trữ trọn vẹn trên nhánh `archive/legacy-frontend-web`.
+- Giao diện Web v1 `frontend-web/`: được lưu trữ trọn vẹn tại Git tag `archive/legacy-v1`.
