@@ -27,18 +27,21 @@ const DARK_STARS: StarSpec[] = [
 ];
 
 const LIGHT_SPARKLES: StarSpec[] = [
-  { x: 0.14, y: 0.16, r: 2.6, op: 0.55, group: 0 }, { x: 0.36, y: 0.10, r: 2.2, op: 0.45, group: 1 },
-  { x: 0.62, y: 0.18, r: 2.9, op: 0.58, group: 0 }, { x: 0.86, y: 0.14, r: 2.4, op: 0.48, group: 1 },
-  { x: 0.22, y: 0.42, r: 2.4, op: 0.44, group: 1 }, { x: 0.78, y: 0.48, r: 2.7, op: 0.52, group: 0 },
-  { x: 0.12, y: 0.74, r: 2.5, op: 0.48, group: 0 }, { x: 0.52, y: 0.78, r: 2.4, op: 0.46, group: 1 },
-  { x: 0.84, y: 0.82, r: 2.8, op: 0.54, group: 0 },
+  { x: 0.12, y: 0.14, r: 3.0, op: 0.88, group: 0 }, { x: 0.32, y: 0.10, r: 2.5, op: 0.78, group: 1 },
+  { x: 0.52, y: 0.18, r: 3.3, op: 0.92, group: 0 }, { x: 0.74, y: 0.12, r: 2.6, op: 0.82, group: 1 },
+  { x: 0.88, y: 0.22, r: 3.1, op: 0.88, group: 0 }, { x: 0.20, y: 0.36, r: 2.8, op: 0.82, group: 1 },
+  { x: 0.44, y: 0.46, r: 3.2, op: 0.90, group: 0 }, { x: 0.68, y: 0.38, r: 2.7, op: 0.84, group: 1 },
+  { x: 0.86, y: 0.50, r: 2.9, op: 0.86, group: 0 }, { x: 0.14, y: 0.66, r: 2.8, op: 0.84, group: 0 },
+  { x: 0.36, y: 0.74, r: 2.6, op: 0.80, group: 1 }, { x: 0.58, y: 0.68, r: 3.1, op: 0.90, group: 0 },
+  { x: 0.80, y: 0.78, r: 2.7, op: 0.84, group: 1 }, { x: 0.24, y: 0.88, r: 2.9, op: 0.86, group: 1 },
+  { x: 0.66, y: 0.90, r: 3.0, op: 0.88, group: 0 },
 ];
 
-const MILKY_DUST: readonly [number, number, number][] = [
-  [0.18, 0.82, 1.1], [0.27, 0.71, 1.3], [0.34, 0.60, 0.9], [0.41, 0.52, 1.4],
-  [0.49, 0.46, 1.1], [0.57, 0.38, 1.3], [0.66, 0.31, 1.0], [0.74, 0.22, 1.2],
-  [0.82, 0.15, 1.1], [0.29, 0.79, 0.9], [0.45, 0.57, 1.0], [0.61, 0.41, 1.2],
-  [0.71, 0.28, 0.9], [0.87, 0.24, 1.0], [0.16, 0.49, 1.0], [0.89, 0.67, 1.1],
+const STAR_DUST: readonly [number, number, number][] = [
+  [0.18, 0.82, 1.2], [0.27, 0.71, 1.4], [0.34, 0.60, 1.0], [0.41, 0.52, 1.5],
+  [0.49, 0.46, 1.2], [0.57, 0.38, 1.4], [0.66, 0.31, 1.1], [0.74, 0.22, 1.3],
+  [0.82, 0.15, 1.2], [0.29, 0.79, 1.0], [0.45, 0.57, 1.1], [0.61, 0.41, 1.3],
+  [0.71, 0.28, 1.0], [0.87, 0.24, 1.1], [0.16, 0.49, 1.1], [0.89, 0.67, 1.2],
 ];
 
 function starPath(cx: number, cy: number, r: number): string {
@@ -62,16 +65,15 @@ export function LuminosGalaxyBg() {
       twinkleB.setValue(0.85);
       return;
     }
-
     const loopA = Animated.loop(
       Animated.sequence([
         Animated.timing(twinkleA, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(twinkleA, { toValue: 0.48, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(twinkleA, { toValue: 0.52, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
     const loopB = Animated.loop(
       Animated.sequence([
-        Animated.timing(twinkleB, { toValue: 0.45, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(twinkleB, { toValue: 0.48, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         Animated.timing(twinkleB, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
@@ -91,18 +93,9 @@ export function LuminosGalaxyBg() {
         Animated.delay(5400),
       ])
     );
-
-    loopA.start();
-    loopB.start();
-    loopCometA.start();
+    loopA.start(); loopB.start(); loopCometA.start();
     if (isDark) loopCometB.start();
-
-    return () => {
-      loopA.stop();
-      loopB.stop();
-      loopCometA.stop();
-      loopCometB.stop();
-    };
+    return () => { loopA.stop(); loopB.stop(); loopCometA.stop(); loopCometB.stop(); };
   }, [cometA, cometB, isDark, reducedMotion, twinkleA, twinkleB]);
 
   const stars = isDark ? DARK_STARS : LIGHT_SPARKLES;
@@ -112,12 +105,18 @@ export function LuminosGalaxyBg() {
       {stars
         .filter((s) => s.group === groupIdx)
         .map((s, idx) => (
-          <Path
-            key={idx}
-            d={starPath(s.x * width, s.y * height, s.r * (isDark ? 1.35 : 1.25))}
-            fill={isDark ? (idx % 3 === 0 ? colors.heroText : colors.accentSky) : colors.surface}
-            opacity={s.op}
-          />
+          <React.Fragment key={idx}>
+            <Path
+              d={starPath(s.x * width, s.y * height, s.r * (isDark ? 1.55 : 1.55))}
+              fill={isDark ? colors.accentSky : idx % 2 === 0 ? colors.accentSky : colors.plumSoft}
+              opacity={s.op * 0.45}
+            />
+            <Path
+              d={starPath(s.x * width, s.y * height, s.r * 1.15)}
+              fill={isDark ? (idx % 3 === 0 ? colors.heroText : colors.accentSky) : colors.surface}
+              opacity={s.op}
+            />
+          </React.Fragment>
         ))}
     </Svg>
   );
@@ -126,34 +125,42 @@ export function LuminosGalaxyBg() {
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="neb1" cx="76%" cy="18%" r="55%">
-            <Stop offset="0%" stopColor={isDark ? colors.accent : colors.surface} stopOpacity={isDark ? 0.28 : 0.65} />
+          <RadialGradient id="neb1" cx="16%" cy="18%" r="54%">
+            <Stop offset="0%" stopColor={colors.plum} stopOpacity={isDark ? 0.24 : 0.42} />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id="neb2" cx="24%" cy="76%" r="52%">
-            <Stop offset="0%" stopColor={isDark ? colors.plum : colors.accentSky} stopOpacity={isDark ? 0.22 : 0.42} />
+          <RadialGradient id="neb2" cx="84%" cy="20%" r="54%">
+            <Stop offset="0%" stopColor={isDark ? colors.accent : colors.power} stopOpacity={isDark ? 0.28 : 0.36} />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id="neb3" cx="50%" cy="48%" r="50%">
-            <Stop offset="0%" stopColor={isDark ? colors.accentSky : colors.surface} stopOpacity={isDark ? 0.14 : 0.35} />
+          <RadialGradient id="neb3" cx="50%" cy="46%" r="48%">
+            <Stop offset="0%" stopColor={isDark ? colors.accentSky : colors.surface} stopOpacity={isDark ? 0.16 : 0.85} />
+            <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="neb4" cx="80%" cy="80%" r="50%">
+            <Stop offset="0%" stopColor={isDark ? colors.accentBright : colors.accentSky} stopOpacity={isDark ? 0.18 : 0.45} />
+            <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="neb5" cx="18%" cy="84%" r="48%">
+            <Stop offset="0%" stopColor={colors.plum} stopOpacity={isDark ? 0.18 : 0.34} />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#neb1)" />
         <Rect x={0} y={0} width={width} height={height} fill="url(#neb2)" />
+        <Rect x={0} y={0} width={width} height={height} fill="url(#neb4)" />
+        <Rect x={0} y={0} width={width} height={height} fill="url(#neb5)" />
         <Rect x={0} y={0} width={width} height={height} fill="url(#neb3)" />
-        {isDark
-          ? MILKY_DUST.map(([mx, my, mr], idx) => (
-              <Circle
-                key={idx}
-                cx={mx * width}
-                cy={my * height}
-                r={mr}
-                fill={idx % 2 === 0 ? colors.heroText : colors.accentSky}
-                opacity={0.48}
-              />
-            ))
-          : null}
+        {STAR_DUST.map(([mx, my, mr], idx) => (
+          <Circle
+            key={idx}
+            cx={mx * width}
+            cy={my * height}
+            r={mr}
+            fill={isDark ? (idx % 2 === 0 ? colors.heroText : colors.accentSky) : colors.surface}
+            opacity={isDark ? 0.5 : 0.72}
+          />
+        ))}
       </Svg>
 
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: twinkleA }]}>{renderStarGroup(0)}</Animated.View>
@@ -176,12 +183,12 @@ export function LuminosGalaxyBg() {
           <Svg width={112} height={14}>
             <Defs>
               <LinearGradient id="cometGradA" x1="0%" y1="50%" x2="100%" y2="50%">
-                <Stop offset="0%" stopColor={colors.accentSky} stopOpacity={0} />
-                <Stop offset="100%" stopColor={isDark ? colors.heroText : colors.surface} stopOpacity={0.95} />
+                <Stop offset="0%" stopColor={isDark ? colors.accentSky : colors.plumSoft} stopOpacity={0} />
+                <Stop offset="100%" stopColor={colors.surface} stopOpacity={0.95} />
               </LinearGradient>
             </Defs>
             <Rect x={0} y={6} width={104} height={2} rx={1} fill="url(#cometGradA)" />
-            <Path d={starPath(104, 7, 4.5)} fill={isDark ? colors.heroPower : colors.surface} />
+            <Path d={starPath(104, 7, 4.5)} fill={colors.surface} />
           </Svg>
         </Animated.View>
       ) : null}

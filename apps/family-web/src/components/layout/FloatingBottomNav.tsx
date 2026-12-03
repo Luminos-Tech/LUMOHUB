@@ -23,7 +23,7 @@ export function FloatingBottomNav({ tabs, pathname }: FloatingBottomNavProps) {
       aria-label="Thanh điều hướng 5 mục gia đình"
       className="md:hidden fixed bottom-3 inset-x-3 z-30 mx-auto max-w-md mb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-[62px] items-center rounded-full bg-nav-dock px-2 border border-hero-track shadow-xl">
+      <div className="grid grid-cols-5 h-[62px] items-center rounded-full bg-nav-dock px-2 border border-hero-track backdrop-blur-xl shadow-xl">
         {tabs.map((tab) => {
           const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
