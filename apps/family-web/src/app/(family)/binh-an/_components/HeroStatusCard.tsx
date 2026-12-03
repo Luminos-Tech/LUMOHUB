@@ -3,10 +3,8 @@
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react";
-import clsx from "clsx";
 import { isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
-import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { type DialTone, TelemetryDial } from "@/app/(family)/binh-an/_components/TelemetryDial";
 import { WeeklyConsistencyChart } from "@/app/(family)/binh-an/_components/WeeklyConsistencyChart";
@@ -92,33 +90,22 @@ export function HeroStatusCard({
           ? "warn"
           : "power";
 
-  const heroClass =
-    tone === "safe"
-      ? "lumo-hero-dark lumo-hero-dark-safe"
-      : tone === "warn"
-        ? "lumo-hero-dark lumo-hero-dark-warn"
-        : tone === "danger"
-          ? "lumo-hero-dark lumo-hero-dark-danger"
-          : "lumo-hero-dark lumo-hero-dark-offline";
-
   return (
-    <section className={clsx("relative overflow-hidden p-4 sm:p-5 space-y-4", heroClass)}>
-      <HeroWaveBg />
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+    <section className="py-1 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-        <span className="rounded-full bg-hero-tray px-2.5 py-1 text-xs font-semibold text-hero-subtext">
+        <span className="rounded-full bg-bg-muted/85 px-2.5 py-1 text-xs font-semibold text-ink-secondary">
           {overview.household.name}
         </span>
       </div>
 
-      <div className="relative z-10 space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">{headline}</h1>
-        <p className="text-sm text-hero-subtext leading-relaxed text-pretty">{subline}</p>
+      <div className="space-y-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{headline}</h1>
+        <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
       </div>
 
-      <div className="relative z-10 grid grid-cols-3 gap-1 sm:gap-2 py-0.5">
+      <div className="grid grid-cols-3 gap-1 sm:gap-2 py-0.5">
         <TelemetryDial
-          onDark
           title="Bình An"
           valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
           subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
@@ -128,7 +115,6 @@ export function HeroStatusCard({
           onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
         />
         <TelemetryDial
-          onDark
           title="Vận Động"
           valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
           unit={bands.length > 0 ? "bước" : undefined}
@@ -139,7 +125,6 @@ export function HeroStatusCard({
           onClick={hub ? onOpenBandSheet : undefined}
         />
         <TelemetryDial
-          onDark
           title="Nguồn Hub"
           valueText={powerPct !== null ? `${powerPct}%` : "--"}
           subtitle={
@@ -159,7 +144,7 @@ export function HeroStatusCard({
       </div>
 
       {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
-        <div className="relative z-10 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {!hub.is_charging_ac ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
               {hub.battery_pct !== null && hub.battery_pct < 25 ? (
@@ -173,8 +158,8 @@ export function HeroStatusCard({
             </span>
           ) : null}
           {hub.mic_muted_hw ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-hero-tray px-3 py-1 text-xs font-semibold text-hero-text">
-              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-hero-subtext shrink-0" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink-secondary">
+              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
               <span>Mic Hub đang tắt</span>
             </span>
           ) : null}
@@ -182,7 +167,6 @@ export function HeroStatusCard({
       ) : null}
 
       <WeeklyConsistencyChart
-        onDark
         weekDots={weekDots}
         timezone={tz}
         modalOpen={weekModalOpen}

@@ -5,8 +5,7 @@ import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ChevronRight, Mic, Sparkles } from "lucide-react";
-import clsx from "clsx";
+import { CalendarClock, ChevronRight, Mic } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
@@ -17,12 +16,6 @@ import { NextScheduleHero } from "@/app/(family)/lich-nhac/_components/NextSched
 import { ScheduleDayStrip, type SchedulePeriod } from "@/app/(family)/lich-nhac/_components/ScheduleDayStrip";
 import { ScheduleTimelineSection } from "@/app/(family)/lich-nhac/_components/ScheduleTimelineSection";
 import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
-
-const QUICK_PRESETS = [
-  { hhmm: "08:00", label: "Chào sáng", title: "Nhắc điểm danh buổi sáng" },
-  { hhmm: "12:00", label: "Nghỉ trưa", title: "Nhắc điểm danh buổi trưa" },
-  { hhmm: "20:00", label: "Buổi tối", title: "Nhắc điểm danh buổi tối" },
-] as const;
 
 function periodOfTime(hhmm: string): "morning" | "afternoon" | "evening" {
   const hour = Number(hhmm.slice(0, 2));
@@ -45,7 +38,6 @@ export default function LichNhacPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedBit, setSelectedBit] = useState<number | null>(null);
   const [period, setPeriod] = useState<SchedulePeriod>("all");
@@ -83,34 +75,6 @@ export default function LichNhacPage() {
       setActionError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
-    if (presetBusy) return;
-    setPresetBusy(true);
-    setActionError(null);
-    const existing = schedules.find(
-      (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm
-    );
-    try {
-      if (existing) {
-        await apiClient.patchSchedule(existing.id, { is_enabled: !existing.is_enabled });
-      } else {
-        await apiClient.createSchedule(activeHouseholdId, {
-          schedule_type: "checkin_prompt",
-          title: preset.title,
-          time_of_day: preset.hhmm,
-          days_mask: 127,
-          tts_text: "Ba mẹ ơi, bấm nút giữa trên LUMO Hub để con cháu biết nhà mình bình an nhé.",
-          is_enabled: true,
-        });
-      }
-      await refreshSchedules();
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Chưa bật được nhắc điểm danh.");
-    } finally {
-      setPresetBusy(false);
     }
   };
 
@@ -173,99 +137,63 @@ export default function LichNhacPage() {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-4 lg:col-span-8">
-          {schedules.length === 0 ? (
-            <EmptyStateCard
-              icon={<CalendarClock className="h-6 w-6" />}
-              title="Chưa có lịch nhắc"
-              description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
-              ctaLabel="Thêm lịch đầu tiên"
-              onAction={() => {
-                setEditing(null);
+      <div className="space-y-4">
+        {schedules.length === 0 ? (
+          <EmptyStateCard
+            icon={<CalendarClock className="h-6 w-6" />}
+            title="Chưa có lịch nhắc"
+            description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
+            ctaLabel="Thêm lịch đầu tiên"
+            onAction={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+          />
+        ) : grouped.length === 0 ? (
+          <EmptyStateCard
+            icon={<CalendarClock className="h-6 w-6" />}
+            title="Không có lịch ở mục đã chọn"
+            description="Thử chọn ngày khác hoặc hiển thị tất cả lịch nhắc."
+            ctaLabel="Hiện tất cả"
+            onAction={() => {
+              setSelectedBit(null);
+              setPeriod("all");
+            }}
+          />
+        ) : (
+          grouped.map((sec) => (
+            <ScheduleTimelineSection
+              key={sec.key}
+              title={sec.title}
+              items={sec.items}
+              voiceTitleById={voiceTitleById}
+              busyId={busyId}
+              onEdit={(item) => {
+                setEditing(item);
                 setModalOpen(true);
               }}
+              onToggle={(item) => void handleToggle(item)}
             />
-          ) : grouped.length === 0 ? (
-            <EmptyStateCard
-              icon={<CalendarClock className="h-6 w-6" />}
-              title="Không có lịch ở mục đã chọn"
-              description="Thử chọn ngày khác hoặc hiển thị tất cả lịch nhắc."
-              ctaLabel="Hiện tất cả"
-              onAction={() => {
-                setSelectedBit(null);
-                setPeriod("all");
-              }}
-            />
-          ) : (
-            grouped.map((sec) => (
-              <ScheduleTimelineSection
-                key={sec.key}
-                title={sec.title}
-                items={sec.items}
-                voiceTitleById={voiceTitleById}
-                busyId={busyId}
-                onEdit={(item) => {
-                  setEditing(item);
-                  setModalOpen(true);
-                }}
-                onToggle={(item) => void handleToggle(item)}
-              />
-            ))
-          )}
-        </div>
+          ))
+        )}
 
-        <aside className="min-w-0 space-y-4 lg:col-span-4 lg:border-l lg:border-border lg:pl-6">
-          <section className="pt-4 border-t border-border lg:pt-0 lg:border-t-0 space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles aria-hidden="true" className="h-4 w-4 text-plum-ink shrink-0" />
-              <h2 className="text-[15px] font-bold text-ink">Điểm danh nhanh</h2>
+        <Link
+          href="/loi-nhan"
+          className="lumo-pressable pt-4 border-t border-border flex items-center justify-between gap-3 hover:opacity-85"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
+              <Mic aria-hidden="true" className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink">Giọng con cháu</p>
+              <p className="text-xs text-ink-secondary tabular-nums">
+                {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại Lời nhắn"}
+              </p>
             </div>
-            <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
-              {QUICK_PRESETS.map((preset) => {
-                const matched = schedules.find(
-                  (s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm && s.is_enabled
-                );
-                return (
-                  <button
-                    key={preset.hhmm}
-                    type="button"
-                    disabled={presetBusy}
-                    aria-pressed={Boolean(matched)}
-                    onClick={() => void handleQuickPreset(preset)}
-                    className={clsx(
-                      "lumo-pressable min-h-[44px] rounded-full px-3.5 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors disabled:opacity-60",
-                      matched
-                        ? "bg-plum-soft text-plum-ink"
-                        : "bg-bg-muted text-ink hover:bg-plum-soft/60"
-                    )}
-                  >
-                    <span className="text-xs sm:text-sm font-bold leading-tight">{preset.label}</span>
-                    <span className="text-xs font-bold tabular-nums">{preset.hhmm}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <Link
-            href="/loi-nhan"
-            className="lumo-pressable pt-4 border-t border-border flex items-center justify-between gap-3 hover:opacity-85"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
-                <Mic aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-ink">Giọng con cháu</p>
-                <p className="text-xs text-ink-secondary tabular-nums">
-                  {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại Lời nhắn"}
-                </p>
-              </div>
-            </div>
-            <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0" />
-          </Link>
-        </aside>
+          </div>
+          <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0" />
+        </Link>
       </div>
 
       <ScheduleFormModal

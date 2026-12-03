@@ -11,7 +11,6 @@ import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { NoHouseholdCard } from "@/app/(family)/binh-an/_components/NoHouseholdCard";
 import { HeroStatusCard } from "@/app/(family)/binh-an/_components/HeroStatusCard";
 import { DevicesCompanionPanel } from "@/app/(family)/binh-an/_components/DevicesCompanionPanel";
-import { QuickShortcutsStrip } from "@/app/(family)/binh-an/_components/QuickShortcutsStrip";
 import { TodayScheduleGlanceCard } from "@/app/(family)/binh-an/_components/TodayScheduleGlanceCard";
 import { QuickSpeakSheet } from "@/app/(family)/binh-an/_components/QuickSpeakSheet";
 import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
@@ -132,23 +131,13 @@ export default function BinhAnPage() {
           />
         </div>
 
-        <div className="min-w-0 lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-4">
+        <div className="min-w-0 lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-3">
           <DevicesCompanionPanel
             overview={overview}
             onSpeakClick={() => setSpeakOpen(true)}
             onOpenHubSheet={() => setDeviceSheet("hub")}
             onManageBands={() => setDeviceSheet("band")}
             onHardwareChanged={refreshHardware}
-          />
-        </div>
-
-        <div className="min-w-0 lg:col-start-1 lg:col-span-7">
-          <QuickShortcutsStrip
-            voicesCount={voices.length}
-            enabledSchedules={schedules.filter((s) => s.is_enabled).length}
-            bandsCount={overview.bands.length}
-            eldersCount={elders.length}
-            onOpenBandSheet={() => setDeviceSheet("band")}
           />
         </div>
 

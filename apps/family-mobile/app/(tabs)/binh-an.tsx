@@ -15,7 +15,6 @@ import { type BinhAnDeviceSheet, DeviceControlModals } from "@/features/binh-an/
 import { DevicesCompanionPanel } from "@/features/binh-an/DevicesCompanionPanel";
 import { HeroStatusCard } from "@/features/binh-an/HeroStatusCard";
 import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
-import { QuickShortcutsStrip } from "@/features/binh-an/QuickShortcutsStrip";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
@@ -136,14 +135,6 @@ export default function BinhAnScreen() {
             <HeroStatusCard
               overview={overview}
               onOpenHubSheet={() => setDeviceSheet("hub")}
-              onOpenBandSheet={() => setDeviceSheet("band")}
-            />
-
-            <QuickShortcutsStrip
-              voicesCount={voices.length}
-              enabledSchedules={schedules.filter((s) => s.is_enabled).length}
-              bandsCount={overview.bands.length}
-              eldersCount={elders.length}
               onOpenBandSheet={() => setDeviceSheet("band")}
             />
 

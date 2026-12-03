@@ -1,10 +1,8 @@
 "use client";
 
 import React from "react";
-import clsx from "clsx";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react";
-import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 interface PairingStatusBannerProps {
@@ -24,21 +22,14 @@ export function PairingStatusBanner({
   hubOnline,
   bandsCount,
 }: PairingStatusBannerProps) {
-  const heroClass = !hasHub
-    ? "lumo-hero-dark"
-    : hubOnline
-      ? "lumo-hero-dark lumo-hero-dark-safe"
-      : "lumo-hero-dark lumo-hero-dark-offline";
-
   return (
-    <section className={clsx("relative overflow-hidden p-4 sm:p-5 space-y-3.5", heroClass)}>
-      <HeroWaveBg />
-      <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+    <section className="py-1 space-y-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
             Ghép nối LUMO Hub &amp; Band
           </h1>
-          <p className="text-xs sm:text-sm text-hero-subtext">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
           </p>
         </div>
@@ -51,10 +42,10 @@ export function PairingStatusBanner({
         </Link>
       </div>
 
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-hero-track">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-hero-text">
-            <Cpu aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink">
+            <Cpu aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
             <span>LUMO Hub</span>
             <StatusBadge
               tone={!hasHub ? "offline" : hubOnline ? "safe" : "offline"}
@@ -62,22 +53,22 @@ export function PairingStatusBanner({
             />
           </span>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-hero-text tabular-nums">
-            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-hero-power" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink tabular-nums">
+            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-power-ink" />
             <span>LUMO Band: {bandsCount}/2</span>
           </span>
         </div>
 
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-hero-subtext">
+        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-secondary">
           {STEPS.map((st) => {
             const Icon = st.icon;
             return (
               <li key={st.num} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-hero-tray text-[11px] font-bold text-warm-pop tabular-nums">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent-ink tabular-nums">
                   {st.num}
                 </span>
-                <Icon aria-hidden="true" className="h-3.5 w-3.5 text-hero-subtext hidden sm:inline" />
-                <span className="font-semibold text-hero-text">{st.label}</span>
+                <Icon aria-hidden="true" className="h-3.5 w-3.5 text-ink-secondary hidden sm:inline" />
+                <span className="font-semibold text-ink">{st.label}</span>
               </li>
             );
           })}

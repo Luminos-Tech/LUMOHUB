@@ -15,7 +15,6 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { NextScheduleHero } from "@/features/lich-nhac/NextScheduleHero";
-import { QUICK_CHECKIN_PRESETS, QuickCheckinPresetsCard } from "@/features/lich-nhac/QuickCheckinPresetsCard";
 import { ScheduleDayStrip, type SchedulePeriod } from "@/features/lich-nhac/ScheduleDayStrip";
 import { ScheduleFormModal } from "@/features/lich-nhac/ScheduleFormModal";
 import { ScheduleRowCard } from "@/features/lich-nhac/ScheduleRowCard";
@@ -44,7 +43,6 @@ export default function LichNhacScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedBit, setSelectedBit] = useState<number | null>(null);
@@ -77,32 +75,6 @@ export default function LichNhacScreen() {
       setActionError(err instanceof ApiError ? err.message : "Chưa xóa được lịch nhắc.");
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const handleQuickPreset = async (preset: (typeof QUICK_CHECKIN_PRESETS)[number]) => {
-    if (activeHouseholdId === null || presetBusy) return;
-    setPresetBusy(true);
-    setActionError(null);
-    const existing = schedules.find((s) => s.schedule_type === "checkin_prompt" && s.time_of_day === preset.hhmm);
-    try {
-      if (existing) {
-        await apiClient.patchSchedule(existing.id, { is_enabled: !existing.is_enabled });
-      } else {
-        await apiClient.createSchedule(activeHouseholdId, {
-          schedule_type: "checkin_prompt",
-          title: preset.title,
-          time_of_day: preset.hhmm,
-          days_mask: 127,
-          tts_text: "Ba mẹ ơi, bấm nút giữa trên LUMO Hub để con cháu biết nhà mình bình an nhé.",
-          is_enabled: true,
-        });
-      }
-      await refreshSchedules();
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Chưa bật được nhắc điểm danh.");
-    } finally {
-      setPresetBusy(false);
     }
   };
 
@@ -252,12 +224,6 @@ export default function LichNhacScreen() {
                 );
               })
             )}
-
-            <QuickCheckinPresetsCard
-              schedules={schedules}
-              busy={presetBusy}
-              onSelectPreset={(preset) => void handleQuickPreset(preset)}
-            />
 
             <SurfaceCard style={{ padding: 11 }}>
               <Pressable

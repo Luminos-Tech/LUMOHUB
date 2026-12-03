@@ -4,9 +4,7 @@ import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
 import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
@@ -97,25 +95,23 @@ export function HeroStatusCard({
 
   return (
     <>
-      <SurfaceCard heroDark ambientTone={tone} style={{ gap: 14 }}>
-        <HeroWaveBg />
+      <View style={{ gap: 14, paddingVertical: 2 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-          <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+          <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
               {overview.household.name}
             </AppText>
           </View>
         </View>
 
         <View style={{ gap: 4 }}>
-          <AppText variant="hero" color={colors.heroText}>{headline}</AppText>
-          <AppText variant="secondary" color={colors.heroTextSecondary}>{subline}</AppText>
+          <AppText variant="hero" color={colors.text}>{headline}</AppText>
+          <AppText variant="secondary" color={colors.textSecondary}>{subline}</AppText>
         </View>
 
         <View style={{ flexDirection: "row", gap: 6 }}>
           <TelemetryDial
-            onDark
             title="Bình An"
             valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
             subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
@@ -125,7 +121,6 @@ export function HeroStatusCard({
             onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
           />
           <TelemetryDial
-            onDark
             title="Vận Động"
             valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
             unit={bands.length > 0 ? "bước" : undefined}
@@ -136,7 +131,6 @@ export function HeroStatusCard({
             onPress={hub ? onOpenBandSheet : undefined}
           />
           <TelemetryDial
-            onDark
             title="Nguồn Hub"
             valueText={powerPct !== null ? `${powerPct}%` : "--"}
             subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Ngoại tuyến" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
@@ -162,9 +156,9 @@ export function HeroStatusCard({
               </View>
             ) : null}
             {hub.mic_muted_hw ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <MicOff size={14} color={colors.heroTextSecondary} />
-                <AppText variant="caption" color={colors.heroText} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <MicOff size={14} color={colors.textSecondary} />
+                <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
                   Mic Hub đang tắt
                 </AppText>
               </View>
@@ -173,14 +167,13 @@ export function HeroStatusCard({
         ) : null}
 
         <WeekCheckinStrip
-          onDark
           weekDots={weekDots}
           checkedDays={checkedDays}
           timezone={tz}
           showModal={showWeekModal}
           setShowModal={setShowWeekModal}
         />
-      </SurfaceCard>
+      </View>
     </>
   );
 }

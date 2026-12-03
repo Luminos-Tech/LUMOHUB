@@ -5,9 +5,7 @@ import Svg, { Circle } from "react-native-svg";
 import { CheckCircle2, Mic, Phone } from "lucide-react-native";
 import { LUMO_RADIUS, sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatDurationSec } from "@/lib/format";
@@ -41,15 +39,10 @@ export function VoiceStudioHero({
   const callLabel = callableElder ? `Gọi ${callableElder.display_name}` : "Gọi Ba Mẹ";
 
   const ringColor =
-    count === 4 ? colors.heroSafe : count > 0 ? colors.heroAccent : colors.heroTextSecondary;
+    count === 4 ? colors.safe : count > 0 ? colors.accent : colors.textMuted;
 
   return (
-    <SurfaceCard
-      heroDark
-      ambientTone={hubOnline ? "safe" : hasHub ? "offline" : "accent"}
-      style={{ padding: 14, gap: 8 }}
-    >
-      <HeroWaveBg />
+    <View style={{ gap: 10, paddingVertical: 2 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <StatusBadge
@@ -62,8 +55,8 @@ export function VoiceStudioHero({
                   : "Chưa ghép Hub"
             }
           />
-          <AppText variant="h1" color={colors.heroText}>Lời nhắn gia đình</AppText>
-          <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+          <AppText variant="h1" color={colors.text}>Lời nhắn gia đình</AppText>
+          <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
             Tối đa 30s/mục · Tổng {formatDurationSec(totalMs)}
           </AppText>
         </View>
@@ -75,7 +68,7 @@ export function VoiceStudioHero({
           style={{ width: 58, height: 58, flexShrink: 0, alignItems: "center", justifyContent: "center" }}
         >
           <Svg width={58} height={58} viewBox="0 0 60 60">
-            <Circle cx={30} cy={30} r={RADIUS} fill="none" stroke={colors.heroTrack} strokeWidth={5.5} />
+            <Circle cx={30} cy={30} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={5.5} />
             <Circle
               cx={30}
               cy={30}
@@ -95,7 +88,7 @@ export function VoiceStudioHero({
           <View style={{ position: "absolute", maxWidth: 42, alignItems: "center", justifyContent: "center" }}>
             <AppText
               variant="num"
-              color={colors.heroText}
+              color={colors.text}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
               numberOfLines={1}
@@ -139,7 +132,7 @@ export function VoiceStudioHero({
           style={{
             minHeight: 38,
             borderRadius: LUMO_RADIUS.pill,
-            backgroundColor: colors.heroTray,
+            backgroundColor: colors.bgMuted,
             paddingHorizontal: 14,
             paddingVertical: 8,
             flexDirection: "row",
@@ -147,18 +140,18 @@ export function VoiceStudioHero({
             gap: 6,
           }}
         >
-          <Phone size={15} color={colors.heroSafe} />
-          <AppText variant="label" color={colors.heroText} numberOfLines={1} style={{ fontSize: 13 }}>
+          <Phone size={15} color={colors.safeInk} />
+          <AppText variant="label" color={colors.text} numberOfLines={1} style={{ fontSize: 13 }}>
             {callLabel}
           </AppText>
         </Pressable>
 
         {count > 0 ? (
-          <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>
+          <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>
             Đồng bộ {syncedCount}/{count}
           </AppText>
         ) : null}
       </View>
-    </SurfaceCard>
+    </View>
   );
 }
