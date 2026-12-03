@@ -69,7 +69,7 @@ export default function DangNhapPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-bg text-ink flex flex-col">
+    <main className="relative z-10 min-h-dvh bg-transparent text-ink flex flex-col">
       <div className="lumo-brand-bar w-full" aria-hidden="true" />
       <div className="flex-1 mx-auto w-full max-w-5xl px-4 py-6 sm:py-10 flex flex-col justify-center gap-6">
         <div className="flex items-center justify-between gap-3">

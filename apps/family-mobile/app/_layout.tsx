@@ -20,6 +20,7 @@ import {
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
+import { LuminosGalaxyBg } from "@/components/layout/LuminosGalaxyBg";
 import { ThemeProvider, useLumoTheme } from "@/context/ThemeContext";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { mobileNetworkAdapter } from "@/lib/network-adapter";
@@ -167,16 +168,17 @@ function RootNavigator() {
   if (configError) return <View style={{ flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.bg }}><Text accessibilityRole="alert" style={{ color: colors.text }}>{configError}</Text></View>;
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.bg} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <LuminosGalaxyBg />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="tai-khoan" />
       </Stack>
       {authStatus === "authenticated" ? <EmergencyTakeoverModal /> : null}
-    </>
+    </View>
   );
 }
 

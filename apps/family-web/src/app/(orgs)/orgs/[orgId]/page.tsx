@@ -112,7 +112,7 @@ export default function OrgDetailPage() {
     : 0;
 
   return (
-    <div className="min-h-dvh bg-bg text-ink">
+    <div className="relative z-10 min-h-dvh bg-transparent text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto max-w-5xl px-4 h-16 flex items-center justify-between gap-3">
           <div className="min-w-0">

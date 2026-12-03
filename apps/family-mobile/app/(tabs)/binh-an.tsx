@@ -86,7 +86,7 @@ export default function BinhAnScreen() {
   const neighborName = currentHh?.neighbor_name?.trim() || "hàng xóm";
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar
         title={user?.full_name ? `Xin chào, ${user.full_name}` : "LUMO Gia Đình"}
         subtitle={overview?.household.name ?? "An tâm mỗi ngày"}

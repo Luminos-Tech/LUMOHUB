@@ -94,7 +94,7 @@ export function FamilyShell({
   const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
 
   return (
-    <div className="min-h-dvh flex flex-col bg-bg text-ink">
+    <div className="relative z-10 min-h-dvh flex flex-col bg-transparent text-ink">
       <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
         <div className="lumo-brand-bar w-full" aria-hidden="true" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">

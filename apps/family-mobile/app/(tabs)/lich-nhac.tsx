@@ -132,7 +132,7 @@ export default function LichNhacScreen() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar title="Lịch nhắc" />
 
       <ScrollView

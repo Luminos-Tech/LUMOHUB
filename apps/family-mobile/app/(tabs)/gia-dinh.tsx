@@ -72,7 +72,7 @@ export default function GiaDinhScreen() {
         : "Mã mời 6 số / QR (15 phút) hoặc nhập mã tham gia nhà";
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar title="Gia đình" subtitle="Hồ sơ, liên hệ & nhật ký" />
 
       <ScrollView

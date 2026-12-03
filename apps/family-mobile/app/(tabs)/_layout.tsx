@@ -20,6 +20,7 @@ export default function FamilyTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: "transparent" },
         tabBarActiveTintColor: colors.navDockFg,
         tabBarInactiveTintColor: colors.navDockMuted,
         tabBarLabelStyle: {

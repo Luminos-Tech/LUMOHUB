@@ -263,7 +263,7 @@ export default function QuetMaScreen() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar title="Quét mã thiết bị" subtitle="Ghép nối nhanh LUMO Hub & LUMO Band" />
       {Platform.OS === "ios" ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>

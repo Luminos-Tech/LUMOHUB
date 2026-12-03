@@ -52,7 +52,7 @@ export default function LoiNhanScreen() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar title="Lời nhắn" />
 
       <ScrollView
