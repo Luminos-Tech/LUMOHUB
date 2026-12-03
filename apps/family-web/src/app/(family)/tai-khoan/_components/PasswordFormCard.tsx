@@ -54,7 +54,7 @@ export function PasswordFormCard() {
   };
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-4">
+    <section className="pt-4 border-t border-border lg:pt-0 lg:border-t-0 space-y-4">
       <div className="flex items-center gap-2.5">
         <KeyRound aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
         <div>

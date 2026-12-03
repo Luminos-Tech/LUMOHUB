@@ -25,7 +25,7 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
   }, [schedules]);
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-3">
+    <section className="pt-4 border-t border-border space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="h-7 w-7 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">

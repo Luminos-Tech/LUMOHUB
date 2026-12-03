@@ -126,16 +126,16 @@ export function BandManagerCard({
           </View>
         </View>
       ) : bands.length === 0 ? (
-        <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <Image
             source={require("../../../assets/images/band-wrist.webp")}
             accessibilityLabel="LUMO Band"
-            style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.surface }}
+            style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.bgMuted }}
           />
           <AppText variant="secondary" style={{ flex: 1 }}>
             Mỗi LUMO Hub kết nối tối đa 2 LUMO Band đeo tay hoặc đeo cổ cho ba mẹ.
           </AppText>
-        </SurfaceCard>
+        </View>
       ) : null}
 
       {showElders ? (
@@ -146,13 +146,21 @@ export function BandManagerCard({
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
           <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
-          {bands.map((b) => (
-            <SurfaceCard key={b.id} elevated style={{ gap: 10 }}>
+          {bands.map((b, idx) => (
+            <View
+              key={b.id}
+              style={{
+                gap: 10,
+                borderTopWidth: idx > 0 ? 1 : 0,
+                borderTopColor: colors.border,
+                paddingTop: idx > 0 ? 12 : 0,
+              }}
+            >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <Image
                   source={b.wear_mode === "chest_pendant" ? require("../../../assets/images/band-pendant.webp") : require("../../../assets/images/band-wrist.webp")}
                   accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay"}
-                  style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: colors.surface }}
+                  style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: colors.bgMuted }}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <AppText variant="label" numberOfLines={1}>{b.elder_name || "Chưa gán"}</AppText>
@@ -206,7 +214,7 @@ export function BandManagerCard({
                         style={{
                           flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36,
                           borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 11,
-                          backgroundColor: assigned ? colors.accentSoft : colors.surface,
+                          backgroundColor: assigned ? colors.accentSoft : colors.bgMuted,
                           opacity: takenByOther ? 0.45 : 1,
                         }}
                       >
@@ -217,16 +225,18 @@ export function BandManagerCard({
                   })}
                 </View>
               ) : null}
-            </SurfaceCard>
+            </View>
           ))}
 
           {bands.length < 2 ? (
             bands.length === 1 && !showPairForm ? (
-              <TouchButton variant="secondary" fullWidth icon={<Plus size={16} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
-                Ghép thêm LUMO Band thứ 2
-              </TouchButton>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
+                <TouchButton variant="secondary" fullWidth icon={<Plus size={16} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
+                  Ghép thêm LUMO Band thứ 2
+                </TouchButton>
+              </View>
             ) : (
-              <SurfaceCard elevated style={{ gap: 10 }}>
+              <View style={{ borderTopWidth: bands.length > 0 ? 1 : 0, borderTopColor: colors.border, paddingTop: bands.length > 0 ? 12 : 0, gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <AppText variant="label">Ghép LUMO Band mới</AppText>
                   {bands.length > 0 ? (
@@ -257,15 +267,15 @@ export function BandManagerCard({
                   <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
                 </View>
                 <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép vào Band ${slotIndex}`}</TouchButton>
-              </SurfaceCard>
+              </View>
             )
           ) : null}
         </View>
       ) : !showElders ? (
-        <SurfaceCard elevated style={{ gap: 6 }}>
+        <View style={{ gap: 6, paddingVertical: 4 }}>
           <AppText variant="label">Chưa có LUMO Hub</AppText>
           <AppText variant="caption">Hãy ghép nối LUMO Hub trước khi thêm hoặc quản lý LUMO Band.</AppText>
-        </SurfaceCard>
+        </View>
       ) : null}
 
       {feedback ? (

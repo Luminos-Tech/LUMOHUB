@@ -142,8 +142,8 @@ export function HubDeviceCard({
 
       {hub ? (
         <>
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="lumo-modal-inset p-3 space-y-1">
+          <div className="pt-3 border-t border-border grid grid-cols-2 divide-x divide-border">
+            <div className="pr-3 space-y-1 min-w-0">
               <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
                 {hub.is_charging_ac ? (
                   <Zap aria-hidden="true" className="h-3.5 w-3.5 text-power-ink shrink-0" />
@@ -156,7 +156,7 @@ export function HubDeviceCard({
                 {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin dự phòng · ${hub.battery_pct ?? "--"}%`}
               </p>
             </div>
-            <div className="lumo-modal-inset p-3 space-y-1">
+            <div className="pl-3.5 space-y-1 min-w-0">
               <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
                 {hub.mic_muted_hw ? (
                   <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
@@ -171,19 +171,19 @@ export function HubDeviceCard({
             </div>
           </div>
 
-          <div className="lumo-modal-inset lumo-hairline-divide px-3.5 py-1">
+          <div className="border-t border-border lumo-hairline-divide">
             {[
               { id: "hub-vol", icon: <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Âm lượng Hub", valueText: `${volume}%`, min: 0, max: 100, value: volume, pct: volume, onChange: setVolume },
               { id: "hub-led", icon: <Sun aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Độ sáng đèn Halo", valueText: `${brightness}%`, min: 0, max: 100, value: brightness, pct: brightness, onChange: setBrightness },
               { id: "hub-grace", icon: <Timer aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Chờ bấm hủy rơi Band", helper: "Thời gian ba mẹ bấm nút hủy nếu lỡ rơi Band.", valueText: `${graceSec} giây`, min: 10, max: 30, value: graceSec, pct: pctGrace, onChange: setGraceSec },
             ].map((item) => (
-              <div key={item.id} className="py-2.5">
+              <div key={item.id} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor={item.id} className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                     {item.icon}
                     <span>{item.label}</span>
                   </label>
-                  <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
+                  <span className="rounded-full bg-bg-muted/80 px-2.5 py-0.5 text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
                 </div>
                 {item.helper ? <p className="text-[11px] text-ink-muted mt-0.5">{item.helper}</p> : null}
                 <input id={item.id} type="range" min={item.min} max={item.max} value={item.value} onChange={(e) => item.onChange(Number(e.target.value))} style={pctVar(item.pct)} className="lumo-range mt-1" />
@@ -201,7 +201,7 @@ export function HubDeviceCard({
             </TouchButton>
           </div>
 
-          <details className="lumo-modal-inset px-3.5 py-3 group">
+          <details className="pt-3 border-t border-border group">
             <summary className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-ink-secondary list-none">
               <span>Thông số kỹ thuật & Nâng cao</span>
               <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180" />

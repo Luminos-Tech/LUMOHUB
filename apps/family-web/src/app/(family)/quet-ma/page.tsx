@@ -195,7 +195,7 @@ export default function QuetMaPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className={clsx("min-w-0 space-y-4 lg:col-span-7", !scanned && mobileMode === "manual" && "hidden lg:block")}>
-          <section className="lumo-card p-4 sm:p-5 space-y-3.5 min-w-0">
+          <section className="space-y-3.5 min-w-0">
             {scanned ? (
               <ScannedConfirmCard
                 scanned={scanned}
@@ -226,8 +226,8 @@ export default function QuetMaPage() {
           </section>
         </div>
 
-        <div className={clsx("min-w-0 flex flex-col-reverse lg:flex-col gap-4 lg:col-span-5", !scanned && mobileMode === "camera" && "hidden lg:flex")}>
-          <details className="lumo-card p-4 sm:p-5 group min-w-0">
+        <div className={clsx("min-w-0 flex flex-col-reverse lg:flex-col gap-4 lg:col-span-5 lg:border-l lg:border-border lg:pl-6", !scanned && mobileMode === "camera" && "hidden lg:flex")}>
+          <details className="pt-4 border-t border-border lg:pt-0 lg:border-t-0 group min-w-0">
             <summary className="flex items-center justify-between gap-2 text-sm font-bold text-ink list-none cursor-pointer">
               <span>Xem vị trí tem QR &amp; mẹo ghép</span>
               <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180 shrink-0" />

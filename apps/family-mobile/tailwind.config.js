@@ -5,15 +5,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        bg: "#9ED9FF",
-        "bg-muted": "#D5ECFF",
+        bg: "#E6F3FF",
+        "bg-muted": "#D4EBFF",
         surface: "#FFFFFF",
         "surface-elevated": "#EDF7FF",
-        border: "#B7DCFF",
+        border: "#BDD9F5",
         "border-strong": "#7BC1FF",
         ink: "#0E1D46",
         "ink-secondary": "#263F73",
-        "ink-muted": "#476096",
+        "ink-muted": "#344C80",
         accent: "#257EE8",
         "accent-hover": "#1B68C7",
         "accent-soft": "#D6EEFF",

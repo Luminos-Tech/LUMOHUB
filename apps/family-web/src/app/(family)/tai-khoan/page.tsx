@@ -62,7 +62,7 @@ export default function TaiKhoanPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <section className="lumo-card lumo-hero-ambient p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="py-1 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <UserAvatar fullName={user?.full_name} size="md" active />
           <div className="min-w-0 space-y-1">
@@ -92,7 +92,7 @@ export default function TaiKhoanPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-7">
-          <section className="lumo-card p-4 sm:p-5 space-y-3.5">
+          <section className="pt-4 border-t border-border space-y-3.5">
             <h2 className="text-[15px] sm:text-base font-bold text-ink">Giao diện hiển thị</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {THEME_CHOICES.map((opt) => {
@@ -135,7 +135,7 @@ export default function TaiKhoanPage() {
           <ProfileFormCard />
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5 lg:border-l lg:border-border lg:pl-6">
           <PasswordFormCard />
           <SessionsCard />
         </div>

@@ -155,7 +155,7 @@ export default function BinhAnPage() {
         <div className="min-w-0 lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           <TodayScheduleGlanceCard schedules={schedules} />
 
-          <section className="lumo-card p-4 sm:p-5 space-y-3 h-full">
+          <section className="pt-4 border-t border-border space-y-3 h-full">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="h-7 w-7 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">

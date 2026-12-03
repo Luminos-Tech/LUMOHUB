@@ -20,10 +20,10 @@ export function QuickShortcutsStrip({
   onOpenBandSheet,
 }: QuickShortcutsStripProps) {
   return (
-    <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+    <div className="pt-2 border-t border-border grid grid-cols-4 gap-2 sm:gap-2.5">
       <Link
         href="/loi-nhan"
-        className="lumo-card lumo-pressable lumo-card-interactive p-2.5 sm:p-3 flex flex-col items-center text-center gap-1.5 min-w-0"
+        className="lumo-pressable py-1.5 px-1 flex flex-col items-center text-center gap-1.5 min-w-0 hover:opacity-85"
       >
         <span className="h-10 w-10 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
           <Mic aria-hidden="true" className="h-4 w-4" />
@@ -36,7 +36,7 @@ export function QuickShortcutsStrip({
 
       <Link
         href="/lich-nhac"
-        className="lumo-card lumo-pressable lumo-card-interactive p-2.5 sm:p-3 flex flex-col items-center text-center gap-1.5 min-w-0"
+        className="lumo-pressable py-1.5 px-1 flex flex-col items-center text-center gap-1.5 min-w-0 hover:opacity-85"
       >
         <span className="h-10 w-10 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">
           <CalendarClock aria-hidden="true" className="h-4 w-4" />
@@ -50,7 +50,7 @@ export function QuickShortcutsStrip({
       <button
         type="button"
         onClick={onOpenBandSheet}
-        className="lumo-card lumo-pressable lumo-card-interactive p-2.5 sm:p-3 flex flex-col items-center text-center gap-1.5 min-w-0"
+        className="lumo-pressable py-1.5 px-1 flex flex-col items-center text-center gap-1.5 min-w-0 hover:opacity-85"
       >
         <span className="h-10 w-10 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
           <Watch aria-hidden="true" className="h-4 w-4" />
@@ -63,7 +63,7 @@ export function QuickShortcutsStrip({
 
       <Link
         href="/gia-dinh"
-        className="lumo-card lumo-pressable lumo-card-interactive p-2.5 sm:p-3 flex flex-col items-center text-center gap-1.5 min-w-0"
+        className="lumo-pressable py-1.5 px-1 flex flex-col items-center text-center gap-1.5 min-w-0 hover:opacity-85"
       >
         <span className="h-10 w-10 rounded-full bg-safe-soft text-safe-ink flex items-center justify-center shrink-0">
           <Users aria-hidden="true" className="h-4 w-4" />

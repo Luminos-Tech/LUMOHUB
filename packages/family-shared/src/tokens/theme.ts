@@ -4,15 +4,15 @@
  */
 
 export const LUMO_COLORS = {
-  bg: "#9ED9FF",
-  bgMuted: "#D5ECFF",
+  bg: "#E6F3FF",
+  bgMuted: "#D4EBFF",
   surface: "#FFFFFF",
   surfaceElevated: "#EDF7FF",
-  border: "#B7DCFF",
+  border: "#BDD9F5",
   borderStrong: "#7BC1FF",
   text: "#0E1D46",
   textSecondary: "#263F73",
-  textMuted: "#476096",
+  textMuted: "#344C80",
   accent: "#257EE8",
   accentHover: "#1B68C7",
   accentSoft: "#D6EEFF",

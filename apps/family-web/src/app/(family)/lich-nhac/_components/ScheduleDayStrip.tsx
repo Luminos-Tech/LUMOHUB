@@ -75,7 +75,7 @@ export function ScheduleDayStrip({
 
   return (
     <section className="space-y-2.5">
-      <div className="lumo-card p-2.5 sm:p-3">
+      <div className="py-1">
         <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {days.map((day) => {
             const active = selectedBit === day.bit;

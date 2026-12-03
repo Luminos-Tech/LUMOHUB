@@ -206,8 +206,8 @@ export function HubDeviceCard({
 
       {hub ? (
         <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <SurfaceCard elevated style={{ flex: 1, gap: 4 }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, flexDirection: "row" }}>
+            <View style={{ flex: 1, paddingRight: 10, gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 {hub.is_charging_ac ? <Zap size={14} color={colors.powerInk} /> : <Battery size={14} color={colors.warnInk} />}
                 <AppText variant="caption">Nguồn & Pin</AppText>
@@ -215,17 +215,17 @@ export function HubDeviceCard({
               <AppText variant="label" numberOfLines={1}>
                 {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin · ${hub.battery_pct ?? "--"}%`}
               </AppText>
-            </SurfaceCard>
-            <SurfaceCard elevated style={{ flex: 1, gap: 4 }}>
+            </View>
+            <View style={{ flex: 1, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: colors.border, gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 {hub.mic_muted_hw ? <MicOff size={14} color={colors.offline} /> : <Mic size={14} color={colors.safeInk} />}
                 <AppText variant="caption">Công tắc mic</AppText>
               </View>
               <AppText variant="label" numberOfLines={1}>{hub.mic_muted_hw ? "Đang tắt" : "Đang bật"}</AppText>
-            </SurfaceCard>
+            </View>
           </View>
 
-          <SurfaceCard elevated style={{ paddingVertical: 2 }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
             <StepperRow
               icon={<Volume2 size={16} color={colors.accentInk} />}
               label="Âm lượng Hub"
@@ -256,7 +256,7 @@ export function HubDeviceCard({
               onMinus={() => setGraceSec((v) => Math.max(10, v - 5))}
               onPlus={() => setGraceSec((v) => Math.min(30, v + 5))}
             />
-          </SurfaceCard>
+          </View>
 
           <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>
             Lưu cài đặt Hub

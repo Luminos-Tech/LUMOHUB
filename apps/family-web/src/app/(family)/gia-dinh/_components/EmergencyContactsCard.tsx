@@ -38,7 +38,7 @@ export function EmergencyContactsCard({
   };
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-3.5">
+    <section className="pt-4 border-t border-border lg:pt-0 lg:border-t-0 space-y-3.5">
       <div className="flex items-center gap-2.5">
         <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
           <ShieldAlert aria-hidden="true" className="h-4 w-4" />

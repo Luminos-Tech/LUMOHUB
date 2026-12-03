@@ -96,8 +96,8 @@ export function AdminHubModals({
         }}
         className="fixed inset-0 z-[60] lumo-backdrop p-3 sm:p-4 flex items-center justify-center overscroll-contain"
       >
-        <div className="lumo-card w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface">
-          <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-surface shrink-0">
+        <div className="lumo-modal-surface w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden rounded-card">
+          <div className="lumo-modal-header flex items-center justify-between gap-2 px-5 py-3.5 shrink-0">
             <h2 className="text-base sm:text-lg font-bold text-ink truncate">
               {unclaimTarget
                 ? `Xác nhận ngắt ghép nối Hub ${unclaimTarget.serial_code}`

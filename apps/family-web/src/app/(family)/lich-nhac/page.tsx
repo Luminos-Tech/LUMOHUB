@@ -215,8 +215,8 @@ export default function LichNhacPage() {
           )}
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:col-span-4">
-          <section className="lumo-card p-4 sm:p-5 space-y-3">
+        <aside className="min-w-0 space-y-4 lg:col-span-4 lg:border-l lg:border-border lg:pl-6">
+          <section className="pt-4 border-t border-border lg:pt-0 lg:border-t-0 space-y-3">
             <div className="flex items-center gap-2">
               <Sparkles aria-hidden="true" className="h-4 w-4 text-plum-ink shrink-0" />
               <h2 className="text-[15px] font-bold text-ink">Điểm danh nhanh</h2>
@@ -250,7 +250,7 @@ export default function LichNhacPage() {
 
           <Link
             href="/loi-nhan"
-            className="lumo-card lumo-pressable lumo-card-interactive p-4 flex items-center justify-between gap-3"
+            className="lumo-pressable pt-4 border-t border-border flex items-center justify-between gap-3 hover:opacity-85"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">

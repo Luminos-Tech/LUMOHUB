@@ -34,7 +34,7 @@ export function SafetyIncidentTimelineCard({
     .slice(0, 8);
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-3.5">
+    <section className="pt-4 border-t border-border space-y-3.5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-[15px] sm:text-base font-bold text-ink">Nhật ký an toàn gần đây</h2>
@@ -59,7 +59,7 @@ export function SafetyIncidentTimelineCard({
                 <span
                   aria-hidden="true"
                   className={clsx(
-                    "relative z-10 mt-3.5 ml-1.5 h-3 w-3 rounded-full ring-4 ring-surface shrink-0",
+                    "relative z-10 mt-3.5 ml-1.5 h-3 w-3 rounded-full ring-2 ring-bg shrink-0",
                     meta.dotClass
                   )}
                 />

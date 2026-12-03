@@ -3,7 +3,6 @@ import { Pressable, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { type HubOverview, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { wifiSignalLabelVi } from "@/lib/format";
@@ -20,7 +19,7 @@ export function HubTechAccordion({ hub, busy, onUnclaim }: HubTechAccordionProps
   const [confirmUnclaim, setConfirmUnclaim] = useState(false);
 
   return (
-    <SurfaceCard elevated style={{ gap: 10 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, gap: 8 }}>
       <Pressable
         accessibilityRole="button"
         onPress={() => setShowTech((v) => !v)}
@@ -81,6 +80,6 @@ export function HubTechAccordion({ hub, busy, onUnclaim }: HubTechAccordionProps
           )}
         </View>
       ) : null}
-    </SurfaceCard>
+    </View>
   );
 }

@@ -69,7 +69,7 @@ export function VoiceSlotCard({
       : `Chờ đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
-    <article className="lumo-card lumo-card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+    <article className="pt-4 border-t border-border flex flex-col justify-between gap-3">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -89,7 +89,7 @@ export function VoiceSlotCard({
         </div>
 
         {voice ? (
-          <div className="rounded-btn bg-bg-muted px-3 py-2.5 flex items-center justify-between gap-3">
+          <div className="py-1 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1 h-5 flex-1" aria-hidden="true">
               {WAVE_BARS.map((pct, i) => (
                 <span

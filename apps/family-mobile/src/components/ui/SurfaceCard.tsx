@@ -16,8 +16,6 @@ interface SurfaceCardProps {
 
 export function SurfaceCard({
   children,
-  elevated = false,
-  ambient = false,
   heroDark = false,
   ambientTone = "accent",
   tone = "default",
@@ -26,16 +24,7 @@ export function SurfaceCard({
 }: SurfaceCardProps) {
   const { colors, isDark } = useLumoTheme();
 
-  const ambientBarColor =
-    ambientTone === "safe"
-      ? colors.safe
-      : ambientTone === "warn"
-        ? colors.warn
-        : ambientTone === "danger"
-          ? colors.danger
-          : ambientTone === "offline"
-            ? colors.offlineBadgeBg
-            : colors.accentBright;
+  const isOpenDefault = !heroDark && tone === "default";
 
   const toneStyle = heroDark
     ? {
@@ -44,22 +33,20 @@ export function SurfaceCard({
         width: isDark ? 1 : 0,
         flat: false,
       }
-    : elevated
-      ? { bg: colors.surfaceElevated, border: "transparent", width: 0, flat: true }
-      : tone === "safe"
-        ? { bg: colors.safeSoft, border: colors.safe, width: 1, flat: true }
-        : tone === "warn"
-          ? { bg: colors.warnSoft, border: colors.warn, width: 1, flat: true }
-          : tone === "danger"
-            ? { bg: colors.dangerSoft, border: colors.danger, width: 1, flat: true }
-            : tone === "offline"
-              ? { bg: colors.offlineSoft, border: colors.border, width: 1, flat: true }
-              : {
-                  bg: colors.surface,
-                  border: ambient ? colors.borderStrong : colors.border,
-                  width: 1,
-                  flat: false,
-                };
+    : tone === "safe"
+      ? { bg: colors.safeSoft, border: "transparent", width: 0, flat: true }
+      : tone === "warn"
+        ? { bg: colors.warnSoft, border: "transparent", width: 0, flat: true }
+        : tone === "danger"
+          ? { bg: colors.dangerSoft, border: "transparent", width: 0, flat: true }
+          : tone === "offline"
+            ? { bg: colors.offlineSoft, border: "transparent", width: 0, flat: true }
+            : {
+                bg: "transparent",
+                border: "transparent",
+                width: 0,
+                flat: true,
+              };
 
   return (
     <View
@@ -69,32 +56,18 @@ export function SurfaceCard({
           backgroundColor: toneStyle.bg,
           borderColor: toneStyle.border,
           borderWidth: toneStyle.width,
-          borderRadius: heroDark ? LUMO_RADIUS.hero : elevated ? LUMO_RADIUS.subcard : LUMO_RADIUS.card,
-          padding: elevated ? 12 : 16,
-          overflow: "hidden",
+          borderRadius: heroDark ? LUMO_RADIUS.hero : isOpenDefault ? 0 : LUMO_RADIUS.subcard,
+          padding: isOpenDefault ? 0 : heroDark ? 16 : 12,
+          overflow: isOpenDefault ? "visible" : "hidden",
           shadowColor: heroDark ? colors.heroSurface : colors.text,
-          shadowOffset: { width: 0, height: heroDark ? 10 : 6 },
-          shadowOpacity: toneStyle.flat ? 0 : heroDark ? (isDark ? 0.45 : 0.24) : isDark ? 0.32 : 0.07,
-          shadowRadius: heroDark ? 22 : 16,
-          elevation: toneStyle.flat ? 0 : heroDark ? 5 : isDark ? 3 : 2,
+          shadowOffset: { width: 0, height: heroDark ? 10 : 0 },
+          shadowOpacity: toneStyle.flat ? 0 : heroDark ? (isDark ? 0.45 : 0.24) : 0,
+          shadowRadius: heroDark ? 22 : 0,
+          elevation: toneStyle.flat ? 0 : heroDark ? 5 : 0,
         },
         style,
       ]}
     >
-      {ambient && !heroDark && !elevated && tone === "default" ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 3.5,
-            backgroundColor: ambientBarColor,
-            opacity: ambientTone === "offline" ? 0.9 : isDark ? 0.72 : 0.85,
-          }}
-        />
-      ) : null}
       {children}
     </View>
   );

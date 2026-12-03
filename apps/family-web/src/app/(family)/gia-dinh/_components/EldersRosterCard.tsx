@@ -24,7 +24,7 @@ export function EldersRosterCard({
   );
 
   return (
-    <section className="lumo-card p-4 sm:p-5 space-y-3.5">
+    <section className="pt-4 border-t border-border space-y-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Users aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />

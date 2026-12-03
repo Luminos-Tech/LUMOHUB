@@ -117,7 +117,7 @@ export function EmergencyTakeoverModal() {
         aria-labelledby="emergency-modal-title"
         className="fixed inset-0 z-[70] lumo-backdrop p-3 sm:p-4 flex items-center justify-center overscroll-contain"
       >
-        <div className="lumo-card w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden bg-surface">
+        <div className="lumo-modal-surface w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden rounded-card">
           <div className="overflow-y-auto overscroll-contain p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5">
             {isStep3 && resolvedResult ? (
           <>
