@@ -7,10 +7,10 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Cpu,
+  MessageSquareHeart,
   Plus,
   QrCode,
   SlidersHorizontal,
-  Volume2,
   Watch,
   Wifi,
   WifiOff,
@@ -24,6 +24,7 @@ import { BandCompanionCard } from "@/app/(family)/binh-an/_components/BandCompan
 
 interface DevicesCompanionPanelProps {
   overview: OverviewResponse;
+  onSpeakClick: () => void;
   onOpenHubSheet: () => void;
   onManageBands: () => void;
   onHardwareChanged: () => Promise<void>;
@@ -31,6 +32,7 @@ interface DevicesCompanionPanelProps {
 
 export function DevicesCompanionPanel({
   overview,
+  onSpeakClick,
   onOpenHubSheet,
   onManageBands,
   onHardwareChanged,
@@ -51,23 +53,6 @@ export function DevicesCompanionPanel({
       : overview.active_incident?.status === "checking" || !hub.is_charging_ac || !overview.today_checkin
         ? "/images/products/hub-halo-amber.webp"
         : "/images/products/hub-front-hero.webp";
-
-  const handleSelfTest = async () => {
-    if (!hub) return;
-    setBusyKey("self-test");
-    setFeedback(null);
-    try {
-      await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh thử loa & đèn Halo." });
-    } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Hub ngoại tuyến. Kiểm tra điện hoặc Wi-Fi.",
-      });
-    } finally {
-      setBusyKey(null);
-    }
-  };
 
   const handleToggleWearMode = async (bandId: number, currentMode: WearMode) => {
     const nextMode: WearMode = currentMode === "wrist_band" ? "chest_pendant" : "wrist_band";
@@ -135,15 +120,13 @@ export function DevicesCompanionPanel({
 
           <div className="grid grid-cols-2 gap-2 pt-0.5">
             <TouchButton
-              variant="secondary"
+              variant="warm"
               size="sm"
               className="min-h-[40px] whitespace-nowrap"
-              disabled={!hubOnline || busyKey === "self-test"}
-              loading={busyKey === "self-test"}
-              onClick={() => void handleSelfTest()}
+              onClick={onSpeakClick}
             >
-              <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
-              <span>Thử Hub</span>
+              <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              <span>Nói qua Hub</span>
             </TouchButton>
             <TouchButton
               variant="secondary"

@@ -4,10 +4,10 @@ import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Cpu,
+  MessageSquareHeart,
   Plus,
   QrCode,
   SlidersHorizontal,
-  Volume2,
   Watch,
   Wifi,
   WifiOff,
@@ -24,6 +24,7 @@ import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface DevicesCompanionPanelProps {
   overview: OverviewResponse;
+  onSpeakClick: () => void;
   onOpenHubSheet: () => void;
   onManageBands: () => void;
   onHardwareChanged: () => Promise<void>;
@@ -31,6 +32,7 @@ interface DevicesCompanionPanelProps {
 
 export function DevicesCompanionPanel({
   overview,
+  onSpeakClick,
   onOpenHubSheet,
   onManageBands,
   onHardwareChanged,
@@ -53,20 +55,6 @@ export function DevicesCompanionPanel({
       : overview.active_incident?.status === "checking" || !hub.is_charging_ac || !overview.today_checkin
         ? require("../../../assets/images/hub-halo-amber.webp")
         : require("../../../assets/images/hub-front-hero.webp");
-
-  const handleSelfTest = async () => {
-    if (!hub) return;
-    setBusyKey("self-test");
-    setFeedback(null);
-    try {
-      await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh thử loa & đèn Halo." });
-    } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub ngoại tuyến. Kiểm tra điện hoặc Wi-Fi." });
-    } finally {
-      setBusyKey(null);
-    }
-  };
 
   const handleToggleWearMode = async (bandId: number, current: WearMode) => {
     const next: WearMode = current === "wrist_band" ? "chest_pendant" : "wrist_band";
@@ -128,15 +116,13 @@ export function DevicesCompanionPanel({
 
           <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
             <TouchButton
-              variant="secondary"
+              variant="warm"
               size="sm"
               style={{ flex: 1 }}
-              disabled={!hubOnline || busyKey === "self-test"}
-              loading={busyKey === "self-test"}
-              icon={<Volume2 size={15} color={colors.accentInk} />}
-              onPress={() => void handleSelfTest()}
+              icon={<MessageSquareHeart size={15} color={colors.warmPopInk} />}
+              onPress={onSpeakClick}
             >
-              Thử Hub
+              Nói qua Hub
             </TouchButton>
             <TouchButton
               variant="secondary"

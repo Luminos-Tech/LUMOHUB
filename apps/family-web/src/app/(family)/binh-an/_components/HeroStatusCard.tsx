@@ -4,19 +4,15 @@ import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react";
 import clsx from "clsx";
-import { ElderRead, isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
-import { useFamilyStore } from "@/store/family-store";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
-import { HeroQuickDock } from "@/app/(family)/binh-an/_components/HeroQuickDock";
 import { type DialTone, TelemetryDial } from "@/app/(family)/binh-an/_components/TelemetryDial";
 import { WeeklyConsistencyChart } from "@/app/(family)/binh-an/_components/WeeklyConsistencyChart";
 
 interface HeroStatusCardProps {
   overview: OverviewResponse;
-  elders: ElderRead[];
-  onSpeakClick: () => void;
   onOpenHubSheet: () => void;
   onOpenBandSheet: () => void;
 }
@@ -25,18 +21,12 @@ const BAND_DAILY_STEP_GOAL = 3000;
 
 export function HeroStatusCard({
   overview,
-  elders,
-  onSpeakClick,
   onOpenHubSheet,
   onOpenBandSheet,
 }: HeroStatusCardProps) {
   const nowMs = useNowTick();
   const [weekModalOpen, setWeekModalOpen] = useState(false);
-  const households = useFamilyStore((s) => s.households);
-  const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
 
-
-  const currentHousehold = households.find((h) => h.id === activeHouseholdId);
   const tz = overview.household.timezone;
   const hub = overview.hub;
   const checkin = overview.today_checkin;
@@ -101,10 +91,6 @@ export function HeroStatusCard({
         : !hub.is_charging_ac
           ? "warn"
           : "power";
-
-  const callableElders = elders.filter((e) => Boolean(e.phone?.trim())).slice(0, 2);
-  const neighborPhone = currentHousehold?.neighbor_phone?.trim();
-  const neighborName = currentHousehold?.neighbor_name?.trim() || "hàng xóm";
 
   const heroClass =
     tone === "safe"
@@ -194,18 +180,6 @@ export function HeroStatusCard({
           ) : null}
         </div>
       ) : null}
-
-      <div className="relative z-10">
-        <HeroQuickDock
-          hasHub={Boolean(hub)}
-          hubStale={hubStale}
-          callableElder={callableElders[0]}
-          neighborPhone={neighborPhone}
-          neighborName={neighborName}
-          onSpeakClick={onSpeakClick}
-          onOpenHubSheet={onOpenHubSheet}
-        />
-      </div>
 
       <WeeklyConsistencyChart
         onDark

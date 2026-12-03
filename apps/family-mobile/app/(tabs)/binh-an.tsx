@@ -81,10 +81,6 @@ export default function BinhAnScreen() {
     }
   };
 
-  const currentHh = households.find((h) => h.id === activeHouseholdId);
-  const neighborPhone = currentHh?.neighbor_phone?.trim();
-  const neighborName = currentHh?.neighbor_name?.trim() || "hàng xóm";
-
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar
@@ -139,10 +135,6 @@ export default function BinhAnScreen() {
 
             <HeroStatusCard
               overview={overview}
-              elders={elders}
-              neighborName={neighborName}
-              neighborPhone={neighborPhone}
-              onSpeakClick={() => setSpeakOpen(true)}
               onOpenHubSheet={() => setDeviceSheet("hub")}
               onOpenBandSheet={() => setDeviceSheet("band")}
             />
@@ -157,6 +149,7 @@ export default function BinhAnScreen() {
 
             <DevicesCompanionPanel
               overview={overview}
+              onSpeakClick={() => setSpeakOpen(true)}
               onOpenHubSheet={() => setDeviceSheet("hub")}
               onManageBands={() => setDeviceSheet("band")}
               onHardwareChanged={refreshHardware}

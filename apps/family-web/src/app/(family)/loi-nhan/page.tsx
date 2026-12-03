@@ -23,6 +23,7 @@ export default function LoiNhanPage() {
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
   const overview = useFamilyStore((s) => s.overview);
+  const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
@@ -65,6 +66,7 @@ export default function LoiNhanPage() {
         voices={voices}
         hubOnline={hubOnline}
         hasHub={Boolean(hub)}
+        callableElder={elders.find((e) => Boolean(e.phone?.trim()))}
         onQuickRecordNext={openNextSlot}
       />
 

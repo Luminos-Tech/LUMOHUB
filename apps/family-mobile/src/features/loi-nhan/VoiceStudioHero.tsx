@@ -1,8 +1,9 @@
 import React from "react";
-import { View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { useRouter } from "expo-router";
 import Svg, { Circle } from "react-native-svg";
-import { CheckCircle2, Mic } from "lucide-react-native";
-import { type VoiceRead } from "@lumohub/family-shared";
+import { CheckCircle2, Mic, Phone } from "lucide-react-native";
+import { LUMO_RADIUS, sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -15,6 +16,7 @@ interface VoiceStudioHeroProps {
   voices: VoiceRead[];
   hubOnline: boolean;
   hasHub: boolean;
+  callableElder?: ElderRead;
   onQuickRecordNext: () => void;
 }
 
@@ -25,14 +27,18 @@ export function VoiceStudioHero({
   voices,
   hubOnline,
   hasHub,
+  callableElder,
   onQuickRecordNext,
 }: VoiceStudioHeroProps) {
+  const router = useRouter();
   const { colors } = useLumoTheme();
   const count = voices.length;
   const totalMs = voices.reduce((acc, v) => acc + v.duration_ms, 0);
   const syncedCount = voices.filter((v) => Boolean(v.synced_to_hub_at)).length;
   const progressPct = Math.min(100, (count / 4) * 100);
   const dashOffset = CIRCUMFERENCE * (1 - progressPct / 100);
+  const callHref = callableElder?.phone?.trim() ? sanitizeTelHref(callableElder.phone.trim()) : null;
+  const callLabel = callableElder ? `Gọi ${callableElder.display_name}` : "Gọi Ba Mẹ";
 
   const ringColor =
     count === 4 ? colors.heroSafe : count > 0 ? colors.heroAccent : colors.heroTextSecondary;
@@ -120,6 +126,32 @@ export function VoiceStudioHero({
               : "Thu tiếp"
             : "Nghe lại"}
         </TouchButton>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (callHref) {
+              void Linking.openURL(callHref);
+            } else {
+              router.push("/(tabs)/gia-dinh");
+            }
+          }}
+          style={{
+            minHeight: 38,
+            borderRadius: LUMO_RADIUS.pill,
+            backgroundColor: colors.heroTray,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <Phone size={15} color={colors.heroSafe} />
+          <AppText variant="label" color={colors.heroText} numberOfLines={1} style={{ fontSize: 13 }}>
+            {callLabel}
+          </AppText>
+        </Pressable>
 
         {count > 0 ? (
           <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>

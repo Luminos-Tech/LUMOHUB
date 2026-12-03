@@ -2,23 +2,18 @@ import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
-import { type ElderRead, isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { HeroQuickDock } from "@/features/binh-an/HeroQuickDock";
 import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
 import { formatTimeHHMM } from "@/lib/format";
 
 interface HeroStatusCardProps {
   overview: OverviewResponse;
-  elders: ElderRead[];
-  neighborName: string;
-  neighborPhone?: string;
-  onSpeakClick: () => void;
   onOpenHubSheet?: () => void;
   onOpenBandSheet?: () => void;
 }
@@ -27,10 +22,6 @@ const BAND_DAILY_STEP_GOAL = 3000;
 
 export function HeroStatusCard({
   overview,
-  elders,
-  neighborName,
-  neighborPhone,
-  onSpeakClick,
   onOpenHubSheet,
   onOpenBandSheet,
 }: HeroStatusCardProps) {
@@ -103,8 +94,6 @@ export function HeroStatusCard({
         : !hub.is_charging_ac
           ? "warn"
           : "power";
-
-  const callableElders = elders.filter((e) => Boolean(e.phone?.trim())).slice(0, 2);
 
   return (
     <>
@@ -182,16 +171,6 @@ export function HeroStatusCard({
             ) : null}
           </View>
         ) : null}
-
-        <HeroQuickDock
-          hasHub={Boolean(hub)}
-          hubStale={hubStale}
-          callableElder={callableElders[0]}
-          neighborPhone={neighborPhone}
-          neighborName={neighborName}
-          onSpeakClick={onSpeakClick}
-          onOpenHubSheet={onOpenHubSheet}
-        />
 
         <WeekCheckinStrip
           onDark

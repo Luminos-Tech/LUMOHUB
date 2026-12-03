@@ -127,8 +127,6 @@ export default function BinhAnPage() {
         <div className="min-w-0 lg:col-start-1 lg:col-span-7">
           <HeroStatusCard
             overview={overview}
-            elders={elders}
-            onSpeakClick={() => setSpeakOpen(true)}
             onOpenHubSheet={() => setDeviceSheet("hub")}
             onOpenBandSheet={() => setDeviceSheet("band")}
           />
@@ -137,6 +135,7 @@ export default function BinhAnPage() {
         <div className="min-w-0 lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-4">
           <DevicesCompanionPanel
             overview={overview}
+            onSpeakClick={() => setSpeakOpen(true)}
             onOpenHubSheet={() => setDeviceSheet("hub")}
             onManageBands={() => setDeviceSheet("band")}
             onHardwareChanged={refreshHardware}

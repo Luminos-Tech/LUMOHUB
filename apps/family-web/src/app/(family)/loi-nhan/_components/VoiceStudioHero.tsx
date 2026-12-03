@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Mic, Radio } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Mic, Phone, Radio } from "lucide-react";
 import clsx from "clsx";
-import type { VoiceRead } from "@lumohub/family-shared";
+import { sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { formatDurationSec } from "@/lib/format";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -13,6 +14,7 @@ interface VoiceStudioHeroProps {
   voices: VoiceRead[];
   hubOnline: boolean;
   hasHub: boolean;
+  callableElder?: ElderRead;
   onQuickRecordNext: () => void;
 }
 
@@ -23,6 +25,7 @@ export function VoiceStudioHero({
   voices,
   hubOnline,
   hasHub,
+  callableElder,
   onQuickRecordNext,
 }: VoiceStudioHeroProps) {
   const count = voices.length;
@@ -30,6 +33,8 @@ export function VoiceStudioHero({
   const syncedCount = voices.filter((v) => Boolean(v.synced_to_hub_at)).length;
   const progressPct = Math.min(100, (count / 4) * 100);
   const dashOffset = CIRCUMFERENCE * (1 - progressPct / 100);
+  const callHref = callableElder?.phone?.trim() ? sanitizeTelHref(callableElder.phone.trim()) : null;
+  const callLabel = callableElder ? `Gọi ${callableElder.display_name}` : "Gọi Ba Mẹ";
 
   const progressRing = (
     <div
@@ -119,6 +124,23 @@ export function VoiceStudioHero({
               </>
             )}
           </TouchButton>
+          {callHref ? (
+            <a
+              href={callHref}
+              className="lumo-pressable min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full bg-hero-tray px-4 py-2 text-sm font-semibold text-hero-text hover:opacity-90 whitespace-nowrap"
+            >
+              <Phone aria-hidden="true" className="h-4 w-4 text-hero-safe shrink-0" />
+              <span>{callLabel}</span>
+            </a>
+          ) : (
+            <Link
+              href="/gia-dinh"
+              className="lumo-pressable min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full bg-hero-tray px-4 py-2 text-sm font-semibold text-hero-text hover:opacity-90 whitespace-nowrap"
+            >
+              <Phone aria-hidden="true" className="h-4 w-4 text-hero-safe shrink-0" />
+              <span>{callLabel}</span>
+            </Link>
+          )}
           {count > 0 ? (
             <span className="text-xs font-semibold text-hero-subtext tabular-nums">
               Đồng bộ {syncedCount}/{count}
