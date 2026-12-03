@@ -14,7 +14,7 @@
   --color-surface-elevated-rgb: 240 246 255;
 
   --color-border: rgba(23, 37, 84, 0.12);
-  --color-border-strong: rgba(37, 88, 217, 0.30);
+  --color-border-strong: rgba(30, 116, 220, 0.28);
 
   --color-text: #0F1D44;
   --color-text-rgb: 15 29 68;
@@ -23,17 +23,17 @@
   --color-text-muted: #4B6294;
   --color-text-muted-rgb: 75 98 148;
 
-  --color-accent: #2558D9;
-  --color-accent-rgb: 37 88 217;
-  --color-accent-hover: #1D47B8;
+  --color-accent: #1E74DC;
+  --color-accent-rgb: 30 116 220;
+  --color-accent-hover: #175EBA;
   --color-accent-soft: #CBE1FF;
   --color-accent-soft-rgb: 203 225 255;
   --color-on-accent: #FFFFFF;
   --color-on-accent-rgb: 255 255 255;
-  --color-accent-bright: #3B82F6;
-  --color-accent-sky: #60A5FA;
-  --color-accent-ink: #1D47B8;
-  --color-accent-ink-rgb: 29 71 184;
+  --color-accent-bright: #3B95F6;
+  --color-accent-sky: #6CB8FF;
+  --color-accent-ink: #175EBA;
+  --color-accent-ink-rgb: 23 94 186;
 
   --color-safe: #059669;
   --color-safe-rgb: 5 150 105;
@@ -73,22 +73,22 @@
   --color-plum-ink: #5B21B6;
   --color-plum-ink-rgb: 91 33 182;
 
-  --color-hero-surface: #1E49C6;
-  --color-hero-offline: #2D4A82;
-  --color-hero-tray: #16389E;
+  --color-hero-surface: #1A75D6;
+  --color-hero-offline: #3F74AD;
+  --color-hero-tray: #1560B8;
   --color-hero-text: #FFFFFF;
-  --color-hero-subtext: #E0ECFF;
-  --color-hero-safe: #5EFFC4;
-  --color-hero-accent: #B8E1FF;
-  --color-hero-power: #67F3FF;
-  --color-hero-warn: #FFE066;
-  --color-hero-danger: #FFC2CD;
-  --color-hero-track: #3A67DE;
+  --color-hero-subtext: #F2F8FF;
+  --color-hero-safe: #86FFD0;
+  --color-hero-accent: #E0F2FF;
+  --color-hero-power: #A3FBFF;
+  --color-hero-warn: #FFEC80;
+  --color-hero-danger: #FFD6E0;
+  --color-hero-track: #5AA8F5;
 
-  --color-nav-dock: #1A42B5;
-  --color-nav-dock-active: #2E5FE6;
+  --color-nav-dock: #1B6EC9;
+  --color-nav-dock-active: #318DF2;
   --color-nav-dock-fg: #FFFFFF;
-  --color-nav-dock-muted: #CFE4FF;
+  --color-nav-dock-muted: #E5F2FF;
 
   --color-offline: #475569;
   --color-offline-rgb: 71 85 105;
@@ -99,7 +99,7 @@
 
   --color-nav-bg: rgba(244, 248, 255, 0.90);
   --color-backdrop: rgba(15, 23, 42, 0.48);
-  --color-hero-glow: rgba(30, 80, 207, 0.08);
+  --color-hero-glow: rgba(30, 116, 220, 0.08);
 
   --radius-hero: 30px;
   --radius-card: 26px;
@@ -108,7 +108,7 @@
   --radius-pill: 9999px;
 
   --shadow-card: 0 1px 3px rgba(15, 29, 68, 0.06), 0 10px 24px -14px rgba(15, 29, 68, 0.16);
-  --shadow-card-hover: 0 2px 6px rgba(15, 29, 68, 0.08), 0 16px 32px -12px rgba(30, 80, 207, 0.22);
+  --shadow-card-hover: 0 2px 6px rgba(15, 29, 68, 0.08), 0 16px 32px -12px rgba(30, 116, 220, 0.20);
 
   --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-swift: cubic-bezier(0.77, 0, 0.175, 1);
@@ -138,17 +138,17 @@
   --color-text-muted: #8FA6CA;
   --color-text-muted-rgb: 143 166 202;
 
-  --color-accent: #2563EB;
-  --color-accent-rgb: 37 99 235;
-  --color-accent-hover: #3B82F6;
+  --color-accent: #2B82EB;
+  --color-accent-rgb: 43 130 235;
+  --color-accent-hover: #489BF8;
   --color-accent-soft: rgba(59, 130, 246, 0.24);
   --color-accent-soft-rgb: 25 51 99;
   --color-on-accent: #FFFFFF;
   --color-on-accent-rgb: 255 255 255;
-  --color-accent-bright: #60A5FA;
-  --color-accent-sky: #7CB9FF;
-  --color-accent-ink: #7CB9FF;
-  --color-accent-ink-rgb: 124 185 255;
+  --color-accent-bright: #60B0FF;
+  --color-accent-sky: #8CC8FF;
+  --color-accent-ink: #8CC8FF;
+  --color-accent-ink-rgb: 140 200 255;
 
   --color-safe: #10B981;
   --color-safe-rgb: 16 185 129;
@@ -188,22 +188,22 @@
   --color-plum-ink: #DDD6FE;
   --color-plum-ink-rgb: 221 214 254;
 
-  --color-hero-surface: #1B3F9E;
-  --color-hero-offline: #243A66;
-  --color-hero-tray: #14307D;
+  --color-hero-surface: #1963BE;
+  --color-hero-offline: #2E5B8E;
+  --color-hero-tray: #144F99;
   --color-hero-text: #FFFFFF;
-  --color-hero-subtext: #DCEBFF;
-  --color-hero-safe: #5EFFC4;
-  --color-hero-accent: #B8E1FF;
-  --color-hero-power: #67F3FF;
-  --color-hero-warn: #FFE066;
-  --color-hero-danger: #FFC2CD;
-  --color-hero-track: #2F58C4;
+  --color-hero-subtext: #EBF5FF;
+  --color-hero-safe: #86FFD0;
+  --color-hero-accent: #E0F2FF;
+  --color-hero-power: #A3FBFF;
+  --color-hero-warn: #FFEC80;
+  --color-hero-danger: #FFD6E0;
+  --color-hero-track: #3E84D6;
 
-  --color-nav-dock: #16358A;
-  --color-nav-dock-active: #2853C8;
+  --color-nav-dock: #175AB0;
+  --color-nav-dock-active: #2B7FE0;
   --color-nav-dock-fg: #FFFFFF;
-  --color-nav-dock-muted: #C2D9FF;
+  --color-nav-dock-muted: #DCEEFF;
 
   --color-offline: #94A3B8;
   --color-offline-rgb: 148 163 184;
@@ -301,7 +301,7 @@ textarea {
 
 .lumo-brand-bar {
   height: 2px;
-  background: linear-gradient(90deg, #1E3FA3 0%, #2558D9 45%, #3B82F6 78%, #BAE0FD 100%);
+  background: linear-gradient(90deg, #1557A8 0%, #1E74DC 45%, #3B95F6 78%, #BAE0FD 100%);
 }
 
 .lumo-hero-ambient {
@@ -330,48 +330,48 @@ textarea {
 
 .lumo-hero-dark {
   background-color: var(--color-hero-surface);
-  background-image: linear-gradient(135deg, #193EB3 0%, #2558D9 58%, #3470F2 100%);
+  background-image: linear-gradient(135deg, #1A75D6 0%, #2D8CF0 56%, #56B0FA 100%);
   color: var(--color-hero-text);
   border-radius: var(--radius-hero);
-  border: 1px solid rgba(196, 231, 255, 0.24);
-  box-shadow: 0 18px 36px -14px rgba(37, 88, 217, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 18px 36px -14px rgba(30, 116, 220, 0.34);
 }
 
 .lumo-hero-dark-safe {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(94, 255, 196, 0.22), transparent 60%), linear-gradient(135deg, #193EB3 0%, #2558D9 58%, #3470F2 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(134, 255, 208, 0.24), transparent 60%), linear-gradient(135deg, #1A75D6 0%, #2D8CF0 56%, #56B0FA 100%);
 }
 
 .lumo-hero-dark-warn {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 224, 102, 0.22), transparent 60%), linear-gradient(135deg, #193EB3 0%, #2558D9 58%, #3470F2 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 236, 128, 0.24), transparent 60%), linear-gradient(135deg, #1A75D6 0%, #2D8CF0 56%, #56B0FA 100%);
 }
 
 .lumo-hero-dark-danger {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 113, 133, 0.26), transparent 60%), linear-gradient(135deg, #193EB3 0%, #2558D9 58%, #3470F2 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 160, 180, 0.28), transparent 60%), linear-gradient(135deg, #1A75D6 0%, #2D8CF0 56%, #56B0FA 100%);
 }
 
 .lumo-hero-dark-offline {
   background-color: var(--color-hero-offline);
-  background-image: linear-gradient(135deg, #274073 0%, #33538F 100%);
+  background-image: linear-gradient(135deg, #3F74AD 0%, #568CC4 58%, #6FA5DA 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark {
-  background-image: linear-gradient(135deg, #14328A 0%, #1E49C6 60%, #285CE0 100%);
+  background-image: linear-gradient(135deg, #1963BE 0%, #267AE0 58%, #3F95F5 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark-safe {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(94, 255, 196, 0.18), transparent 60%), linear-gradient(135deg, #14328A 0%, #1E49C6 60%, #285CE0 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(134, 255, 208, 0.20), transparent 60%), linear-gradient(135deg, #1963BE 0%, #267AE0 58%, #3F95F5 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark-warn {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 224, 102, 0.18), transparent 60%), linear-gradient(135deg, #14328A 0%, #1E49C6 60%, #285CE0 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 236, 128, 0.20), transparent 60%), linear-gradient(135deg, #1963BE 0%, #267AE0 58%, #3F95F5 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark-danger {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 113, 133, 0.22), transparent 60%), linear-gradient(135deg, #14328A 0%, #1E49C6 60%, #285CE0 100%);
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 160, 180, 0.24), transparent 60%), linear-gradient(135deg, #1963BE 0%, #267AE0 58%, #3F95F5 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark-offline {
-  background-image: linear-gradient(135deg, #1E325C 0%, #294378 100%);
+  background-image: linear-gradient(135deg, #2E5B8E 0%, #3E70A6 100%);
 }
 
 .lumo-card {
