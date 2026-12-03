@@ -15,6 +15,7 @@ interface TelemetryDialProps {
   progressPct: number | null;
   tone: DialTone;
   ariaLabel: string;
+  onDark?: boolean;
   onPress?: () => void;
 }
 
@@ -29,6 +30,7 @@ export function TelemetryDial({
   progressPct,
   tone,
   ariaLabel,
+  onDark = false,
   onPress,
 }: TelemetryDialProps) {
   const { colors } = useLumoTheme();
@@ -41,8 +43,19 @@ export function TelemetryDial({
   const dashOffset =
     isOffline ? 0 : progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
 
-  const toneColor =
-    tone === "safe"
+  const toneColor = onDark
+    ? tone === "safe"
+      ? colors.heroSafe
+      : tone === "accent"
+        ? colors.heroAccent
+        : tone === "power"
+          ? colors.heroPower
+          : tone === "warn"
+            ? colors.heroWarn
+            : tone === "danger"
+              ? colors.heroDanger
+              : colors.heroTextSecondary
+    : tone === "safe"
       ? colors.safeInk
       : tone === "accent"
         ? colors.accentInk
@@ -54,11 +67,17 @@ export function TelemetryDial({
               ? colors.dangerInk
               : colors.offline;
 
+  const trackColor = onDark ? colors.heroTrack : colors.bgMuted;
+  const offlineRingColor = onDark ? colors.heroTextSecondary : colors.borderStrong;
+  const titleColor = onDark ? colors.heroText : colors.text;
+  const unitColor = onDark ? colors.heroTextSecondary : colors.textSecondary;
+  const mutedValueColor = onDark ? colors.heroTextSecondary : colors.textMuted;
+
   const body = (
     <>
       <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}>
         <Svg width={72} height={72} viewBox="0 0 78 78">
-          <Circle cx={39} cy={39} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={6.5} />
+          <Circle cx={39} cy={39} r={RADIUS} fill="none" stroke={trackColor} strokeWidth={6.5} />
           <Circle
             cx={39}
             cy={39}
@@ -67,8 +86,8 @@ export function TelemetryDial({
             originX={39}
             originY={39}
             fill="none"
-            stroke={isOffline ? colors.borderStrong : toneColor}
-            strokeOpacity={isOffline ? 0.85 : 1}
+            stroke={isOffline ? offlineRingColor : toneColor}
+            strokeOpacity={isOffline ? (onDark ? 0.6 : 0.85) : 1}
             strokeWidth={6.5}
             strokeLinecap={isOffline ? "butt" : "round"}
             strokeDasharray={isOffline ? "5 5" : CIRCUMFERENCE}
@@ -86,7 +105,7 @@ export function TelemetryDial({
         >
           <AppText
             variant="num"
-            color={isOffline || progressPct === null ? colors.textMuted : toneColor}
+            color={isOffline || progressPct === null ? mutedValueColor : toneColor}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
             numberOfLines={1}
@@ -94,7 +113,7 @@ export function TelemetryDial({
               fontSize: 13,
               lineHeight: 16,
               textAlign: "center",
-              opacity: isOffline || progressPct === null ? 0.75 : 1,
+              opacity: isOffline || progressPct === null ? (onDark ? 0.8 : 0.72) : 1,
             }}
           >
             {valueText}
@@ -103,7 +122,7 @@ export function TelemetryDial({
             <AppText
               variant="caption"
               numberOfLines={1}
-              color={colors.textSecondary}
+              color={unitColor}
               style={{ fontSize: 9.5, lineHeight: 13, textAlign: "center" }}
             >
               {unit}
@@ -115,6 +134,7 @@ export function TelemetryDial({
       <View style={{ alignItems: "center", gap: 3, width: "100%" }}>
         <AppText
           variant="label"
+          color={titleColor}
           numberOfLines={2}
           style={{ fontSize: 12, lineHeight: 16, textAlign: "center" }}
         >

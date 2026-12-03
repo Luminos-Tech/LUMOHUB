@@ -15,6 +15,7 @@ import { type BinhAnDeviceSheet, DeviceControlModals } from "@/features/binh-an/
 import { DevicesCompanionPanel } from "@/features/binh-an/DevicesCompanionPanel";
 import { HeroStatusCard } from "@/features/binh-an/HeroStatusCard";
 import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
+import { QuickShortcutsStrip } from "@/features/binh-an/QuickShortcutsStrip";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
@@ -92,7 +93,7 @@ export default function BinhAnScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
@@ -112,7 +113,7 @@ export default function BinhAnScreen() {
             retrying={loadingOverview}
           />
         ) : (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 12 }}>
             {overview.hub ? (
               <NearFieldBandBanner
                 hubId={overview.hub.id}
@@ -146,6 +147,14 @@ export default function BinhAnScreen() {
               onOpenBandSheet={() => setDeviceSheet("band")}
             />
 
+            <QuickShortcutsStrip
+              voicesCount={voices.length}
+              enabledSchedules={schedules.filter((s) => s.is_enabled).length}
+              bandsCount={overview.bands.length}
+              eldersCount={elders.length}
+              onOpenBandSheet={() => setDeviceSheet("band")}
+            />
+
             <DevicesCompanionPanel
               overview={overview}
               onOpenHubSheet={() => setDeviceSheet("hub")}
@@ -158,13 +167,13 @@ export default function BinhAnScreen() {
             <SurfaceCard style={{ padding: 15, gap: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Mic size={18} color={colors.accentInk} />
+                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Mic size={16} color={colors.warmInk} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="label" numberOfLines={1}>Lời nhắn giọng nói</AppText>
+                    <AppText variant="label" numberOfLines={1}>Lời nhắn ({voices.length}/4)</AppText>
                     <AppText variant="caption" color={colors.textSecondary}>
-                      {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Chưa có bản thu nào"}
+                      {voices.length > 0 ? "Bấm để phát nhanh" : "Chưa có bản thu"}
                     </AppText>
                   </View>
                 </View>
@@ -175,8 +184,8 @@ export default function BinhAnScreen() {
                   onPress={() => router.push("/(tabs)/loi-nhan")}
                   style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
                 >
-                  <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
-                  <ChevronRight size={15} color={colors.accentInk} />
+                  <AppText variant="label" color={colors.warmInk} style={{ fontSize: 13 }}>Quản lý</AppText>
+                  <ChevronRight size={15} color={colors.warmInk} />
                 </Pressable>
               </View>
 
@@ -195,14 +204,14 @@ export default function BinhAnScreen() {
                         alignItems: "center",
                         gap: 6,
                         borderRadius: LUMO_RADIUS.pill,
-                        backgroundColor: colors.bgMuted,
+                        backgroundColor: colors.warmSoft,
                         paddingHorizontal: 12,
                         paddingVertical: 6,
                         opacity: quickBusyId !== null && quickBusyId !== v.id ? 0.55 : 1,
                       }}
                     >
-                      <Volume2 size={14} color={colors.accentInk} />
-                      <AppText variant="caption" numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", color: colors.text, flexShrink: 1 }}>
+                      <Volume2 size={14} color={colors.warmInk} />
+                      <AppText variant="caption" numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", color: colors.warmInk, flexShrink: 1 }}>
                         {quickBusyId === v.id ? "Đang gửi..." : v.title}
                       </AppText>
                     </Pressable>

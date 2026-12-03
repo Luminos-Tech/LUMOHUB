@@ -19,8 +19,8 @@ function getTypeStyle(type: ScheduleType): { icon: React.ReactNode; dotClass: st
   switch (type) {
     case "morning_greeting":
       return {
-        icon: <Sun aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink" />,
-        dotClass: "bg-warn-soft",
+        icon: <Sun aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink" />,
+        dotClass: "bg-warm-soft",
       };
     case "medicine":
       return {
@@ -34,8 +34,8 @@ function getTypeStyle(type: ScheduleType): { icon: React.ReactNode; dotClass: st
       };
     case "evening_care":
       return {
-        icon: <Moon aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />,
-        dotClass: "bg-accent-soft",
+        icon: <Moon aria-hidden="true" className="h-3.5 w-3.5 text-plum-ink" />,
+        dotClass: "bg-plum-soft",
       };
     default:
       return {

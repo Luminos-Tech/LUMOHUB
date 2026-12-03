@@ -76,7 +76,7 @@ export default function GiaDinhScreen() {
       <MobileTopBar title="Gia đình" subtitle="Hồ sơ, liên hệ & nhật ký" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }

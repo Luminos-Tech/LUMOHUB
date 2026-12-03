@@ -144,7 +144,7 @@ export default function QuetMaScreen() {
   const cameraActive = screenFocused && !bleVisible && mobileMode === "camera" && !scanned;
 
   const content = (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}>
       <OfflineDegradedBanner />
 
       {loadingBootstrap ? (

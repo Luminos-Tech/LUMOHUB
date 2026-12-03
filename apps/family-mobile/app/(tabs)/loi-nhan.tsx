@@ -56,7 +56,7 @@ export default function LoiNhanScreen() {
       <MobileTopBar title="Lời nhắn" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 10 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }

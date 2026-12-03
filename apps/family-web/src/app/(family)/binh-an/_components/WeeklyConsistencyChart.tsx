@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 interface WeeklyConsistencyChartProps {
   weekDots: WeekDot[];
   timezone: string;
+  onDark?: boolean;
   modalOpen?: boolean;
   onModalOpenChange?: (open: boolean) => void;
 }
@@ -19,6 +20,7 @@ interface WeeklyConsistencyChartProps {
 export function WeeklyConsistencyChart({
   weekDots,
   timezone,
+  onDark = false,
   modalOpen,
   onModalOpenChange,
 }: WeeklyConsistencyChartProps) {
@@ -42,20 +44,28 @@ export function WeeklyConsistencyChart({
 
   return (
     <>
-      <div className="pt-3 border-t border-border space-y-2.5">
+      <div className={clsx("pt-3 border-t space-y-2.5", onDark ? "border-hero-track" : "border-border")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs sm:text-sm font-semibold text-ink-secondary truncate">
+            <span className={clsx("text-xs sm:text-sm font-semibold truncate", onDark ? "text-hero-subtext" : "text-ink-secondary")}>
               Nhịp điểm danh 7 ngày
             </span>
-            <span className="rounded-full bg-safe-soft px-2 py-0.5 text-[11px] font-bold text-safe-ink tabular-nums shrink-0">
+            <span
+              className={clsx(
+                "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums shrink-0",
+                onDark ? "bg-hero-tray text-hero-safe" : "bg-safe-soft text-safe-ink"
+              )}
+            >
               {checkedCount}/{weekDots.length} ngày
             </span>
           </div>
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="min-h-[36px] shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-semibold text-accent-ink hover:bg-bg-muted"
+            className={clsx(
+              "min-h-[36px] shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-semibold",
+              onDark ? "text-hero-accent hover:bg-hero-tray" : "text-accent-ink hover:bg-bg-muted"
+            )}
           >
             <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             <span>Chi tiết</span>
@@ -74,14 +84,26 @@ export function WeeklyConsistencyChart({
                   dot.checked_in ? "Đã điểm danh" : "Chưa ghi nhận"
                 }`}
                 className={clsx(
-                  "lumo-pressable min-h-[54px] rounded-subcard py-1.5 px-1 flex flex-col items-center justify-center gap-1.5 transition-colors hover:bg-bg-muted/70",
-                  isToday && "bg-accent-soft"
+                  "lumo-pressable min-h-[54px] rounded-subcard py-1.5 px-1 flex flex-col items-center justify-center gap-1.5 transition-colors",
+                  isToday
+                    ? onDark
+                      ? "bg-hero-tray"
+                      : "bg-accent-soft"
+                    : onDark
+                      ? "hover:bg-hero-tray/65"
+                      : "hover:bg-bg-muted/70"
                 )}
               >
                 <span
                   className={clsx(
                     "text-[11px] leading-none",
-                    isToday ? "font-bold text-accent-ink" : "font-semibold text-ink-muted"
+                    isToday
+                      ? onDark
+                        ? "font-bold text-hero-text"
+                        : "font-bold text-accent-ink"
+                      : onDark
+                        ? "font-semibold text-hero-subtext"
+                        : "font-semibold text-ink-muted"
                   )}
                 >
                   {getShortWeekdayVi(dot.date)}
@@ -90,13 +112,19 @@ export function WeeklyConsistencyChart({
                   aria-hidden="true"
                   className={clsx(
                     "h-6 w-6 rounded-full flex items-center justify-center transition-colors",
-                    dot.checked_in ? "bg-safe text-on-accent" : "bg-bg-muted"
+                    dot.checked_in
+                      ? onDark
+                        ? "bg-hero-safe text-warm-pop-ink"
+                        : "bg-safe text-on-accent"
+                      : onDark
+                        ? "bg-hero-track"
+                        : "bg-bg-muted"
                   )}
                 >
                   {dot.checked_in ? (
                     <Check aria-hidden="true" className="h-3.5 w-3.5 stroke-[3]" />
                   ) : (
-                    <span className="h-2 w-2 rounded-full bg-ink-muted" />
+                    <span className={clsx("h-2 w-2 rounded-full", onDark ? "bg-hero-subtext/55" : "bg-ink-muted")} />
                   )}
                 </span>
               </button>

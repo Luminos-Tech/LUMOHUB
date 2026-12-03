@@ -13,6 +13,7 @@ interface WeekCheckinStripProps {
   weekDots: WeekDot[];
   checkedDays: number;
   timezone: string;
+  onDark?: boolean;
   showModal: boolean;
   setShowModal: (open: boolean) => void;
 }
@@ -21,6 +22,7 @@ export function WeekCheckinStrip({
   weekDots,
   checkedDays,
   timezone,
+  onDark = false,
   showModal,
   setShowModal,
 }: WeekCheckinStripProps) {
@@ -30,14 +32,14 @@ export function WeekCheckinStrip({
 
   return (
     <>
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: onDark ? colors.heroTrack : colors.border, paddingTop: 12, gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            <AppText variant="label" color={colors.textSecondary} style={{ fontSize: 13 }}>
+            <AppText variant="label" color={onDark ? colors.heroTextSecondary : colors.textSecondary} style={{ fontSize: 13 }}>
               Nhịp điểm danh 7 ngày
             </AppText>
-            <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.safeSoft, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <AppText variant="caption" color={colors.safeInk} style={{ fontFamily: "Manrope_700Bold" }}>
+            <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: onDark ? colors.heroTray : colors.safeSoft, paddingHorizontal: 8, paddingVertical: 2 }}>
+              <AppText variant="caption" color={onDark ? colors.heroSafe : colors.safeInk} style={{ fontFamily: "Manrope_700Bold" }}>
                 {checkedDays}/{weekDots.length} ngày
               </AppText>
             </View>
@@ -49,8 +51,8 @@ export function WeekCheckinStrip({
             onPress={() => setShowModal(true)}
             style={{ minHeight: 36, paddingHorizontal: 8, borderRadius: LUMO_RADIUS.button, flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0 }}
           >
-            <CalendarDays size={14} color={colors.accentInk} />
-            <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>
+            <CalendarDays size={14} color={onDark ? colors.heroAccent : colors.accentInk} />
+            <AppText variant="label" color={onDark ? colors.heroAccent : colors.accentInk} style={{ fontSize: 13 }}>
               Chi tiết
             </AppText>
           </Pressable>
@@ -69,14 +71,18 @@ export function WeekCheckinStrip({
                   flex: 1,
                   minHeight: 54,
                   borderRadius: LUMO_RADIUS.subcard,
-                  backgroundColor: isToday ? colors.accentSoft : "transparent",
+                  backgroundColor: isToday ? (onDark ? colors.heroTray : colors.accentSoft) : "transparent",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 6,
                   paddingVertical: 6,
                 }}
               >
-                <AppText variant="caption" color={isToday ? colors.accentInk : colors.textMuted} style={isToday ? { fontFamily: "BeVietnamPro_700Bold" } : undefined}>
+                <AppText
+                  variant="caption"
+                  color={isToday ? (onDark ? colors.heroText : colors.accentInk) : onDark ? colors.heroTextSecondary : colors.textMuted}
+                  style={isToday ? { fontFamily: "BeVietnamPro_700Bold" } : undefined}
+                >
                   {getShortWeekdayVi(dot.date)}
                 </AppText>
                 <View
@@ -84,15 +90,21 @@ export function WeekCheckinStrip({
                     width: 24,
                     height: 24,
                     borderRadius: LUMO_RADIUS.pill,
-                    backgroundColor: dot.checked_in ? colors.safe : colors.bgMuted,
+                    backgroundColor: dot.checked_in
+                      ? onDark
+                        ? colors.heroSafe
+                        : colors.safe
+                      : onDark
+                        ? colors.heroTrack
+                        : colors.bgMuted,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
                   {dot.checked_in ? (
-                    <Check size={13} color={colors.onAccent} strokeWidth={3} />
+                    <Check size={13} color={onDark ? colors.warmPopInk : colors.onAccent} strokeWidth={3} />
                   ) : (
-                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.textMuted }} />
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: onDark ? colors.heroTextSecondary : colors.textMuted, opacity: onDark ? 0.55 : 1 }} />
                   )}
                 </View>
               </Pressable>

@@ -13,7 +13,7 @@ import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-export type TouchButtonVariant = "primary" | "secondary" | "danger" | "safe" | "ghost";
+export type TouchButtonVariant = "primary" | "warm" | "secondary" | "danger" | "safe" | "ghost";
 export type TouchButtonSize = "sm" | "md" | "lg";
 
 interface TouchButtonProps {
@@ -21,6 +21,7 @@ interface TouchButtonProps {
   onPress: () => void;
   variant?: TouchButtonVariant;
   size?: TouchButtonSize;
+  pill?: boolean;
   fullWidth?: boolean;
   loading?: boolean;
   disabled?: boolean;
@@ -53,6 +54,7 @@ export function TouchButton({
   onPress,
   variant = "primary",
   size = "md",
+  pill,
   fullWidth = false,
   loading = false,
   disabled = false,
@@ -64,20 +66,23 @@ export function TouchButton({
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
 
+  const usePill = pill ?? (variant === "primary" || variant === "warm" || variant === "safe" || variant === "danger");
   const palette =
     variant === "primary"
       ? { bg: colors.accent, fg: colors.onAccent, border: "transparent" }
-      : variant === "danger"
-        ? { bg: colors.danger, fg: colors.onAccent, border: "transparent" }
-        : variant === "safe"
-          ? { bg: colors.safe, fg: colors.onAccent, border: "transparent" }
-          : variant === "ghost"
-            ? { bg: "transparent", fg: colors.textSecondary, border: "transparent" }
-            : { bg: colors.bgMuted, fg: colors.text, border: "transparent" };
+      : variant === "warm"
+        ? { bg: colors.warmPop, fg: colors.warmPopInk, border: "transparent" }
+        : variant === "danger"
+          ? { bg: colors.danger, fg: colors.onAccent, border: "transparent" }
+          : variant === "safe"
+            ? { bg: colors.safe, fg: colors.onAccent, border: "transparent" }
+            : variant === "ghost"
+              ? { bg: "transparent", fg: colors.textSecondary, border: "transparent" }
+              : { bg: colors.bgMuted, fg: colors.text, border: "transparent" };
 
   const minHeight = size === "sm" ? 40 : size === "lg" ? 52 : LUMO_TOUCH_TARGETS.min;
   const hitSlop = size === "sm" ? 4 : undefined;
-  const paddingHorizontal = size === "sm" ? 12 : size === "lg" ? 18 : 14;
+  const paddingHorizontal = size === "sm" ? 13 : size === "lg" ? 20 : 16;
   const paddingVertical = size === "sm" ? 7 : size === "lg" ? 11 : 9;
   const labelFontSize = size === "sm" ? 13.5 : size === "lg" ? 15 : 14;
   const isDisabled = disabled || loading;
@@ -118,7 +123,7 @@ export function TouchButton({
         {
           minHeight,
           minWidth: LUMO_TOUCH_TARGETS.min,
-          borderRadius: LUMO_RADIUS.button,
+          borderRadius: usePill ? LUMO_RADIUS.pill : LUMO_RADIUS.button,
           backgroundColor: palette.bg,
           borderColor: palette.border,
           borderWidth: resolvedBorderWidth,

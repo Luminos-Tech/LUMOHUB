@@ -32,11 +32,11 @@ export function VoiceSlotCard({
   const [quietConfirm, setQuietConfirm] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
-  const slotVisual: Record<VoiceSlot, { bg: string; icon: React.ReactNode }> = {
-    greeting: { bg: colors.warnSoft, icon: <Sun size={16} color={colors.warnInk} /> },
-    health: { bg: colors.safeSoft, icon: <HeartPulse size={16} color={colors.safeInk} /> },
-    checkin: { bg: colors.accentSoft, icon: <HandHeart size={16} color={colors.accentInk} /> },
-    medicine: { bg: colors.dangerSoft, icon: <Pill size={16} color={colors.dangerInk} /> },
+  const slotVisual: Record<VoiceSlot, { bg: string; wave: string; icon: React.ReactNode }> = {
+    greeting: { bg: colors.warmSoft, wave: colors.warm, icon: <Sun size={16} color={colors.warmInk} /> },
+    health: { bg: colors.safeSoft, wave: colors.safe, icon: <HeartPulse size={16} color={colors.safeInk} /> },
+    checkin: { bg: colors.accentSoft, wave: colors.accent, icon: <HandHeart size={16} color={colors.accentInk} /> },
+    medicine: { bg: colors.dangerSoft, wave: colors.danger, icon: <Pill size={16} color={colors.dangerInk} /> },
   };
 
   const handleQuickPlay = async (overrideQuietHours: boolean) => {
@@ -118,7 +118,7 @@ export function VoiceSlotCard({
                   flex: 1,
                   height: `${pct}%`,
                   borderRadius: 4,
-                  backgroundColor: busy ? colors.accentInk : colors.accent,
+                  backgroundColor: slotVisual[slot.slot_key].wave,
                   opacity: busy ? 1 : 0.65,
                 }}
               />
@@ -173,6 +173,7 @@ export function VoiceSlotCard({
             Phát về Hub
           </TouchButton>
           <TouchButton
+            pill
             variant="secondary"
             size="sm"
             style={{ flex: 1 }}
@@ -184,6 +185,7 @@ export function VoiceSlotCard({
         </View>
       ) : (
         <TouchButton
+          pill
           variant="secondary"
           size="sm"
           fullWidth

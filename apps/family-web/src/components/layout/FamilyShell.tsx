@@ -14,6 +14,7 @@ import { FamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
+import { FloatingBottomNav } from "@/components/layout/FloatingBottomNav";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
@@ -111,7 +112,7 @@ export function FamilyShell({
             </span>
           </Link>
 
-          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-0.5 lg:gap-1 shrink-0">
+          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full bg-bg-muted/80 p-1 shrink-0">
             {FAMILY_TABS.map((tab) => {
               const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
               const Icon = tab.icon;
@@ -122,9 +123,9 @@ export function FamilyShell({
                     href={tab.href}
                     aria-label="Quét mã ghép nối thiết bị"
                     className={clsx(
-                      "lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-full px-3 lg:px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
+                      "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 lg:px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
                       active
-                        ? "bg-accent-hover text-on-accent ring-2 ring-accent/30"
+                        ? "bg-warm-pop text-warm-pop-ink"
                         : "bg-accent text-on-accent hover:bg-accent-hover"
                     )}
                   >
@@ -138,15 +139,15 @@ export function FamilyShell({
                   key={tab.href}
                   href={tab.href}
                   className={clsx(
-                    "relative lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
-                    active ? "text-accent-ink" : "text-ink-secondary hover:bg-bg-muted/70 hover:text-ink"
+                    "relative lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
+                    active ? "text-hero-text" : "text-ink-secondary hover:bg-surface/65 hover:text-ink"
                   )}
                 >
                   {active ? (
                     <motion.span
                       layoutId="desktop-nav-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-btn bg-accent-soft -z-10"
+                      className="absolute inset-0 rounded-full bg-hero-surface -z-10"
                     />
                   ) : null}
                   <Icon aria-hidden="true" className="hidden lg:inline h-4 w-4 shrink-0" />
@@ -230,64 +231,12 @@ export function FamilyShell({
         </div>
       </header>
 
-      <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-24 md:pb-12 space-y-4">
+      <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12 space-y-4">
         <OfflineDegradedBanner suppressHubOffline={pathname === "/binh-an"} />
         {children}
       </main>
 
-      <nav
-        aria-label="Thanh điều hướng 5 mục gia đình"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border lumo-nav-glass pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-5 h-[64px] max-w-lg mx-auto">
-          {FAMILY_TABS.map((tab) => {
-            const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-            const Icon = tab.icon;
-            if (tab.isCenterAction) {
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  aria-label="Quét mã ghép nối thiết bị"
-                  className="lumo-pressable min-h-[44px] flex flex-col items-center justify-end pb-1.5 px-1 text-[11px] font-semibold leading-tight"
-                >
-                  <span
-                    className={clsx(
-                      "-mt-3.5 h-11 w-11 rounded-full flex items-center justify-center shadow-lumo-card ring-4 ring-bg transition-colors",
-                      active
-                        ? "bg-accent-hover text-on-accent"
-                        : "bg-accent text-on-accent hover:bg-accent-hover"
-                    )}
-                  >
-                    <Icon aria-hidden="true" className="h-5 w-5 stroke-[2.5]" />
-                  </span>
-                  <span
-                    className={clsx(
-                      "mt-0.5 truncate max-w-full",
-                      active ? "text-accent-ink font-bold" : "text-ink"
-                    )}
-                  >
-                    {tab.label}
-                  </span>
-                </Link>
-              );
-            }
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                className={clsx(
-                  "lumo-pressable min-h-[44px] flex flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight",
-                  active ? "text-accent-ink" : "text-ink-muted hover:text-ink"
-                )}
-              >
-                <Icon aria-hidden="true" className="h-[19px] w-[19px]" />
-                <span className="truncate max-w-full">{tab.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <FloatingBottomNav tabs={FAMILY_TABS} pathname={pathname} />
 
       <EmergencyTakeoverModal />
     </div>

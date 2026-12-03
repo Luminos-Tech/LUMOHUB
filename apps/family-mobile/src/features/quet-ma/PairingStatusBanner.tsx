@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { ArrowRight, CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -30,32 +31,34 @@ export function PairingStatusBanner({
   const { colors } = useLumoTheme();
 
   return (
-    <SurfaceCard ambient ambientTone={!hasHub ? "accent" : hubOnline ? "safe" : "offline"} style={{ gap: 12 }}>
+    <SurfaceCard heroDark ambientTone={!hasHub ? "accent" : hubOnline ? "safe" : "offline"} style={{ gap: 12 }}>
+      <HeroWaveBg />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 190, gap: 4 }}>
-          <AppText variant="h1">Ghép nối LUMO Hub &amp; Band</AppText>
-          <AppText variant="secondary">
+          <AppText variant="h1" color={colors.heroText}>Ghép nối LUMO Hub &amp; Band</AppText>
+          <AppText variant="secondary" color={colors.heroTextSecondary}>
             Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
           </AppText>
         </View>
         <TouchButton
-          variant="secondary"
+          pill
+          variant="warm"
           size="sm"
           style={{ flexShrink: 0 }}
           onPress={() => router.push("/(tabs)/binh-an")}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <AppText variant="label" color={colors.text} style={{ fontSize: 13 }}>Về Bình An</AppText>
-            <ArrowRight size={14} color={colors.text} />
+            <AppText variant="label" color={colors.warmPopInk} style={{ fontSize: 13 }}>Về Bình An</AppText>
+            <ArrowRight size={14} color={colors.warmPopInk} />
           </View>
         </TouchButton>
       </View>
 
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 10 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.heroTrack, paddingTop: 10, gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Cpu size={15} color={colors.accentInk} />
-            <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+            <Cpu size={15} color={colors.heroAccent} />
+            <AppText variant="caption" color={colors.heroText} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
               LUMO Hub
             </AppText>
             <StatusBadge
@@ -64,8 +67,8 @@ export function PairingStatusBanner({
             />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <Watch size={15} color={colors.accentInk} />
-            <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold", fontVariant: ["tabular-nums"] }}>
+            <Watch size={15} color={colors.heroPower} />
+            <AppText variant="caption" color={colors.heroText} style={{ fontFamily: "BeVietnamPro_600SemiBold", fontVariant: ["tabular-nums"] }}>
               LUMO Band: {bandsCount}/2
             </AppText>
           </View>
@@ -79,16 +82,16 @@ export function PairingStatusBanner({
                   width: 20,
                   height: 20,
                   borderRadius: LUMO_RADIUS.pill,
-                  backgroundColor: colors.accentSoft,
+                  backgroundColor: colors.heroTray,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "Manrope_700Bold", fontSize: 11 }}>
+                <AppText variant="caption" color={colors.warmPop} style={{ fontFamily: "Manrope_700Bold", fontSize: 11 }}>
                   {st.num}
                 </AppText>
               </View>
-              <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+              <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
                 {st.label}
               </AppText>
             </View>

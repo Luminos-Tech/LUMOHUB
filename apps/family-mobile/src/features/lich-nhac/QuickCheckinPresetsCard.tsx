@@ -28,7 +28,7 @@ export function QuickCheckinPresetsCard({
   return (
     <SurfaceCard style={{ padding: 12, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Sparkles size={15} color={colors.accentInk} />
+        <Sparkles size={15} color={colors.plumInk} />
         <AppText variant="label" style={{ flexShrink: 1 }}>
           Điểm danh nhanh
         </AppText>
@@ -48,8 +48,8 @@ export function QuickCheckinPresetsCard({
               style={{
                 flex: 1,
                 minHeight: 44,
-                borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor: active ? colors.accentSoft : colors.bgMuted,
+                borderRadius: LUMO_RADIUS.pill,
+                backgroundColor: active ? colors.plumSoft : colors.bgMuted,
                 opacity: busy ? 0.6 : 1,
                 alignItems: "center",
                 justifyContent: "center",
@@ -60,12 +60,12 @@ export function QuickCheckinPresetsCard({
               <AppText
                 variant="caption"
                 numberOfLines={1}
-                color={active ? colors.accentInk : colors.text}
+                color={active ? colors.plumInk : colors.text}
                 style={{ fontFamily: "BeVietnamPro_700Bold" }}
               >
                 {preset.label}
               </AppText>
-              <AppText variant="num" color={active ? colors.accentInk : colors.textSecondary} style={{ fontSize: 12 }}>
+              <AppText variant="num" color={active ? colors.plumInk : colors.textSecondary} style={{ fontSize: 12 }}>
                 {preset.hhmm}
               </AppText>
             </Pressable>

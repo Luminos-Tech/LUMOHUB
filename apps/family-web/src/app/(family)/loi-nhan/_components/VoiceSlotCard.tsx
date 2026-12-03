@@ -17,11 +17,11 @@ interface VoiceSlotCardProps {
   onOpenSheet: () => void;
 }
 
-const SLOT_STYLE: Record<VoiceSlot, { icon: React.ReactNode; badgeClass: string }> = {
-  greeting: { icon: <Sun aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-warn-soft text-warn-ink" },
-  health: { icon: <HeartPulse aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-safe-soft text-safe-ink" },
-  checkin: { icon: <HandHeart aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-accent-soft text-accent-ink" },
-  medicine: { icon: <Pill aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-danger-soft text-danger-ink" },
+const SLOT_STYLE: Record<VoiceSlot, { icon: React.ReactNode; badgeClass: string; waveClass: string }> = {
+  greeting: { icon: <Sun aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-warm-soft text-warm-ink", waveClass: "bg-warm" },
+  health: { icon: <HeartPulse aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-safe-soft text-safe-ink", waveClass: "bg-safe" },
+  checkin: { icon: <HandHeart aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-accent-soft text-accent-ink", waveClass: "bg-accent" },
+  medicine: { icon: <Pill aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-danger-soft text-danger-ink", waveClass: "bg-danger" },
 };
 
 const WAVE_BARS = [38, 65, 50, 88, 72, 44, 92, 68, 52, 82, 60, 42, 76, 56, 48, 64] as const;
@@ -97,7 +97,8 @@ export function VoiceSlotCard({
                   style={{ height: `${pct}%`, animationDelay: `${(i % 5) * 90}ms` }}
                   className={clsx(
                     "w-1 flex-1 rounded-full transition-colors",
-                    busy ? "lumo-wave-bar bg-accent-ink" : "bg-accent-ink/60"
+                    SLOT_STYLE[slot.slot_key].waveClass,
+                    busy ? "lumo-wave-bar opacity-100" : "opacity-65"
                   )}
                 />
               ))}
@@ -132,13 +133,13 @@ export function VoiceSlotCard({
               <Volume2 aria-hidden="true" className="h-4 w-4" />
               <span>Phát về Hub</span>
             </TouchButton>
-            <TouchButton variant="secondary" onClick={onOpenSheet}>
+            <TouchButton pill variant="secondary" onClick={onOpenSheet}>
               <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
               <span>Nghe & Sửa</span>
             </TouchButton>
           </>
         ) : (
-          <TouchButton variant="secondary" fullWidth disabled={isOffline} onClick={onOpenSheet}>
+          <TouchButton pill variant="secondary" fullWidth disabled={isOffline} onClick={onOpenSheet}>
             <Mic aria-hidden="true" className="h-4 w-4 text-accent-ink" />
             <span>Thu lời nhắn</span>
           </TouchButton>

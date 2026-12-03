@@ -96,7 +96,7 @@ export default function GiaDinhPage() {
 
           <section className="lumo-card p-4 space-y-3">
             <div className="flex items-start gap-2.5">
-              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">
                 <QrCode aria-hidden="true" className="h-4 w-4" />
               </span>
               <div>
@@ -106,7 +106,7 @@ export default function GiaDinhPage() {
                 </p>
               </div>
             </div>
-            <TouchButton variant="secondary" size="sm" fullWidth onClick={() => setActiveSheet("invite")}>
+            <TouchButton pill variant="secondary" size="sm" fullWidth onClick={() => setActiveSheet("invite")}>
               Mở mã mời &amp; Tham gia nhà
             </TouchButton>
           </section>

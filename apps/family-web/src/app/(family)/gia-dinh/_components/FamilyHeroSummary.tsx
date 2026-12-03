@@ -6,6 +6,7 @@ import { Activity, QrCode, Users, Watch } from "lucide-react";
 import { isHubHeartbeatStale, type HubOverview } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
 import { useNowTick } from "@/lib/use-now-tick";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
@@ -28,13 +29,18 @@ export function FamilyHeroSummary({
 }: FamilyHeroSummaryProps) {
   const nowMs = useNowTick();
   const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
-  const heroClass = !hub ? "lumo-hero-ambient" : hubOnline ? "lumo-hero-safe" : "lumo-hero-offline";
+  const heroClass = !hub
+    ? "lumo-hero-dark"
+    : hubOnline
+      ? "lumo-hero-dark lumo-hero-dark-safe"
+      : "lumo-hero-dark lumo-hero-dark-offline";
 
   return (
-    <section className={clsx("lumo-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4", heroClass)}>
-      <div className="space-y-3 min-w-0 flex-1">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4", heroClass)}>
+      <HeroWaveBg />
+      <div className="relative z-10 space-y-3 min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
+          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">
             Gia đình · {householdName}
           </h1>
           <StatusBadge
@@ -43,24 +49,24 @@ export function FamilyHeroSummary({
           />
         </div>
 
-        <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-ink-secondary tabular-nums">
+        <div className="border-t border-hero-track pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-hero-subtext tabular-nums">
           <span className="inline-flex items-center gap-1.5">
-            <Users aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+            <Users aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
             <span>
-              Ba Mẹ: <strong className="font-semibold text-ink">{eldersCount}</strong>
+              Ba Mẹ: <strong className="font-semibold text-hero-text">{eldersCount}</strong>
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-hero-power" />
             <span>
-              LUMO Band: <strong className="font-semibold text-ink">{bandsCount}/2</strong>
+              LUMO Band: <strong className="font-semibold text-hero-text">{bandsCount}/2</strong>
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Activity aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />
+            <Activity aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe" />
             <span>
               Tín hiệu Hub:{" "}
-              <strong className="font-semibold text-ink">
+              <strong className="font-semibold text-hero-text">
                 {hub ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
               </strong>
             </span>
@@ -68,7 +74,7 @@ export function FamilyHeroSummary({
         </div>
       </div>
 
-      <TouchButton size="md" className="w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onOpenInvite}>
+      <TouchButton variant="warm" size="md" className="relative z-10 w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onOpenInvite}>
         <QrCode aria-hidden="true" className="h-4 w-4" />
         <span>Mời người thân</span>
       </TouchButton>

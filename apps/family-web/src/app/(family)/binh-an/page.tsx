@@ -11,6 +11,7 @@ import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { NoHouseholdCard } from "@/app/(family)/binh-an/_components/NoHouseholdCard";
 import { HeroStatusCard } from "@/app/(family)/binh-an/_components/HeroStatusCard";
 import { DevicesCompanionPanel } from "@/app/(family)/binh-an/_components/DevicesCompanionPanel";
+import { QuickShortcutsStrip } from "@/app/(family)/binh-an/_components/QuickShortcutsStrip";
 import { TodayScheduleGlanceCard } from "@/app/(family)/binh-an/_components/TodayScheduleGlanceCard";
 import { QuickSpeakSheet } from "@/app/(family)/binh-an/_components/QuickSpeakSheet";
 import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
@@ -133,7 +134,7 @@ export default function BinhAnPage() {
           />
         </div>
 
-        <div className="min-w-0 lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-3">
+        <div className="min-w-0 lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-4">
           <DevicesCompanionPanel
             overview={overview}
             onOpenHubSheet={() => setDeviceSheet("hub")}
@@ -143,31 +144,34 @@ export default function BinhAnPage() {
         </div>
 
         <div className="min-w-0 lg:col-start-1 lg:col-span-7">
-          <TodayScheduleGlanceCard schedules={schedules} />
+          <QuickShortcutsStrip
+            voicesCount={voices.length}
+            enabledSchedules={schedules.filter((s) => s.is_enabled).length}
+            bandsCount={overview.bands.length}
+            eldersCount={elders.length}
+            onOpenBandSheet={() => setDeviceSheet("band")}
+          />
         </div>
 
-        <div className="min-w-0 lg:col-start-1 lg:col-span-7">
-          <section className="lumo-card p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-                  <Mic aria-hidden="true" className="h-4 w-4" />
+        <div className="min-w-0 lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          <TodayScheduleGlanceCard schedules={schedules} />
+
+          <section className="lumo-card p-4 sm:p-5 space-y-3 h-full">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-7 w-7 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
+                  <Mic aria-hidden="true" className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-[15px] font-bold text-ink">Lời nhắn giọng nói</h2>
-                  <p className="text-xs text-ink-secondary tabular-nums">
-                    {voices.length > 0
-                      ? `${voices.length}/4 bản thu sẵn sàng`
-                      : "Chưa có bản thu nào"}
-                  </p>
+                  <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">Lời nhắn ({voices.length}/4)</h2>
                 </div>
               </div>
               <Link
                 href="/loi-nhan"
-                className="min-h-[36px] inline-flex items-center gap-1 rounded-btn px-2 text-xs sm:text-sm font-bold text-accent-ink hover:bg-bg-muted tabular-nums shrink-0 whitespace-nowrap"
+                className="min-h-[36px] inline-flex items-center gap-1 rounded-full px-2.5 text-xs sm:text-sm font-bold text-warm-ink hover:bg-warm-soft/60 shrink-0 whitespace-nowrap"
               >
                 <span>Quản lý</span>
-                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -179,14 +183,18 @@ export default function BinhAnPage() {
                     type="button"
                     disabled={quickBusyId !== null}
                     onClick={() => void handleQuickVoicePlay(v.id)}
-                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink hover:bg-accent-soft disabled:opacity-60"
+                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-warm-soft/75 px-3 py-1 text-xs font-semibold text-warm-ink hover:bg-warm-soft disabled:opacity-60"
                   >
-                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
+                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink shrink-0" />
                     <span className="truncate max-w-[140px]">{v.title}</span>
                   </button>
                 ))}
               </div>
-            ) : null}
+            ) : (
+              <p className="text-xs sm:text-sm text-ink-secondary">
+                {voices.length > 0 ? "Ghép Hub để phát nhanh." : "Chưa có bản thu nào."}
+              </p>
+            )}
 
             {voiceFeedback ? (
               <p role="status" className={voiceFeedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>

@@ -1,21 +1,14 @@
-import { dialPhoneSafe } from "@/lib/dial-phone";
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { View } from "react-native";
-import {
-  BatteryCharging,
-  BatteryWarning,
-  MessageSquareHeart,
-  MicOff,
-  Phone,
-  ShieldAlert,
-} from "lucide-react-native";
+import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
 import { type ElderRead, isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
+import { HeroQuickDock } from "@/features/binh-an/HeroQuickDock";
 import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
 import { formatTimeHHMM } from "@/lib/format";
@@ -115,21 +108,25 @@ export function HeroStatusCard({
 
   return (
     <>
-      <SurfaceCard ambient ambientTone={tone} style={{ gap: 14 }}>
+      <SurfaceCard heroDark ambientTone={tone} style={{ gap: 14 }}>
+        <HeroWaveBg />
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-          <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {overview.household.name}
-          </AppText>
+          <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+              {overview.household.name}
+            </AppText>
+          </View>
         </View>
 
-        <View style={{ gap: 5 }}>
-          <AppText variant="hero">{headline}</AppText>
-          <AppText variant="secondary">{subline}</AppText>
+        <View style={{ gap: 4 }}>
+          <AppText variant="hero" color={colors.heroText}>{headline}</AppText>
+          <AppText variant="secondary" color={colors.heroTextSecondary}>{subline}</AppText>
         </View>
 
         <View style={{ flexDirection: "row", gap: 6 }}>
           <TelemetryDial
+            onDark
             title="Bình An"
             valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
             subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
@@ -139,6 +136,7 @@ export function HeroStatusCard({
             onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
           />
           <TelemetryDial
+            onDark
             title="Vận Động"
             valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
             unit={bands.length > 0 ? "bước" : undefined}
@@ -149,6 +147,7 @@ export function HeroStatusCard({
             onPress={hub ? onOpenBandSheet : undefined}
           />
           <TelemetryDial
+            onDark
             title="Nguồn Hub"
             valueText={powerPct !== null ? `${powerPct}%` : "--"}
             subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Ngoại tuyến" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
@@ -162,11 +161,11 @@ export function HeroStatusCard({
         {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {!hub.is_charging_ac ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warnSoft, paddingHorizontal: 10, paddingVertical: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warnSoft, paddingHorizontal: 10, paddingVertical: 5 }}>
                 {hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                  <BatteryWarning size={15} color={colors.warnInk} />
+                  <BatteryWarning size={14} color={colors.warnInk} />
                 ) : (
-                  <BatteryCharging size={15} color={colors.warnInk} />
+                  <BatteryCharging size={14} color={colors.warnInk} />
                 )}
                 <AppText variant="caption" color={colors.warnInk} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
                   Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
@@ -174,9 +173,9 @@ export function HeroStatusCard({
               </View>
             ) : null}
             {hub.mic_muted_hw ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.offlineSoft, paddingHorizontal: 10, paddingVertical: 6 }}>
-                <MicOff size={15} color={colors.textSecondary} />
-                <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <MicOff size={14} color={colors.heroTextSecondary} />
+                <AppText variant="caption" color={colors.heroText} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
                   Mic Hub đang tắt
                 </AppText>
               </View>
@@ -184,52 +183,18 @@ export function HeroStatusCard({
           </View>
         ) : null}
 
-        <View style={{ gap: 10 }}>
-          {hub ? (
-            <TouchButton
-              size="lg"
-              fullWidth
-              icon={<MessageSquareHeart size={19} color={colors.onAccent} />}
-              onPress={onSpeakClick}
-            >
-              Gửi lời hỏi thăm
-            </TouchButton>
-          ) : (
-            <TouchButton size="lg" fullWidth onPress={() => onOpenHubSheet?.()}>
-              Quét mã ghép Hub
-            </TouchButton>
-          )}
-
-          {callableElders.length > 0 || (hubStale && neighborPhone) ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {callableElders.map((el) => (
-                <TouchButton
-                  key={el.id}
-                  variant="secondary"
-                  style={{ flexGrow: 1, minWidth: 128 }}
-                  icon={<Phone size={15} color={colors.accentInk} />}
-                  onPress={() => void dialPhoneSafe(el.phone?.trim().replace(/\s+/g, "")).catch(() => {})}
-                >
-                  {`Gọi ${el.display_name}`}
-                </TouchButton>
-              ))}
-              {hubStale && neighborPhone ? (
-                <TouchButton
-                  variant="secondary"
-                  style={{ flexGrow: 1, minWidth: 140, borderColor: colors.warn, backgroundColor: colors.warnSoft }}
-                  icon={<ShieldAlert size={15} color={colors.warnInk} />}
-                  onPress={() => void dialPhoneSafe(neighborPhone.replace(/\s+/g, "")).catch(() => {})}
-                >
-                  <AppText variant="label" color={colors.warnInk} numberOfLines={1} style={{ flexShrink: 1 }}>
-                    {`Nhờ ${neighborName}`}
-                  </AppText>
-                </TouchButton>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
+        <HeroQuickDock
+          hasHub={Boolean(hub)}
+          hubStale={hubStale}
+          callableElder={callableElders[0]}
+          neighborPhone={neighborPhone}
+          neighborName={neighborName}
+          onSpeakClick={onSpeakClick}
+          onOpenHubSheet={onOpenHubSheet}
+        />
 
         <WeekCheckinStrip
+          onDark
           weekDots={weekDots}
           checkedDays={checkedDays}
           timezone={tz}

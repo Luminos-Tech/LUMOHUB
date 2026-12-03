@@ -16,6 +16,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { NextScheduleHero } from "@/features/lich-nhac/NextScheduleHero";
 import { QUICK_CHECKIN_PRESETS, QuickCheckinPresetsCard } from "@/features/lich-nhac/QuickCheckinPresetsCard";
+import { ScheduleDayStrip, type SchedulePeriod } from "@/features/lich-nhac/ScheduleDayStrip";
 import { ScheduleFormModal } from "@/features/lich-nhac/ScheduleFormModal";
 import { ScheduleRowCard } from "@/features/lich-nhac/ScheduleRowCard";
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -46,6 +47,8 @@ export default function LichNhacScreen() {
   const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedBit, setSelectedBit] = useState<number | null>(null);
+  const [period, setPeriod] = useState<SchedulePeriod>("all");
 
   const nowMs = useNowTick();
   const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
@@ -111,12 +114,29 @@ export default function LichNhacScreen() {
     { key: "evening", title: "Tối" },
   ];
 
+  const dayFiltered =
+    selectedBit === null
+      ? schedules
+      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0);
+
+  const periodCounts: Record<SchedulePeriod, number> = {
+    all: dayFiltered.length,
+    morning: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "morning").length,
+    afternoon: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "afternoon").length,
+    evening: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "evening").length,
+  };
+
+  const visibleSections = sections.filter((sec) => period === "all" || sec.key === period);
+  const hasVisibleRows = visibleSections.some((sec) =>
+    dayFiltered.some((s) => periodOfTime(s.time_of_day) === sec.key)
+  );
+
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <MobileTopBar title="Lịch nhắc" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 10 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -159,6 +179,16 @@ export default function LichNhacScreen() {
               }}
             />
 
+            <ScheduleDayStrip
+              schedules={schedules}
+              timezone={timezone}
+              selectedBit={selectedBit}
+              onSelectBit={setSelectedBit}
+              period={period}
+              onChangePeriod={setPeriod}
+              periodCounts={periodCounts}
+            />
+
             {actionError ? (
               <SurfaceCard tone="danger" style={{ padding: 12 }}>
                 <AppText variant="label" color={colors.dangerInk}>{actionError}</AppText>
@@ -176,9 +206,20 @@ export default function LichNhacScreen() {
                   setModalOpen(true);
                 }}
               />
+            ) : !hasVisibleRows ? (
+              <EmptyStateCard
+                icon={<CalendarClock size={24} color={colors.accentInk} />}
+                title="Không có lịch ở mục đã chọn"
+                description="Thử chọn ngày khác hoặc hiện tất cả lịch nhắc."
+                ctaLabel="Hiện tất cả"
+                onAction={() => {
+                  setSelectedBit(null);
+                  setPeriod("all");
+                }}
+              />
             ) : (
-              sections.map((sec) => {
-                const items = schedules
+              visibleSections.map((sec) => {
+                const items = dayFiltered
                   .filter((s) => periodOfTime(s.time_of_day) === sec.key)
                   .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
                 if (items.length === 0) return null;
@@ -225,8 +266,8 @@ export default function LichNhacScreen() {
                 style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
               >
                 <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Mic size={16} color={colors.accentInk} />
+                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Mic size={16} color={colors.warmInk} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <AppText variant="label" numberOfLines={1}>Giọng con cháu</AppText>

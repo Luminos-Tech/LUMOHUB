@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NextScheduleHero } from "@/app/(family)/lich-nhac/_components/NextScheduleHero";
+import { ScheduleDayStrip, type SchedulePeriod } from "@/app/(family)/lich-nhac/_components/ScheduleDayStrip";
 import { ScheduleTimelineSection } from "@/app/(family)/lich-nhac/_components/ScheduleTimelineSection";
 import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
 
@@ -46,6 +47,8 @@ export default function LichNhacPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [presetBusy, setPresetBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedBit, setSelectedBit] = useState<number | null>(null);
+  const [period, setPeriod] = useState<SchedulePeriod>("all");
 
   const nowMs = useNowTick();
   const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
@@ -119,10 +122,23 @@ export default function LichNhacPage() {
     { key: "evening", title: "Tối" },
   ];
 
+  const dayFiltered =
+    selectedBit === null
+      ? schedules
+      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0);
+
+  const periodCounts: Record<SchedulePeriod, number> = {
+    all: dayFiltered.length,
+    morning: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "morning").length,
+    afternoon: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "afternoon").length,
+    evening: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "evening").length,
+  };
+
   const grouped = sections
+    .filter((sec) => period === "all" || sec.key === period)
     .map((sec) => ({
       ...sec,
-      items: schedules
+      items: dayFiltered
         .filter((s) => periodOfTime(s.time_of_day) === sec.key)
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
     }))
@@ -141,6 +157,16 @@ export default function LichNhacPage() {
         }}
       />
 
+      <ScheduleDayStrip
+        schedules={schedules}
+        timezone={timezone}
+        selectedBit={selectedBit}
+        onSelectBit={setSelectedBit}
+        period={period}
+        onChangePeriod={setPeriod}
+        periodCounts={periodCounts}
+      />
+
       {actionError ? (
         <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
           {actionError}
@@ -149,7 +175,7 @@ export default function LichNhacPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-8">
-          {grouped.length === 0 ? (
+          {schedules.length === 0 ? (
             <EmptyStateCard
               icon={<CalendarClock className="h-6 w-6" />}
               title="Chưa có lịch nhắc"
@@ -158,6 +184,17 @@ export default function LichNhacPage() {
               onAction={() => {
                 setEditing(null);
                 setModalOpen(true);
+              }}
+            />
+          ) : grouped.length === 0 ? (
+            <EmptyStateCard
+              icon={<CalendarClock className="h-6 w-6" />}
+              title="Không có lịch ở mục đã chọn"
+              description="Thử chọn ngày khác hoặc hiển thị tất cả lịch nhắc."
+              ctaLabel="Hiện tất cả"
+              onAction={() => {
+                setSelectedBit(null);
+                setPeriod("all");
               }}
             />
           ) : (
@@ -181,7 +218,7 @@ export default function LichNhacPage() {
         <aside className="min-w-0 space-y-4 lg:col-span-4">
           <section className="lumo-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
+              <Sparkles aria-hidden="true" className="h-4 w-4 text-plum-ink shrink-0" />
               <h2 className="text-[15px] font-bold text-ink">Điểm danh nhanh</h2>
             </div>
             <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
@@ -197,10 +234,10 @@ export default function LichNhacPage() {
                     aria-pressed={Boolean(matched)}
                     onClick={() => void handleQuickPreset(preset)}
                     className={clsx(
-                      "lumo-pressable min-h-[46px] rounded-btn px-3 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors disabled:opacity-60",
+                      "lumo-pressable min-h-[44px] rounded-full px-3.5 py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 text-center lg:text-left transition-colors disabled:opacity-60",
                       matched
-                        ? "bg-accent-soft text-accent-ink"
-                        : "bg-bg-muted text-ink hover:bg-accent-soft"
+                        ? "bg-plum-soft text-plum-ink"
+                        : "bg-bg-muted text-ink hover:bg-plum-soft/60"
                     )}
                   >
                     <span className="text-xs sm:text-sm font-bold leading-tight">{preset.label}</span>
@@ -216,7 +253,7 @@ export default function LichNhacPage() {
             className="lumo-card lumo-pressable lumo-card-interactive p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
                 <Mic aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">

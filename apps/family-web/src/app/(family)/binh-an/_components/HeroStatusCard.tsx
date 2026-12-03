@@ -1,22 +1,15 @@
 "use client";
 
 import { useNowTick } from "@/lib/use-now-tick";
-import { sanitizeTelHref } from "@lumohub/family-shared";
 import React, { useState } from "react";
-import {
-  BatteryCharging,
-  BatteryWarning,
-  MessageSquareHeart,
-  MicOff,
-  Phone,
-  ShieldAlert,
-} from "lucide-react";
+import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react";
 import clsx from "clsx";
 import { ElderRead, isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
-import { TouchButton } from "@/components/ui/TouchButton";
+import { HeroQuickDock } from "@/app/(family)/binh-an/_components/HeroQuickDock";
 import { type DialTone, TelemetryDial } from "@/app/(family)/binh-an/_components/TelemetryDial";
 import { WeeklyConsistencyChart } from "@/app/(family)/binh-an/_components/WeeklyConsistencyChart";
 
@@ -113,29 +106,33 @@ export function HeroStatusCard({
   const neighborPhone = currentHousehold?.neighbor_phone?.trim();
   const neighborName = currentHousehold?.neighbor_name?.trim() || "hàng xóm";
 
-  const heroAmbientClass =
+  const heroClass =
     tone === "safe"
-      ? "lumo-hero-safe"
+      ? "lumo-hero-dark lumo-hero-dark-safe"
       : tone === "warn"
-        ? "lumo-hero-warn"
+        ? "lumo-hero-dark lumo-hero-dark-warn"
         : tone === "danger"
-          ? "lumo-hero-danger"
-          : "lumo-hero-offline";
+          ? "lumo-hero-dark lumo-hero-dark-danger"
+          : "lumo-hero-dark lumo-hero-dark-offline";
 
   return (
-    <section className={clsx("lumo-card overflow-hidden p-4 sm:p-5 space-y-4", heroAmbientClass)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 space-y-4", heroClass)}>
+      <HeroWaveBg />
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
         <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-        <span className="text-xs font-semibold text-ink-muted">{overview.household.name}</span>
+        <span className="rounded-full bg-hero-tray px-2.5 py-1 text-xs font-semibold text-hero-subtext">
+          {overview.household.name}
+        </span>
       </div>
 
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{headline}</h1>
-        <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
+      <div className="relative z-10 space-y-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">{headline}</h1>
+        <p className="text-sm text-hero-subtext leading-relaxed text-pretty">{subline}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 sm:gap-2 py-1">
+      <div className="relative z-10 grid grid-cols-3 gap-1 sm:gap-2 py-0.5">
         <TelemetryDial
+          onDark
           title="Bình An"
           valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
           subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
@@ -145,6 +142,7 @@ export function HeroStatusCard({
           onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
         />
         <TelemetryDial
+          onDark
           title="Vận Động"
           valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
           unit={bands.length > 0 ? "bước" : undefined}
@@ -155,6 +153,7 @@ export function HeroStatusCard({
           onClick={hub ? onOpenBandSheet : undefined}
         />
         <TelemetryDial
+          onDark
           title="Nguồn Hub"
           valueText={powerPct !== null ? `${powerPct}%` : "--"}
           subtitle={
@@ -174,7 +173,7 @@ export function HeroStatusCard({
       </div>
 
       {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="relative z-10 flex flex-wrap gap-2">
           {!hub.is_charging_ac ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
               {hub.battery_pct !== null && hub.battery_pct < 25 ? (
@@ -188,52 +187,28 @@ export function HeroStatusCard({
             </span>
           ) : null}
           {hub.mic_muted_hw ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-offline-soft px-3 py-1 text-xs font-semibold text-ink-secondary">
-              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-hero-tray px-3 py-1 text-xs font-semibold text-hero-text">
+              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-hero-subtext shrink-0" />
               <span>Mic Hub đang tắt</span>
             </span>
           ) : null}
         </div>
       ) : null}
 
-      <div className="space-y-2.5">
-        {hub ? (
-          <TouchButton size="md" className="w-full sm:w-auto whitespace-nowrap" onClick={onSpeakClick}>
-            <MessageSquareHeart aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>Gửi lời hỏi thăm</span>
-          </TouchButton>
-        ) : (
-          <TouchButton size="md" className="w-full sm:w-auto whitespace-nowrap" onClick={onOpenHubSheet}>
-            Quét mã ghép Hub
-          </TouchButton>
-        )}
-
-        {callableElders.length > 0 || (hubStale && neighborPhone) ? (
-          <div className={clsx("flex flex-wrap items-center gap-2")}>
-            {callableElders.map((elder) => (
-              <a
-                key={elder.id}
-                href={sanitizeTelHref(elder.phone?.trim())}
-                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-bg-muted px-3.5 py-2 text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap"
-              >
-                <Phone aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
-                <span className="truncate">Gọi {elder.display_name}</span>
-              </a>
-            ))}
-            {hubStale && neighborPhone ? (
-              <a
-                href={sanitizeTelHref(neighborPhone)}
-                className="lumo-pressable min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-btn bg-warn-soft px-3.5 py-2 text-sm font-semibold text-warn-ink hover:opacity-90 whitespace-nowrap"
-              >
-                <ShieldAlert aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />
-                <span className="truncate">Nhờ {neighborName}</span>
-              </a>
-            ) : null}
-          </div>
-        ) : null}
+      <div className="relative z-10">
+        <HeroQuickDock
+          hasHub={Boolean(hub)}
+          hubStale={hubStale}
+          callableElder={callableElders[0]}
+          neighborPhone={neighborPhone}
+          neighborName={neighborName}
+          onSpeakClick={onSpeakClick}
+          onOpenHubSheet={onOpenHubSheet}
+        />
       </div>
 
       <WeeklyConsistencyChart
+        onDark
         weekDots={weekDots}
         timezone={tz}
         modalOpen={weekModalOpen}

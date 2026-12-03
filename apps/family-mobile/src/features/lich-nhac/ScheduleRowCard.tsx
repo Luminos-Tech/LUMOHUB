@@ -27,10 +27,10 @@ export function ScheduleRowCard({
 }: ScheduleRowCardProps) {
   const { colors } = useLumoTheme();
   const typeVisual: Record<ScheduleType, { bg: string; icon: React.ReactNode }> = {
-    morning_greeting: { bg: colors.warnSoft, icon: <Sun size={13} color={colors.warnInk} /> },
+    morning_greeting: { bg: colors.warmSoft, icon: <Sun size={13} color={colors.warmInk} /> },
     medicine: { bg: colors.dangerSoft, icon: <Pill size={13} color={colors.dangerInk} /> },
     checkin_prompt: { bg: colors.safeSoft, icon: <HandHeart size={13} color={colors.safeInk} /> },
-    evening_care: { bg: colors.accentSoft, icon: <Moon size={13} color={colors.accentInk} /> },
+    evening_care: { bg: colors.plumSoft, icon: <Moon size={13} color={colors.plumInk} /> },
     custom: { bg: colors.accentSoft, icon: <CalendarClock size={13} color={colors.accentInk} /> },
   };
   const dot = typeVisual[item.schedule_type] ?? typeVisual.custom;

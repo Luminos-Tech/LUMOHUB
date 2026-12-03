@@ -2,8 +2,9 @@ import React from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { CheckCircle2, Mic } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
+import { type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -34,14 +35,15 @@ export function VoiceStudioHero({
   const dashOffset = CIRCUMFERENCE * (1 - progressPct / 100);
 
   const ringColor =
-    count === 4 ? colors.safeInk : count > 0 ? colors.accentInk : colors.offline;
+    count === 4 ? colors.heroSafe : count > 0 ? colors.heroAccent : colors.heroTextSecondary;
 
   return (
     <SurfaceCard
-      ambient
+      heroDark
       ambientTone={hubOnline ? "safe" : hasHub ? "offline" : "accent"}
-      style={{ padding: 13, gap: 8 }}
+      style={{ padding: 14, gap: 8 }}
     >
+      <HeroWaveBg />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <StatusBadge
@@ -54,8 +56,8 @@ export function VoiceStudioHero({
                   : "Chưa ghép Hub"
             }
           />
-          <AppText variant="h1">Lời nhắn gia đình</AppText>
-          <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+          <AppText variant="h1" color={colors.heroText}>Lời nhắn gia đình</AppText>
+          <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"] }}>
             Tối đa 30s/mục · Tổng {formatDurationSec(totalMs)}
           </AppText>
         </View>
@@ -67,7 +69,7 @@ export function VoiceStudioHero({
           style={{ width: 58, height: 58, flexShrink: 0, alignItems: "center", justifyContent: "center" }}
         >
           <Svg width={58} height={58} viewBox="0 0 60 60">
-            <Circle cx={30} cy={30} r={RADIUS} fill="none" stroke={colors.bgMuted} strokeWidth={5.5} />
+            <Circle cx={30} cy={30} r={RADIUS} fill="none" stroke={colors.heroTrack} strokeWidth={5.5} />
             <Circle
               cx={30}
               cy={30}
@@ -77,6 +79,7 @@ export function VoiceStudioHero({
               originY={30}
               fill="none"
               stroke={ringColor}
+              strokeOpacity={count === 0 ? 0.45 : 1}
               strokeWidth={5.5}
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
@@ -86,6 +89,7 @@ export function VoiceStudioHero({
           <View style={{ position: "absolute", maxWidth: 42, alignItems: "center", justifyContent: "center" }}>
             <AppText
               variant="num"
+              color={colors.heroText}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
               numberOfLines={1}
@@ -99,16 +103,16 @@ export function VoiceStudioHero({
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
         <TouchButton
+          variant="warm"
           size="sm"
           icon={
             count < 4 ? (
-              <Mic size={15} color={colors.onAccent} />
+              <Mic size={15} color={colors.warmPopInk} />
             ) : (
-              <CheckCircle2 size={15} color={colors.onAccent} />
+              <CheckCircle2 size={15} color={colors.warmPopInk} />
             )
           }
           onPress={onQuickRecordNext}
-          style={{ borderRadius: LUMO_RADIUS.button }}
         >
           {count < 4
             ? count === 0
@@ -118,7 +122,7 @@ export function VoiceStudioHero({
         </TouchButton>
 
         {count > 0 ? (
-          <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>
+          <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"], flexShrink: 1 }}>
             Đồng bộ {syncedCount}/{count}
           </AppText>
         ) : null}

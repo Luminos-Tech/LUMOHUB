@@ -4,6 +4,7 @@ import React from "react";
 import { CalendarClock, Clock, Mic, Plus, Volume2 } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
 import { formatDaysMaskVi } from "@/lib/format";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
@@ -41,39 +42,40 @@ export function NextScheduleHero({
   onAdd,
 }: NextScheduleHeroProps) {
   return (
-    <section className="lumo-card lumo-hero-ambient p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="space-y-2 min-w-0 flex-1">
+    <section className="relative overflow-hidden lumo-hero-dark lumo-hero-dark-safe p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <HeroWaveBg />
+      <div className="relative z-10 space-y-2 min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
-            tone={nextSchedule ? "accent" : "offline"}
+            tone={nextSchedule ? "safe" : "offline"}
             label={nextSchedule ? "Lịch tiếp theo" : "Chưa bật lịch"}
           />
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
-            <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-hero-subtext tabular-nums">
+            <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
             <span>Bật {enabledCount}/{totalCount}</span>
           </span>
         </div>
 
         {nextSchedule ? (
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl sm:text-[34px] font-bold text-accent-ink tabular-nums leading-none">
+            <span className="text-3xl sm:text-[34px] font-bold text-hero-text tabular-nums leading-none">
               {nextSchedule.time_of_day}
             </span>
             <div className="min-w-0 space-y-1">
-              <h1 className="text-lg sm:text-xl font-bold text-ink leading-snug">
+              <h1 className="text-lg sm:text-xl font-bold text-hero-text leading-snug">
                 {nextSchedule.title}
               </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-                <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
-                  <Clock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-hero-subtext">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warm-pop px-2 py-0.5 text-[11px] font-bold text-warm-pop-ink tabular-nums">
+                  <Clock aria-hidden="true" className="h-3 w-3" />
                   <span>{countdownLabelVi(nextSchedule.time_of_day)}</span>
                 </span>
                 <span>{formatDaysMaskVi(nextSchedule.days_mask)}</span>
                 <span className="inline-flex items-center gap-1">
                   {nextSchedule.voice_message_id ? (
-                    <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />
+                    <Mic aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe" />
                   ) : (
-                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
+                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
                   )}
                   <span>{voiceTitle ?? "Giọng LUMO"}</span>
                 </span>
@@ -82,15 +84,15 @@ export function NextScheduleHero({
           </div>
         ) : (
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold text-ink">Lịch nhắc hằng ngày</h1>
-            <p className="text-xs sm:text-sm text-ink-secondary">
-              Đặt giờ để LUMO Hub chủ động nhắc ba mẹ.
+            <h1 className="text-xl sm:text-2xl font-bold text-hero-text">Lịch nhắc hằng ngày</h1>
+            <p className="text-xs sm:text-sm text-hero-subtext">
+              Đặt giờ để LUMO Hub tự phát nhắc ba mẹ.
             </p>
           </div>
         )}
       </div>
 
-      <TouchButton size="md" className="w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onAdd}>
+      <TouchButton variant="warm" size="md" className="relative z-10 w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onAdd}>
         <Plus aria-hidden="true" className="h-4 w-4" />
         <span>Thêm lịch</span>
       </TouchButton>

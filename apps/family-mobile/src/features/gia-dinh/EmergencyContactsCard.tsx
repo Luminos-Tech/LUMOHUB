@@ -46,7 +46,9 @@ export function EmergencyContactsCard({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-          <MapPin size={16} color={colors.accentInk} style={{ marginTop: 2, flexShrink: 0 }} />
+          <View style={{ width: 28, height: 28, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <MapPin size={14} color={colors.accentInk} />
+          </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" color={colors.textMuted}>Địa chỉ nhà ba mẹ</AppText>
             <AppText variant="label">
@@ -55,6 +57,7 @@ export function EmergencyContactsCard({
           </View>
           {addressText ? (
             <TouchButton
+              pill
               size="sm"
               variant="secondary"
               icon={<Share2 size={14} color={colors.text} />}
@@ -68,7 +71,9 @@ export function EmergencyContactsCard({
         <View style={{ height: 1, backgroundColor: colors.border }} />
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <ShieldAlert size={16} color={colors.warnInk} style={{ flexShrink: 0 }} />
+          <View style={{ width: 28, height: 28, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <ShieldAlert size={14} color={colors.warmInk} />
+          </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" color={colors.textMuted}>Hàng xóm gần nhà</AppText>
             <AppText variant="label">
@@ -79,9 +84,10 @@ export function EmergencyContactsCard({
           </View>
           {neighborPhone ? (
             <TouchButton
+              pill
               size="sm"
-              variant="secondary"
-              icon={<Phone size={14} color={colors.accentInk} />}
+              variant="warm"
+              icon={<Phone size={14} color={colors.warmPopInk} />}
               onPress={() => void dialPhoneSafe(neighborPhone).catch(() => {})}
             >
               Gọi
@@ -92,7 +98,9 @@ export function EmergencyContactsCard({
         <View style={{ height: 1, backgroundColor: colors.border }} />
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Moon size={16} color={colors.textSecondary} style={{ flexShrink: 0 }} />
+          <View style={{ width: 28, height: 28, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.plumSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Moon size={14} color={colors.plumInk} />
+          </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" color={colors.textMuted}>Giờ yên tĩnh</AppText>
             <AppText variant="caption" color={colors.textSecondary}>

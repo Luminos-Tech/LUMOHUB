@@ -10,7 +10,7 @@ import { useLumoTheme } from "@/context/ThemeContext";
 export default function FamilyTabsLayout() {
   const insets = useSafeAreaInsets();
   const { colors } = useLumoTheme();
-  const bottomPad = Math.max(8, insets.bottom);
+  const bottomPad = Math.max(12, insets.bottom);
 
   const authStatus = useMobileSessionStore((state) => state.authStatus);
   if (authStatus === "hydrating") return null;
@@ -20,26 +20,37 @@ export default function FamilyTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accentInk,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: colors.navDockFg,
+        tabBarInactiveTintColor: colors.navDockMuted,
         tabBarLabelStyle: {
           fontFamily: "BeVietnamPro_600SemiBold",
-          fontSize: 11,
-          lineHeight: 15,
-          marginTop: 2,
-          marginBottom: 2,
+          fontSize: 10.5,
+          lineHeight: 14,
+          marginTop: 1,
+          marginBottom: 0,
           ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
         },
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 68 + bottomPad,
-          paddingTop: 7,
-          paddingBottom: bottomPad,
+          position: "absolute",
+          left: 14,
+          right: 14,
+          bottom: bottomPad,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: colors.navDockBg,
+          borderTopWidth: 0,
+          paddingTop: 6,
+          paddingBottom: 6,
+          paddingHorizontal: 8,
+          shadowColor: colors.heroSurface,
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.32,
+          shadowRadius: 18,
+          elevation: 8,
         },
         tabBarItemStyle: {
           minHeight: 46,
+          borderRadius: 24,
         },
       }}
     >
@@ -60,21 +71,21 @@ export default function FamilyTabsLayout() {
       <Tabs.Screen
         name="quet-ma"
         options={{
-          title: "Quét mã",
+          title: "",
           tabBarAccessibilityLabel: "Quét mã ghép nối thiết bị",
           tabBarIcon: ({ focused }) => (
             <View
               style={{
-                width: 34,
-                height: 34,
-                marginTop: -4,
-                borderRadius: 17,
-                backgroundColor: focused ? colors.accentHover : colors.accent,
+                width: 44,
+                height: 44,
+                marginTop: 4,
+                borderRadius: 22,
+                backgroundColor: focused ? colors.warmPop : colors.accent,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Plus size={18} color={colors.onAccent} strokeWidth={2.5} />
+              <Plus size={20} color={focused ? colors.warmPopInk : colors.onAccent} strokeWidth={2.6} />
             </View>
           ),
         }}

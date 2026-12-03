@@ -13,6 +13,7 @@ interface TelemetryDialProps {
   progressPct: number | null;
   tone: DialTone;
   ariaLabel: string;
+  onDark?: boolean;
   onClick?: () => void;
 }
 
@@ -28,6 +29,15 @@ const STROKE_MAP: Record<DialTone, string> = {
   offline: "stroke-border-strong",
 };
 
+const DARK_STROKE_MAP: Record<DialTone, string> = {
+  safe: "stroke-hero-safe",
+  accent: "stroke-hero-accent",
+  power: "stroke-hero-power",
+  warn: "stroke-hero-warn",
+  danger: "stroke-hero-danger",
+  offline: "stroke-hero-subtext",
+};
+
 const TEXT_MAP: Record<DialTone, string> = {
   safe: "text-safe-ink",
   accent: "text-accent-ink",
@@ -35,6 +45,15 @@ const TEXT_MAP: Record<DialTone, string> = {
   warn: "text-warn-ink",
   danger: "text-danger-ink",
   offline: "text-ink-muted",
+};
+
+const DARK_TEXT_MAP: Record<DialTone, string> = {
+  safe: "text-hero-safe",
+  accent: "text-hero-accent",
+  power: "text-hero-power",
+  warn: "text-hero-warn",
+  danger: "text-hero-danger",
+  offline: "text-hero-subtext",
 };
 
 export function TelemetryDial({
@@ -45,6 +64,7 @@ export function TelemetryDial({
   progressPct,
   tone,
   ariaLabel,
+  onDark = false,
   onClick,
 }: TelemetryDialProps) {
   const isOffline = tone === "offline";
@@ -54,6 +74,16 @@ export function TelemetryDial({
       : 0;
   const dashOffset =
     isOffline ? 0 : progressPct === null ? CIRCUMFERENCE : CIRCUMFERENCE * (1 - clamped / 100);
+
+  const strokeCls = onDark ? DARK_STROKE_MAP[tone] : STROKE_MAP[tone];
+  const valueColorCls =
+    isOffline || progressPct === null
+      ? onDark
+        ? "text-hero-subtext opacity-80"
+        : "text-ink-muted opacity-75"
+      : onDark
+        ? DARK_TEXT_MAP[tone]
+        : TEXT_MAP[tone];
 
   const content = (
     <>
@@ -72,7 +102,7 @@ export function TelemetryDial({
             r={RADIUS}
             fill="none"
             strokeWidth="7.5"
-            className="stroke-bg-muted"
+            className={onDark ? "stroke-hero-track" : "stroke-bg-muted"}
           />
           <circle
             cx="46"
@@ -85,8 +115,8 @@ export function TelemetryDial({
             strokeDashoffset={dashOffset}
             className={clsx(
               "lumo-dial-progress",
-              STROKE_MAP[tone],
-              isOffline && "opacity-85"
+              strokeCls,
+              isOffline && (onDark ? "opacity-60" : "opacity-85")
             )}
           />
         </svg>
@@ -94,13 +124,18 @@ export function TelemetryDial({
           <span
             className={clsx(
               "text-sm sm:text-base font-bold leading-none tabular-nums",
-              isOffline || progressPct === null ? "text-ink-muted opacity-75" : TEXT_MAP[tone]
+              valueColorCls
             )}
           >
             {valueText}
           </span>
           {unit ? (
-            <span className="text-[10px] font-semibold text-ink-muted mt-0.5 leading-none">
+            <span
+              className={clsx(
+                "text-[10px] font-semibold mt-0.5 leading-none",
+                onDark ? "text-hero-subtext" : "text-ink-muted"
+              )}
+            >
               {unit}
             </span>
           ) : null}
@@ -108,7 +143,9 @@ export function TelemetryDial({
       </div>
 
       <div className="min-w-0 w-full space-y-1">
-        <p className="text-[11px] sm:text-xs font-bold text-ink leading-tight">{title}</p>
+        <p className={clsx("text-[11px] sm:text-xs font-bold leading-tight", onDark ? "text-hero-text" : "text-ink")}>
+          {title}
+        </p>
         {isOffline ? (
           <p className="leading-none">
             <span className="inline-block rounded-full bg-offline-badge-bg px-2 py-0.5 text-[10px] font-bold text-offline-badge-fg leading-tight">
@@ -116,7 +153,7 @@ export function TelemetryDial({
             </span>
           </p>
         ) : (
-          <p className={clsx("text-[10.5px] sm:text-[11px] font-semibold leading-tight", TEXT_MAP[tone])}>
+          <p className={clsx("text-[10.5px] sm:text-[11px] font-semibold leading-tight", onDark ? DARK_TEXT_MAP[tone] : TEXT_MAP[tone])}>
             {subtitle}
           </p>
         )}
@@ -130,7 +167,10 @@ export function TelemetryDial({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel}
-        className="lumo-pressable rounded-subcard px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0 w-full hover:bg-bg-muted/65 transition-colors"
+        className={clsx(
+          "lumo-pressable rounded-subcard px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0 w-full transition-colors",
+          onDark ? "hover:bg-hero-tray/75" : "hover:bg-bg-muted/65"
+        )}
       >
         {content}
       </button>
