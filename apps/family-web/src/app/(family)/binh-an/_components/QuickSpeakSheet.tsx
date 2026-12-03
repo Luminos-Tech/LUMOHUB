@@ -85,19 +85,19 @@ export function QuickSpeakSheet({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed inset-0 z-[60] lumo-backdrop p-0 sm:p-4 flex items-end sm:items-center justify-center overscroll-contain"
+            className="fixed inset-0 z-[60] lumo-backdrop p-3 sm:p-5 flex items-center justify-center overscroll-contain"
             onClick={(e) => {
               if (e.target === e.currentTarget) onClose();
             }}
           >
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.985 }}
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 14, scale: 0.985 }}
-              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-              className="lumo-card w-full sm:max-w-lg max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[20px] rounded-b-none sm:rounded-card"
+              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+              className="lumo-modal-surface w-full max-w-[460px] sm:max-w-[500px] max-h-[86dvh] flex flex-col overflow-hidden rounded-card"
             >
-              <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-surface shrink-0">
+              <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 shrink-0">
                 <h2 id={titleId} className="text-base sm:text-lg font-bold text-ink truncate">
                   Gửi lời hỏi thăm về Hub
                 </h2>
@@ -105,13 +105,13 @@ export function QuickSpeakSheet({
                   type="button"
                   aria-label="Đóng hộp thoại gửi lời hỏi thăm"
                   onClick={onClose}
-                  className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted shrink-0"
+                  className="min-h-[44px] min-w-[44px] -mr-1.5 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 shrink-0"
                 >
                   <X aria-hidden="true" className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
+              <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-3.5">
                 <div className="space-y-2">
                   <label htmlFor="quick-speak-text" className="block text-sm font-semibold text-ink">
                     Nhắn bằng giọng đọc LUMO (tối đa 300 chữ)

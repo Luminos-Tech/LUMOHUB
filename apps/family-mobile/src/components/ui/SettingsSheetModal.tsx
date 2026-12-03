@@ -3,13 +3,15 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
+  StyleSheet,
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 interface SettingsSheetModalProps {
@@ -28,87 +30,135 @@ export function SettingsSheetModal({
   subtitle,
   onClose,
   children,
-  contentPadding = 18,
+  contentPadding = 16,
   scrollable = true,
 }: SettingsSheetModalProps) {
-  const { colors } = useLumoTheme();
+  const { colors, isDark } = useLumoTheme();
   const isIos = Platform.OS === "ios";
 
   const body = scrollable ? (
     <ScrollView
+      style={{ flexGrow: 0, flexShrink: 1 }}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator
       contentContainerStyle={{
         padding: contentPadding,
-        paddingBottom: 32,
-        gap: 14,
+        paddingBottom: 20,
+        gap: 12,
       }}
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={{ flex: 1 }}>{children}</View>
+    <View style={{ padding: contentPadding }}>{children}</View>
   );
 
   const innerContent = (
-    <SafeAreaView
-      edges={isIos ? ["bottom"] : ["top", "bottom"]}
-      style={{ flex: 1, backgroundColor: colors.bg }}
-    >
-      <View
+    <View style={{ flex: 1 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Đóng ${title}`}
+        onPress={onClose}
+        style={[
+          StyleSheet.absoluteFillObject,
+          {
+            backgroundColor: isDark ? colors.bg : colors.text,
+            opacity: isDark ? 0.78 : 0.46,
+          },
+        ]}
+      />
+      <SafeAreaView
+        edges={["top", "bottom"]}
+        pointerEvents="box-none"
         style={{
-          flexDirection: "row",
+          flex: 1,
+          justifyContent: "center",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          paddingHorizontal: 18,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          backgroundColor: colors.surface,
+          paddingHorizontal: 14,
+          paddingVertical: 18,
         }}
       >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <AppText variant="h2" numberOfLines={1} ellipsizeMode="tail">
-            {title}
-          </AppText>
-          {subtitle ? (
-            <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
-              {subtitle}
-            </AppText>
-          ) : null}
-        </View>
-        <TouchButton
-          variant="ghost"
-          size="sm"
-          style={{ flexShrink: 0 }}
-          accessibilityLabel={`Đóng ${title}`}
-          icon={<X size={19} color={colors.text} />}
-          onPress={onClose}
-        >
-          Đóng
-        </TouchButton>
-      </View>
-
-      {isIos ? (
         <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior="padding"
-          keyboardVerticalOffset={16}
+          behavior={isIos ? "padding" : "height"}
+          keyboardVerticalOffset={isIos ? 16 : 0}
+          pointerEvents="box-none"
+          style={{
+            width: "100%",
+            maxWidth: 460,
+            maxHeight: "86%",
+            justifyContent: "center",
+          }}
         >
-          {body}
+          <View
+            style={{
+              width: "100%",
+              maxHeight: "100%",
+              backgroundColor: colors.surface,
+              borderRadius: LUMO_RADIUS.card,
+              borderWidth: 1,
+              borderColor: isDark ? colors.borderStrong : colors.border,
+              overflow: "hidden",
+              shadowColor: colors.text,
+              shadowOffset: { width: 0, height: 14 },
+              shadowOpacity: isDark ? 0.55 : 0.22,
+              shadowRadius: 28,
+              elevation: 16,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                paddingHorizontal: 18,
+                paddingVertical: 13,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
+                backgroundColor: colors.surface,
+              }}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <AppText variant="h2" numberOfLines={1} ellipsizeMode="tail">
+                  {title}
+                </AppText>
+                {subtitle ? (
+                  <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
+                    {subtitle}
+                  </AppText>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Đóng ${title}`}
+                onPress={onClose}
+                style={({ pressed }) => ({
+                  minWidth: 44,
+                  minHeight: 44,
+                  marginRight: -6,
+                  borderRadius: LUMO_RADIUS.pill,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: pressed ? colors.bgMuted : "transparent",
+                })}
+              >
+                <X size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            {body}
+          </View>
         </KeyboardAvoidingView>
-      ) : (
-        body
-      )}
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 
   return (
     <Modal
       visible={visible}
-      animationType="slide"
-      presentationStyle={isIos ? "pageSheet" : "fullScreen"}
-      statusBarTranslucent={isIos ? undefined : false}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       {isIos ? innerContent : <SafeAreaProvider>{innerContent}</SafeAreaProvider>}

@@ -51,8 +51,8 @@ export function DeviceControlModals({
   const sheetTitle = activeSheet === "hub" ? "LUMO Hub" : `LUMO Band (${bands.length}/2)`;
   const sheetSubtitle =
     activeSheet === "hub"
-      ? "Pin dự phòng, âm lượng Hub & dải đèn Halo"
-      : "Ghép Band đeo tay / đeo cổ và gán cho ba mẹ";
+      ? "Âm lượng, đèn Halo & trạng thái thiết bị"
+      : "Kiểu đeo, người đeo & ghép LUMO Band";
 
   return (
     <>

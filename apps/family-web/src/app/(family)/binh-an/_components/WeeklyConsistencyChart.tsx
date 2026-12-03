@@ -144,19 +144,19 @@ export function WeeklyConsistencyChart({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="fixed inset-0 z-[60] lumo-backdrop p-0 sm:p-4 flex items-end sm:items-center justify-center overscroll-contain"
+              className="fixed inset-0 z-[60] lumo-backdrop p-3 sm:p-5 flex items-center justify-center overscroll-contain"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setShowModal(false);
               }}
             >
               <motion.div
-                initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.985 }}
+                exit={{ opacity: 0, y: 6, scale: 0.97 }}
                 transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                className="lumo-card w-full sm:max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[20px] rounded-b-none sm:rounded-card"
+                className="lumo-modal-surface w-full max-w-[440px] max-h-[86dvh] flex flex-col overflow-hidden rounded-card"
               >
-                <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-surface shrink-0">
+                <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 shrink-0">
                   <h2 id={titleId} className="text-base sm:text-lg font-bold text-ink truncate">
                     Chi tiết điểm danh 7 ngày
                   </h2>
@@ -164,12 +164,12 @@ export function WeeklyConsistencyChart({
                     type="button"
                     aria-label="Đóng cửa sổ chi tiết"
                     onClick={() => setShowModal(false)}
-                    className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-btn text-ink-secondary hover:bg-bg-muted shrink-0"
+                    className="min-h-[44px] min-w-[44px] -mr-1.5 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 shrink-0"
                   >
                     <X aria-hidden="true" className="h-5 w-5" />
                   </button>
                 </div>
-                <ul className="overflow-y-auto overscroll-contain px-5 py-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 divide-y divide-border">
+                <ul className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-2 pb-4 lumo-hairline-divide">
                   {weekDots.map((dot) => (
                     <li key={dot.date} className="py-3 flex items-center justify-between gap-3 text-sm">
                       <span className="font-semibold text-ink tabular-nums">

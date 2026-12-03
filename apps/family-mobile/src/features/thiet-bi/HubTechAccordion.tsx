@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { type HubOverview, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -27,7 +27,7 @@ export function HubTechAccordion({ hub, busy, onUnclaim }: HubTechAccordionProps
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 36 }}
       >
         <AppText variant="label" color={colors.textSecondary} style={{ flex: 1 }}>
-          Thông số kỹ thuật & Quản lý nâng cao
+          Thông số kỹ thuật & Nâng cao
         </AppText>
         <ChevronDown
           size={16}
@@ -37,31 +37,35 @@ export function HubTechAccordion({ hub, busy, onUnclaim }: HubTechAccordionProps
       </Pressable>
 
       {showTech ? (
-        <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
-          <Image
-            source={require("../../../assets/images/hub-rear-ports.webp")}
-            accessibilityLabel="Mặt sau LUMO Hub với nút gạt mic và cổng nguồn"
-            style={{ width: "100%", height: 128, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface }}
-            resizeMode="cover"
-          />
-          <AppText variant="caption">Mặt sau: nút gạt tắt mic và cổng nguồn USB-C.</AppText>
-          <AppText variant="caption">Mã thiết bị: {hub.serial_code}</AppText>
-          <AppText variant="caption">Phần mềm: {hub.firmware_version || "Chưa rõ"}</AppText>
-          <AppText variant="caption">Kết nối mạng: {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</AppText>
-          <AppText variant="caption">Tín hiệu: {typeof hub.rssi_dbm === "number" ? `${hub.rssi_dbm} dBm` : "--"}</AppText>
+        <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <AppText variant="caption" color={colors.textMuted}>Mã thiết bị</AppText>
+            <AppText variant="caption">{hub.serial_code}</AppText>
+          </View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <AppText variant="caption" color={colors.textMuted}>Phần mềm</AppText>
+            <AppText variant="caption">{hub.firmware_version || "Chưa rõ"}</AppText>
+          </View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <AppText variant="caption" color={colors.textMuted}>Mạng</AppText>
+            <AppText variant="caption">{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</AppText>
+          </View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <AppText variant="caption" color={colors.textMuted}>Tín hiệu</AppText>
+            <AppText variant="caption">{typeof hub.rssi_dbm === "number" ? `${hub.rssi_dbm} dBm` : "--"}</AppText>
+          </View>
           {!confirmUnclaim ? (
             <TouchButton variant="ghost" disabled={busy} onPress={() => setConfirmUnclaim(true)}>
-              <AppText variant="label" color={colors.dangerInk}>Gỡ liên kết Hub khỏi nhà</AppText>
+              <AppText variant="label" color={colors.dangerInk}>Gỡ liên kết Hub</AppText>
             </TouchButton>
           ) : (
             <View
               style={{
                 borderRadius: LUMO_RADIUS.subcard,
-                borderWidth: 1,
-                borderColor: colors.danger,
                 backgroundColor: colors.dangerSoft,
                 padding: 12,
                 gap: 8,
+                marginTop: 4,
               }}
             >
               <AppText variant="label" color={colors.dangerInk}>Chắc chắn gỡ Hub khỏi nhà?</AppText>

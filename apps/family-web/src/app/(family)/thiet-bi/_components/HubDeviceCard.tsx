@@ -3,7 +3,7 @@
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { ChevronDown, Mic, MicOff, Volume2 } from "lucide-react";
+import { Battery, ChevronDown, Mic, MicOff, Sun, Timer, Volume2, Zap } from "lucide-react";
 import {
   type HubOverview,
   HubSettingsPatchSchema,
@@ -22,6 +22,9 @@ interface HubDeviceCardProps {
   embedded?: boolean;
   onChanged: () => Promise<void>;
 }
+
+const pctVar = (pct: number): React.CSSProperties =>
+  ({ "--range-pct": `${pct}%` }) as React.CSSProperties;
 
 export function HubDeviceCard({
   householdId,
@@ -103,15 +106,17 @@ export function HubDeviceCard({
     }
   };
 
+  const pctGrace = ((graceSec - 10) / 20) * 100;
+
   return (
-    <div className={embedded ? "space-y-4" : "lumo-card p-4 sm:p-5 space-y-4"}>
-      <div className="flex flex-wrap items-center gap-3.5">
+    <div className={embedded ? "space-y-3.5" : "lumo-card p-4 sm:p-5 space-y-4"}>
+      <div className="flex items-center gap-3">
         <Image
           src={hub ? "/images/products/hub-front-hero.webp" : "/images/products/setup-qr-pairing.webp"}
           alt={hub ? "Thiết bị LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
-          width={64}
-          height={64}
-          className="h-16 w-16 rounded-subcard object-cover bg-surface-elevated shrink-0"
+          width={56}
+          height={56}
+          className="h-14 w-14 rounded-[16px] object-cover bg-surface-elevated shrink-0"
         />
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -123,7 +128,7 @@ export function HubDeviceCard({
             )}
           </div>
           {hub ? (
-            <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">
+            <p className="text-xs text-ink-secondary tabular-nums truncate">
               {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} · Cập nhật{" "}
               {hub.last_heartbeat_at ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
             </p>
@@ -137,122 +142,81 @@ export function HubDeviceCard({
 
       {hub ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="lumo-subcard p-3.5 space-y-1">
-              <p className="text-xs font-semibold text-ink-muted">Nguồn & Pin dự phòng</p>
-              <p className="text-sm font-bold text-ink tabular-nums">
-                {hub.is_charging_ac
-                  ? `Đang cắm điện · Pin ${hub.battery_pct ?? "--"}%`
-                  : `Pin dự phòng (${hub.battery_pct ?? "--"}%)`}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="lumo-modal-inset p-3 space-y-1">
+              <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                {hub.is_charging_ac ? (
+                  <Zap aria-hidden="true" className="h-3.5 w-3.5 text-power-ink shrink-0" />
+                ) : (
+                  <Battery aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
+                )}
+                <span>Nguồn & Pin</span>
+              </p>
+              <p className="text-xs sm:text-sm font-bold text-ink tabular-nums truncate">
+                {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin dự phòng · ${hub.battery_pct ?? "--"}%`}
               </p>
             </div>
-            <div className="lumo-subcard p-3.5 flex items-center gap-3">
-              <Image
-                src="/images/products/hub-rear-ports.webp"
-                alt="Mặt sau LUMO Hub"
-                width={44}
-                height={44}
-                className="h-11 w-11 rounded-btn object-cover bg-surface shrink-0"
-              />
-              <div className="space-y-1 min-w-0">
-                <p className="text-xs font-semibold text-ink-muted">Nút gạt mic mặt sau</p>
-                <p className="text-sm font-bold text-ink flex items-center gap-1.5">
-                  {hub.mic_muted_hw ? (
-                    <>
-                      <MicOff aria-hidden="true" className="h-4 w-4 text-offline shrink-0" />
-                      <span>Đang gạt tắt</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mic aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
-                      <span>Đang bật thu âm</span>
-                    </>
-                  )}
-                </p>
-              </div>
+            <div className="lumo-modal-inset p-3 space-y-1">
+              <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                {hub.mic_muted_hw ? (
+                  <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
+                ) : (
+                  <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
+                )}
+                <span>Công tắc mic</span>
+              </p>
+              <p className="text-xs sm:text-sm font-bold text-ink truncate">
+                {hub.mic_muted_hw ? "Đang tắt" : "Đang bật"}
+              </p>
             </div>
           </div>
 
-          <div className="space-y-3 pt-1">
-            <div>
-              <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-vol">Âm lượng Hub</label>
-                <span className="tabular-nums">{volume}%</span>
+          <div className="lumo-modal-inset lumo-hairline-divide px-3.5 py-1">
+            {[
+              { id: "hub-vol", icon: <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Âm lượng Hub", valueText: `${volume}%`, min: 0, max: 100, value: volume, pct: volume, onChange: setVolume },
+              { id: "hub-led", icon: <Sun aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Độ sáng đèn Halo", valueText: `${brightness}%`, min: 0, max: 100, value: brightness, pct: brightness, onChange: setBrightness },
+              { id: "hub-grace", icon: <Timer aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Chờ bấm hủy rơi Band", helper: "Thời gian ba mẹ bấm nút hủy nếu lỡ rơi Band.", valueText: `${graceSec} giây`, min: 10, max: 30, value: graceSec, pct: pctGrace, onChange: setGraceSec },
+            ].map((item) => (
+              <div key={item.id} className="py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor={item.id} className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </label>
+                  <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
+                </div>
+                {item.helper ? <p className="text-[11px] text-ink-muted mt-0.5">{item.helper}</p> : null}
+                <input id={item.id} type="range" min={item.min} max={item.max} value={item.value} onChange={(e) => item.onChange(Number(e.target.value))} style={pctVar(item.pct)} className="lumo-range mt-1" />
               </div>
-              <input
-                id="hub-vol"
-                type="range"
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-full h-11 accent-[var(--color-accent)]"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-led">Độ sáng dải đèn Halo</label>
-                <span className="tabular-nums">{brightness}%</span>
-              </div>
-              <input
-                id="hub-led"
-                type="range"
-                min={0}
-                max={100}
-                value={brightness}
-                onChange={(e) => setBrightness(Number(e.target.value))}
-                className="w-full h-11 accent-[var(--color-accent)]"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-sm font-semibold text-ink">
-                <label htmlFor="hub-grace">Thời gian chờ bấm hủy khi rơi Band</label>
-                <span className="tabular-nums">{graceSec} giây</span>
-              </div>
-              <p className="text-xs text-ink-muted">
-                Khoảng thời gian để ba mẹ bấm nút giữa hủy báo động nếu lỡ làm rơi Band.
-              </p>
-              <input
-                id="hub-grace"
-                type="range"
-                min={10}
-                max={30}
-                value={graceSec}
-                onChange={(e) => setGraceSec(Number(e.target.value))}
-                className="w-full h-11 accent-[var(--color-accent)]"
-              />
-            </div>
+            ))}
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            <TouchButton loading={busy} onClick={() => void handleSaveSettings()}>
-              Lưu cài đặt Hub
-            </TouchButton>
+          <div className="flex items-center gap-2.5">
             <TouchButton variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
               <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
               <span>Thử Hub</span>
             </TouchButton>
+            <TouchButton className="flex-1" loading={busy} onClick={() => void handleSaveSettings()}>
+              Lưu cài đặt Hub
+            </TouchButton>
           </div>
 
-          <details className="lumo-subcard p-3.5 group">
+          <details className="lumo-modal-inset px-3.5 py-3 group">
             <summary className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-ink-secondary list-none">
-              <span>Thông số kỹ thuật & Quản lý nâng cao</span>
+              <span>Thông số kỹ thuật & Nâng cao</span>
               <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180" />
             </summary>
-            <div className="mt-3 pt-3 border-t border-border space-y-3 text-xs text-ink-secondary tabular-nums">
-              <div className="grid gap-1.5 sm:grid-cols-2">
+            <div className="mt-2.5 pt-2.5 border-t border-border/70 space-y-2.5 text-xs text-ink-secondary tabular-nums">
+              <div className="grid gap-1.5 grid-cols-2">
                 <p>Mã thiết bị: <span className="font-semibold text-ink">{hub.serial_code}</span></p>
-                <p>Phiên bản phần mềm: <span className="font-semibold text-ink">{hub.firmware_version || "Chưa rõ"}</span></p>
-                <p>Kết nối mạng: <span className="font-semibold text-ink">{hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"}</span></p>
-                <p>Cường độ tín hiệu: <span className="font-semibold text-ink">{typeof hub.rssi_dbm === "number" ? `${hub.rssi_dbm} dBm` : "--"}</span></p>
+                <p>Phần mềm: <span className="font-semibold text-ink">{hub.firmware_version || "Chưa rõ"}</span></p>
+                <p>Mạng: <span className="font-semibold text-ink">{hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"}</span></p>
+                <p>Tín hiệu: <span className="font-semibold text-ink">{typeof hub.rssi_dbm === "number" ? `${hub.rssi_dbm} dBm` : "--"}</span></p>
               </div>
-
-              <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
                 {confirmUnclaim ? (
                   <>
-                    <span className="text-xs sm:text-sm font-semibold text-danger-ink">Gỡ Hub khỏi ngôi nhà?</span>
+                    <span className="text-xs font-semibold text-danger-ink">Gỡ Hub khỏi nhà?</span>
                     <div className="flex gap-2">
                       <TouchButton size="sm" variant="ghost" onClick={() => setConfirmUnclaim(false)}>Hủy</TouchButton>
                       <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleUnclaim()}>
@@ -262,7 +226,7 @@ export function HubDeviceCard({
                   </>
                 ) : (
                   <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmUnclaim(true)}>
-                    <span className="text-danger-ink">Gỡ liên kết Hub khỏi nhà</span>
+                    <span className="text-danger-ink">Gỡ liên kết Hub</span>
                   </TouchButton>
                 )}
               </div>
@@ -274,7 +238,14 @@ export function HubDeviceCard({
       )}
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+        <p
+          role="status"
+          className={
+            feedback.type === "ok"
+              ? "rounded-subcard bg-safe-soft px-3.5 py-2 text-sm font-semibold text-safe-ink"
+              : "rounded-subcard bg-danger-soft px-3.5 py-2 text-sm font-semibold text-danger-ink"
+          }
+        >
           {feedback.msg}
         </p>
       ) : null}

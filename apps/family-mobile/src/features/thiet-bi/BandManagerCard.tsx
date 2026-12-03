@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Image, Pressable, View, type ViewStyle } from "react-native";
-import { QrCode } from "lucide-react-native";
+import { Check, Plus, QrCode, Trash2 } from "lucide-react-native";
 import {
   type BandOverview, BandPairRequestSchema, type ElderRead, type LumoColorPalette,
   LUMO_RADIUS, LUMO_TOUCH_TARGETS, parseBandQrPayload, type WearMode,
@@ -42,16 +42,21 @@ export function BandManagerCard({
   const [slotIndex, setSlotIndex] = useState<1 | 2>(() => resolveSuggestedBandSlot(null, bands.map((b) => b.slot_index)));
   const [macInput, setMacInput] = useState("");
   const [wearMode, setWearMode] = useState<WearMode>("wrist_band");
+  const [showPairForm, setShowPairForm] = useState(() => bands.length === 0 || Boolean(scannedMac));
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   useEffect(() => {
-    if (scannedMac) setMacInput(scannedMac);
+    if (scannedMac) {
+      setMacInput(scannedMac);
+      setShowPairForm(true);
+    }
   }, [scannedMac]);
 
   useEffect(() => {
+    if (bands.length === 0) setShowPairForm(true);
     setSlotIndex((cur) => (occupiedSlots.includes(cur) ? resolveSuggestedBandSlot(null, occupiedSlots) : cur));
-  }, [occupiedSlots]);
+  }, [occupiedSlots, bands.length]);
 
   const handlePairBand = async () => {
     if (!hubId) return;
@@ -66,6 +71,7 @@ export function BandManagerCard({
     try {
       await apiClient.pairBand(hubId, parsed.data);
       setMacInput("");
+      setShowPairForm(false);
       await onChanged();
       setFeedback({ type: "ok", msg: `Đã ghép Band ${slotIndex} thành công.` });
     } catch (err) {
@@ -103,19 +109,34 @@ export function BandManagerCard({
     }
   };
 
+  const showTopHeader = !embedded || showElders;
+
   const content = (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Image
-          source={require("../../../assets/images/band-wrist.webp")}
-          accessibilityLabel="Band đeo tay và mặt dây chuyền LUMO Band không nút bấm"
-          style={{ width: 64, height: 64, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated }}
-        />
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <AppText variant="h2">{showElders ? "Hồ sơ Ba Mẹ & LUMO Band" : "Quản lý LUMO Band"}</AppText>
-          <AppText variant="secondary">Hỗ trợ tối đa 2 LUMO Band không nút bấm.</AppText>
+    <View style={{ gap: 12 }}>
+      {showTopHeader ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Image
+            source={require("../../../assets/images/band-wrist.webp")}
+            accessibilityLabel="Band đeo tay và mặt dây chuyền LUMO Band không nút bấm"
+            style={{ width: 54, height: 54, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated }}
+          />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <AppText variant="h2">Hồ sơ Ba Mẹ & LUMO Band</AppText>
+            <AppText variant="secondary">Hỗ trợ tối đa 2 LUMO Band không nút bấm.</AppText>
+          </View>
         </View>
-      </View>
+      ) : bands.length === 0 ? (
+        <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Image
+            source={require("../../../assets/images/band-wrist.webp")}
+            accessibilityLabel="LUMO Band"
+            style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.surface }}
+          />
+          <AppText variant="secondary" style={{ flex: 1 }}>
+            Mỗi LUMO Hub kết nối tối đa 2 LUMO Band đeo tay hoặc đeo cổ cho ba mẹ.
+          </AppText>
+        </SurfaceCard>
+      ) : null}
 
       {showElders ? (
         <EldersSection householdId={householdId} elders={elders} busy={busy} setBusy={setBusy} onChanged={onChanged} onFeedback={setFeedback} />
@@ -123,76 +144,121 @@ export function BandManagerCard({
 
       {hubId ? (
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
-          <AppText variant="label">LUMO Band đã ghép nối</AppText>
+          {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
           <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
           {bands.map((b) => (
             <SurfaceCard key={b.id} elevated style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <Image
                   source={b.wear_mode === "chest_pendant" ? require("../../../assets/images/band-pendant.webp") : require("../../../assets/images/band-wrist.webp")}
-                  accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo cổ tay"}
-                  style={{ width: 42, height: 42, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surface }}
+                  accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay"}
+                  style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: colors.surface }}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <AppText variant="label">{`Band ${b.slot_index} · ${b.elder_name} · Pin ${b.battery_pct ?? "--"}%`}</AppText>
+                  <AppText variant="label" numberOfLines={1}>{b.elder_name || "Chưa gán"}</AppText>
+                  <AppText variant="caption" color={colors.textSecondary}>
+                    {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}%`}
+                  </AppText>
                 </View>
-                <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Đang kết nối" : "Chưa thấy tín hiệu"} />
+                <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Đang kết nối" : "Ngoại tuyến"} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Gỡ Band ${b.slot_index}`}
+                  disabled={busy}
+                  onPress={() => Alert.alert("Gỡ LUMO Band?", `Bạn có chắc muốn gỡ Band ${b.slot_index} (${b.elder_name || "Chưa gán"}) khỏi LUMO Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ Band", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
+                  style={{ minWidth: 40, minHeight: 40, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
+                >
+                  <Trash2 size={17} color={colors.dangerInk} />
+                </Pressable>
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+
+              <View style={{ flexDirection: "row", backgroundColor: colors.bgMuted, borderRadius: LUMO_RADIUS.pill, padding: 3, gap: 4 }}>
                 {(["wrist_band", "chest_pendant"] as const).map((wm) => {
                   const selected = b.wear_mode === wm;
                   return (
-                    <Pressable key={wm} accessibilityRole="button" disabled={busy} onPress={() => void handlePatchBand(b.id, { wear_mode: wm })} style={pillStyle(selected, LUMO_RADIUS.pill, colors)}>
-                      <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>{wm === "wrist_band" ? "Đeo cổ tay" : "Đeo cổ"}</AppText>
-                    </Pressable>
-                  );
-                })}
-                {elders.map((el) => {
-                  const assigned = b.elder_profile_id === el.id;
-                  const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
-                  return (
-                    <Pressable key={el.id} accessibilityRole="button" disabled={busy || takenByOther} onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })} style={pillStyle(assigned, LUMO_RADIUS.pill, colors, undefined, takenByOther)}>
-                      <AppText variant="caption" color={assigned ? colors.accentInk : colors.textSecondary}>
-                        {assigned ? `✓ ${el.display_name}` : takenByOther ? `${el.display_name} (Band khác)` : `Gán ${el.display_name}`}
+                    <Pressable
+                      key={wm}
+                      accessibilityRole="button"
+                      disabled={busy}
+                      onPress={() => !selected && void handlePatchBand(b.id, { wear_mode: wm })}
+                      style={{ flex: 1, minHeight: 38, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}
+                    >
+                      <AppText variant="caption" color={selected ? colors.onAccent : colors.textSecondary}>
+                        {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
                       </AppText>
                     </Pressable>
                   );
                 })}
-                <TouchButton variant="ghost" disabled={busy} onPress={() => Alert.alert("Gỡ LUMO Band?", `Bạn có chắc muốn gỡ Band ${b.slot_index} (${b.elder_name}) khỏi LUMO Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ Band", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}>
-                  <AppText variant="caption" color={colors.dangerInk}>Gỡ Band</AppText>
-                </TouchButton>
               </View>
+
+              {elders.length > 0 ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                  <AppText variant="caption" color={colors.textMuted}>Gán cho:</AppText>
+                  {elders.map((el) => {
+                    const assigned = b.elder_profile_id === el.id;
+                    const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
+                    return (
+                      <Pressable
+                        key={el.id}
+                        accessibilityRole="button"
+                        disabled={busy || takenByOther}
+                        onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })}
+                        style={{
+                          flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36,
+                          borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 11,
+                          backgroundColor: assigned ? colors.accentSoft : colors.surface,
+                          opacity: takenByOther ? 0.45 : 1,
+                        }}
+                      >
+                        {assigned ? <Check size={13} color={colors.accentInk} /> : null}
+                        <AppText variant="caption" color={assigned ? colors.accentInk : colors.textSecondary}>{el.display_name}</AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
             </SurfaceCard>
           ))}
 
           {bands.length < 2 ? (
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                {([1, 2] as const).map((slot) => {
-                  const taken = occupiedSlots.includes(slot);
-                  return (
-                    <Pressable key={slot} accessibilityRole="button" disabled={taken} onPress={() => setSlotIndex(slot)} style={pillStyle(slotIndex === slot, LUMO_RADIUS.button, colors, 1, taken)}>
-                      <AppText variant="label" color={slotIndex === slot ? colors.accentInk : colors.textSecondary}>
-                        {taken ? `Band ${slot} (Đã dùng)` : `Band ${slot}`}
-                      </AppText>
+            bands.length === 1 && !showPairForm ? (
+              <TouchButton variant="secondary" fullWidth icon={<Plus size={16} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
+                Ghép thêm LUMO Band thứ 2
+              </TouchButton>
+            ) : (
+              <SurfaceCard elevated style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <AppText variant="label">Ghép LUMO Band mới</AppText>
+                  {bands.length > 0 ? (
+                    <Pressable accessibilityRole="button" onPress={() => setShowPairForm(false)} style={{ paddingHorizontal: 6, paddingVertical: 4 }}>
+                      <AppText variant="caption" color={colors.textMuted}>Thu gọn</AppText>
                     </Pressable>
-                  );
-                })}
-              </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                {(["wrist_band", "chest_pendant"] as const).map((wm) => (
-                  <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={pillStyle(wearMode === wm, LUMO_RADIUS.button, colors, 1)}>
-                    <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>{wm === "wrist_band" ? "Đeo cổ tay" : "Band đeo cổ"}</AppText>
-                  </Pressable>
-                ))}
-              </View>
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-                <AppTextInput flex={1} value={macInput} onChangeText={setMacInput} autoCapitalize="characters" placeholder="Nhập mã trên tem Band" />
-                <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
-              </View>
-              <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép vào vị trí Band ${slotIndex}`}</TouchButton>
-              <AppText variant="caption">Mẹo: bấm 3 lần nút Hub rồi đặt Band cách &lt; 20cm.</AppText>
-            </View>
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {([1, 2] as const).map((slot) => {
+                    const taken = occupiedSlots.includes(slot);
+                    return (
+                      <Pressable key={slot} accessibilityRole="button" disabled={taken} onPress={() => setSlotIndex(slot)} style={pillStyle(slotIndex === slot, LUMO_RADIUS.pill, colors, 1, taken)}>
+                        <AppText variant="label" color={slotIndex === slot ? colors.accentInk : colors.textSecondary}>{`Band ${slot}`}</AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {(["wrist_band", "chest_pendant"] as const).map((wm) => (
+                    <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={pillStyle(wearMode === wm, LUMO_RADIUS.pill, colors, 1)}>
+                      <AppText variant="caption" color={wearMode === wm ? colors.accentInk : colors.textSecondary}>{wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}</AppText>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+                  <AppTextInput flex={1} value={macInput} onChangeText={setMacInput} autoCapitalize="characters" placeholder="Nhập mã định danh trên Band" />
+                  <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
+                </View>
+                <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép vào Band ${slotIndex}`}</TouchButton>
+              </SurfaceCard>
+            )
           ) : null}
         </View>
       ) : !showElders ? (

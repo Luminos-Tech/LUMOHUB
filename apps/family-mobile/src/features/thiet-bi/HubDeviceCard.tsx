@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Image, View } from "react-native";
-import { Bluetooth, Mic, MicOff, Minus, Plus, Volume2 } from "lucide-react-native";
+import { Battery, Bluetooth, Mic, MicOff, Minus, Plus, Sun, Timer, Volume2, Zap } from "lucide-react-native";
 import { type HubOverview, HubSettingsPatchSchema, isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -25,17 +25,21 @@ interface HubDeviceCardProps {
 }
 
 function StepperRow({
+  icon,
   label,
   helper,
   valueText,
+  divided = false,
   disableMinus,
   disablePlus,
   onMinus,
   onPlus,
 }: {
+  icon: React.ReactNode;
   label: string;
   helper?: string;
   valueText: string;
+  divided?: boolean;
   disableMinus?: boolean;
   disablePlus?: boolean;
   onMinus: () => void;
@@ -43,27 +47,46 @@ function StepperRow({
 }) {
   const { colors } = useLumoTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <AppText variant="label">{label}</AppText>
-        {helper ? <AppText variant="caption">{helper}</AppText> : null}
-        <AppText variant="num" color={colors.accentInk}>{valueText}</AppText>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 10,
+        paddingVertical: 10,
+        borderTopWidth: divided ? 1 : 0,
+        borderTopColor: colors.border,
+      }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
+            {icon}
+            <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{label}</AppText>
+          </View>
+          <View style={{ backgroundColor: colors.surface, borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 9, paddingVertical: 2 }}>
+            <AppText variant="caption" color={colors.accentInk}>{valueText}</AppText>
+          </View>
+        </View>
+        {helper ? <AppText variant="caption" color={colors.textMuted}>{helper}</AppText> : null}
       </View>
       <View style={{ flexDirection: "row", gap: 6, flexShrink: 0 }}>
         <TouchButton
           variant="secondary"
+          size="sm"
           disabled={disableMinus}
           accessibilityLabel={`Giảm ${label}`}
-          icon={<Minus size={16} color={colors.text} />}
+          icon={<Minus size={15} color={colors.text} />}
           onPress={onMinus}
         >
           {null}
         </TouchButton>
         <TouchButton
           variant="secondary"
+          size="sm"
           disabled={disablePlus}
           accessibilityLabel={`Tăng ${label}`}
-          icon={<Plus size={16} color={colors.text} />}
+          icon={<Plus size={15} color={colors.text} />}
           onPress={onPlus}
         >
           {null}
@@ -156,19 +179,14 @@ export function HubDeviceCard({
   };
 
   const content = (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Image
           source={hub ? require("../../../assets/images/hub-front-hero.webp") : require("../../../assets/images/setup-qr-pairing.webp")}
           accessibilityLabel={hub ? "LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
-          style={{
-            width: 78,
-            height: 78,
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: colors.surfaceElevated,
-          }}
+          style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.surfaceElevated }}
         />
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <AppText variant="h2">LUMO Hub</AppText>
             <StatusBadge
@@ -177,7 +195,7 @@ export function HubDeviceCard({
             />
           </View>
           {hub ? (
-            <AppText variant="caption">
+            <AppText variant="caption" numberOfLines={1}>
               {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} · Cập nhật {formatTimeHHMM(hub.last_heartbeat_at, timezone)}
             </AppText>
           ) : (
@@ -187,70 +205,68 @@ export function HubDeviceCard({
       </View>
 
       {hub ? (
-        <View style={{ gap: 12 }}>
-          <SurfaceCard elevated style={{ gap: 4 }}>
-            <AppText variant="caption">Nguồn & Pin dự phòng</AppText>
-            <AppText variant="label">
-              {hub.is_charging_ac ? `Đang cắm điện · Pin dự phòng ${hub.battery_pct ?? "--"}%` : `Đang chạy pin dự phòng (${hub.battery_pct ?? "--"}%)`}
-            </AppText>
-          </SurfaceCard>
-
-          <SurfaceCard elevated style={{ gap: 4 }}>
-            <AppText variant="caption">Nút gạt mic mặt sau</AppText>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {hub.mic_muted_hw ? <MicOff size={16} color={colors.offline} /> : <Mic size={16} color={colors.safeInk} />}
-              <AppText variant="label" style={{ flex: 1 }}>
-                {hub.mic_muted_hw ? "Đang gạt tắt" : "Đang bật thu âm"}
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <SurfaceCard elevated style={{ flex: 1, gap: 4 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {hub.is_charging_ac ? <Zap size={14} color={colors.powerInk} /> : <Battery size={14} color={colors.warnInk} />}
+                <AppText variant="caption">Nguồn & Pin</AppText>
+              </View>
+              <AppText variant="label" numberOfLines={1}>
+                {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin · ${hub.battery_pct ?? "--"}%`}
               </AppText>
-            </View>
-          </SurfaceCard>
+            </SurfaceCard>
+            <SurfaceCard elevated style={{ flex: 1, gap: 4 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {hub.mic_muted_hw ? <MicOff size={14} color={colors.offline} /> : <Mic size={14} color={colors.safeInk} />}
+                <AppText variant="caption">Công tắc mic</AppText>
+              </View>
+              <AppText variant="label" numberOfLines={1}>{hub.mic_muted_hw ? "Đang tắt" : "Đang bật"}</AppText>
+            </SurfaceCard>
+          </View>
 
-          <StepperRow
-            label="Âm lượng Hub"
-            valueText={`${volume}%`}
-            disableMinus={volume <= 0}
-            disablePlus={volume >= 100}
-            onMinus={() => setVolume((v) => Math.max(0, v - 10))}
-            onPlus={() => setVolume((v) => Math.min(100, v + 10))}
-          />
-          <StepperRow
-            label="Độ sáng dải đèn Halo"
-            valueText={`${brightness}%`}
-            disableMinus={brightness <= 0}
-            disablePlus={brightness >= 100}
-            onMinus={() => setBrightness((v) => Math.max(0, v - 10))}
-            onPlus={() => setBrightness((v) => Math.min(100, v + 10))}
-          />
-          <StepperRow
-            label="Thời gian chờ bấm hủy khi rơi Band"
-            helper="Để ba mẹ bấm hủy nếu lỡ làm rơi Band."
-            valueText={`${graceSec} giây`}
-            disableMinus={graceSec <= 10}
-            disablePlus={graceSec >= 30}
-            onMinus={() => setGraceSec((v) => Math.max(10, v - 5))}
-            onPlus={() => setGraceSec((v) => Math.min(30, v + 5))}
-          />
+          <SurfaceCard elevated style={{ paddingVertical: 2 }}>
+            <StepperRow
+              icon={<Volume2 size={16} color={colors.accentInk} />}
+              label="Âm lượng Hub"
+              valueText={`${volume}%`}
+              disableMinus={volume <= 0}
+              disablePlus={volume >= 100}
+              onMinus={() => setVolume((v) => Math.max(0, v - 10))}
+              onPlus={() => setVolume((v) => Math.min(100, v + 10))}
+            />
+            <StepperRow
+              divided
+              icon={<Sun size={16} color={colors.accentInk} />}
+              label="Độ sáng đèn Halo"
+              valueText={`${brightness}%`}
+              disableMinus={brightness <= 0}
+              disablePlus={brightness >= 100}
+              onMinus={() => setBrightness((v) => Math.max(0, v - 10))}
+              onPlus={() => setBrightness((v) => Math.min(100, v + 10))}
+            />
+            <StepperRow
+              divided
+              icon={<Timer size={16} color={colors.accentInk} />}
+              label="Chờ hủy rơi Band"
+              helper="Thời gian ba mẹ bấm hủy nếu lỡ rơi Band."
+              valueText={`${graceSec} giây`}
+              disableMinus={graceSec <= 10}
+              disablePlus={graceSec >= 30}
+              onMinus={() => setGraceSec((v) => Math.max(10, v - 5))}
+              onPlus={() => setGraceSec((v) => Math.min(30, v + 5))}
+            />
+          </SurfaceCard>
 
           <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>
             Lưu cài đặt Hub
           </TouchButton>
 
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchButton
-              variant="secondary"
-              style={{ flex: 1 }}
-              disabled={busy || !hubOnline}
-              icon={<Volume2 size={16} color={colors.accentInk} />}
-              onPress={() => void handleSelfTest()}
-            >
+            <TouchButton variant="secondary" style={{ flex: 1 }} disabled={busy || !hubOnline} icon={<Volume2 size={16} color={colors.accentInk} />} onPress={() => void handleSelfTest()}>
               Thử Hub
             </TouchButton>
-            <TouchButton
-              variant="secondary"
-              style={{ flex: 1 }}
-              icon={<Bluetooth size={16} color={colors.accentInk} />}
-              onPress={() => onOpenBleProvision(hub.serial_code)}
-            >
+            <TouchButton variant="secondary" style={{ flex: 1 }} icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => onOpenBleProvision(hub.serial_code)}>
               Đổi Wi-Fi BLE
             </TouchButton>
           </View>

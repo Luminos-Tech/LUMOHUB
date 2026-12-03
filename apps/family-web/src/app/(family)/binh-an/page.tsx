@@ -216,8 +216,8 @@ export default function BinhAnPage() {
         title={deviceSheet === "hub" ? "LUMO Hub" : `LUMO Band (${overview.bands.length}/2)`}
         subtitle={
           deviceSheet === "hub"
-            ? "Pin dự phòng, âm lượng Hub & dải đèn Halo"
-            : "Ghép Band đeo tay / đeo cổ và gán cho ba mẹ"
+            ? "Âm lượng, đèn Halo & trạng thái thiết bị"
+            : "Kiểu đeo, người đeo & ghép LUMO Band"
         }
         onClose={() => setDeviceSheet(null)}
       >
