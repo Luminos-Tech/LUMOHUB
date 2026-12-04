@@ -20,7 +20,6 @@ import {
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
-import { LuminosGalaxyBg } from "@/components/layout/LuminosGalaxyBg";
 import { ThemeProvider, useLumoTheme } from "@/context/ThemeContext";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { mobileNetworkAdapter } from "@/lib/network-adapter";
@@ -170,8 +169,7 @@ function RootNavigator() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.bg} />
-      <LuminosGalaxyBg />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />

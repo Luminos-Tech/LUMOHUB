@@ -9,7 +9,6 @@ import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { LuminosGalaxyBg } from "@/components/layout/LuminosGalaxyBg";
 import "@/styles/theme-family.css";
 
 const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("lumo-theme");var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
@@ -55,7 +54,6 @@ export default function RootLayout({
       </head>
       <body>
         <ThemeProvider>
-          <LuminosGalaxyBg />
           {children}
         </ThemeProvider>
       </body>

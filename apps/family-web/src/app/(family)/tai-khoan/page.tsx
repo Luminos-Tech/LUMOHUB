@@ -92,7 +92,7 @@ export default function TaiKhoanPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-7">
-          <section className="pt-4 border-t border-border space-y-3.5">
+          <section className="lumo-group p-4 sm:p-5 space-y-3.5">
             <h2 className="text-[15px] sm:text-base font-bold text-ink">Giao diện hiển thị</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {THEME_CHOICES.map((opt) => {
@@ -135,7 +135,7 @@ export default function TaiKhoanPage() {
           <ProfileFormCard />
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5 lg:border-l lg:border-border lg:pl-6">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <PasswordFormCard />
           <SessionsCard />
         </div>

@@ -132,7 +132,7 @@ export function WebPushCard() {
           : { tone: "offline" as const, label: "Đang tắt" };
 
   return (
-    <section className="pt-4 border-t border-border space-y-3">
+    <section className="lumo-group p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">

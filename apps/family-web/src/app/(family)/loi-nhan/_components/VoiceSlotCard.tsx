@@ -69,7 +69,7 @@ export function VoiceSlotCard({
       : `Chờ đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
 
   return (
-    <article className="pt-4 border-t border-border flex flex-col justify-between gap-3">
+    <article className="lumo-group p-4 sm:p-5 flex flex-col justify-between gap-3">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">

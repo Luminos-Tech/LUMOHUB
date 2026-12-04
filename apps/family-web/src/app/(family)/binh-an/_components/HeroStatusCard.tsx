@@ -104,67 +104,69 @@ export function HeroStatusCard({
         <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 sm:gap-2 py-0.5">
-        <TelemetryDial
-          title="Bình An"
-          valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
-          subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
-          progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
-          tone={checkinDialTone}
-          ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} trên ${weekDots.length || 7} ngày`}
-          onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
-        />
-        <TelemetryDial
-          title="Vận Động"
-          valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
-          unit={bands.length > 0 ? "bước" : undefined}
-          subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
-          progressPct={movementDialPct}
-          tone={movementDialTone}
-          ariaLabel={bands.length > 0 ? `Vận động hôm nay: ${totalSteps} bước` : "Chưa ghép LUMO Band"}
-          onClick={hub ? onOpenBandSheet : undefined}
-        />
-        <TelemetryDial
-          title="Nguồn Hub"
-          valueText={powerPct !== null ? `${powerPct}%` : "--"}
-          subtitle={
-            !hub
-              ? "Chưa ghép"
-              : !hubOnline
-                ? "Ngoại tuyến"
-                : hub.is_charging_ac
-                  ? "Cắm điện"
-                  : "Pin dự phòng"
-          }
-          progressPct={powerPct}
-          tone={powerTone}
-          ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
-          onClick={onOpenHubSheet}
-        />
-      </div>
-
-      {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
-        <div className="flex flex-wrap gap-2">
-          {!hub.is_charging_ac ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
-              {hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
-              ) : (
-                <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
-              )}
-              <span>
-                Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
-              </span>
-            </span>
-          ) : null}
-          {hub.mic_muted_hw ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink-secondary">
-              <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
-              <span>Mic Hub đang tắt</span>
-            </span>
-          ) : null}
+      <div className="lumo-group p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-3 gap-1 sm:gap-2">
+          <TelemetryDial
+            title="Bình An"
+            valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
+            subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
+            progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
+            tone={checkinDialTone}
+            ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} trên ${weekDots.length || 7} ngày`}
+            onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
+          />
+          <TelemetryDial
+            title="Vận Động"
+            valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
+            unit={bands.length > 0 ? "bước" : undefined}
+            subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
+            progressPct={movementDialPct}
+            tone={movementDialTone}
+            ariaLabel={bands.length > 0 ? `Vận động hôm nay: ${totalSteps} bước` : "Chưa ghép LUMO Band"}
+            onClick={hub ? onOpenBandSheet : undefined}
+          />
+          <TelemetryDial
+            title="Nguồn Hub"
+            valueText={powerPct !== null ? `${powerPct}%` : "--"}
+            subtitle={
+              !hub
+                ? "Chưa ghép"
+                : !hubOnline
+                  ? "Ngoại tuyến"
+                  : hub.is_charging_ac
+                    ? "Cắm điện"
+                    : "Pin dự phòng"
+            }
+            progressPct={powerPct}
+            tone={powerTone}
+            ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
+            onClick={onOpenHubSheet}
+          />
         </div>
-      ) : null}
+
+        {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
+          <div className="flex flex-wrap gap-2 pt-3 border-t border-border">
+            {!hub.is_charging_ac ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
+                {hub.battery_pct !== null && hub.battery_pct < 25 ? (
+                  <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
+                ) : (
+                  <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
+                )}
+                <span>
+                  Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
+                </span>
+              </span>
+            ) : null}
+            {hub.mic_muted_hw ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink-secondary">
+                <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
+                <span>Mic Hub đang tắt</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <WeeklyConsistencyChart
         weekDots={weekDots}

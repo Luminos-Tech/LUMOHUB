@@ -54,7 +54,7 @@ export function ScheduleTimelineSection({
   onToggle,
 }: ScheduleTimelineSectionProps) {
   return (
-    <section className="pt-4 border-t border-border space-y-3">
+    <section className="lumo-group p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted">{title}</h2>
         <span className="text-[11px] font-semibold text-ink-muted tabular-nums">{items.length} mục</span>
@@ -72,7 +72,7 @@ export function ScheduleTimelineSection({
               <span
                 aria-hidden="true"
                 className={clsx(
-                  "relative z-10 h-6 w-6 rounded-full ring-2 ring-bg flex items-center justify-center shrink-0 transition-opacity",
+                  "relative z-10 h-6 w-6 rounded-full ring-2 ring-surface flex items-center justify-center shrink-0 transition-opacity",
                   style.dotClass,
                   !item.is_enabled && "opacity-50"
                 )}

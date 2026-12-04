@@ -38,7 +38,7 @@ export function ManualPairCard({
   const [macInput, setMacInput] = useState("");
 
   return (
-    <section className="pt-4 border-t border-border space-y-3 min-w-0">
+    <section className="lumo-group p-4 sm:p-5 space-y-3 min-w-0">
       <button
         type="button"
         aria-expanded={expanded}

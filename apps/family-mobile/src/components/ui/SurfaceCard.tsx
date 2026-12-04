@@ -16,6 +16,7 @@ interface SurfaceCardProps {
 
 export function SurfaceCard({
   children,
+  elevated = false,
   heroDark = false,
   ambientTone = "accent",
   tone = "default",
@@ -24,7 +25,8 @@ export function SurfaceCard({
 }: SurfaceCardProps) {
   const { colors, isDark } = useLumoTheme();
 
-  const isOpenDefault = !heroDark && tone === "default";
+  const isGroupDefault = !heroDark && tone === "default" && !elevated;
+  const isNestedTransparent = !heroDark && tone === "default" && elevated;
 
   const toneStyle = heroDark
     ? {
@@ -41,12 +43,19 @@ export function SurfaceCard({
           ? { bg: colors.dangerSoft, border: "transparent", width: 0, flat: true }
           : tone === "offline"
             ? { bg: colors.offlineSoft, border: "transparent", width: 0, flat: true }
-            : {
-                bg: "transparent",
-                border: "transparent",
-                width: 0,
-                flat: true,
-              };
+            : isGroupDefault
+              ? {
+                  bg: colors.surface,
+                  border: colors.border,
+                  width: 1,
+                  flat: isDark,
+                }
+              : {
+                  bg: "transparent",
+                  border: "transparent",
+                  width: 0,
+                  flat: true,
+                };
 
   return (
     <View
@@ -56,14 +65,14 @@ export function SurfaceCard({
           backgroundColor: toneStyle.bg,
           borderColor: toneStyle.border,
           borderWidth: toneStyle.width,
-          borderRadius: heroDark ? LUMO_RADIUS.hero : isOpenDefault ? 0 : LUMO_RADIUS.subcard,
-          padding: isOpenDefault ? 0 : heroDark ? 16 : 12,
-          overflow: isOpenDefault ? "visible" : "hidden",
+          borderRadius: heroDark ? LUMO_RADIUS.hero : isNestedTransparent ? 0 : isGroupDefault ? 22 : LUMO_RADIUS.subcard,
+          padding: isNestedTransparent ? 0 : heroDark || isGroupDefault ? 16 : 12,
+          overflow: isNestedTransparent ? "visible" : "hidden",
           shadowColor: heroDark ? colors.heroSurface : colors.text,
-          shadowOffset: { width: 0, height: heroDark ? 10 : 0 },
-          shadowOpacity: toneStyle.flat ? 0 : heroDark ? (isDark ? 0.45 : 0.24) : 0,
-          shadowRadius: heroDark ? 22 : 0,
-          elevation: toneStyle.flat ? 0 : heroDark ? 5 : 0,
+          shadowOffset: { width: 0, height: heroDark ? 10 : isGroupDefault ? 4 : 0 },
+          shadowOpacity: toneStyle.flat ? 0 : heroDark ? (isDark ? 0.45 : 0.24) : isGroupDefault ? (isDark ? 0 : 0.05) : 0,
+          shadowRadius: heroDark ? 22 : isGroupDefault ? 14 : 0,
+          elevation: toneStyle.flat ? 0 : heroDark ? 5 : isGroupDefault && !isDark ? 1 : 0,
         },
         style,
       ]}

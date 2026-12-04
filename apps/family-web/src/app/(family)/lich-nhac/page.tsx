@@ -179,7 +179,7 @@ export default function LichNhacPage() {
 
         <Link
           href="/loi-nhan"
-          className="lumo-pressable pt-4 border-t border-border flex items-center justify-between gap-3 hover:opacity-85"
+          className="lumo-group lumo-pressable p-4 flex items-center justify-between gap-3 hover:opacity-90"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">

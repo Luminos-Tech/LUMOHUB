@@ -88,13 +88,13 @@ export default function GiaDinhPage() {
           <SafetyIncidentTimelineCard incidents={incidents} timezone={tz} />
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5 lg:border-l lg:border-border lg:pl-6">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <EmergencyContactsCard
             household={currentHousehold}
             onOpenRulesSheet={() => setActiveSheet("quiet")}
           />
 
-          <section className="pt-4 border-t border-border space-y-3">
+          <section className="lumo-group p-4 sm:p-5 space-y-3">
             <div className="flex items-start gap-2.5">
               <span className="h-9 w-9 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">
                 <QrCode aria-hidden="true" className="h-4 w-4" />
