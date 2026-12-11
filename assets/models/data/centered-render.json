@@ -1,0 +1,74 @@
+[
+  {
+    "file": "01-exterior.png",
+    "camera": "Cam_Exterior_Hero",
+    "mode": "exterior",
+    "resolution": [
+      1400,
+      1400
+    ]
+  },
+  {
+    "file": "02-rear-ports.png",
+    "camera": "Cam_Rear_Service",
+    "mode": "exterior",
+    "resolution": [
+      1400,
+      1400
+    ]
+  },
+  {
+    "file": "03-internal.png",
+    "camera": "Cam_Internal_Assembly",
+    "mode": "inside",
+    "resolution": [
+      1400,
+      1400
+    ]
+  },
+  {
+    "file": "04-exploded.png",
+    "camera": "Cam_Exploded_Cutaway",
+    "mode": "exploded",
+    "resolution": [
+      1600,
+      1500
+    ]
+  },
+  {
+    "file": "05-rear-detail.png",
+    "camera": "Cam_Rear_Detail",
+    "mode": "exterior",
+    "resolution": [
+      1600,
+      900
+    ]
+  },
+  {
+    "file": "06-top-button.png",
+    "camera": "Cam_Top_Centered_Button",
+    "mode": "exterior",
+    "resolution": [
+      1400,
+      1000
+    ]
+  },
+  {
+    "file": "07-led-yellow.png",
+    "camera": "Cam_Exterior_Hero",
+    "mode": "exterior",
+    "resolution": [
+      1400,
+      1400
+    ]
+  },
+  {
+    "file": "08-led-red.png",
+    "camera": "Cam_Exterior_Hero",
+    "mode": "exterior",
+    "resolution": [
+      1400,
+      1400
+    ]
+  }
+]

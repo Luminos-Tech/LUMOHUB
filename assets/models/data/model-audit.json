@@ -1,0 +1,5051 @@
+{
+  "product": "Lumo Hub",
+  "internal_code": "lumohub",
+  "internal_generation": 1,
+  "public_generation": 1,
+  "revision": "lumohub-flagship-r6",
+  "unit": "mm",
+  "objects": [
+    {
+      "object": "Amp_Adhesive_Insulating_Pad",
+      "origin_mm": [
+        -8.0,
+        23.5,
+        67.35
+      ],
+      "bounds_min_mm": [
+        -9.5,
+        18.5,
+        67.0
+      ],
+      "bounds_max_mm": [
+        -6.5,
+        28.5,
+        67.7
+      ],
+      "world_dimensions_mm": [
+        3.0,
+        10.0,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Adhesive_Insulating_Pad.001",
+      "origin_mm": [
+        8.0,
+        23.5,
+        67.35
+      ],
+      "bounds_min_mm": [
+        6.5,
+        18.5,
+        67.0
+      ],
+      "bounds_max_mm": [
+        9.5,
+        28.5,
+        67.7
+      ],
+      "world_dimensions_mm": [
+        3.0,
+        10.0,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin",
+      "origin_mm": [
+        -7.6,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        -7.9,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        -7.3,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.001",
+      "origin_mm": [
+        -5.06,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        -5.36,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        -4.76,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.002",
+      "origin_mm": [
+        -2.52,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        -2.82,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        -2.22,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.003",
+      "origin_mm": [
+        0.02,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        -0.28,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        0.32,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.004",
+      "origin_mm": [
+        2.56,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        2.26,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        2.86,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.005",
+      "origin_mm": [
+        5.1,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        4.8,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        5.4,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Amp_Header_Pin.006",
+      "origin_mm": [
+        7.64,
+        17.7,
+        71.2
+      ],
+      "bounds_min_mm": [
+        7.34,
+        17.4,
+        69.3
+      ],
+      "bounds_max_mm": [
+        7.94,
+        18.0,
+        73.1
+      ],
+      "world_dimensions_mm": [
+        0.6,
+        0.6,
+        3.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Anvil_Brass_Standoff_MF_L",
+      "origin_mm": [
+        -20.5,
+        -13.0,
+        71.0
+      ],
+      "bounds_min_mm": [
+        -23.25,
+        -16.1754,
+        61.0
+      ],
+      "bounds_max_mm": [
+        -17.75,
+        -9.8246,
+        75.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        6.3509,
+        14.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Anvil_Brass_Standoff_MF_R",
+      "origin_mm": [
+        20.5,
+        -13.0,
+        71.0
+      ],
+      "bounds_min_mm": [
+        17.75,
+        -16.1754,
+        61.0
+      ],
+      "bounds_max_mm": [
+        23.25,
+        -9.8246,
+        75.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        6.3509,
+        14.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Base_Silicone_Foot",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.9
+      ],
+      "bounds_min_mm": [
+        -31.5,
+        -31.5,
+        0.0
+      ],
+      "bounds_max_mm": [
+        31.5,
+        31.5,
+        1.8
+      ],
+      "world_dimensions_mm": [
+        63.0,
+        63.0,
+        1.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Battery_18650_Cell_1",
+      "origin_mm": [
+        0.0,
+        -10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -32.5,
+        -19.6,
+        14.3
+      ],
+      "bounds_max_mm": [
+        32.5,
+        -1.2,
+        32.7
+      ],
+      "world_dimensions_mm": [
+        65.0,
+        18.4,
+        18.4
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Battery_18650_Cell_2",
+      "origin_mm": [
+        0.0,
+        10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -32.5,
+        1.2,
+        14.3
+      ],
+      "bounds_max_mm": [
+        32.5,
+        19.6,
+        32.7
+      ],
+      "world_dimensions_mm": [
+        65.0,
+        18.4,
+        18.4
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Battery_Inscription",
+      "origin_mm": [
+        0.0,
+        -19.62,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -14.0,
+        -19.645,
+        21.5
+      ],
+      "bounds_max_mm": [
+        14.0,
+        -19.595,
+        25.5
+      ],
+      "world_dimensions_mm": [
+        28.0,
+        0.05,
+        4.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Battery_Inscription.001",
+      "origin_mm": [
+        0.0,
+        1.18,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -14.0,
+        1.155,
+        21.5
+      ],
+      "bounds_max_mm": [
+        14.0,
+        1.205,
+        25.5
+      ],
+      "world_dimensions_mm": [
+        28.0,
+        0.05,
+        4.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Bottom_LED_Custom_PCB",
+      "origin_mm": [
+        0.0,
+        0.0,
+        7.5
+      ],
+      "bounds_min_mm": [
+        -38.4,
+        -38.4,
+        7.0
+      ],
+      "bounds_max_mm": [
+        38.4,
+        38.4,
+        8.0
+      ],
+      "world_dimensions_mm": [
+        76.8,
+        76.8,
+        1.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Bulk_Capacitor_470uF_10V",
+      "origin_mm": [
+        16.8,
+        -23.2,
+        73.0
+      ],
+      "bounds_min_mm": [
+        12.8,
+        -27.2,
+        67.0
+      ],
+      "bounds_max_mm": [
+        20.8,
+        -19.2,
+        79.0
+      ],
+      "world_dimensions_mm": [
+        8.0,
+        8.0,
+        12.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Capacitor_Negative_Stripe",
+      "origin_mm": [
+        16.8,
+        -27.2,
+        73.0
+      ],
+      "bounds_min_mm": [
+        16.3,
+        -27.25,
+        68.5
+      ],
+      "bounds_max_mm": [
+        17.3,
+        -27.15,
+        77.5
+      ],
+      "world_dimensions_mm": [
+        1.0,
+        0.1,
+        9.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cell_Nickel_Contact",
+      "origin_mm": [
+        -32.65,
+        -10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -32.8,
+        -13.4,
+        20.5
+      ],
+      "bounds_max_mm": [
+        -32.5,
+        -7.4,
+        26.5
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        6.0,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cell_Nickel_Contact.001",
+      "origin_mm": [
+        32.65,
+        -10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        32.5,
+        -13.4,
+        20.5
+      ],
+      "bounds_max_mm": [
+        32.8,
+        -7.4,
+        26.5
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        6.0,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cell_Nickel_Contact.002",
+      "origin_mm": [
+        -32.65,
+        10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        -32.8,
+        7.4,
+        20.5
+      ],
+      "bounds_max_mm": [
+        -32.5,
+        13.4,
+        26.5
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        6.0,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cell_Nickel_Contact.003",
+      "origin_mm": [
+        32.65,
+        10.4,
+        23.5
+      ],
+      "bounds_min_mm": [
+        32.5,
+        7.4,
+        20.5
+      ],
+      "bounds_max_mm": [
+        32.8,
+        13.4,
+        26.5
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        6.0,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Crown_to_Cup_DIN912_Head",
+      "origin_mm": [
+        -20.5,
+        -13.0,
+        78.5
+      ],
+      "bounds_min_mm": [
+        -23.25,
+        -15.75,
+        77.0
+      ],
+      "bounds_max_mm": [
+        -17.75,
+        -10.25,
+        80.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Crown_to_Cup_DIN912_Head.001",
+      "origin_mm": [
+        20.5,
+        -13.0,
+        78.5
+      ],
+      "bounds_min_mm": [
+        17.75,
+        -15.75,
+        77.0
+      ],
+      "bounds_max_mm": [
+        23.25,
+        -10.25,
+        80.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Crown_to_Cup_M3x6",
+      "origin_mm": [
+        -20.5,
+        -13.0,
+        74.0
+      ],
+      "bounds_min_mm": [
+        -21.98,
+        -14.48,
+        71.0
+      ],
+      "bounds_max_mm": [
+        -19.02,
+        -11.52,
+        77.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Crown_to_Cup_M3x6.001",
+      "origin_mm": [
+        20.5,
+        -13.0,
+        74.0
+      ],
+      "bounds_min_mm": [
+        19.02,
+        -14.48,
+        71.0
+      ],
+      "bounds_max_mm": [
+        21.98,
+        -11.52,
+        77.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        6.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_Baffle_Seal",
+      "origin_mm": [
+        0.0,
+        0.0,
+        43.3
+      ],
+      "bounds_min_mm": [
+        -33.8,
+        -33.8,
+        43.1
+      ],
+      "bounds_max_mm": [
+        33.8,
+        33.8,
+        43.5
+      ],
+      "world_dimensions_mm": [
+        67.6,
+        67.6,
+        0.4
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_DIN912_Head",
+      "origin_mm": [
+        0.0,
+        36.9,
+        47.5
+      ],
+      "bounds_min_mm": [
+        -2.75,
+        34.15,
+        46.0
+      ],
+      "bounds_max_mm": [
+        2.75,
+        39.65,
+        49.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_DIN912_Head.001",
+      "origin_mm": [
+        -31.9563,
+        -18.45,
+        47.5
+      ],
+      "bounds_min_mm": [
+        -34.7063,
+        -21.2,
+        46.0
+      ],
+      "bounds_max_mm": [
+        -29.2063,
+        -15.7,
+        49.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_DIN912_Head.002",
+      "origin_mm": [
+        31.9563,
+        -18.45,
+        47.5
+      ],
+      "bounds_min_mm": [
+        29.2063,
+        -21.2,
+        46.0
+      ],
+      "bounds_max_mm": [
+        34.7063,
+        -15.7,
+        49.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_M3x8",
+      "origin_mm": [
+        0.0,
+        36.9,
+        42.0
+      ],
+      "bounds_min_mm": [
+        -1.48,
+        35.42,
+        38.0
+      ],
+      "bounds_max_mm": [
+        1.48,
+        38.38,
+        46.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_M3x8.001",
+      "origin_mm": [
+        -31.9563,
+        -18.45,
+        42.0
+      ],
+      "bounds_min_mm": [
+        -33.4363,
+        -19.93,
+        38.0
+      ],
+      "bounds_max_mm": [
+        -30.4763,
+        -16.97,
+        46.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Cup_to_Baffle_M3x8.002",
+      "origin_mm": [
+        31.9563,
+        -18.45,
+        42.0
+      ],
+      "bounds_min_mm": [
+        30.4763,
+        -19.93,
+        38.0
+      ],
+      "bounds_max_mm": [
+        33.4363,
+        -16.97,
+        46.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP32_Antenna_Substrate",
+      "origin_mm": [
+        0.0,
+        -34.75,
+        67.4
+      ],
+      "bounds_min_mm": [
+        -9.0,
+        -38.25,
+        67.0
+      ],
+      "bounds_max_mm": [
+        9.0,
+        -31.25,
+        67.8
+      ],
+      "world_dimensions_mm": [
+        18.0,
+        7.0,
+        0.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP32_RF_Shield_Can",
+      "origin_mm": [
+        0.0,
+        -22.0,
+        68.95
+      ],
+      "bounds_min_mm": [
+        -9.0,
+        -31.25,
+        67.8
+      ],
+      "bounds_max_mm": [
+        9.0,
+        -12.75,
+        70.1
+      ],
+      "world_dimensions_mm": [
+        18.0,
+        18.5,
+        2.3
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP32_S3_WROOM_1_N16R8",
+      "origin_mm": [
+        0.0,
+        -25.5,
+        67.4
+      ],
+      "bounds_min_mm": [
+        -9.0,
+        -38.25,
+        67.0
+      ],
+      "bounds_max_mm": [
+        9.0,
+        -12.75,
+        67.8
+      ],
+      "world_dimensions_mm": [
+        18.0,
+        25.5,
+        0.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link",
+      "origin_mm": [
+        -6.0,
+        -33.1,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -7.15,
+        -33.25,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -4.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.001",
+      "origin_mm": [
+        -4.0,
+        -36.3,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -5.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -2.85,
+        -36.15,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.002",
+      "origin_mm": [
+        -2.0,
+        -33.1,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -3.15,
+        -33.25,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -0.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.003",
+      "origin_mm": [
+        0.0,
+        -36.3,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -1.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        1.15,
+        -36.15,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.004",
+      "origin_mm": [
+        2.0,
+        -33.1,
+        67.82
+      ],
+      "bounds_min_mm": [
+        0.85,
+        -33.25,
+        67.8
+      ],
+      "bounds_max_mm": [
+        3.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.005",
+      "origin_mm": [
+        4.0,
+        -36.3,
+        67.82
+      ],
+      "bounds_min_mm": [
+        2.85,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        5.15,
+        -36.15,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Link.006",
+      "origin_mm": [
+        6.0,
+        -33.1,
+        67.82
+      ],
+      "bounds_min_mm": [
+        4.85,
+        -33.25,
+        67.8
+      ],
+      "bounds_max_mm": [
+        7.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        2.3,
+        0.3,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace",
+      "origin_mm": [
+        -7.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -7.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -6.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.001",
+      "origin_mm": [
+        -5.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -5.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -4.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.002",
+      "origin_mm": [
+        -3.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -3.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -2.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.003",
+      "origin_mm": [
+        -1.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        -1.15,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        -0.85,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.004",
+      "origin_mm": [
+        1.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        0.85,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        1.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.005",
+      "origin_mm": [
+        3.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        2.85,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        3.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.006",
+      "origin_mm": [
+        5.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        4.85,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        5.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Antenna_Gold_Trace.007",
+      "origin_mm": [
+        7.0,
+        -34.7,
+        67.82
+      ],
+      "bounds_min_mm": [
+        6.85,
+        -36.45,
+        67.8
+      ],
+      "bounds_max_mm": [
+        7.15,
+        -32.95,
+        67.84
+      ],
+      "world_dimensions_mm": [
+        0.3,
+        3.5,
+        0.04
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG",
+      "origin_mm": [
+        -9.05,
+        -30.5,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -30.925,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -30.075,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.001",
+      "origin_mm": [
+        9.05,
+        -30.5,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -30.925,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -30.075,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.002",
+      "origin_mm": [
+        -9.05,
+        -29.23,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -29.655,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -28.805,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.003",
+      "origin_mm": [
+        9.05,
+        -29.23,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -29.655,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -28.805,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.004",
+      "origin_mm": [
+        -9.05,
+        -27.96,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -28.385,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -27.535,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.005",
+      "origin_mm": [
+        9.05,
+        -27.96,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -28.385,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -27.535,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.006",
+      "origin_mm": [
+        -9.05,
+        -26.69,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -27.115,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -26.265,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.007",
+      "origin_mm": [
+        9.05,
+        -26.69,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -27.115,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -26.265,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.008",
+      "origin_mm": [
+        -9.05,
+        -25.42,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -25.845,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -24.995,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.009",
+      "origin_mm": [
+        9.05,
+        -25.42,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -25.845,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -24.995,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.010",
+      "origin_mm": [
+        -9.05,
+        -24.15,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -24.575,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -23.725,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.011",
+      "origin_mm": [
+        9.05,
+        -24.15,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -24.575,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -23.725,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.012",
+      "origin_mm": [
+        -9.05,
+        -22.88,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -23.305,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -22.455,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.013",
+      "origin_mm": [
+        9.05,
+        -22.88,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -23.305,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -22.455,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.014",
+      "origin_mm": [
+        -9.05,
+        -21.61,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -22.035,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -21.185,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.015",
+      "origin_mm": [
+        9.05,
+        -21.61,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -22.035,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -21.185,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.016",
+      "origin_mm": [
+        -9.05,
+        -20.34,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -20.765,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -19.915,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.017",
+      "origin_mm": [
+        9.05,
+        -20.34,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -20.765,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -19.915,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.018",
+      "origin_mm": [
+        -9.05,
+        -19.07,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -19.495,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -18.645,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.019",
+      "origin_mm": [
+        9.05,
+        -19.07,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -19.495,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -18.645,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.020",
+      "origin_mm": [
+        -9.05,
+        -17.8,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -18.225,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -17.375,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.021",
+      "origin_mm": [
+        9.05,
+        -17.8,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -18.225,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -17.375,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.022",
+      "origin_mm": [
+        -9.05,
+        -16.53,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -16.955,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -16.105,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.023",
+      "origin_mm": [
+        9.05,
+        -16.53,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -16.955,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -16.105,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.024",
+      "origin_mm": [
+        -9.05,
+        -15.26,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -15.685,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -14.835,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.025",
+      "origin_mm": [
+        9.05,
+        -15.26,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -15.685,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -14.835,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.026",
+      "origin_mm": [
+        -9.05,
+        -13.99,
+        67.85
+      ],
+      "bounds_min_mm": [
+        -9.375,
+        -14.415,
+        67.79
+      ],
+      "bounds_max_mm": [
+        -8.725,
+        -13.565,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "ESP_Castellated_ENIG.027",
+      "origin_mm": [
+        9.05,
+        -13.99,
+        67.85
+      ],
+      "bounds_min_mm": [
+        8.725,
+        -14.415,
+        67.79
+      ],
+      "bounds_max_mm": [
+        9.375,
+        -13.565,
+        67.91
+      ],
+      "world_dimensions_mm": [
+        0.65,
+        0.85,
+        0.12
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "FullRange_Speaker_LK9467_Flange",
+      "origin_mm": [
+        0.0,
+        0.0,
+        43.45
+      ],
+      "bounds_min_mm": [
+        -20.25,
+        -20.25,
+        42.7
+      ],
+      "bounds_max_mm": [
+        20.25,
+        20.25,
+        44.2
+      ],
+      "world_dimensions_mm": [
+        40.5,
+        40.5,
+        1.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_00",
+      "origin_mm": [
+        14.4626,
+        8.35,
+        79.85
+      ],
+      "bounds_min_mm": [
+        13.0966,
+        6.984,
+        79.5
+      ],
+      "bounds_max_mm": [
+        15.8287,
+        9.716,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.7321,
+        2.7321,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_01",
+      "origin_mm": [
+        10.7346,
+        12.7929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        9.3257,
+        11.3841,
+        79.5
+      ],
+      "bounds_max_mm": [
+        12.1434,
+        14.2018,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.8177,
+        2.8177,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_02",
+      "origin_mm": [
+        5.7117,
+        15.6929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        4.43,
+        14.4112,
+        79.5
+      ],
+      "bounds_max_mm": [
+        6.9934,
+        16.9746,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.5634,
+        2.5634,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_03",
+      "origin_mm": [
+        0.0,
+        16.7,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -1.0,
+        15.7,
+        79.5
+      ],
+      "bounds_max_mm": [
+        1.0,
+        17.7,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.0,
+        2.0,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_04",
+      "origin_mm": [
+        -5.7117,
+        15.6929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -6.9934,
+        14.4112,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -4.43,
+        16.9746,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.5634,
+        2.5634,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_05",
+      "origin_mm": [
+        -10.7346,
+        12.7929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -12.1434,
+        11.3841,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -9.3257,
+        14.2018,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.8177,
+        2.8177,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_06",
+      "origin_mm": [
+        -14.4626,
+        8.35,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -15.8287,
+        6.984,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -13.0966,
+        9.716,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.7321,
+        2.7321,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_07",
+      "origin_mm": [
+        -14.4626,
+        -8.35,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -15.8287,
+        -9.716,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -13.0966,
+        -6.984,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.7321,
+        2.7321,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_08",
+      "origin_mm": [
+        -10.7346,
+        -12.7929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -12.1434,
+        -14.2018,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -9.3257,
+        -11.3841,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.8177,
+        2.8177,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_09",
+      "origin_mm": [
+        -5.7117,
+        -15.6929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -6.9934,
+        -16.9746,
+        79.5
+      ],
+      "bounds_max_mm": [
+        -4.43,
+        -14.4112,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.5634,
+        2.5634,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_10",
+      "origin_mm": [
+        -0.0,
+        -16.7,
+        79.85
+      ],
+      "bounds_min_mm": [
+        -1.0,
+        -17.7,
+        79.5
+      ],
+      "bounds_max_mm": [
+        1.0,
+        -15.7,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.0,
+        2.0,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_11",
+      "origin_mm": [
+        5.7117,
+        -15.6929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        4.43,
+        -16.9746,
+        79.5
+      ],
+      "bounds_max_mm": [
+        6.9934,
+        -14.4112,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.5634,
+        2.5634,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_12",
+      "origin_mm": [
+        10.7346,
+        -12.7929,
+        79.85
+      ],
+      "bounds_min_mm": [
+        9.3257,
+        -14.2018,
+        79.5
+      ],
+      "bounds_max_mm": [
+        12.1434,
+        -11.3841,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.8177,
+        2.8177,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Halo_LED_2020_13",
+      "origin_mm": [
+        14.4626,
+        -8.35,
+        79.85
+      ],
+      "bounds_min_mm": [
+        13.0966,
+        -9.716,
+        79.5
+      ],
+      "bounds_max_mm": [
+        15.8287,
+        -6.984,
+        80.2
+      ],
+      "world_dimensions_mm": [
+        2.7321,
+        2.7321,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "INMP441_Mic_Left",
+      "origin_mm": [
+        -23.5,
+        1.0,
+        75.6
+      ],
+      "bounds_min_mm": [
+        -30.5,
+        -6.0,
+        74.8
+      ],
+      "bounds_max_mm": [
+        -16.5,
+        8.0,
+        76.4
+      ],
+      "world_dimensions_mm": [
+        14.0,
+        14.0,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "INMP441_Mic_Right",
+      "origin_mm": [
+        23.5,
+        1.0,
+        75.6
+      ],
+      "bounds_min_mm": [
+        16.5,
+        -6.0,
+        74.8
+      ],
+      "bounds_max_mm": [
+        30.5,
+        8.0,
+        76.4
+      ],
+      "world_dimensions_mm": [
+        14.0,
+        14.0,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "IP5306_ESOP8",
+      "origin_mm": [
+        3.0,
+        -30.5,
+        17.75
+      ],
+      "bounds_min_mm": [
+        0.5,
+        -32.5,
+        17.0
+      ],
+      "bounds_max_mm": [
+        5.5,
+        -28.5,
+        18.5
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        4.0,
+        1.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5",
+      "origin_mm": [
+        -30.0,
+        -17.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        -32.5,
+        -19.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        -27.5,
+        -14.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.001",
+      "origin_mm": [
+        -30.0,
+        17.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        -32.5,
+        14.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        -27.5,
+        19.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.002",
+      "origin_mm": [
+        30.0,
+        -17.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        27.5,
+        -19.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        32.5,
+        -14.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.003",
+      "origin_mm": [
+        30.0,
+        17.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        27.5,
+        14.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        32.5,
+        19.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.004",
+      "origin_mm": [
+        -20.5,
+        -13.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        -23.0,
+        -15.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        -18.0,
+        -10.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.005",
+      "origin_mm": [
+        20.5,
+        -13.0,
+        63.9
+      ],
+      "bounds_min_mm": [
+        18.0,
+        -15.5,
+        62.4
+      ],
+      "bounds_max_mm": [
+        23.0,
+        -10.5,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.006",
+      "origin_mm": [
+        0.0,
+        36.9,
+        41.6
+      ],
+      "bounds_min_mm": [
+        -2.5,
+        34.4,
+        40.1
+      ],
+      "bounds_max_mm": [
+        2.5,
+        39.4,
+        43.1
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.007",
+      "origin_mm": [
+        -31.9563,
+        -18.45,
+        41.6
+      ],
+      "bounds_min_mm": [
+        -34.4563,
+        -20.95,
+        40.1
+      ],
+      "bounds_max_mm": [
+        -29.4563,
+        -15.95,
+        43.1
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Insert_M3x3_OD5.008",
+      "origin_mm": [
+        31.9563,
+        -18.45,
+        41.6
+      ],
+      "bounds_min_mm": [
+        29.4563,
+        -20.95,
+        40.1
+      ],
+      "bounds_max_mm": [
+        34.4563,
+        -15.95,
+        43.1
+      ],
+      "world_dimensions_mm": [
+        5.0,
+        5.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_00",
+      "origin_mm": [
+        34.916,
+        6.9452,
+        6.18
+      ],
+      "bounds_min_mm": [
+        31.9763,
+        4.0055,
+        5.38
+      ],
+      "bounds_max_mm": [
+        37.8556,
+        9.8849,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_01",
+      "origin_mm": [
+        29.6003,
+        19.7783,
+        6.18
+      ],
+      "bounds_min_mm": [
+        26.1327,
+        16.3107,
+        5.38
+      ],
+      "bounds_max_mm": [
+        33.0679,
+        23.2459,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_02",
+      "origin_mm": [
+        19.7783,
+        29.6003,
+        6.18
+      ],
+      "bounds_min_mm": [
+        16.3107,
+        26.1327,
+        5.38
+      ],
+      "bounds_max_mm": [
+        23.2459,
+        33.0679,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_03",
+      "origin_mm": [
+        6.9452,
+        34.916,
+        6.18
+      ],
+      "bounds_min_mm": [
+        4.0055,
+        31.9763,
+        5.38
+      ],
+      "bounds_max_mm": [
+        9.8849,
+        37.8556,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_04",
+      "origin_mm": [
+        -6.9452,
+        34.916,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -9.8849,
+        31.9763,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -4.0055,
+        37.8556,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_05",
+      "origin_mm": [
+        -19.7783,
+        29.6003,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -23.2459,
+        26.1327,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -16.3107,
+        33.0679,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_06",
+      "origin_mm": [
+        -29.6003,
+        19.7783,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -33.0679,
+        16.3107,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -26.1327,
+        23.2459,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_07",
+      "origin_mm": [
+        -34.916,
+        6.9452,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -37.8556,
+        4.0055,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -31.9763,
+        9.8849,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_08",
+      "origin_mm": [
+        -34.916,
+        -6.9452,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -37.8556,
+        -9.8849,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -31.9763,
+        -4.0055,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_09",
+      "origin_mm": [
+        -29.6003,
+        -19.7783,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -33.0679,
+        -23.2459,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -26.1327,
+        -16.3107,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_10",
+      "origin_mm": [
+        -19.7783,
+        -29.6003,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -23.2459,
+        -33.0679,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -16.3107,
+        -26.1327,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_11",
+      "origin_mm": [
+        -6.9452,
+        -34.916,
+        6.18
+      ],
+      "bounds_min_mm": [
+        -9.8849,
+        -37.8556,
+        5.38
+      ],
+      "bounds_max_mm": [
+        -4.0055,
+        -31.9763,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_12",
+      "origin_mm": [
+        6.9452,
+        -34.916,
+        6.18
+      ],
+      "bounds_min_mm": [
+        4.0055,
+        -37.8556,
+        5.38
+      ],
+      "bounds_max_mm": [
+        9.8849,
+        -31.9763,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_13",
+      "origin_mm": [
+        19.7783,
+        -29.6003,
+        6.18
+      ],
+      "bounds_min_mm": [
+        16.3107,
+        -33.0679,
+        5.38
+      ],
+      "bounds_max_mm": [
+        23.2459,
+        -26.1327,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_14",
+      "origin_mm": [
+        29.6003,
+        -19.7783,
+        6.18
+      ],
+      "bounds_min_mm": [
+        26.1327,
+        -23.2459,
+        5.38
+      ],
+      "bounds_max_mm": [
+        33.0679,
+        -16.3107,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        6.9352,
+        6.9352,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_5050_15",
+      "origin_mm": [
+        34.916,
+        -6.9452,
+        6.18
+      ],
+      "bounds_min_mm": [
+        31.9763,
+        -9.8849,
+        5.38
+      ],
+      "bounds_max_mm": [
+        37.8556,
+        -4.0055,
+        6.98
+      ],
+      "world_dimensions_mm": [
+        5.8794,
+        5.8794,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "LED_Underglow_Diffuser",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -40.5,
+        -40.5,
+        3.2
+      ],
+      "bounds_max_mm": [
+        40.5,
+        40.5,
+        6.9
+      ],
+      "world_dimensions_mm": [
+        81.0,
+        81.0,
+        3.7
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 2708.588
+    },
+    {
+      "object": "Lower_Power_MH_CD42_DAT3922A",
+      "origin_mm": [
+        0.0,
+        -30.5,
+        16.2
+      ],
+      "bounds_min_mm": [
+        -12.5,
+        -38.5,
+        15.4
+      ],
+      "bounds_max_mm": [
+        12.5,
+        -22.5,
+        17.0
+      ],
+      "world_dimensions_mm": [
+        25.0,
+        16.0,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MAX98357A_HS2296_Envelope",
+      "origin_mm": [
+        0.0,
+        23.5,
+        68.5
+      ],
+      "bounds_min_mm": [
+        -10.0,
+        16.0,
+        67.7
+      ],
+      "bounds_max_mm": [
+        10.0,
+        31.0,
+        69.3
+      ],
+      "world_dimensions_mm": [
+        20.0,
+        15.0,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MAX98357A_QFN16",
+      "origin_mm": [
+        0.0,
+        23.5,
+        69.7
+      ],
+      "bounds_min_mm": [
+        -1.5,
+        22.0,
+        69.3
+      ],
+      "bounds_max_mm": [
+        1.5,
+        25.0,
+        70.1
+      ],
+      "world_dimensions_mm": [
+        3.0,
+        3.0,
+        0.8
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_DIN912_Head",
+      "origin_mm": [
+        -30.0,
+        -17.0,
+        68.5
+      ],
+      "bounds_min_mm": [
+        -32.75,
+        -19.75,
+        67.0
+      ],
+      "bounds_max_mm": [
+        -27.25,
+        -14.25,
+        70.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_DIN912_Head.001",
+      "origin_mm": [
+        -30.0,
+        17.0,
+        68.5
+      ],
+      "bounds_min_mm": [
+        -32.75,
+        14.25,
+        67.0
+      ],
+      "bounds_max_mm": [
+        -27.25,
+        19.75,
+        70.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_DIN912_Head.002",
+      "origin_mm": [
+        30.0,
+        -17.0,
+        68.5
+      ],
+      "bounds_min_mm": [
+        27.25,
+        -19.75,
+        67.0
+      ],
+      "bounds_max_mm": [
+        32.75,
+        -14.25,
+        70.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_DIN912_Head.003",
+      "origin_mm": [
+        30.0,
+        17.0,
+        68.5
+      ],
+      "bounds_min_mm": [
+        27.25,
+        14.25,
+        67.0
+      ],
+      "bounds_max_mm": [
+        32.75,
+        19.75,
+        70.0
+      ],
+      "world_dimensions_mm": [
+        5.5,
+        5.5,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_M3x8",
+      "origin_mm": [
+        -30.0,
+        -17.0,
+        63.0
+      ],
+      "bounds_min_mm": [
+        -31.48,
+        -18.48,
+        59.0
+      ],
+      "bounds_max_mm": [
+        -28.52,
+        -15.52,
+        67.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_M3x8.001",
+      "origin_mm": [
+        -30.0,
+        17.0,
+        63.0
+      ],
+      "bounds_min_mm": [
+        -31.48,
+        15.52,
+        59.0
+      ],
+      "bounds_max_mm": [
+        -28.52,
+        18.48,
+        67.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_M3x8.002",
+      "origin_mm": [
+        30.0,
+        -17.0,
+        63.0
+      ],
+      "bounds_min_mm": [
+        28.52,
+        -18.48,
+        59.0
+      ],
+      "bounds_max_mm": [
+        31.48,
+        -15.52,
+        67.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "MainPCB_to_Cup_M3x8.003",
+      "origin_mm": [
+        30.0,
+        17.0,
+        63.0
+      ],
+      "bounds_min_mm": [
+        28.52,
+        15.52,
+        59.0
+      ],
+      "bounds_max_mm": [
+        31.48,
+        18.48,
+        67.0
+      ],
+      "world_dimensions_mm": [
+        2.96,
+        2.96,
+        8.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Mute_Slider_Cap",
+      "origin_mm": [
+        10.0,
+        48.7,
+        23.0
+      ],
+      "bounds_min_mm": [
+        7.85,
+        46.85,
+        21.4
+      ],
+      "bounds_max_mm": [
+        12.15,
+        50.55,
+        24.6
+      ],
+      "world_dimensions_mm": [
+        4.3,
+        3.7,
+        3.2
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "P01_Outer_Acoustic_Shell",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -50.15,
+        -50.15,
+        4.0
+      ],
+      "bounds_max_mm": [
+        50.15,
+        50.15,
+        84.17
+      ],
+      "world_dimensions_mm": [
+        100.3,
+        100.3,
+        80.17
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 58062.807
+    },
+    {
+      "object": "P02_Acoustic_Chamber_Cup",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -35.7563,
+        -34.0,
+        43.5
+      ],
+      "bounds_max_mm": [
+        35.7563,
+        40.7,
+        65.4
+      ],
+      "world_dimensions_mm": [
+        71.5127,
+        74.7,
+        21.9
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 14644.376
+    },
+    {
+      "object": "P03_Integrated_Baffle_Waveguide",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -36.0563,
+        -40.2123,
+        33.8
+      ],
+      "bounds_max_mm": [
+        41.781,
+        41.0,
+        43.1
+      ],
+      "world_dimensions_mm": [
+        77.8374,
+        81.2123,
+        9.3
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 16464.64
+    },
+    {
+      "object": "P04_Slide_In_Power_Base",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -41.8,
+        -39.9,
+        1.8
+      ],
+      "bounds_max_mm": [
+        41.8,
+        39.0,
+        35.5
+      ],
+      "world_dimensions_mm": [
+        83.6,
+        78.9,
+        33.7
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 57591.214
+    },
+    {
+      "object": "P05_Bayonet_Lock_Collar",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -42.25,
+        -42.25,
+        2.6
+      ],
+      "bounds_max_mm": [
+        42.25,
+        42.25,
+        13.1
+      ],
+      "world_dimensions_mm": [
+        84.5,
+        84.5,
+        10.5
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 4611.278
+    },
+    {
+      "object": "P06_Upper_UI_Crown",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -34.1,
+        -20.84,
+        75.0
+      ],
+      "bounds_max_mm": [
+        34.1,
+        21.8,
+        81.25
+      ],
+      "world_dimensions_mm": [
+        68.2,
+        42.64,
+        6.25
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 3323.318
+    },
+    {
+      "object": "P07_Halo_Light_Guide",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -20.3,
+        -20.3,
+        81.3
+      ],
+      "bounds_max_mm": [
+        20.3,
+        20.3,
+        85.28
+      ],
+      "world_dimensions_mm": [
+        40.6,
+        40.6,
+        3.98
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 972.124
+    },
+    {
+      "object": "P08_CheckIn_Button",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -16.9,
+        -16.9,
+        78.7
+      ],
+      "bounds_max_mm": [
+        16.9,
+        16.9,
+        85.25
+      ],
+      "world_dimensions_mm": [
+        33.8,
+        33.8,
+        6.55
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 2551.955
+    },
+    {
+      "object": "P09_TPU_Mic_Boot_Left",
+      "origin_mm": [
+        -23.5,
+        1.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -33.15,
+        -8.65,
+        73.4
+      ],
+      "bounds_max_mm": [
+        -13.85,
+        10.65,
+        81.98
+      ],
+      "world_dimensions_mm": [
+        19.3,
+        19.3,
+        8.58
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 684.677
+    },
+    {
+      "object": "P09_TPU_Mic_Boot_Right",
+      "origin_mm": [
+        23.5,
+        1.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        13.85,
+        -8.65,
+        73.4
+      ],
+      "bounds_max_mm": [
+        33.15,
+        10.65,
+        81.98
+      ],
+      "world_dimensions_mm": [
+        19.3,
+        19.3,
+        8.58
+      ],
+      "printable": true,
+      "export_stl": false,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 684.677
+    },
+    {
+      "object": "P10_Rear_IO_Cassette",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -24.3,
+        24.9,
+        16.4
+      ],
+      "bounds_max_mm": [
+        24.3,
+        50.95,
+        30.0
+      ],
+      "world_dimensions_mm": [
+        48.6,
+        26.05,
+        13.6
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 4717.618
+    },
+    {
+      "object": "P11_Fit_And_Snap_Coupon",
+      "origin_mm": [
+        110.0,
+        0.0,
+        3.5
+      ],
+      "bounds_min_mm": [
+        74.0,
+        -13.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        156.25,
+        13.0,
+        7.0
+      ],
+      "world_dimensions_mm": [
+        82.25,
+        26.0,
+        7.0
+      ],
+      "printable": true,
+      "export_stl": true,
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 12755.78
+    },
+    {
+      "object": "Power_Inductor_4R7",
+      "origin_mm": [
+        -7.0,
+        -30.5,
+        18.5
+      ],
+      "bounds_min_mm": [
+        -10.5,
+        -34.0,
+        17.0
+      ],
+      "bounds_max_mm": [
+        -3.5,
+        -27.0,
+        20.0
+      ],
+      "world_dimensions_mm": [
+        7.0,
+        7.0,
+        3.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Rear_Mic_Mute_SS12D00G3",
+      "origin_mm": [
+        10.0,
+        45.0,
+        23.0
+      ],
+      "bounds_min_mm": [
+        6.0,
+        43.1,
+        21.0
+      ],
+      "bounds_max_mm": [
+        14.0,
+        46.9,
+        25.0
+      ],
+      "world_dimensions_mm": [
+        8.0,
+        3.8,
+        4.0
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Rear_USBC_Receptacle",
+      "origin_mm": [
+        -8.0,
+        46.3,
+        23.0
+      ],
+      "bounds_min_mm": [
+        -12.47,
+        42.65,
+        21.4
+      ],
+      "bounds_max_mm": [
+        -3.53,
+        49.9041,
+        24.6
+      ],
+      "world_dimensions_mm": [
+        8.94,
+        7.2541,
+        3.2
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Soft_Cylinder_Acoustic_Shell",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -51.0,
+        -51.0,
+        2.8
+      ],
+      "bounds_max_mm": [
+        51.0,
+        51.0,
+        85.0561
+      ],
+      "world_dimensions_mm": [
+        102.0,
+        102.0,
+        82.2561
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Basket_Rib",
+      "origin_mm": [
+        14.0,
+        0.0,
+        48.8
+      ],
+      "bounds_min_mm": [
+        12.1259,
+        -1.0,
+        44.191
+      ],
+      "bounds_max_mm": [
+        15.8741,
+        1.0,
+        53.409
+      ],
+      "world_dimensions_mm": [
+        3.7482,
+        2.0,
+        9.2179
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Basket_Rib.001",
+      "origin_mm": [
+        0.0,
+        14.0,
+        48.8
+      ],
+      "bounds_min_mm": [
+        -1.0,
+        12.1259,
+        44.191
+      ],
+      "bounds_max_mm": [
+        1.0,
+        15.8741,
+        53.409
+      ],
+      "world_dimensions_mm": [
+        2.0,
+        3.7482,
+        9.2179
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Basket_Rib.002",
+      "origin_mm": [
+        -14.0,
+        0.0,
+        48.8
+      ],
+      "bounds_min_mm": [
+        -15.8741,
+        -1.0,
+        44.191
+      ],
+      "bounds_max_mm": [
+        -12.1259,
+        1.0,
+        53.409
+      ],
+      "world_dimensions_mm": [
+        3.7482,
+        2.0,
+        9.2179
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Basket_Rib.003",
+      "origin_mm": [
+        -0.0,
+        -14.0,
+        48.8
+      ],
+      "bounds_min_mm": [
+        -1.0,
+        -15.8741,
+        44.191
+      ],
+      "bounds_max_mm": [
+        1.0,
+        -12.1259,
+        53.409
+      ],
+      "world_dimensions_mm": [
+        2.0,
+        3.7482,
+        9.2179
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Front_Gasket",
+      "origin_mm": [
+        0.0,
+        0.0,
+        42.3
+      ],
+      "bounds_min_mm": [
+        -20.55,
+        -20.55,
+        42.1
+      ],
+      "bounds_max_mm": [
+        20.55,
+        20.55,
+        42.5
+      ],
+      "world_dimensions_mm": [
+        41.1,
+        41.1,
+        0.4
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Magnet_Pot",
+      "origin_mm": [
+        0.0,
+        0.0,
+        56.45
+      ],
+      "bounds_min_mm": [
+        -11.0,
+        -11.0,
+        52.2
+      ],
+      "bounds_max_mm": [
+        11.0,
+        11.0,
+        60.7
+      ],
+      "world_dimensions_mm": [
+        22.0,
+        22.0,
+        8.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Paper_Cone",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -17.0,
+        -17.0,
+        43.3
+      ],
+      "bounds_max_mm": [
+        17.0,
+        17.0,
+        47.2
+      ],
+      "world_dimensions_mm": [
+        34.0,
+        34.0,
+        3.9
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Rubber_Surround",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min_mm": [
+        -19.5,
+        -19.5,
+        42.75
+      ],
+      "bounds_max_mm": [
+        19.5,
+        19.5,
+        44.1
+      ],
+      "world_dimensions_mm": [
+        39.0,
+        39.0,
+        1.35
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Speaker_Terminal_2P",
+      "origin_mm": [
+        0.0,
+        27.0,
+        73.55
+      ],
+      "bounds_min_mm": [
+        -5.0,
+        23.25,
+        69.3
+      ],
+      "bounds_max_mm": [
+        5.0,
+        30.75,
+        77.8
+      ],
+      "world_dimensions_mm": [
+        10.0,
+        7.5,
+        8.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Tactile_Actuator",
+      "origin_mm": [
+        0.0,
+        0.0,
+        81.6
+      ],
+      "bounds_min_mm": [
+        -3.4,
+        -3.4,
+        80.9
+      ],
+      "bounds_max_mm": [
+        3.4,
+        3.4,
+        82.3
+      ],
+      "world_dimensions_mm": [
+        6.8,
+        6.8,
+        1.4
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Tactile_Switch_LK14665_12x12x5",
+      "origin_mm": [
+        0.0,
+        0.0,
+        79.1
+      ],
+      "bounds_min_mm": [
+        -6.0,
+        -6.0,
+        77.3
+      ],
+      "bounds_max_mm": [
+        6.0,
+        6.0,
+        80.9
+      ],
+      "world_dimensions_mm": [
+        12.0,
+        12.0,
+        3.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Terminal_Screw",
+      "origin_mm": [
+        -3.0,
+        27.0,
+        78.05
+      ],
+      "bounds_min_mm": [
+        -4.3,
+        25.7,
+        77.8
+      ],
+      "bounds_max_mm": [
+        -1.7,
+        28.3,
+        78.3
+      ],
+      "world_dimensions_mm": [
+        2.6,
+        2.6,
+        0.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Terminal_Screw.001",
+      "origin_mm": [
+        3.0,
+        27.0,
+        78.05
+      ],
+      "bounds_min_mm": [
+        1.7,
+        25.7,
+        77.8
+      ],
+      "bounds_max_mm": [
+        4.3,
+        28.3,
+        78.3
+      ],
+      "world_dimensions_mm": [
+        2.6,
+        2.6,
+        0.5
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Top_LED_Matrix_Custom_PCB",
+      "origin_mm": [
+        0.0,
+        0.0,
+        78.9
+      ],
+      "bounds_min_mm": [
+        -17.5868,
+        -18.6,
+        78.3
+      ],
+      "bounds_max_mm": [
+        17.5868,
+        22.5,
+        79.5
+      ],
+      "world_dimensions_mm": [
+        35.1735,
+        41.1,
+        1.2
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "USB_C_Input_Breakout",
+      "origin_mm": [
+        -8.0,
+        37.35,
+        21.6
+      ],
+      "bounds_min_mm": [
+        -15.0,
+        27.25,
+        20.8
+      ],
+      "bounds_max_mm": [
+        -1.0,
+        47.45,
+        22.4
+      ],
+      "world_dimensions_mm": [
+        14.0,
+        20.2,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "USB_C_Tongue",
+      "origin_mm": [
+        -8.0,
+        46.85,
+        23.0
+      ],
+      "bounds_min_mm": [
+        -11.1,
+        44.35,
+        22.65
+      ],
+      "bounds_max_mm": [
+        -4.9,
+        49.35,
+        23.35
+      ],
+      "world_dimensions_mm": [
+        6.2,
+        5.0,
+        0.7
+      ],
+      "printable": false,
+      "export_stl": false
+    },
+    {
+      "object": "Upper_Mezzanine_Custom_PCB",
+      "origin_mm": [
+        0.0,
+        0.0,
+        66.2
+      ],
+      "bounds_min_mm": [
+        -38.0,
+        -36.3725,
+        65.4
+      ],
+      "bounds_max_mm": [
+        38.0,
+        38.0,
+        67.0
+      ],
+      "world_dimensions_mm": [
+        76.0,
+        74.3725,
+        1.6
+      ],
+      "printable": false,
+      "export_stl": false
+    }
+  ],
+  "stls": [
+    {
+      "file": "P01_Outer_Acoustic_Shell.stl",
+      "triangles": 120340,
+      "binary_length_valid": true,
+      "size_mm": [
+        100.3,
+        100.3,
+        80.17
+      ],
+      "sha256": "5c1194b94ba71926bb7eb52cb9385e3df9d9fd6298dae68fea67171307c2789e",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P02_Acoustic_Chamber_Cup.stl",
+      "triangles": 16482,
+      "binary_length_valid": true,
+      "size_mm": [
+        71.5127,
+        74.7,
+        21.9
+      ],
+      "sha256": "82e9e8fdcd54cdefe2b4412dfb6c72dcff9c7e176a53ec149b8fad01e925aeb8",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P03_Integrated_Baffle_Waveguide.stl",
+      "triangles": 8730,
+      "binary_length_valid": true,
+      "size_mm": [
+        77.8374,
+        81.2123,
+        9.3
+      ],
+      "sha256": "45e5bdc7ab830cb048556a57b4915888db407a7ee5367d6e4f7f59280fcf1bfe",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P04_Slide_In_Power_Base.stl",
+      "triangles": 8040,
+      "binary_length_valid": true,
+      "size_mm": [
+        83.6,
+        78.9,
+        33.7
+      ],
+      "sha256": "8277d3ac85c795b4120bb83207d68b85a4613bdba6c316c67900a11108e23223",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P05_Bayonet_Lock_Collar.stl",
+      "triangles": 4656,
+      "binary_length_valid": true,
+      "size_mm": [
+        84.5,
+        84.5,
+        10.5
+      ],
+      "sha256": "b9c2349c783db95f5ecd5ee5f7d64c6b2997d6dda7975d43f78e224732d36751",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P06_Upper_UI_Crown.stl",
+      "triangles": 10410,
+      "binary_length_valid": true,
+      "size_mm": [
+        68.2,
+        42.64,
+        6.25
+      ],
+      "sha256": "b0512d2968828cf7ef155a2802fa1383c54c6ac198beb6bafaf380eec8d8ff14",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P07_Halo_Light_Guide.stl",
+      "triangles": 3840,
+      "binary_length_valid": true,
+      "size_mm": [
+        40.6,
+        40.6,
+        3.98
+      ],
+      "sha256": "965971acbecc551bd89e933f6d5ce9373f05bb516741485747c78b6ec962ed15",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P08_CheckIn_Button.stl",
+      "triangles": 22808,
+      "binary_length_valid": true,
+      "size_mm": [
+        33.8,
+        33.8,
+        6.55
+      ],
+      "sha256": "2da6875b4bb6e264c3e0de357c269d2b1beebc3ab549bf51d98a95a33d360019",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P09_TPU_Mic_Boot.stl",
+      "triangles": 2668,
+      "binary_length_valid": true,
+      "size_mm": [
+        19.3,
+        19.3,
+        8.58
+      ],
+      "sha256": "cf9dea42399a24b9dbd21d57f51a68e12efa0ce85fbc7eec6b09455b3cbe520b",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P10_Rear_IO_Cassette.stl",
+      "triangles": 14222,
+      "binary_length_valid": true,
+      "size_mm": [
+        48.6,
+        26.05,
+        13.6
+      ],
+      "sha256": "2173a0e7cb8a9ded07326cccb327cc7af3b021a46f971c0aee6f8028b6f2e7b5",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P11_Fit_And_Snap_Coupon.stl",
+      "triangles": 2506,
+      "binary_length_valid": true,
+      "size_mm": [
+        82.25,
+        26.0,
+        7.0
+      ],
+      "sha256": "1f85f6d5fa3e848581d906eb87097fbab29dbbf08277829b665d44c7bcafe80e",
+      "matches_model_dimensions": true
+    },
+    {
+      "file": "P12_LED_Underglow_Diffuser.stl",
+      "triangles": 3160,
+      "binary_length_valid": true,
+      "size_mm": [
+        81.0,
+        81.0,
+        3.7
+      ],
+      "sha256": "7a05f151311e8dabeacbab8754f4a5fdbae4cb39d83a4157e419a3c0ddc590a2",
+      "matches_model_dimensions": true
+    }
+  ],
+  "bore_audit": [
+    {
+      "joint": "MainPCB_insert",
+      "xy": [
+        -30.0,
+        -17.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "MainPCB_tip",
+      "xy": [
+        -30.0,
+        -17.0
+      ],
+      "z": 60.5,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_mount_thru",
+      "xy": [
+        -30.0,
+        -17.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "MainPCB_insert",
+      "xy": [
+        -30.0,
+        17.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "MainPCB_tip",
+      "xy": [
+        -30.0,
+        17.0
+      ],
+      "z": 60.5,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_mount_thru",
+      "xy": [
+        -30.0,
+        17.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "MainPCB_insert",
+      "xy": [
+        30.0,
+        -17.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "MainPCB_tip",
+      "xy": [
+        30.0,
+        -17.0
+      ],
+      "z": 60.5,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_mount_thru",
+      "xy": [
+        30.0,
+        -17.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "MainPCB_insert",
+      "xy": [
+        30.0,
+        17.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "MainPCB_tip",
+      "xy": [
+        30.0,
+        17.0
+      ],
+      "z": 60.5,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_mount_thru",
+      "xy": [
+        30.0,
+        17.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Cup_ear_thru",
+      "xy": [
+        0.0,
+        36.9
+      ],
+      "z": 44.75,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Baffle_insert",
+      "xy": [
+        0.0,
+        36.9
+      ],
+      "z": 41.0,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "Baffle_tip",
+      "xy": [
+        0.0,
+        36.9
+      ],
+      "z": 38.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Cup_ear_thru",
+      "xy": [
+        -31.956,
+        -18.45
+      ],
+      "z": 44.75,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Baffle_insert",
+      "xy": [
+        -31.956,
+        -18.45
+      ],
+      "z": 41.0,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "Baffle_tip",
+      "xy": [
+        -31.956,
+        -18.45
+      ],
+      "z": 38.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Cup_ear_thru",
+      "xy": [
+        31.956,
+        -18.45
+      ],
+      "z": 44.75,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Baffle_insert",
+      "xy": [
+        31.956,
+        -18.45
+      ],
+      "z": 41.0,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "Baffle_tip",
+      "xy": [
+        31.956,
+        -18.45
+      ],
+      "z": 38.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Crown_cbore",
+      "xy": [
+        -20.5,
+        -13.0
+      ],
+      "z": 77.6,
+      "measured_mm": [
+        6.3949,
+        6.3923,
+        6.3994
+      ]
+    },
+    {
+      "joint": "Crown_thru",
+      "xy": [
+        -20.5,
+        -13.0
+      ],
+      "z": 76.0,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_Anvil_Thru",
+      "xy": [
+        -20.5,
+        -13.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Cup_anvil_insert",
+      "xy": [
+        -20.5,
+        -13.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "Cup_anvil_tip",
+      "xy": [
+        -20.5,
+        -13.0
+      ],
+      "z": 59.8,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Crown_cbore",
+      "xy": [
+        20.5,
+        -13.0
+      ],
+      "z": 77.6,
+      "measured_mm": [
+        6.3949,
+        6.3923,
+        6.3994
+      ]
+    },
+    {
+      "joint": "Crown_thru",
+      "xy": [
+        20.5,
+        -13.0
+      ],
+      "z": 76.0,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "PCB_Anvil_Thru",
+      "xy": [
+        20.5,
+        -13.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "Cup_anvil_insert",
+      "xy": [
+        20.5,
+        -13.0
+      ],
+      "z": 63.5,
+      "measured_mm": [
+        4.5984,
+        4.5977,
+        4.5997
+      ]
+    },
+    {
+      "joint": "Cup_anvil_tip",
+      "xy": [
+        20.5,
+        -13.0
+      ],
+      "z": 59.8,
+      "measured_mm": [
+        3.3989,
+        3.3983,
+        3.3998
+      ]
+    },
+    {
+      "joint": "MainPCB_grommet_wire",
+      "xy": [
+        18.5,
+        13.0
+      ],
+      "z": 66.2,
+      "measured_mm": [
+        6.9944,
+        6.9916,
+        6.9993
+      ]
+    },
+    {
+      "joint": "Crown_Switch_Pin",
+      "xy": [
+        -6.25,
+        -2.5
+      ],
+      "z": 76.3,
+      "measured_mm": [
+        2.1993,
+        2.1989,
+        2.1999
+      ]
+    },
+    {
+      "joint": "Crown_Switch_Pin",
+      "xy": [
+        -6.25,
+        2.5
+      ],
+      "z": 76.3,
+      "measured_mm": [
+        2.1993,
+        2.1989,
+        2.1999
+      ]
+    },
+    {
+      "joint": "Crown_Switch_Pin",
+      "xy": [
+        6.25,
+        -2.5
+      ],
+      "z": 76.3,
+      "measured_mm": [
+        2.1993,
+        2.1989,
+        2.1999
+      ]
+    },
+    {
+      "joint": "Crown_Switch_Pin",
+      "xy": [
+        6.25,
+        2.5
+      ],
+      "z": 76.3,
+      "measured_mm": [
+        2.1993,
+        2.1989,
+        2.1999
+      ]
+    },
+    {
+      "joint": "Baffle_dowel_socket",
+      "xy": [
+        -14.0,
+        0.0
+      ],
+      "z": 34.5,
+      "measured_mm": [
+        3.295,
+        3.2929,
+        3.2964
+      ]
+    },
+    {
+      "joint": "Baffle_dowel_socket",
+      "xy": [
+        14.0,
+        0.0
+      ],
+      "z": 34.5,
+      "measured_mm": [
+        3.295,
+        3.2929,
+        3.2964
+      ]
+    }
+  ],
+  "kinematic_audit": {
+    "core_bottom_up_dz_-60_to_-2_mm_overlaps": 0,
+    "power_base_0deg_axial_dz_-30_to_-2_mm_overlaps": 0,
+    "bayonet_collar_insertion_and_18deg_twist_overlaps": 0,
+    "rear_io_straight_insert_overlaps": 0,
+    "rear_io_clip_bending_strain_pct": 1.36,
+    "ui_captive_button_flange_od_mm": 33.8,
+    "ui_captive_halo_flange_od_mm": 40.6
+  },
+  "dfm_gates": {
+    "gate_1_fdm_wall_thickness_and_cusps": {
+      "passed": true,
+      "p01_min_skirt_wall_mm": 2.405,
+      "p04_battery_corner_wall_mm": 1.737,
+      "p09_cup_wall_mm": 1.65
+    },
+    "gate_2_gravity_support_and_bed_flatness": {
+      "passed": true,
+      "led_5050_exposed_rays": 0,
+      "bed_areas_mm2": {
+        "P01": 671.56,
+        "P03": 3225.77,
+        "P04": 3046.53,
+        "P06": 1140.31,
+        "P10": 621.67
+      },
+      "bed_z_min_mm": {
+        "P01": 4.0,
+        "P03": 33.8,
+        "P04": 1.8,
+        "P06": 75.0,
+        "P10": 16.4
+      }
+    },
+    "gate_3_snap_fit_strains_le_2pct_and_free_spans": {
+      "passed": true,
+      "strains_pct": {
+        "P10_rear_lateral_clips": 1.36,
+        "P10_usbc_rear_latch": 1.24,
+        "P10_mute_top_latch": 1.23,
+        "P04_diffuser_tangential_clips": 1.3,
+        "P04_bottom_led_tangential_clips": 1.08,
+        "P04_mh_cd42_lateral_clips": 1.07,
+        "P06_halo_pcb_horizontal_arms": 1.17,
+        "P04_18650_cell_clips": 1.55
+      },
+      "max_strain_pct": 1.55,
+      "p06_halo_bed_gap_mm": 0.9,
+      "p10_usbc_bed_gap_mm": 0.8,
+      "all_cantilever_arms_free_in_air": true
+    },
+    "gate_4_fabric_clearance_and_non_overlap": {
+      "passed": true,
+      "fabric_overlap_tris": {
+        "P01": 0,
+        "P07": 0,
+        "P08": 0,
+        "P10": 0,
+        "P05": 0
+      },
+      "top_halo_radial_clearance_mm_per_side": 0.75
+    },
+    "gate_5_component_drop_in_kinematics": {
+      "passed": true,
+      "mute_drop_in_overlaps": 0,
+      "usbc_drop_in_overlaps": 0,
+      "mh_cd42_drop_in_overlaps": 0
+    },
+    "gate_6_full_stl_min_wall_ge_0_50mm": {
+      "passed": true,
+      "min_wall_by_stl_mm": {
+        "P01_Outer_Acoustic_Shell.stl": 0.663,
+        "P02_Acoustic_Chamber_Cup.stl": 0.8,
+        "P03_Integrated_Baffle_Waveguide.stl": 1.3,
+        "P04_Slide_In_Power_Base.stl": 0.604,
+        "P05_Bayonet_Lock_Collar.stl": 1.4,
+        "P06_Upper_UI_Crown.stl": 0.75,
+        "P07_Halo_Light_Guide.stl": 1.2,
+        "P08_CheckIn_Button.stl": 0.9,
+        "P09_TPU_Mic_Boot.stl": 0.57,
+        "P10_Rear_IO_Cassette.stl": 0.745,
+        "P11_Fit_And_Snap_Coupon.stl": 0.7,
+        "P12_LED_Underglow_Diffuser.stl": 0.987
+      }
+    },
+    "gate_7_button_stroke_and_top_ui_drop_in": {
+      "passed": true,
+      "usable_actuator_travel_mm": ">=0.40",
+      "tactile_switch_drop_overlaps": 0,
+      "halo_pcb_drop_overlaps": 0
+    },
+    "gate_8_mic_gravity_catch_and_dome_clearance": {
+      "passed": true,
+      "p09_caught_by_p06": true,
+      "inmp441_caught_by_p09": true,
+      "p09_dome_overlap_tris": 0
+    },
+    "gate_9_bottom_led_individual_install_and_wires": {
+      "passed": true,
+      "bottom_led_pcb_bottom_up_overlaps": 0,
+      "p12_bottom_up_overlaps": 0,
+      "led_5050_unshielded_rays": 0,
+      "wire_harness_collisions": 0
+    },
+    "gate_10_cap_clearance_and_standoff_fit": {
+      "passed": true,
+      "cap_to_p06_mm": 2.492,
+      "cap_to_p01_mm": 1.56,
+      "cap_to_standoff_mm": 3.94
+    },
+    "gate_11_p04_p03_wang_frame_and_cell_clips": {
+      "passed": true,
+      "wang_area_at_z30_mm2": 313.75,
+      "dowel_count": 2,
+      "dowel_roof_min_mm": 2.131,
+      "cell_clip_count": 4,
+      "cell_clip_entry_gap_mm": 17.75,
+      "cell_clip_strain_pct": 1.55
+    }
+  },
+  "dfm_gates_passed": true,
+  "all_retained_bores_open_and_spec_accurate": true,
+  "all_parts_closed_and_connected": true,
+  "kinematic_assembly_verified": true,
+  "all_stl_dimensions_match_model": true,
+  "packed_images": [
+    {
+      "name": "LUMO_WarmChalk_Albedo",
+      "packed": true
+    },
+    {
+      "name": "LUMO_WarmChalk_Height",
+      "packed": true
+    }
+  ]
+}

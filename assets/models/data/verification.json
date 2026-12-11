@@ -1,0 +1,464 @@
+{
+  "product": "Lumo Hub",
+  "internal_code": "lumohub",
+  "internal_generation": 1,
+  "public_generation": 1,
+  "revision": "lumohub-flagship-r6",
+  "unit": "mm",
+  "architecture": "Monolithic fabric shell + Open-Bottom Power Base + M3x8+6 brass standoffs (+-20.5,-13) + Z80.50 Crown + Gravity-Caught Mic Boots",
+  "print_parts": [
+    {
+      "name": "P01_Outer_Acoustic_Shell",
+      "blender_object": "P01_Outer_Acoustic_Shell",
+      "print_qty": 1,
+      "dimensions_mm": [
+        100.3,
+        100.3,
+        80.17
+      ],
+      "bounds_min_mm": [
+        -50.15,
+        -50.15,
+        4.0
+      ],
+      "bounds_max_mm": [
+        50.15,
+        50.15,
+        84.17
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 58062.797,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA monolithic knit-wrapped shell: cusp-free Ø85.3 bottom bore on Z4.00 bed, Ø38.1 top chamfer, bezel rear window, 3 align ribs, ramped bayonets.",
+      "orientation": "as modeled, bottom rim Z4.00 on bed (~626 mm2 contact); dome ceiling supports only"
+    },
+    {
+      "name": "P02_Acoustic_Chamber_Cup",
+      "blender_object": "P02_Acoustic_Chamber_Cup",
+      "print_qty": 1,
+      "dimensions_mm": [
+        71.5127,
+        74.7,
+        21.9
+      ],
+      "bounds_min_mm": [
+        -35.7563,
+        -34.0,
+        43.5
+      ],
+      "bounds_max_mm": [
+        35.7563,
+        40.7,
+        65.4
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 14644.38,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA acoustic cup: 4x MainPCB bosses & 2x flush anvil bosses (+-20.5,-13.0, OPEN M3x3 inserts) for M3x8 hex standoffs; Ø6.20 wire grommet; 3x M3x8 down-ears R36.90.",
+      "orientation": "roof Z63 up on supports or open mouth down on Z43.5"
+    },
+    {
+      "name": "P03_Integrated_Baffle_Waveguide",
+      "blender_object": "P03_Integrated_Baffle_Waveguide",
+      "print_qty": 1,
+      "dimensions_mm": [
+        77.8374,
+        81.2123,
+        9.3
+      ],
+      "bounds_min_mm": [
+        -36.0563,
+        -40.2123,
+        33.8
+      ],
+      "bounds_max_mm": [
+        41.781,
+        41.0,
+        43.1
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 16464.642,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA integrated speaker baffle & 360 waveguide cone (flat Z33.80 bed, 2x locating dowel sockets, 3x R36.60 bosses r4.10, 3x notched alignment tabs).",
+      "orientation": "as modeled, flat Ø64 cone Z33.80 on bed (>3200 mm2); local supports under baffle rim/ears"
+    },
+    {
+      "name": "P04_Slide_In_Power_Base",
+      "blender_object": "P04_Slide_In_Power_Base",
+      "print_qty": 1,
+      "dimensions_mm": [
+        83.6,
+        78.9,
+        33.7
+      ],
+      "bounds_min_mm": [
+        -41.8,
+        -39.9,
+        1.8
+      ],
+      "bounds_max_mm": [
+        41.8,
+        39.0,
+        35.5
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 57591.208,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA open-bottom power base: R31.65 core + 8 bed-resting snap walls, 3 continuous Wang-frame bulkheads (265 mm2) + 2x conical dowels into P03, 4x 1.55% 18650 clips, Ø4.4 LED conduit.",
+      "orientation": "as modeled, bottom flat R31.65 & snap walls at Z1.80 directly on bed"
+    },
+    {
+      "name": "P12_LED_Underglow_Diffuser",
+      "blender_object": "LED_Underglow_Diffuser",
+      "print_qty": 1,
+      "dimensions_mm": [
+        81.0,
+        81.0,
+        3.7
+      ],
+      "bounds_min_mm": [
+        -40.5,
+        -40.5,
+        3.2
+      ],
+      "bounds_max_mm": [
+        40.5,
+        40.5,
+        6.9
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 2708.588,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "Translucent PETG bottom-up full-coverage light diffuser (ID65.7/OD81.0, 1.10 mm bottom covering 16x LEDs + 4x 45-deg snap piers): installs straight up from -Z onto P04.",
+      "orientation": "as modeled, bottom emitting face Z3.20 flat on bed"
+    },
+    {
+      "name": "P05_Bayonet_Lock_Collar",
+      "blender_object": "P05_Bayonet_Lock_Collar",
+      "print_qty": 1,
+      "dimensions_mm": [
+        84.5,
+        84.5,
+        10.5
+      ],
+      "bounds_min_mm": [
+        -42.25,
+        -42.25,
+        2.6
+      ],
+      "bounds_max_mm": [
+        42.25,
+        42.25,
+        13.1
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 4611.277,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA independent bayonet lock collar: 4 lugs (Z11.2..12.95, 18 deg turn), widened [d-8.5..d+26.5] cradle slots, deep finger grip flutes.",
+      "orientation": "as modeled, bottom skirt Z2.60 on bed"
+    },
+    {
+      "name": "P06_Upper_UI_Crown",
+      "blender_object": "P06_Upper_UI_Crown",
+      "print_qty": 1,
+      "dimensions_mm": [
+        68.2,
+        42.64,
+        6.25
+      ],
+      "bounds_min_mm": [
+        -34.1,
+        -20.84,
+        75.0
+      ],
+      "bounds_max_mm": [
+        34.1,
+        21.8,
+        81.25
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 3323.318,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA upper UI crown: flat Z75.00 bed, Z80.50 barrel (0.90 mm button stroke), thru 12.6x12.6 tactile socket, R>=19.05 Halo PCB drop-in pillars, Z76.00 mic shelves.",
+      "orientation": "as modeled, flat Z75.00 underside directly on build plate (>1100 mm2, zero floating legs)"
+    },
+    {
+      "name": "P07_Halo_Light_Guide",
+      "blender_object": "P07_Halo_Light_Guide",
+      "print_qty": 1,
+      "dimensions_mm": [
+        40.6,
+        40.6,
+        3.98
+      ],
+      "bounds_min_mm": [
+        -20.3,
+        -20.3,
+        81.3
+      ],
+      "bounds_max_mm": [
+        20.3,
+        20.3,
+        85.28
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 972.124,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "Translucent PETG halo guide: ID32.8/OD36.6 crown (width 1.90 mm) + OD40.60 captive lower flange (+1.25 mm under P01 Ø38.10) + ID34.40 pocket.",
+      "orientation": "as modeled, flat ring Z81.30 on bed"
+    },
+    {
+      "name": "P08_CheckIn_Button",
+      "blender_object": "P08_CheckIn_Button",
+      "print_qty": 1,
+      "dimensions_mm": [
+        33.8,
+        33.8,
+        6.55
+      ],
+      "bounds_min_mm": [
+        -16.9,
+        -16.9,
+        78.7
+      ],
+      "bounds_max_mm": [
+        16.9,
+        16.9,
+        85.25
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 2551.953,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "Rigid PETG/ASA Ø32 concave button (Warm Chalk matte): 45-deg internal cavity chamfer, captive Ø33.80 flange + anti-tilt guide skirt & key.",
+      "orientation": "concave face up; organic support under center pushrod"
+    },
+    {
+      "name": "P09_TPU_Mic_Boot",
+      "blender_object": "P09_TPU_Mic_Boot_Left",
+      "print_qty": 2,
+      "dimensions_mm": [
+        19.3,
+        19.3,
+        8.58
+      ],
+      "bounds_min_mm": [
+        -33.15,
+        -8.65,
+        73.4
+      ],
+      "bounds_max_mm": [
+        -13.85,
+        10.65,
+        81.98
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 684.678,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "1-piece TPU 95A mic boot (print qty 2): ID12.60 catch rim holding INMP441, OD20.10 shoulder resting on P06 Z76.00, 45-deg dome clearance & Ø6.35 labyrinth seal.",
+      "orientation": "open cup base Z73.40 on bed, shoulder + 45-deg funnel + chimney upward (support-free)"
+    },
+    {
+      "name": "P10_Rear_IO_Cassette",
+      "blender_object": "P10_Rear_IO_Cassette",
+      "print_qty": 1,
+      "dimensions_mm": [
+        48.6,
+        26.05,
+        13.6
+      ],
+      "bounds_min_mm": [
+        -24.3,
+        24.9,
+        16.4
+      ],
+      "bounds_max_mm": [
+        24.3,
+        50.95,
+        30.0
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 4717.617,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA bezel rear IO cassette: 48.6x13.6 bezel (0.90 mm rim) + Z16.40 flat pedestal, 10.5mm clips (1.36%), open-top USB-C U-tray (0.80 mm latch gap), open-top Mute + flex top latch (1.23%).",
+      "orientation": "as modeled, flat Z16.40 pedestal base directly on bed (~535 mm2)"
+    },
+    {
+      "name": "P11_Fit_And_Snap_Coupon",
+      "blender_object": "P11_Fit_And_Snap_Coupon",
+      "print_qty": 1,
+      "dimensions_mm": [
+        82.25,
+        26.0,
+        7.0
+      ],
+      "bounds_min_mm": [
+        74.0,
+        -13.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        156.25,
+        13.0,
+        7.0
+      ],
+      "non_manifold_edges": 0,
+      "connected_components": 1,
+      "volume_mm3": 12755.779,
+      "mesh_fusion_resolution_mm": 0,
+      "print_note": "PETG/ASA r5 fit & snap gauge: insert bores Ø4.3..4.7, thru Ø2.2/3.4/3.6, plus 10.5 mm (1.36%) and 8.0 mm (1.24%) cantilever snap gauges.",
+      "orientation": "as modeled, flat bottom Z0 on bed"
+    }
+  ],
+  "fasteners": [
+    {
+      "joint": "Cup_to_Baffle",
+      "x": 0.0,
+      "y": 36.9,
+      "seat_z": 46.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "Cup_to_Baffle",
+      "x": -31.9563,
+      "y": -18.45,
+      "seat_z": 46.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "Cup_to_Baffle",
+      "x": 31.9563,
+      "y": -18.45,
+      "seat_z": 46.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "MainPCB_to_Cup",
+      "x": -30.0,
+      "y": -17.0,
+      "seat_z": 67.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "MainPCB_to_Cup",
+      "x": -30.0,
+      "y": 17.0,
+      "seat_z": 67.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "MainPCB_to_Cup",
+      "x": 30.0,
+      "y": -17.0,
+      "seat_z": 67.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "MainPCB_to_Cup",
+      "x": 30.0,
+      "y": 17.0,
+      "seat_z": 67.0,
+      "length": 8,
+      "direction": "down"
+    },
+    {
+      "joint": "Crown_to_Cup",
+      "x": -20.5,
+      "y": -13.0,
+      "seat_z": 77.0,
+      "length": 6,
+      "direction": "down"
+    },
+    {
+      "joint": "Crown_to_Cup",
+      "x": 20.5,
+      "y": -13.0,
+      "seat_z": 77.0,
+      "length": 6,
+      "direction": "down"
+    }
+  ],
+  "snap_fit_joints": [
+    {
+      "joint": "P05_Collar_to_P01_Shell",
+      "mechanism": "Independent rotating 4-lug ramped+detent bayonet collar (18 deg turn) lifting 0-deg P04"
+    },
+    {
+      "joint": "P04_PowerBase_to_P01_Shell",
+      "mechanism": "Pure 0-deg axial insertion on 0/180 deg guide channels + 3-wall Wang-frame bulkheads (~265 mm2) + 2x conical dowels into P03"
+    },
+    {
+      "joint": "P04_18650_Cell_Clips",
+      "mechanism": "4x open-top compliant side snap clips (17.75 mm opening < Ø18.40 cell, 1.55% strain) for tool-free battery swap"
+    },
+    {
+      "joint": "P10_RearIO_to_P01_Shell",
+      "mechanism": "48.6x13.6 bezel + 2x 10.5 mm low-strain clips (strain 1.36%)"
+    },
+    {
+      "joint": "P10_USBC_Rear_Latch",
+      "mechanism": "Open-top U-tray + 8.0 mm horizontal elastic latch (0.80 mm bed gap, strain 1.24%)"
+    },
+    {
+      "joint": "P10_Mute_Top_Latch",
+      "mechanism": "Open-top Mute drop-in pocket + elevated 7.6 mm top flex latch (strain 1.23%) + open pin slot"
+    },
+    {
+      "joint": "P04_Diffuser_and_BottomLED_Snaps",
+      "mechanism": "8 bed-resting tangential snap walls (4x Bottom_LED_PCB 1.08%, 4x P12 Diffuser 1.30%) + 4x P12 45-deg snap piers"
+    },
+    {
+      "joint": "P04_Bay_to_MH_CD42",
+      "mechanism": "Relocated -Y deck (X+-12.10) + 2x free-span 10.0 mm lateral flex clips (strain 1.07%)"
+    },
+    {
+      "joint": "P06_Crown_to_Halo_PCB",
+      "mechanism": "2x locating pins (0.90 mm gap) + 10.0 mm horizontal X-flex latch arms (strain 1.17%)"
+    },
+    {
+      "joint": "P07_Halo_and_P08_Button_Captive",
+      "mechanism": "Positive captive Ø33.80 flange inside Ø32.80 ID + OD40.60 step under Ø38.10 dome"
+    }
+  ],
+  "known_limits": [
+    "Supplier modules without mechanical drawings require sample measurement.",
+    "No prototype has been printed or physically assembled.",
+    "Custom electrical PCB and halo PCB layout are not fabricated by this script.",
+    "Generic M3 insert bore 4.6 mm and snap-fit flex should be validated first with P11_Fit_And_Snap_Coupon."
+  ],
+  "all_print_meshes_manifold": true,
+  "packed_images": [
+    {
+      "name": "LUMO_WarmChalk_Albedo",
+      "packed": true
+    },
+    {
+      "name": "LUMO_WarmChalk_Height",
+      "packed": true
+    }
+  ],
+  "intersection_test": {
+    "method": "BVH + Exact full-assembly boolean intersection at mm scale",
+    "threshold_mm3": 0.05,
+    "tested_overlapping_bbox_pairs": 352,
+    "exact_boolean_evaluated_pairs": 12,
+    "scope": "All 12 installed printable instances tested against each other, BOM envelopes, LEDs, shields, terminals, textile shell, Diffuser, and 9x M3x8 screws (9 OD5 brass inserts excluded by spec).",
+    "remaining_pairs": []
+  }
+}

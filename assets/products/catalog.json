@@ -1,0 +1,590 @@
+{
+  "snapshot_date": "2026-12-12",
+  "internal_version_policy": "LUMO Hub uses canonical non-versioned paths (assets/models/lumohub.blend, assets/products/hub/); legacy v1 dark-cylinder, archived CAD scripts, and obsolete renders/web were removed. LUMO Band remains separately under assets/products/v2/band/.",
+  "public_hub_name": "Lumo Hub",
+  "public_hub_generation": 1,
+  "current_cad": "assets/models/lumohub.blend",
+  "current_spec": "assets/models/lumospec.md",
+  "band_v2_status": "single_concept_ivory_lily_print_silicone_tucked_tail_in_design_review_not_fabricated",
+  "assets": [
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/01-dual-wear.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "ac4f5a21ef680846e54944c72733d04420924130e52a7b2d2e43fc76309443b0",
+      "width": 2200,
+      "height": 1510,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/02-carrier-change.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "89eabff8e51e344880b6eb11a8b5b580dc389370209e37c51460a722bff8a63a",
+      "width": 1800,
+      "height": 1590,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/03-core-exploded.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "5dad33689159d96dbd19826b247a56a4137baadac90417c699bb162ae25c2d77",
+      "width": 1600,
+      "height": 2340,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/04-necklace-full.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "24cc57b23c7c855d6f2eb8e95645d2a8f795540e593a9998a76e2be0eb49badc",
+      "width": 1500,
+      "height": 2040,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/05-wrist-closure.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "8e757333a69dcbd60fb79f4747a23ea0bc7c339e62f56513783a8230e9bce52b",
+      "width": 1500,
+      "height": 1240,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/renders/06-battery-service.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "6a43bee75076656190cc9882bc4b806ed26251e817721d4e6df39aaf558498ab",
+      "width": 1800,
+      "height": 1590,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; six views of one Lumo Band v2 concept",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-day-co.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "8e006141e24380392cbb55b81de228b6f037d185d26424c106f3e64affed1f21",
+      "width": 1900,
+      "height": 880,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-day-tay.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "76cb716bf4d7f213ca9ffa815bdce486b8717377b0f8af87794bb6bdd1846d56",
+      "width": 1940,
+      "height": 1390,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-mat-hoa.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2d526ecf435ab74edc63aabb19d12e2fded14663660ed6b32ca5be5e5a3e977c",
+      "width": 1900,
+      "height": 1590,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-cam-tu-cau-xanh-troi.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "15e43fac97c329062d8ea5396f5f0d31da2d40f7b041c23650b2853e5aeb8151",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-cuc-vang-kem.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2a8c08a814b55d4d6162c47cebc8a181e1cdc3d74e2f95676490c262eb360026",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-dong-tien-san-ho-pastel.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "f6b869708982eec4972e74ecf4120dddb3e03178e44c611c79e9f26272908d3d",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-huong-duong-vang-pastel.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "24fa43d7f39f62c88b1523c0e9448e2911ee3ba5d1a780ccd11911551379903e",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-mau-don-hong-phan.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "fa3b523fdda5fff2fefac18cb3ed6a0b6722e178061b42849e8fe061cc523c01",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-oai-huong-tim-nhat.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2ecdfedb56ec6d09b28a66bb974ef1606ad47f770b6e3d034dac1b74021e5a4b",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-sen-trang-nga.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "63713afb2d6f20a952370ab9ff70dcdd9db721bcdaab3dec6a8c5abcca3bdadf",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-tulip-vang-bo.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "342a01c3be9644f655b1d63e943093293b16fbe5d1999c0f5f1b845e4aa63a65",
+      "width": 1000,
+      "height": 1565,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/neck/day-co-day-det-satin-khoa-truot-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "239d16a13764634c2bf08ba7748026983257b4069ca809a85217959ed73ff361",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/neck/day-co-hat-da-mau-ngoc-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "12a15ec91a624d5ea148abec49429f4d4b0ec167a08c2e75ac1295efa4843e7e",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/neck/day-co-ngoc-trai-pha-xich-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "0810a826b422fd5dc20301172cfff70c85e815db57084c1ce7ff62c9a2556510",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/neck/day-co-xich-thep-toi-gian-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2312c7e520f63111252db6a3fecdb7cf77c07ddee2ee5b6a90435b386ade9b9f",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-chuoi-ngoc-trai-khoa-cang-cua-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "c442b8e605d340bb854a8014d3996a13b208b417b214d38184c5d49d6fe42c85",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-da-khoa-kim-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "0cb53754bc8df2533eca3003caaed349918e81ce5a5199e069e1ca70f2ccf14d",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-luoi-thep-khoa-nam-cham-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "1ee788adfce062b6f414e092a291524f15e1c9d4f0d1ba88e0b4d2cd0d4109b8",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-mat-xich-thep-khoa-gap-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "7f4e736abad1d37d97efa75b67261b972780746b83658590420f9532cb267138",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-silicone-khoa-chot-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "29094171d77d2b3ff8b9e6fc44b2e6962ab2e47093d9b90ac72e58da728edca0",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-vai-det-khoa-dan-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2c8f4380848cba485fe4e4e5708f6ecbb1b6f5dd2c474a69af62dac727194506",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/01-exterior.png",
+      "path": "assets/products/hub/renders/01-exterior.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "40d3af8d990ddd787e627e36a814794712e3a79b664678e97aa870c794a313d4",
+      "width": 1400,
+      "height": 1400,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Lumo Hub Warm Chalk exterior (centered Ø32 mm button, 1.9 mm halo, concealed bottom light); CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/02-rear-ports.png",
+      "path": "assets/products/hub/renders/02-rear-ports.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "4568df3404759a408ec3f2c0a199d925131bd31b8bc671de0f7f5a64b8f6425b",
+      "width": 1400,
+      "height": 1400,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Rear USB-C & Mute slide-switch service cassette view; CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/03-internal.png",
+      "path": "assets/products/hub/renders/03-internal.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "31e3277b5d4b0f43ffbc213d4d5377179129c4fc6328a10a0310d814af4e9545",
+      "width": 1400,
+      "height": 1400,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Internal core assembly with M3x8+6 brass standoffs, Wang-frame battery bulkheads & clips, Main PCB, grommet & LED bottom stack; CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/04-exploded.png",
+      "path": "assets/products/hub/renders/04-exploded.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "ca5b18d0630ed6d52bd96ac9b954e4a22d3140970daa137067a9357193cd937c",
+      "width": 1600,
+      "height": 1500,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Exploded cartridge assembly (P01-P12 + Wang-frame dowels + fasteners + electronics); CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/05-rear-detail.png",
+      "path": "assets/products/hub/renders/05-rear-detail.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "b3db34a01bf174820ec57632711c879be12c8e167ec153ba8c4b4766c2a4cc05",
+      "width": 1600,
+      "height": 900,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Macro rear I/O bezel detail (USB-C recess & Mute switch); CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/06-top-button.png",
+      "path": "assets/products/hub/renders/06-top-button.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "84b15c8268e070c9f8a9c044872cade54334165365d41a435143b4efd741f464",
+      "width": 1400,
+      "height": 1000,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Top UI Ø32 check-in button, halo ring & dual mic ports; CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/07-led-yellow.png",
+      "path": "assets/products/hub/renders/07-led-yellow.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "417632b3e1b2c03556e1e2115996b4b8eac255bdb0e48d87f65ce3587721dd14",
+      "width": 1400,
+      "height": 1400,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Yellow LED visual comparison study (#E7A32D); CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/08-led-red.png",
+      "path": "assets/products/hub/renders/08-led-red.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "600b995538ea26d296017d3aae557699e92c7742127b6a098b5670c2cdf5b1cc",
+      "width": 1400,
+      "height": 1400,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Red LED visual comparison study (#DB5147); CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    },
+    {
+      "previous_path": "assets/products/v2/hub/renders/09-led-colors.png",
+      "path": "assets/products/hub/renders/09-led-colors.png",
+      "version": "canonical",
+      "products": [
+        "hub"
+      ],
+      "kind": "source-image",
+      "sha256": "b7dae396de3362ad8b3619053094dfbeee265a0ecf96dc5f058f4f572af6f17b",
+      "width": 2160,
+      "height": 920,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles r6; Synchronized 3-color LED comparison board; CAD prototype only",
+      "approval_status": "cad_verified_r6"
+    }
+  ],
+  "current_band_cad": "assets/products/v2/band/models/lumoband-v2.blend",
+  "band_v2_spec": "assets/products/v2/band/bandspec.md",
+  "band_v2_studies": "assets/products/v2/band/studies/README.md"
+}

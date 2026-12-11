@@ -1,0 +1,131 @@
+{
+  "passed": true,
+  "unit": "mm",
+  "button_bounds": [
+    [
+      -16.900001525878906,
+      -16.900001525878906,
+      78.69999694824219
+    ],
+    [
+      16.900001525878906,
+      16.900001525878906,
+      85.25000762939453
+    ]
+  ],
+  "button_center_xy": [
+    0.0,
+    0.0
+  ],
+  "button_crown_diameter": 32.0,
+  "button_captive_flange_diameter": 33.8,
+  "halo_bounds": [
+    [
+      -20.30000114440918,
+      -20.30000114440918,
+      81.30000305175781
+    ],
+    [
+      20.30000114440918,
+      20.30000114440918,
+      85.27999877929688
+    ]
+  ],
+  "halo_crown_od": 36.6,
+  "halo_radial_width": 1.9,
+  "halo_captive_flange_od": 40.6,
+  "top_led_proposals": 14,
+  "bottom_light_present": true,
+  "bottom_emitting_faces": 192,
+  "bottom_emitter_direction": "downward",
+  "bottom_emitter_recess_to_skirt": 3.2,
+  "assembly_bounds_min": [
+    -51.000003814697266,
+    -51.000003814697266,
+    0.0
+  ],
+  "assembly_bounds_max": [
+    51.000003814697266,
+    51.000003814697266,
+    85.27999877929688
+  ],
+  "frame_checks": [
+    {
+      "frame": 1,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.021219009533524513,
+        0.1946178376674652,
+        0.6444796919822693,
+        1.0
+      ]
+    },
+    {
+      "frame": 30,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.021219009533524513,
+        0.1946178376674652,
+        0.6444796919822693,
+        1.0
+      ]
+    },
+    {
+      "frame": 41,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.7991027235984802,
+        0.366252601146698,
+        0.026241222396492958,
+        1.0
+      ]
+    },
+    {
+      "frame": 81,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.7083757519721985,
+        0.08228270709514618,
+        0.06301001459360123,
+        1.0
+      ]
+    },
+    {
+      "frame": 121,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.021219009533524513,
+        0.1946178376674652,
+        0.6444796919822693,
+        1.0
+      ]
+    },
+    {
+      "frame": 160,
+      "glyph_count": 0,
+      "top_and_bottom_color_match": true,
+      "emission_linear_rgba": [
+        0.021219009533524513,
+        0.1946178376674652,
+        0.6444796919822693,
+        1.0
+      ]
+    }
+  ],
+  "embedded_sources": {
+    "build_hub.py": true,
+    "hub_light_states.py": true,
+    "render_centered_hub.py": true,
+    "compose_led_colors.py": true,
+    "audit_outputs.py": true,
+    "inspect_assembly.py": true,
+    "audit_centered_hub.py": true,
+    "pipeline.py": true
+  },
+  "limits": "Static Boolean, bore raycast, kinematic sweep, and render checks only; physical print/acoustic/RF tests remain open."
+}
