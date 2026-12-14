@@ -9,7 +9,7 @@ import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
-export function PasswordCard() {
+export function PasswordCard({ embedded = false }: { embedded?: boolean }) {
   const { colors } = useLumoTheme();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -56,18 +56,8 @@ export function PasswordCard() {
     }
   };
 
-  return (
-    <SurfaceCard style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <KeyRound size={18} color={colors.accentInk} />
-          <AppText variant="h2">Đổi mật khẩu</AppText>
-        </View>
-        <AppText variant="caption" color={colors.textSecondary}>
-          Dùng mật khẩu tối thiểu 8 ký tự để bảo vệ tài khoản gia đình.
-        </AppText>
-      </View>
-
+  const formContent = (
+    <View style={{ gap: 12 }}>
       <AppTextInput
         label="Mật khẩu hiện tại"
         secureTextEntry
@@ -119,9 +109,27 @@ export function PasswordCard() {
         </View>
       ) : null}
 
-      <TouchButton variant="secondary" fullWidth loading={busy} onPress={() => void handleSubmit()}>
+      <TouchButton variant={embedded ? "primary" : "secondary"} fullWidth loading={busy} onPress={() => void handleSubmit()}>
         Cập nhật mật khẩu
       </TouchButton>
+    </View>
+  );
+
+  if (embedded) return formContent;
+
+  return (
+    <SurfaceCard style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <KeyRound size={18} color={colors.accentInk} />
+          <AppText variant="h2">Đổi mật khẩu</AppText>
+        </View>
+        <AppText variant="caption" color={colors.textSecondary}>
+          Dùng mật khẩu tối thiểu 8 ký tự để bảo vệ tài khoản gia đình.
+        </AppText>
+      </View>
+
+      {formContent}
     </SurfaceCard>
   );
 }

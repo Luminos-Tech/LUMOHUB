@@ -610,21 +610,6 @@ input[type="range"].lumo-range,
   color: #f1f6ff;
 }
 
-.lumo-swatch-light {
-  background: linear-gradient(155deg, #F4F8FD 0%, #E7F0FA 55%, #FFFFFF 100%);
-  border: 1px solid rgba(15, 29, 68, 0.14);
-}
-
-.lumo-swatch-dark {
-  background: linear-gradient(155deg, #000000 0%, #10141D 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.lumo-swatch-system {
-  background: linear-gradient(135deg, #F4F8FD 0%, #E7F0FA 49%, #000000 51%, #10141D 100%);
-  border: 1px solid rgba(37, 126, 232, 0.24);
-}
-
 .lumo-timeline-rail {
   position: relative;
 }

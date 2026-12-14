@@ -3,9 +3,8 @@
 import { selectNextSchedule } from "@lumohub/family-shared";
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ChevronRight, Mic } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
@@ -177,23 +176,6 @@ export default function LichNhacPage() {
           ))
         )}
 
-        <Link
-          href="/loi-nhan"
-          className="lumo-group lumo-pressable p-4 flex items-center justify-between gap-3 hover:opacity-90"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="h-9 w-9 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
-              <Mic aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-ink">Giọng con cháu</p>
-              <p className="text-xs text-ink-secondary tabular-nums">
-                {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại Lời nhắn"}
-              </p>
-            </div>
-          </div>
-          <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0" />
-        </Link>
       </div>
 
       <ScheduleFormModal

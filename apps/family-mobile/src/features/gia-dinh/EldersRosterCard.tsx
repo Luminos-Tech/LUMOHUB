@@ -1,7 +1,7 @@
 import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
-import { View } from "react-native";
-import { Phone, Users } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { Phone, Settings } from "lucide-react-native";
 import { type BandOverview, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -26,15 +26,21 @@ export function EldersRosterCard({
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <AppText variant="h2" style={{ flex: 1, minWidth: 0 }}>Hồ sơ Ba Mẹ</AppText>
-        <TouchButton
-          size="sm"
-          variant="secondary"
-          icon={<Users size={15} color={colors.text} />}
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <AppText variant="h2" numberOfLines={1}>Hồ sơ Ba Mẹ</AppText>
+          <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
+            {elders.length}
+          </AppText>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quản lý hồ sơ Ba Mẹ"
+          hitSlop={8}
           onPress={onManageElders}
+          style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
         >
-          Quản lý
-        </TouchButton>
+          <Settings size={17} color={colors.textSecondary} />
+        </Pressable>
       </View>
 
       {elders.length === 0 ? (

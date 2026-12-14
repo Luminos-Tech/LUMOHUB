@@ -1,5 +1,5 @@
 import { useNowTick } from "@/lib/use-now-tick";
-import React, { useState } from "react";
+import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -7,19 +7,17 @@ import {
   MessageSquareHeart,
   Plus,
   QrCode,
-  SlidersHorizontal,
+  Settings,
   Watch,
   Wifi,
   WifiOff,
 } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse, type WearMode } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BandCompanionCard } from "@/features/binh-an/BandCompanionCard";
-import { ApiError, apiClient } from "@/lib/api-client";
 import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface DevicesCompanionPanelProps {
@@ -27,7 +25,6 @@ interface DevicesCompanionPanelProps {
   onSpeakClick: () => void;
   onOpenHubSheet: () => void;
   onManageBands: () => void;
-  onHardwareChanged: () => Promise<void>;
 }
 
 export function DevicesCompanionPanel({
@@ -35,13 +32,10 @@ export function DevicesCompanionPanel({
   onSpeakClick,
   onOpenHubSheet,
   onManageBands,
-  onHardwareChanged,
 }: DevicesCompanionPanelProps) {
   const router = useRouter();
   const { colors } = useLumoTheme();
   const nowMs = useNowTick();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const hub = overview.hub;
   const bands = overview.bands;
@@ -55,24 +49,6 @@ export function DevicesCompanionPanel({
       : overview.active_incident?.status === "checking" || !hub.is_charging_ac || !overview.today_checkin
         ? require("../../../assets/images/hub-halo-amber.webp")
         : require("../../../assets/images/hub-front-hero.webp");
-
-  const handleToggleWearMode = async (bandId: number, current: WearMode) => {
-    const next: WearMode = current === "wrist_band" ? "chest_pendant" : "wrist_band";
-    setBusyKey(`band-${bandId}`);
-    setFeedback(null);
-    try {
-      await apiClient.patchBand(bandId, { wear_mode: next });
-      await onHardwareChanged();
-      setFeedback({
-        type: "ok",
-        msg: next === "chest_pendant" ? "Đã đổi sang Band đeo cổ." : "Đã đổi sang Band đeo tay.",
-      });
-    } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới đổi được kiểu đeo." });
-    } finally {
-      setBusyKey(null);
-    }
-  };
 
   return (
     <SurfaceCard style={{ gap: 12 }}>
@@ -94,10 +70,10 @@ export function DevicesCompanionPanel({
               accessibilityLabel="LUMO Hub tại nhà ba mẹ"
               style={{ width: 52, height: 52, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted, flexShrink: 0, opacity: hubOnline ? 1 : 0.72 }}
             />
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <AppText variant="label">LUMO Hub</AppText>
-                <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hubOnline ? colors.safeInk : colors.offline }} />
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                 {hubOnline ? <Wifi size={13} color={colors.safeInk} /> : <WifiOff size={13} color={colors.textMuted} />}
@@ -112,28 +88,26 @@ export function DevicesCompanionPanel({
                 </AppText>
               </View>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cài đặt LUMO Hub"
+              hitSlop={8}
+              onPress={onOpenHubSheet}
+              style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+            >
+              <Settings size={18} color={colors.textSecondary} />
+            </Pressable>
           </View>
 
-          <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
-            <TouchButton
-              variant="warm"
-              size="sm"
-              style={{ flex: 1 }}
-              icon={<MessageSquareHeart size={15} color={colors.warmPopInk} />}
-              onPress={onSpeakClick}
-            >
-              Nói qua Hub
-            </TouchButton>
-            <TouchButton
-              variant="secondary"
-              size="sm"
-              style={{ flex: 1 }}
-              icon={<SlidersHorizontal size={15} color={colors.textSecondary} />}
-              onPress={onOpenHubSheet}
-            >
-              Cài đặt Hub
-            </TouchButton>
-          </View>
+          <TouchButton
+            variant="warm"
+            size="sm"
+            fullWidth
+            icon={<MessageSquareHeart size={15} color={colors.warmPopInk} />}
+            onPress={onSpeakClick}
+          >
+            Nói qua Hub
+          </TouchButton>
         </View>
       ) : (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
@@ -168,9 +142,14 @@ export function DevicesCompanionPanel({
               </AppText>
             </View>
             {bands.length > 0 ? (
-              <Pressable accessibilityRole="button" hitSlop={6} onPress={onManageBands} style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, flexShrink: 0 }}>
-                <SlidersHorizontal size={13} color={colors.accentInk} />
-                <AppText variant="label" color={colors.accentInk} style={{ fontSize: 13 }}>Quản lý</AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cài đặt LUMO Band"
+                hitSlop={8}
+                onPress={onManageBands}
+                style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+              >
+                <Settings size={17} color={colors.textSecondary} />
               </Pressable>
             ) : null}
           </View>
@@ -179,9 +158,7 @@ export function DevicesCompanionPanel({
             <BandCompanionCard
               key={band.id}
               band={band}
-              busy={busyKey === `band-${band.id}`}
               showDivider={idx > 0}
-              onToggleWearMode={(id, cur) => void handleToggleWearMode(id, cur)}
               onManageBands={onManageBands}
             />
           ))}
@@ -213,12 +190,7 @@ export function DevicesCompanionPanel({
           ) : null}
         </View>
       ) : null}
-
-      {feedback ? (
-        <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-          {feedback.msg}
-        </AppText>
-      ) : null}
     </SurfaceCard>
   );
 }
+

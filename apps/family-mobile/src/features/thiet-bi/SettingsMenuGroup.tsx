@@ -1,7 +1,6 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -11,14 +10,16 @@ export interface SettingsMenuItem {
   key: string;
   icon: React.ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   badgeTone?: BadgeTone;
   badgeLabel?: string;
+  trailing?: React.ReactNode;
+  danger?: boolean;
   onPress: () => void;
 }
 
 interface SettingsMenuGroupProps {
-  title: string;
+  title?: string;
   items: SettingsMenuItem[];
 }
 
@@ -27,9 +28,11 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
 
   return (
     <View style={{ gap: 6 }}>
-      <AppText variant="caption" style={{ paddingHorizontal: 4 }}>
-        {title}
-      </AppText>
+      {title ? (
+        <AppText variant="caption" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
+          {title}
+        </AppText>
+      ) : null}
       <SurfaceCard style={{ padding: 0, overflow: "hidden" }}>
         {items.map((item, idx) => (
           <Pressable
@@ -38,11 +41,11 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
             accessibilityLabel={item.title}
             onPress={item.onPress}
             style={{
-              minHeight: 64,
+              minHeight: 54,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
-              paddingHorizontal: 14,
+              paddingHorizontal: 15,
               paddingVertical: 12,
               backgroundColor: colors.surface,
               borderTopWidth: idx > 0 ? 1 : 0,
@@ -51,10 +54,7 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
           >
             <View
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: LUMO_RADIUS.subcard,
-                backgroundColor: colors.accentSoft,
+                width: 24,
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
@@ -64,20 +64,30 @@ export function SettingsMenuGroup({ title, items }: SettingsMenuGroupProps) {
             </View>
 
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <AppText variant="label" numberOfLines={2}>
+              <AppText
+                variant="label"
+                color={item.danger ? colors.dangerInk : colors.text}
+                numberOfLines={1}
+              >
                 {item.title}
               </AppText>
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
-                {item.subtitle}
-              </AppText>
+              {item.subtitle ? (
+                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                  {item.subtitle}
+                </AppText>
+              ) : null}
             </View>
 
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
-              {item.badgeLabel ? (
-                <StatusBadge tone={item.badgeTone ?? "offline"} label={item.badgeLabel} />
-              ) : null}
-              <ChevronRight size={18} color={colors.textSecondary} />
-            </View>
+            {item.trailing !== undefined ? (
+              item.trailing
+            ) : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                {item.badgeLabel ? (
+                  <StatusBadge tone={item.badgeTone ?? "offline"} label={item.badgeLabel} />
+                ) : null}
+                <ChevronRight size={17} color={colors.textMuted} />
+              </View>
+            )}
           </Pressable>
         ))}
       </SurfaceCard>

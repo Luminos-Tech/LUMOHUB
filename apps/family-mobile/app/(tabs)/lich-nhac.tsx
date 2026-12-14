@@ -1,11 +1,11 @@
 import { selectNextSchedule } from "@lumohub/family-shared";
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { CalendarClock, ChevronRight, Mic } from "lucide-react-native";
-import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
+import { CalendarClock } from "lucide-react-native";
+import type { ScheduleRead } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
@@ -225,26 +225,6 @@ export default function LichNhacScreen() {
               })
             )}
 
-            <SurfaceCard style={{ padding: 11 }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push("/(tabs)/loi-nhan")}
-                style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}
-              >
-                <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Mic size={16} color={colors.warmInk} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="label" numberOfLines={1}>Giọng con cháu</AppText>
-                    <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                      {voices.length > 0 ? `${voices.length}/4 bản thu sẵn sàng` : "Thu tại mục Lời nhắn"}
-                    </AppText>
-                  </View>
-                </View>
-                <ChevronRight size={16} color={colors.textMuted} style={{ flexShrink: 0 }} />
-              </Pressable>
-            </SurfaceCard>
           </View>
         )}
       </ScrollView>

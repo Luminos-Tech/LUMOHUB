@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { HeartPulse, HandHeart, Mic, Pill, SlidersHorizontal, Sun, Volume2 } from "lucide-react";
+import { Loader2, Mic, Volume2 } from "lucide-react";
 import clsx from "clsx";
-import type { VoiceRead, VoiceSlot, VoiceSlotMeta } from "@lumohub/family-shared";
+import type { VoiceRead, VoiceSlotMeta } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatDurationSec } from "@/lib/format";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface VoiceSlotCardProps {
@@ -17,14 +16,7 @@ interface VoiceSlotCardProps {
   onOpenSheet: () => void;
 }
 
-const SLOT_STYLE: Record<VoiceSlot, { icon: React.ReactNode; badgeClass: string; waveClass: string }> = {
-  greeting: { icon: <Sun aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-warm-soft text-warm-ink", waveClass: "bg-warm" },
-  health: { icon: <HeartPulse aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-safe-soft text-safe-ink", waveClass: "bg-safe" },
-  checkin: { icon: <HandHeart aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-accent-soft text-accent-ink", waveClass: "bg-accent" },
-  medicine: { icon: <Pill aria-hidden="true" className="h-5 w-5" />, badgeClass: "bg-danger-soft text-danger-ink", waveClass: "bg-danger" },
-};
-
-const WAVE_BARS = [38, 65, 50, 88, 72, 44, 92, 68, 52, 82, 60, 42, 76, 56, 48, 64] as const;
+const WAVE_BARS = [42, 72, 54, 92, 68, 46, 86, 62, 48, 78, 56, 40] as const;
 
 export function VoiceSlotCard({
   slot,
@@ -61,53 +53,89 @@ export function VoiceSlotCard({
     }
   };
 
-  const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
-  const syncLabel = !voice
-    ? "Chưa thu"
-    : voice.synced_to_hub_at
-      ? `Sẵn sàng · ${formatDurationSec(voice.duration_ms)}`
-      : `Chờ đồng bộ · ${formatDurationSec(voice.duration_ms)}`;
-
   return (
-    <article className="lumo-group p-4 sm:p-5 flex flex-col justify-between gap-3">
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className={clsx("h-10 w-10 rounded-subcard flex items-center justify-center shrink-0", SLOT_STYLE[slot.slot_key].badgeClass)}>
-              {SLOT_STYLE[slot.slot_key].icon}
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-muted tabular-nums">
-              Mục {slot.order}
-            </span>
-          </div>
-          <StatusBadge tone={syncTone} label={syncLabel} />
-        </div>
-
-        <div className="space-y-1">
-          <h2 className="text-[15px] sm:text-base font-bold text-ink">{slot.label}</h2>
-          <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">{slot.hint}</p>
-        </div>
-
-        {voice ? (
-          <div className="py-1 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1 h-5 flex-1" aria-hidden="true">
-              {WAVE_BARS.map((pct, i) => (
+    <div className="px-4 sm:px-5 py-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onOpenSheet}
+          className="min-w-0 flex-1 text-left space-y-1 hover:opacity-85 transition-opacity"
+        >
+          <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{slot.label}</p>
+          {voice ? (
+            <div className="flex items-center gap-2.5 pt-0.5 min-w-0">
+              <div className="flex items-center gap-0.5 h-3.5 w-16 sm:w-20 shrink-0" aria-hidden="true">
+                {WAVE_BARS.map((pct, i) => (
+                  <span
+                    key={i}
+                    style={{ height: `${pct}%`, animationDelay: `${(i % 5) * 90}ms` }}
+                    className={clsx(
+                      "flex-1 rounded-full bg-accent transition-opacity",
+                      busy ? "lumo-wave-bar opacity-100" : "opacity-65"
+                    )}
+                  />
+                ))}
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs text-ink-secondary tabular-nums truncate">
+                <span>{formatDurationSec(voice.duration_ms)}</span>
                 <span
-                  key={i}
-                  style={{ height: `${pct}%`, animationDelay: `${(i % 5) * 90}ms` }}
+                  aria-hidden="true"
                   className={clsx(
-                    "w-1 flex-1 rounded-full transition-colors",
-                    SLOT_STYLE[slot.slot_key].waveClass,
-                    busy ? "lumo-wave-bar opacity-100" : "opacity-65"
+                    "h-1.5 w-1.5 rounded-full shrink-0",
+                    voice.synced_to_hub_at ? "bg-safe-ink" : "bg-warn-ink"
                   )}
                 />
-              ))}
+                <span className="truncate">
+                  {voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ"}
+                </span>
+              </span>
             </div>
-            <span className="text-[11px] font-bold text-ink-secondary tabular-nums shrink-0">
-              {formatDurationSec(voice.duration_ms)}
-            </span>
-          </div>
-        ) : null}
+          ) : (
+            <p className="text-xs text-ink-secondary truncate">{slot.hint}</p>
+          )}
+        </button>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {voice ? (
+            <>
+              <button
+                type="button"
+                disabled={busy || !hubId || isOffline}
+                onClick={() => void handleQuickPlay(false)}
+                aria-label={`Phát ${slot.label} về Hub`}
+                title="Phát về Hub"
+                className="lumo-pressable h-10 w-10 rounded-full bg-accent text-on-accent flex items-center justify-center hover:bg-accent-hover disabled:opacity-45 shrink-0"
+              >
+                {busy ? (
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Volume2 aria-hidden="true" className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={isOffline}
+                onClick={onOpenSheet}
+                aria-label={`Thu lại hoặc nghe ${slot.label}`}
+                title="Thu lại / Nghe"
+                className="lumo-pressable h-10 w-10 rounded-full bg-bg-muted text-ink-secondary hover:text-ink flex items-center justify-center disabled:opacity-45 shrink-0"
+              >
+                <Mic aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={isOffline}
+              onClick={onOpenSheet}
+              aria-label={`Thu lời nhắn ${slot.label}`}
+              title="Thu lời nhắn"
+              className="lumo-pressable h-10 w-10 rounded-full bg-danger text-on-accent flex items-center justify-center hover:opacity-90 disabled:opacity-45 shrink-0"
+            >
+              <Mic aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {quietConfirm ? (
@@ -125,26 +153,7 @@ export function VoiceSlotCard({
           {feedback.msg}
         </p>
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        {voice ? (
-          <>
-            <TouchButton variant="primary" disabled={busy || !hubId || isOffline} loading={busy} onClick={() => void handleQuickPlay(false)}>
-              <Volume2 aria-hidden="true" className="h-4 w-4" />
-              <span>Phát về Hub</span>
-            </TouchButton>
-            <TouchButton pill variant="secondary" onClick={onOpenSheet}>
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-              <span>Nghe & Sửa</span>
-            </TouchButton>
-          </>
-        ) : (
-          <TouchButton pill variant="secondary" fullWidth disabled={isOffline} onClick={onOpenSheet}>
-            <Mic aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-            <span>Thu lời nhắn</span>
-          </TouchButton>
-        )}
-      </div>
-    </article>
+    </div>
   );
 }
+

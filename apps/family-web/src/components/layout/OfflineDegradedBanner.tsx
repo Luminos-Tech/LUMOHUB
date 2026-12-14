@@ -1,17 +1,11 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
-import React, { useState } from "react";
+import React from "react";
 import { RefreshCw, WifiOff } from "lucide-react";
-import { isHubHeartbeatStale } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
-export function OfflineDegradedBanner({
-  suppressHubOffline = false,
-}: {
-  suppressHubOffline?: boolean;
-}) {
+export function OfflineDegradedBanner() {
   const overview = useFamilyStore((s) => s.overview);
   const wsState = useFamilyStore((s) => s.wsState);
   const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
@@ -19,20 +13,12 @@ export function OfflineDegradedBanner({
   const loadingOverview = useFamilyStore((s) => s.loadingOverview);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
 
-  const nowMs = useNowTick();
-
-
-  const hub = overview?.hub ?? null;
   const tz = overview?.household.timezone ?? "Asia/Ho_Chi_Minh";
-  const hubStale = hub ? !hub.is_online || isHubHeartbeatStale(hub.last_heartbeat_at, nowMs) : false;
 
-  if (isOnlineBrowser && !hubStale && wsState === "connected") {
+  if (isOnlineBrowser && wsState === "connected") {
     return null;
   }
   if (!overview && isOnlineBrowser && wsState === "connecting") {
-    return null;
-  }
-  if (suppressHubOffline && isOnlineBrowser && hubStale && wsState === "connected") {
     return null;
   }
 
@@ -46,12 +32,6 @@ export function OfflineDegradedBanner({
     detail = lastSyncedAt
       ? `Dữ liệu đệm lúc ${formatTimeHHMM(lastSyncedAt, tz)}.`
       : "Vui lòng kiểm tra Wi-Fi hoặc 4G.";
-  } else if (!suppressHubOffline && hub && hubStale) {
-    const lastHb = formatTimeHHMM(hub.last_heartbeat_at, tz);
-    title = "LUMO Hub ngoại tuyến quá 5 phút";
-    detail = hub.last_heartbeat_at
-      ? `Tín hiệu cuối lúc ${lastHb}. Kiểm tra điện hoặc Wi-Fi tại nhà.`
-      : "Hub chưa kết nối. Kiểm tra điện hoặc Wi-Fi tại nhà.";
   }
 
   return (
@@ -79,3 +59,4 @@ export function OfflineDegradedBanner({
     </div>
   );
 }
+

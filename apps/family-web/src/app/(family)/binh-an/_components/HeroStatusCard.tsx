@@ -2,6 +2,7 @@
 
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
+import clsx from "clsx";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react";
 import { isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
@@ -90,13 +91,29 @@ export function HeroStatusCard({
           ? "warn"
           : "power";
 
+  const statusDotCls =
+    tone === "safe"
+      ? "bg-safe-ink"
+      : tone === "warn"
+        ? "bg-warn-ink"
+        : tone === "danger"
+          ? "bg-danger-ink"
+          : "bg-offline";
+
   return (
     <section className="py-1 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-        <span className="rounded-full bg-bg-muted/85 px-2.5 py-1 text-xs font-semibold text-ink-secondary">
-          {overview.household.name}
-        </span>
+        {overview.active_incident ? (
+          <>
+            <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
+            <span className="text-xs font-semibold text-ink-secondary">{overview.household.name}</span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-secondary">
+            <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", statusDotCls)} />
+            <span>{overview.household.name}</span>
+          </span>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -132,7 +149,7 @@ export function HeroStatusCard({
               !hub
                 ? "Chưa ghép"
                 : !hubOnline
-                  ? "Ngoại tuyến"
+                  ? "Chưa kết nối"
                   : hub.is_charging_ac
                     ? "Cắm điện"
                     : "Pin dự phòng"

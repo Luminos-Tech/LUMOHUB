@@ -15,33 +15,18 @@ interface ScheduleTimelineSectionProps {
   onToggle: (item: ScheduleRead) => void;
 }
 
-function getTypeStyle(type: ScheduleType): { icon: React.ReactNode; dotClass: string } {
+function getTypeIcon(type: ScheduleType): React.ReactNode {
   switch (type) {
     case "morning_greeting":
-      return {
-        icon: <Sun aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink" />,
-        dotClass: "bg-warm-soft",
-      };
+      return <Sun aria-hidden="true" className="h-4 w-4 text-warm-ink" />;
     case "medicine":
-      return {
-        icon: <Pill aria-hidden="true" className="h-3.5 w-3.5 text-danger-ink" />,
-        dotClass: "bg-danger-soft",
-      };
+      return <Pill aria-hidden="true" className="h-4 w-4 text-danger-ink" />;
     case "checkin_prompt":
-      return {
-        icon: <HandHeart aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />,
-        dotClass: "bg-safe-soft",
-      };
+      return <HandHeart aria-hidden="true" className="h-4 w-4 text-safe-ink" />;
     case "evening_care":
-      return {
-        icon: <Moon aria-hidden="true" className="h-3.5 w-3.5 text-plum-ink" />,
-        dotClass: "bg-plum-soft",
-      };
+      return <Moon aria-hidden="true" className="h-4 w-4 text-plum-ink" />;
     default:
-      return {
-        icon: <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />,
-        dotClass: "bg-accent-soft",
-      };
+      return <CalendarClock aria-hidden="true" className="h-4 w-4 text-accent-ink" />;
   }
 }
 
@@ -62,7 +47,7 @@ export function ScheduleTimelineSection({
 
       <div className={clsx(items.length > 1 && "lumo-timeline-rail", "space-y-0")}>
         {items.map((item) => {
-          const style = getTypeStyle(item.schedule_type);
+          const iconNode = getTypeIcon(item.schedule_type);
           const voiceLabel = item.voice_message_id
             ? (voiceTitleById.get(item.voice_message_id) ?? "Lời nhắn gia đình")
             : item.tts_text || "Giọng LUMO";
@@ -72,12 +57,11 @@ export function ScheduleTimelineSection({
               <span
                 aria-hidden="true"
                 className={clsx(
-                  "relative z-10 h-6 w-6 rounded-full ring-2 ring-surface flex items-center justify-center shrink-0 transition-opacity",
-                  style.dotClass,
+                  "relative z-10 h-6 w-6 rounded-full bg-surface flex items-center justify-center shrink-0 transition-opacity",
                   !item.is_enabled && "opacity-50"
                 )}
               >
-                {style.icon}
+                {iconNode}
               </span>
 
               <div className="flex-1 min-w-0 py-2.5 border-b border-border group-last:border-b-0 flex items-center justify-between gap-2.5">

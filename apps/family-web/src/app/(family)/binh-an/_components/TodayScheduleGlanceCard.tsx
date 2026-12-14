@@ -2,8 +2,10 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import clsx from "clsx";
 import { CalendarClock, ChevronRight } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
+import { IconActionButton } from "@/components/ui/SettingsList";
 
 interface TodayScheduleGlanceCardProps {
   schedules: ScheduleRead[];
@@ -27,21 +29,14 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-3 h-full">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="h-7 w-7 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">
-            <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
-          </span>
-          <h2 className="text-[15px] sm:text-base font-bold text-ink">
-            Lịch nhắc ({enabledCount})
-          </h2>
+        <div className="flex items-center gap-2 min-w-0">
+          <CalendarClock aria-hidden="true" className="h-4 w-4 text-plum-ink shrink-0" />
+          <h2 className="text-[15px] sm:text-base font-bold text-ink whitespace-nowrap">Lịch nhắc</h2>
+          <span className="text-xs font-semibold text-ink-muted tabular-nums">{enabledCount}</span>
         </div>
-        <Link
-          href="/lich-nhac"
-          className="min-h-[36px] inline-flex items-center gap-1 rounded-full px-2.5 text-xs sm:text-sm font-semibold text-plum-ink hover:bg-plum-soft/60 shrink-0 whitespace-nowrap"
-        >
-          <span>Quản lý</span>
-          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-        </Link>
+        <IconActionButton href="/lich-nhac" label="Quản lý lịch nhắc">
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
+        </IconActionButton>
       </div>
 
       {upcoming.length === 0 ? (
@@ -67,11 +62,10 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
               >
                 <div className="min-w-0 flex items-center gap-2.5">
                   <span
-                    className={
-                      isNext
-                        ? "rounded-full bg-plum-soft px-2.5 py-0.5 text-xs sm:text-sm font-bold text-plum-ink tabular-nums shrink-0"
-                        : "rounded-full bg-bg-muted px-2.5 py-0.5 text-xs sm:text-sm font-semibold text-ink-secondary tabular-nums shrink-0"
-                    }
+                    className={clsx(
+                      "min-w-[44px] text-sm tabular-nums shrink-0",
+                      isNext ? "font-bold text-accent-ink" : "font-semibold text-ink-secondary"
+                    )}
                   >
                     {item.time_of_day}
                   </span>
@@ -80,7 +74,7 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
                   </span>
                 </div>
                 {isNext ? (
-                  <span className="rounded-full bg-warm-soft px-2 py-0.5 text-[11px] font-bold text-warm-ink shrink-0 whitespace-nowrap">
+                  <span className="text-[11px] font-semibold text-warm-ink shrink-0 whitespace-nowrap">
                     Sắp tới
                   </span>
                 ) : null}
@@ -92,3 +86,4 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
     </section>
   );
 }
+

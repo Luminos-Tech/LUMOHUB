@@ -9,7 +9,6 @@ import {
   BandPairRequestSchema,
   HubClaimRequestSchema,
   parseInviteQrPayload,
-  isHubHeartbeatStale,
   parseBandQrPayload,
   parseHubQrPayload,
   type WearMode,
@@ -157,11 +156,10 @@ export default function QuetMaPage() {
   }
 
   const hub = overview?.hub ?? null;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at));
 
   return (
     <div className="space-y-4">
-      <PairingStatusBanner hasHub={Boolean(hub)} hubOnline={hubOnline} bandsCount={bands.length} />
+      <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
 
       {hub ? (
         <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />

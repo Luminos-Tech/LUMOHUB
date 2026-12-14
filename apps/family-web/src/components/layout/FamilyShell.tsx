@@ -1,18 +1,15 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
 import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CalendarClock, HeartHandshake, Mic, Moon, Plus, Sun, Users } from "lucide-react";
+import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
 import { motion } from "motion/react";
-import { isHubHeartbeatStale } from "@lumohub/family-shared";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { FamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
-import { useTheme } from "@/components/theme/ThemeProvider";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { FloatingBottomNav } from "@/components/layout/FloatingBottomNav";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
@@ -35,13 +32,10 @@ export function FamilyShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resolved, toggleTheme } = useTheme();
-  const nowMs = useNowTick();
 
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
-  const overview = useFamilyStore((s) => s.overview);
   const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const setWsState = useFamilyStore((s) => s.setWsState);
@@ -89,9 +83,6 @@ export function FamilyShell({
     wsClient.start();
     return () => wsClient.stop();
   }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState, router]);
-
-  const hub = overview?.hub ?? null;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
 
   return (
     <div className="relative z-10 min-h-dvh flex flex-col bg-transparent text-ink">
@@ -158,27 +149,6 @@ export function FamilyShell({
           </nav>
 
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-            {hub ? (
-              <Link
-                href="/binh-an"
-                aria-label={hubOnline ? "LUMO Hub trực tuyến" : "LUMO Hub ngoại tuyến"}
-                title={hubOnline ? "LUMO Hub trực tuyến" : "LUMO Hub ngoại tuyến"}
-                className={clsx(
-                  "lumo-pressable hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center gap-1.5 rounded-full px-2 lg:px-3 py-1 text-xs font-semibold hover:opacity-90 whitespace-nowrap",
-                  hubOnline ? "bg-safe-soft text-safe-ink" : "bg-offline-badge-bg text-offline-badge-fg"
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={clsx(
-                    "h-2 w-2 rounded-full shrink-0",
-                    hubOnline ? "bg-safe-ink ring-[3px] ring-safe/25" : "bg-offline-badge-dot"
-                  )}
-                />
-                <span className="hidden lg:inline">{hubOnline ? "Trực tuyến" : "Ngoại tuyến"}</span>
-              </Link>
-            ) : null}
-
             {households.length > 1 ? (
               <div>
                 <label htmlFor="household-switcher" className="sr-only">Chọn ngôi nhà</label>
@@ -197,20 +167,6 @@ export function FamilyShell({
                 </select>
               </div>
             ) : null}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={resolved === "dark" ? "Chuyển sang giao diện sáng Luminos" : "Chuyển sang giao diện tối Sapphire"}
-              title={resolved === "dark" ? "Giao diện sáng Luminos" : "Giao diện tối Sapphire"}
-              className="lumo-pressable min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-full bg-bg-muted text-ink-secondary hover:bg-accent-soft hover:text-ink"
-            >
-              {resolved === "dark" ? (
-                <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />
-              ) : (
-                <Moon aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-              )}
-            </button>
 
             <Link
               href="/tai-khoan"
@@ -232,7 +188,7 @@ export function FamilyShell({
       </header>
 
       <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12 space-y-4">
-        <OfflineDegradedBanner suppressHubOffline={pathname === "/binh-an"} />
+        <OfflineDegradedBanner />
         {children}
       </main>
 

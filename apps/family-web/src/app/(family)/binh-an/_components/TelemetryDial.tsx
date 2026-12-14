@@ -142,21 +142,24 @@ export function TelemetryDial({
         </div>
       </div>
 
-      <div className="min-w-0 w-full space-y-1">
+      <div className="min-w-0 w-full space-y-0.5">
         <p className={clsx("text-[11px] sm:text-xs font-bold leading-tight", onDark ? "text-hero-text" : "text-ink")}>
           {title}
         </p>
-        {isOffline ? (
-          <p className="leading-none">
-            <span className="inline-block rounded-full bg-offline-badge-bg px-2 py-0.5 text-[10px] font-bold text-offline-badge-fg leading-tight">
-              {subtitle}
-            </span>
-          </p>
-        ) : (
-          <p className={clsx("text-[10.5px] sm:text-[11px] font-semibold leading-tight", onDark ? DARK_TEXT_MAP[tone] : TEXT_MAP[tone])}>
-            {subtitle}
-          </p>
-        )}
+        <p
+          className={clsx(
+            "text-[10.5px] sm:text-[11px] leading-tight",
+            isOffline
+              ? onDark
+                ? "font-medium text-hero-subtext/85"
+                : "font-medium text-ink-muted"
+              : onDark
+                ? clsx("font-semibold", DARK_TEXT_MAP[tone])
+                : clsx("font-semibold", TEXT_MAP[tone])
+          )}
+        >
+          {subtitle}
+        </p>
       </div>
     </>
   );

@@ -93,7 +93,7 @@ export default function BinhAnScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
       >
-        <OfflineDegradedBanner suppressHubOffline />
+        <OfflineDegradedBanner />
 
         {loadingBootstrap || (loadingOverview && !overview) ? (
           <SkeletonHero />
@@ -143,35 +143,36 @@ export default function BinhAnScreen() {
               onSpeakClick={() => setSpeakOpen(true)}
               onOpenHubSheet={() => setDeviceSheet("hub")}
               onManageBands={() => setDeviceSheet("band")}
-              onHardwareChanged={refreshHardware}
             />
 
             <TodayScheduleGlanceCard schedules={schedules} />
 
             <SurfaceCard style={{ padding: 15, gap: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Mic size={16} color={colors.warmInk} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="label" numberOfLines={1}>Lời nhắn ({voices.length}/4)</AppText>
-                    <AppText variant="caption" color={colors.textSecondary}>
-                      {voices.length > 0 ? "Bấm để phát nhanh" : "Chưa có bản thu"}
-                    </AppText>
-                  </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 0 }}>
+                  <Mic size={16} color={colors.warmInk} />
+                  <AppText variant="h2" numberOfLines={1}>Lời nhắn</AppText>
+                  <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
+                    {voices.length}/4
+                  </AppText>
                 </View>
 
                 <Pressable
                   accessibilityRole="button"
-                  hitSlop={6}
+                  accessibilityLabel="Quản lý lời nhắn"
+                  hitSlop={8}
                   onPress={() => router.push("/(tabs)/loi-nhan")}
-                  style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
+                  style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
                 >
-                  <AppText variant="label" color={colors.warmInk} style={{ fontSize: 13 }}>Quản lý</AppText>
-                  <ChevronRight size={15} color={colors.warmInk} />
+                  <ChevronRight size={18} color={colors.textMuted} />
                 </Pressable>
               </View>
+
+              {voices.length === 0 ? (
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Chưa có bản thu nào.
+                </AppText>
+              ) : null}
 
               {voices.length > 0 && overview.hub ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

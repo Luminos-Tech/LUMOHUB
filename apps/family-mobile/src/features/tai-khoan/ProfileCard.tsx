@@ -11,7 +11,7 @@ import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
-export function ProfileCard() {
+export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
   const { colors } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
   const setUser = useFamilyStore((s) => s.setUser);
@@ -48,23 +48,8 @@ export function ProfileCard() {
     }
   };
 
-  return (
-    <SurfaceCard style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="h2" numberOfLines={1}>
-            {user?.full_name || "Người dùng LUMO"}
-          </AppText>
-          <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-            {user?.email || "--"}
-          </AppText>
-        </View>
-        <StatusBadge
-          tone="accent"
-          label={user?.role === "admin" ? "Quản trị viên" : "Gia đình"}
-        />
-      </View>
-
+  const fields = (
+    <View style={{ gap: 12 }}>
       <AppTextInput
         label="Họ và tên"
         value={fullName}
@@ -104,6 +89,29 @@ export function ProfileCard() {
       >
         Lưu hồ sơ cá nhân
       </TouchButton>
+    </View>
+  );
+
+  if (embedded) return fields;
+
+  return (
+    <SurfaceCard style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="h2" numberOfLines={1}>
+            {user?.full_name || "Người dùng LUMO"}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+            {user?.email || "--"}
+          </AppText>
+        </View>
+        <StatusBadge
+          tone="accent"
+          label={user?.role === "admin" ? "Quản trị viên" : "Gia đình"}
+        />
+      </View>
+
+      {fields}
     </SurfaceCard>
   );
 }

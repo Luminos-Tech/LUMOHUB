@@ -1,14 +1,9 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mic } from "lucide-react";
-import {
-  isHubHeartbeatStale,
-  VOICE_SLOTS_ORDERED,
-  type VoiceSlotMeta,
-} from "@lumohub/family-shared";
+import { VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
@@ -31,8 +26,6 @@ export default function LoiNhanPage() {
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
-  const nowMs = useNowTick();
-
 
   if (loadingBootstrap) return <SkeletonList rows={4} />;
   if (errorMessage && households.length === 0) {
@@ -53,24 +46,15 @@ export default function LoiNhanPage() {
 
   const bySlot = new Map(voices.map((v) => [v.slot_key, v]));
   const hub = overview?.hub ?? null;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
-
-  const openNextSlot = () => {
-    const nextUnrecorded = VOICE_SLOTS_ORDERED.find((s) => !bySlot.has(s.slot_key));
-    setActiveSlot(nextUnrecorded ?? VOICE_SLOTS_ORDERED[0] ?? null);
-  };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <VoiceStudioHero
         voices={voices}
-        hubOnline={hubOnline}
-        hasHub={Boolean(hub)}
         callableElder={elders.find((e) => Boolean(e.phone?.trim()))}
-        onQuickRecordNext={openNextSlot}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <section className="lumo-group divide-y divide-border overflow-hidden">
         {VOICE_SLOTS_ORDERED.map((slot) => (
           <VoiceSlotCard
             key={slot.slot_key}
@@ -81,7 +65,7 @@ export default function LoiNhanPage() {
             onOpenSheet={() => setActiveSlot(slot)}
           />
         ))}
-      </div>
+      </section>
 
       <VoiceSlotSheet
         open={activeSlot !== null}
@@ -97,3 +81,4 @@ export default function LoiNhanPage() {
     </div>
   );
 }
+

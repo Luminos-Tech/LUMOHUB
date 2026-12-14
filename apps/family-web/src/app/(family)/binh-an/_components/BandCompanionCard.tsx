@@ -2,96 +2,62 @@
 
 import React from "react";
 import Image from "next/image";
-import { RefreshCw } from "lucide-react";
-import type { BandOverview, WearMode } from "@lumohub/family-shared";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TouchButton } from "@/components/ui/TouchButton";
+import clsx from "clsx";
+import type { BandOverview } from "@lumohub/family-shared";
 import { BatteryRingGauge } from "@/app/(family)/binh-an/_components/BatteryRingGauge";
 
 interface BandCompanionCardProps {
   band: BandOverview;
-  busy: boolean;
-  onToggleWearMode: (bandId: number, current: WearMode) => void;
   onManageBands: () => void;
 }
 
 export function BandCompanionCard({
   band,
-  busy,
-  onToggleWearMode,
   onManageBands,
 }: BandCompanionCardProps) {
   const lowBatt = band.battery_pct !== null && band.battery_pct < 20;
-  const badgeTone =
-    band.safety_status === "battery_low" || lowBatt
-      ? "warn"
-      : band.is_ble_connected
-        ? "safe"
-        : "offline";
-  const badgeText =
-    band.safety_status === "battery_low" || lowBatt
-      ? "Pin yếu"
-      : band.is_ble_connected
-        ? "Đang kết nối"
-        : "Chưa thấy tín hiệu";
   const imgSrc =
     band.wear_mode === "chest_pendant"
       ? "/images/products/band-pendant.webp"
       : "/images/products/band-wrist.webp";
   const wearLabel =
     band.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
-  const nextActionLabel =
-    band.wear_mode === "chest_pendant" ? "Đổi đeo tay" : "Đổi đeo cổ";
+  const dotCls = lowBatt
+    ? "bg-warn-ink"
+    : band.is_ble_connected
+      ? "bg-safe-ink"
+      : "bg-offline";
 
   return (
-    <div className="py-3 first:pt-0 last:pb-0 space-y-2.5">
-      <div className="flex items-center gap-3">
-        <Image
-          src={imgSrc}
-          alt={`LUMO Band (${wearLabel}) của ${band.elder_name}`}
-          width={48}
-          height={48}
-          className="h-12 w-12 rounded-subcard bg-bg-muted object-cover shrink-0"
-        />
-        <div className="min-w-0 flex-1 space-y-0.5">
+    <button
+      type="button"
+      onClick={onManageBands}
+      aria-label={`Cài đặt LUMO Band của ${band.elder_name}`}
+      className="lumo-pressable w-full py-3 first:pt-0 last:pb-0 flex items-center gap-3 text-left hover:opacity-85 transition-opacity"
+    >
+      <Image
+        src={imgSrc}
+        alt={`LUMO Band (${wearLabel}) của ${band.elder_name}`}
+        width={48}
+        height={48}
+        className="h-12 w-12 rounded-subcard bg-bg-muted object-cover shrink-0"
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", dotCls)} />
           <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{band.elder_name}</p>
-          <p className="text-xs font-medium text-ink-secondary truncate">{wearLabel}</p>
         </div>
-        <BatteryRingGauge
-          pct={band.battery_pct}
-          size={44}
-          label={`Mức pin LUMO Band ${band.elder_name}`}
-        />
+        <p className="text-xs text-ink-secondary truncate tabular-nums">
+          {wearLabel} · {band.steps_today.toLocaleString("vi-VN")} bước
+          {lowBatt ? " · Pin yếu" : ""}
+        </p>
       </div>
-
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <StatusBadge tone={badgeTone} label={badgeText} />
-        <span className="text-xs font-medium text-ink-secondary tabular-nums">
-          {band.steps_today.toLocaleString("vi-VN")} bước · {band.activity_minutes_today} phút
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 pt-0.5">
-        <TouchButton
-          variant="secondary"
-          size="sm"
-          className="min-h-[40px] whitespace-nowrap"
-          disabled={busy}
-          loading={busy}
-          onClick={() => onToggleWearMode(band.id, band.wear_mode)}
-        >
-          <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
-          <span>{nextActionLabel}</span>
-        </TouchButton>
-        <TouchButton
-          variant="secondary"
-          size="sm"
-          className="min-h-[40px] whitespace-nowrap"
-          onClick={onManageBands}
-        >
-          Gán Ba / Mẹ
-        </TouchButton>
-      </div>
-    </div>
+      <BatteryRingGauge
+        pct={band.battery_pct}
+        size={44}
+        label={`Mức pin LUMO Band ${band.elder_name}`}
+      />
+    </button>
   );
 }
+

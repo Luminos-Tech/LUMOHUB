@@ -1,4 +1,3 @@
-import { useNowTick } from "@/lib/use-now-tick";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -6,7 +5,6 @@ import { useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Bluetooth, QrCode } from "lucide-react-native";
 import {
-  isHubHeartbeatStale,
   LUMO_RADIUS,
   parseBandQrPayload,
   parseHubQrPayload,
@@ -49,7 +47,6 @@ export default function QuetMaScreen() {
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
 
-  const nowMs = useNowTick();
   const [mobileMode, setMobileMode] = useState<"camera" | "manual">("camera");
   const [guideTab, setGuideTab] = useState<"hub" | "band">("hub");
   const [torchOn, setTorchOn] = useState(false);
@@ -140,7 +137,6 @@ export default function QuetMaScreen() {
   );
 
   const hub = overview?.hub ?? null;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
   const cameraActive = screenFocused && !bleVisible && mobileMode === "camera" && !scanned;
 
   const content = (
@@ -161,7 +157,7 @@ export default function QuetMaScreen() {
         />
       ) : (
         <View style={{ gap: 14 }}>
-          <PairingStatusBanner hasHub={Boolean(hub)} hubOnline={hubOnline} bandsCount={bands.length} />
+          <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
 
           {hub ? (
             <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />

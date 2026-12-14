@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { SessionItem } from "@lumohub/family-shared";
@@ -18,30 +18,39 @@ function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
   return raw;
 }
 
-export function SessionsCard() {
+export function SessionsCard({
+  embedded = false,
+  onCountChange,
+}: {
+  embedded?: boolean;
+  onCountChange?: (count: number) => void;
+}) {
   const router = useRouter();
   const user = useFamilyStore((s) => s.user);
   const reset = useFamilyStore((s) => s.reset);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const onCountChangeRef = useRef(onCountChange);
+  onCountChangeRef.current = onCountChange;
 
-  const loadSessions = async () => {
+  const loadSessions = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
       const list = await apiClient.listSessions();
       setSessions(list);
+      onCountChangeRef.current?.(list.length);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa tải được danh sách phiên.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void loadSessions();
-  }, []);
+  }, [loadSessions]);
 
   const handleRevoke = async (id: number) => {
     try {
@@ -57,6 +66,49 @@ export function SessionsCard() {
     reset();
     router.replace("/dang-nhap");
   };
+
+  const listNode = loading ? (
+    <p className="text-sm text-ink-muted">Đang tải các phiên đang hoạt động...</p>
+  ) : errorMsg ? (
+    <p role="alert" className="text-sm text-danger-ink">{errorMsg}</p>
+  ) : sessions.length === 0 ? (
+    <p className="text-sm text-ink-muted">Không có phiên hoạt động nào khác.</p>
+  ) : (
+    <ul className="divide-y divide-border">
+      {sessions.slice(0, 6).map((s) => {
+        const isMobile = s.platform === "ios" || s.platform === "android";
+        return (
+          <li key={s.id} className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              {isMobile ? (
+                <Smartphone aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
+              ) : (
+                <Monitor aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
+              )}
+              <div className="min-w-0">
+                <p className="font-semibold text-ink truncate">
+                  {s.device_name || s.platform.toUpperCase()} · {formatSessionNetworkVi(s.ip_prefix)}
+                </p>
+                <p className="text-xs text-ink-muted tabular-nums">
+                  {formatShortDate(s.created_at)} · {formatTimeHHMM(s.created_at)}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label={`Đăng xuất phiên ${s.device_name || s.platform}`}
+              onClick={() => void handleRevoke(s.id)}
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-btn text-danger-ink hover:bg-danger-soft shrink-0"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  if (embedded) return listNode;
 
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-4">
@@ -78,44 +130,8 @@ export function SessionsCard() {
         </TouchButton>
       </div>
 
-      {loading ? (
-        <p className="text-sm text-ink-muted">Đang tải các phiên đang hoạt động...</p>
-      ) : errorMsg ? (
-        <p role="alert" className="text-sm text-danger-ink">{errorMsg}</p>
-      ) : sessions.length === 0 ? (
-        <p className="text-sm text-ink-muted">Không có phiên hoạt động nào khác.</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {sessions.slice(0, 6).map((s) => {
-            const isMobile = s.platform === "ios" || s.platform === "android";
-            return (
-              <li key={s.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="h-8 w-8 rounded-btn bg-bg-muted text-accent-ink flex items-center justify-center shrink-0">
-                    {isMobile ? <Smartphone aria-hidden="true" className="h-4 w-4" /> : <Monitor aria-hidden="true" className="h-4 w-4" />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink truncate">
-                      {s.device_name || s.platform.toUpperCase()} · {formatSessionNetworkVi(s.ip_prefix)}
-                    </p>
-                    <p className="text-xs text-ink-muted tabular-nums">
-                      {formatShortDate(s.created_at)} · {formatTimeHHMM(s.created_at)}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Đăng xuất phiên ${s.device_name || s.platform}`}
-                  onClick={() => void handleRevoke(s.id)}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn text-danger-ink hover:bg-danger-soft shrink-0"
-                >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {listNode}
     </section>
   );
 }
+

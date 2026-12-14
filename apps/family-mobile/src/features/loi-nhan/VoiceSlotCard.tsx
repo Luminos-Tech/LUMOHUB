@@ -1,10 +1,8 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { HeartPulse, HandHeart, Mic, Pill, SlidersHorizontal, Sun, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead, type VoiceSlot, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Mic, Volume2 } from "lucide-react-native";
+import { LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -15,29 +13,24 @@ interface VoiceSlotCardProps {
   voice: VoiceRead | undefined;
   hubId: number | null;
   isOffline: boolean;
+  showDivider?: boolean;
   onOpenSheet: () => void;
 }
 
-const WAVE_BARS = [38, 65, 50, 88, 72, 44, 92, 68, 52, 82, 60, 42, 76, 56, 48, 64] as const;
+const WAVE_BARS = [42, 72, 54, 92, 68, 46, 86, 62, 48, 78, 56, 40] as const;
 
 export function VoiceSlotCard({
   slot,
   voice,
   hubId,
   isOffline,
+  showDivider = false,
   onOpenSheet,
 }: VoiceSlotCardProps) {
   const { colors } = useLumoTheme();
   const [busy, setBusy] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
-
-  const slotVisual: Record<VoiceSlot, { bg: string; wave: string; icon: React.ReactNode }> = {
-    greeting: { bg: colors.warmSoft, wave: colors.warm, icon: <Sun size={16} color={colors.warmInk} /> },
-    health: { bg: colors.safeSoft, wave: colors.safe, icon: <HeartPulse size={16} color={colors.safeInk} /> },
-    checkin: { bg: colors.accentSoft, wave: colors.accent, icon: <HandHeart size={16} color={colors.accentInk} /> },
-    medicine: { bg: colors.dangerSoft, wave: colors.danger, icon: <Pill size={16} color={colors.dangerInk} /> },
-  };
 
   const handleQuickPlay = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
@@ -63,72 +56,126 @@ export function VoiceSlotCard({
     }
   };
 
-  const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
-  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Sẵn sàng" : "Chờ đồng bộ";
-
   return (
-    <SurfaceCard style={{ padding: 12, gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1, minWidth: 0 }}>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: LUMO_RADIUS.subcard,
-              backgroundColor: slotVisual[slot.slot_key].bg,
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            {slotVisual[slot.slot_key].icon}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <AppText variant="label" numberOfLines={1}>
-              {slot.order} · {slot.label}
-            </AppText>
-            {!voice ? (
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                {slot.hint}
-              </AppText>
-            ) : null}
-          </View>
-        </View>
-        <StatusBadge tone={syncTone} label={syncLabel} />
-      </View>
-
-      {voice ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.button,
-            backgroundColor: colors.bgMuted,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-          }}
+    <View
+      style={{
+        paddingHorizontal: 15,
+        paddingVertical: 13,
+        gap: 8,
+        borderTopWidth: showDivider ? 1 : 0,
+        borderTopColor: colors.border,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpenSheet}
+          style={{ flex: 1, minWidth: 0, gap: 4 }}
         >
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 3, height: 16 }}>
-            {WAVE_BARS.map((pct, i) => (
-              <View
-                key={i}
+          <AppText variant="label" numberOfLines={1}>{slot.label}</AppText>
+          {voice ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ width: 64, flexDirection: "row", alignItems: "center", gap: 2, height: 14, flexShrink: 0 }}>
+                {WAVE_BARS.map((pct, i) => (
+                  <View
+                    key={i}
+                    style={{
+                      flex: 1,
+                      height: `${pct}%`,
+                      borderRadius: 3,
+                      backgroundColor: colors.accent,
+                      opacity: busy ? 1 : 0.65,
+                    }}
+                  />
+                ))}
+              </View>
+              <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <AppText variant="num" color={colors.textSecondary} style={{ fontSize: 12 }}>
+                  {formatDurationSec(voice.duration_ms)}
+                </AppText>
+                <View
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: voice.synced_to_hub_at ? colors.safeInk : colors.warnInk,
+                  }}
+                />
+                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ"}
+                </AppText>
+              </View>
+            </View>
+          ) : (
+            <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+              {slot.hint}
+            </AppText>
+          )}
+        </Pressable>
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          {voice ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Phát ${slot.label} về Hub`}
+                disabled={busy || !hubId || isOffline}
+                onPress={() => void handleQuickPlay(false)}
                 style={{
-                  flex: 1,
-                  height: `${pct}%`,
-                  borderRadius: 4,
-                  backgroundColor: slotVisual[slot.slot_key].wave,
-                  opacity: busy ? 1 : 0.65,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: colors.accent,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: busy || !hubId || isOffline ? 0.45 : 1,
                 }}
-              />
-            ))}
-          </View>
-          <AppText variant="num" color={colors.textSecondary} style={{ fontSize: 12, flexShrink: 0 }}>
-            {formatDurationSec(voice.duration_ms)}
-          </AppText>
+              >
+                {busy ? (
+                  <ActivityIndicator size="small" color={colors.onAccent} />
+                ) : (
+                  <Volume2 size={18} color={colors.onAccent} />
+                )}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Thu lại hoặc nghe ${slot.label}`}
+                disabled={isOffline}
+                onPress={onOpenSheet}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: colors.bgMuted,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: isOffline ? 0.45 : 1,
+                }}
+              >
+                <Mic size={17} color={colors.textSecondary} />
+              </Pressable>
+            </>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Thu lời nhắn ${slot.label}`}
+              disabled={isOffline}
+              onPress={onOpenSheet}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: colors.danger,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: isOffline ? 0.45 : 1,
+              }}
+            >
+              <Mic size={18} color={colors.onAccent} />
+            </Pressable>
+          )}
         </View>
-      ) : null}
+      </View>
 
       {quietConfirm ? (
         <View
@@ -158,44 +205,7 @@ export function VoiceSlotCard({
           {feedback.msg}
         </AppText>
       ) : null}
-
-      {voice ? (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <TouchButton
-            variant="primary"
-            size="sm"
-            style={{ flex: 1 }}
-            disabled={busy || !hubId || isOffline}
-            loading={busy}
-            icon={<Volume2 size={14} color={colors.onAccent} />}
-            onPress={() => void handleQuickPlay(false)}
-          >
-            Phát về Hub
-          </TouchButton>
-          <TouchButton
-            pill
-            variant="secondary"
-            size="sm"
-            style={{ flex: 1 }}
-            icon={<SlidersHorizontal size={14} color={colors.accentInk} />}
-            onPress={onOpenSheet}
-          >
-            Nghe &amp; Sửa
-          </TouchButton>
-        </View>
-      ) : (
-        <TouchButton
-          pill
-          variant="secondary"
-          size="sm"
-          fullWidth
-          disabled={isOffline}
-          icon={<Mic size={15} color={colors.accentInk} />}
-          onPress={onOpenSheet}
-        >
-          Thu lời nhắn
-        </TouchButton>
-      )}
-    </SurfaceCard>
+    </View>
   );
 }
+

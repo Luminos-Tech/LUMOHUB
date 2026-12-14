@@ -2,11 +2,11 @@
 
 import { sanitizeTelHref } from "@lumohub/family-shared";
 import React from "react";
-import { Pencil, Phone, Plus, Users, Watch } from "lucide-react";
+import { Phone, Plus, Settings, Users, Watch } from "lucide-react";
 import type { BandOverview, ElderRead } from "@lumohub/family-shared";
 import { mobilityGroupLabelVi } from "@/lib/format";
+import { IconActionButton } from "@/components/ui/SettingsList";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TouchButton } from "@/components/ui/TouchButton";
 
 interface EldersRosterCardProps {
   elders: ElderRead[];
@@ -28,23 +28,19 @@ export function EldersRosterCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Users aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
-          <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">
-            Hồ sơ Ba Mẹ ({elders.length})
-          </h2>
+          <h2 className="text-[15px] sm:text-base font-bold text-ink whitespace-nowrap">Hồ sơ Ba Mẹ</h2>
+          <span className="text-xs font-semibold text-ink-muted tabular-nums">{elders.length}</span>
         </div>
-        <TouchButton size="sm" variant="secondary" onClick={onManageElders}>
+        <IconActionButton
+          label={elders.length > 0 ? "Quản lý hồ sơ Ba Mẹ" : "Thêm hồ sơ Ba Mẹ"}
+          onClick={onManageElders}
+        >
           {elders.length > 0 ? (
-            <>
-              <Pencil aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-              <span>Chỉnh sửa</span>
-            </>
+            <Settings aria-hidden="true" className="h-4 w-4" />
           ) : (
-            <>
-              <Plus aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-              <span>Thêm hồ sơ</span>
-            </>
+            <Plus aria-hidden="true" className="h-4 w-4" />
           )}
-        </TouchButton>
+        </IconActionButton>
       </div>
 
       {elders.length === 0 ? (

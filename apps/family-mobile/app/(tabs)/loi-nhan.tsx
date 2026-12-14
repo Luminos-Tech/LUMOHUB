@@ -1,15 +1,15 @@
-import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Mic } from "lucide-react-native";
-import { isHubHeartbeatStale, VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { VoiceSlotCard } from "@/features/loi-nhan/VoiceSlotCard";
 import { VoiceSlotSheetModal } from "@/features/loi-nhan/VoiceSlotSheetModal";
@@ -30,13 +30,10 @@ export default function LoiNhanScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
-  const nowMs = useNowTick();
   const [refreshing, setRefreshing] = useState(false);
   const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
 
-
   const hub = overview?.hub ?? null;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -47,17 +44,12 @@ export default function LoiNhanScreen() {
     }
   };
 
-  const openNextSlot = () => {
-    const nextUnrecorded = VOICE_SLOTS_ORDERED.find((s) => !voices.some((v) => v.slot_key === s.slot_key));
-    setActiveSlot(nextUnrecorded ?? VOICE_SLOTS_ORDERED[0] ?? null);
-  };
-
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
       <MobileTopBar title="Lời nhắn" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 10 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
         }
@@ -77,28 +69,28 @@ export default function LoiNhanScreen() {
             onAction={() => router.push("/(tabs)/binh-an")}
           />
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 12 }}>
             <VoiceStudioHero
               voices={voices}
-              hubOnline={hubOnline}
-              hasHub={Boolean(hub)}
               callableElder={elders.find((e) => Boolean(e.phone?.trim()))}
-              onQuickRecordNext={openNextSlot}
             />
 
-            {VOICE_SLOTS_ORDERED.map((slot) => {
-              const existing = voices.find((v) => v.slot_key === slot.slot_key);
-              return (
-                <VoiceSlotCard
-                  key={slot.slot_key}
-                  slot={slot}
-                  voice={existing}
-                  hubId={hub?.id ?? null}
-                  isOffline={!isOnlineBrowser}
-                  onOpenSheet={() => setActiveSlot(slot)}
-                />
-              );
-            })}
+            <SurfaceCard style={{ padding: 0, overflow: "hidden" }}>
+              {VOICE_SLOTS_ORDERED.map((slot, idx) => {
+                const existing = voices.find((v) => v.slot_key === slot.slot_key);
+                return (
+                  <VoiceSlotCard
+                    key={slot.slot_key}
+                    slot={slot}
+                    voice={existing}
+                    hubId={hub?.id ?? null}
+                    isOffline={!isOnlineBrowser}
+                    showDivider={idx > 0}
+                    onOpenSheet={() => setActiveSlot(slot)}
+                  />
+                );
+              })}
+            </SurfaceCard>
           </View>
         )}
       </ScrollView>
@@ -121,3 +113,4 @@ export default function LoiNhanScreen() {
     </SafeAreaView>
   );
 }
+

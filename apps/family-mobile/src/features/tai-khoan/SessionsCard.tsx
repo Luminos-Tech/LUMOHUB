@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { Monitor, RefreshCw, Smartphone, Trash2 } from "lucide-react-native";
 import { LUMO_RADIUS, type SessionItem } from "@lumohub/family-shared";
@@ -20,20 +20,30 @@ function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
   return `IP ${clean}`;
 }
 
-export function SessionsCard() {
+export function SessionsCard({
+  embedded = false,
+  onCountChange,
+}: {
+  embedded?: boolean;
+  onCountChange?: (count: number) => void;
+}) {
   const authenticated = useMobileSessionStore((state) => state.authStatus === "authenticated" && !state.signingOut);
   const { colors } = useLumoTheme();
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const onCountChangeRef = useRef(onCountChange);
+  onCountChangeRef.current = onCountChange;
 
   const loadSessions = useCallback(async () => {
     if (!authenticated) return;
     setLoading(true);
     setErrorMsg(null);
     try {
-      setSessions(await apiClient.listSessions());
+      const list = await apiClient.listSessions();
+      setSessions(list);
+      onCountChangeRef.current?.(list.length);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa tải được danh sách phiên đăng nhập.");
     } finally {
@@ -62,27 +72,8 @@ export function SessionsCard() {
 
   const visibleSessions = sessions.slice(0, 6);
 
-  return (
-    <SurfaceCard style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
-          <Smartphone size={18} color={colors.accentInk} style={{ flexShrink: 0 }} />
-          <AppText variant="h2" style={{ flexShrink: 1 }}>
-            {`Thiết bị đang đăng nhập (${sessions.length})`}
-          </AppText>
-        </View>
-        <TouchButton
-          size="sm"
-          variant="ghost"
-          accessibilityLabel="Tải lại phiên đăng nhập"
-          icon={<RefreshCw size={15} color={colors.textSecondary} />}
-          loading={loading}
-          onPress={() => void loadSessions()}
-        >
-          {null}
-        </TouchButton>
-      </View>
-
+  const listBody = (
+    <View style={{ gap: 10 }}>
       {errorMsg ? (
         <View
           style={{
@@ -118,27 +109,13 @@ export function SessionsCard() {
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: 10,
+                  gap: 12,
                   paddingVertical: 10,
                   borderBottomWidth: hasMore ? 1 : 0,
                   borderBottomColor: colors.border,
                 }}
               >
-                <View
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: LUMO_RADIUS.subcard,
-                    backgroundColor: colors.surfaceElevated,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Icon size={16} color={colors.accentInk} />
-                </View>
+                <Icon size={17} color={colors.accentInk} style={{ flexShrink: 0 }} />
 
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <AppText variant="label" numberOfLines={1}>
@@ -174,6 +151,33 @@ export function SessionsCard() {
           })}
         </View>
       )}
+    </View>
+  );
+
+  if (embedded) return listBody;
+
+  return (
+    <SurfaceCard style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+          <Smartphone size={18} color={colors.accentInk} style={{ flexShrink: 0 }} />
+          <AppText variant="h2" style={{ flexShrink: 1 }}>
+            {`Thiết bị đang đăng nhập (${sessions.length})`}
+          </AppText>
+        </View>
+        <TouchButton
+          size="sm"
+          variant="ghost"
+          accessibilityLabel="Tải lại phiên đăng nhập"
+          icon={<RefreshCw size={15} color={colors.textSecondary} />}
+          loading={loading}
+          onPress={() => void loadSessions()}
+        >
+          {null}
+        </TouchButton>
+      </View>
+
+      {listBody}
     </SurfaceCard>
   );
 }

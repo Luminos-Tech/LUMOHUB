@@ -1,7 +1,6 @@
 import React from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Moon, Sun } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -26,7 +25,7 @@ interface MobileTopBarProps {
 
 export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
   const router = useRouter();
-  const { colors, isDark, toggleTheme } = useLumoTheme();
+  const { colors } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
@@ -76,23 +75,6 @@ export function MobileTopBar({ title, subtitle }: MobileTopBarProps) {
         </View>
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isDark ? "Chuyển giao diện sáng Luminos" : "Chuyển giao diện tối Sapphire"}
-            hitSlop={4}
-            onPress={toggleTheme}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: LUMO_RADIUS.pill,
-              backgroundColor: colors.bgMuted,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {isDark ? <Sun size={18} color={colors.warnInk} /> : <Moon size={18} color={colors.accentInk} />}
-          </Pressable>
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Mở tài khoản cá nhân"

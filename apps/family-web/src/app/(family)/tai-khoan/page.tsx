@@ -1,56 +1,48 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { ArrowLeft, Check, Monitor, Moon, Sun } from "lucide-react";
+import { KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } from "lucide-react";
 import type { ThemeMode } from "@lumohub/family-shared";
+import { apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SettingsRow, SettingsSection } from "@/components/ui/SettingsList";
+import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfileFormCard } from "@/app/(family)/tai-khoan/_components/ProfileFormCard";
 import { PasswordFormCard } from "@/app/(family)/tai-khoan/_components/PasswordFormCard";
 import { SessionsCard } from "@/app/(family)/thiet-bi/_components/SessionsCard";
 
-const THEME_CHOICES: {
-  value: ThemeMode;
-  label: string;
-  desc: string;
-  swatchClass: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    value: "light",
-    label: "Sáng Luminos",
-    desc: "Sáng dịu ban ngày",
-    swatchClass: "lumo-swatch-light",
-    icon: <Sun aria-hidden="true" className="h-4 w-4 text-warn-ink" />,
-  },
-  {
-    value: "dark",
-    label: "Tối Sapphire",
-    desc: "Xanh đêm dịu mắt",
-    swatchClass: "lumo-swatch-dark",
-    icon: <Moon aria-hidden="true" className="h-4 w-4 text-accent-ink" />,
-  },
-  {
-    value: "system",
-    label: "Theo thiết bị",
-    desc: "Tự động theo máy",
-    swatchClass: "lumo-swatch-system",
-    icon: <Monitor aria-hidden="true" className="h-4 w-4 text-ink-secondary" />,
-  },
+type AccountSheet = "profile" | "password" | "sessions" | null;
+
+const THEME_MODES: { value: ThemeMode; label: string }[] = [
+  { value: "light", label: "Sáng" },
+  { value: "dark", label: "Tối" },
+  { value: "system", label: "Tự động" },
 ];
 
+const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string; subtitle: string }> = {
+  profile: { title: "Thông tin cá nhân", subtitle: "Họ tên và số điện thoại liên hệ" },
+  password: { title: "Mật khẩu và bảo mật", subtitle: "Tối thiểu 8 ký tự cho tài khoản gia đình" },
+  sessions: { title: "Thiết bị đăng nhập", subtitle: "Kiểm tra và thu hồi phiên trên máy khác" },
+};
+
 export default function TaiKhoanPage() {
+  const router = useRouter();
   const loadingBootstrap = useFamilyStore((s) => s.loadingBootstrap);
   const user = useFamilyStore((s) => s.user);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
+  const reset = useFamilyStore((s) => s.reset);
   const { mode, setMode } = useTheme();
+
+  const [activeSheet, setActiveSheet] = useState<AccountSheet>(null);
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   if (loadingBootstrap && !user) {
     return <SkeletonList rows={3} />;
@@ -60,86 +52,122 @@ export default function TaiKhoanPage() {
     return <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />;
   }
 
-  return (
-    <div className="space-y-4 sm:space-y-5">
-      <section className="py-1 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <UserAvatar fullName={user?.full_name} size="md" active />
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug truncate">
-                {user?.full_name || "Tài khoản cá nhân"}
-              </h1>
-              <StatusBadge
-                tone="accent"
-                label={user?.role === "admin" ? "Quản trị viên" : "Tài khoản gia đình"}
-              />
-            </div>
-            <p className="text-xs sm:text-sm text-ink-secondary break-words">
-              {user?.email || "--"}
-            </p>
-          </div>
-        </div>
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await apiClient.logout().catch(() => {});
+      reset();
+      router.replace("/dang-nhap");
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
-        <Link
-          href="/binh-an"
-          className="lumo-pressable min-h-[38px] inline-flex items-center gap-1.5 rounded-btn bg-bg-muted px-3 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap shrink-0"
-        >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Về Bình An</span>
-        </Link>
+  const roleLabel = user?.role === "admin" ? "Quản trị viên" : "Tài khoản gia đình";
+  const profileSummary = user?.phone ? `${user.full_name} · ${user.phone}` : (user?.full_name || "Cập nhật họ tên, SĐT");
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <section className="py-1 flex items-center gap-3.5 min-w-0">
+        <UserAvatar fullName={user?.full_name} size="md" active />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug truncate">
+            {user?.full_name || "Tài khoản cá nhân"}
+          </h1>
+          <p className="text-xs sm:text-sm text-ink-secondary truncate">
+            {user?.email || "--"} · {roleLabel}
+          </p>
+        </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          <section className="lumo-group p-4 sm:p-5 space-y-3.5">
-            <h2 className="text-[15px] sm:text-base font-bold text-ink">Giao diện hiển thị</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {THEME_CHOICES.map((opt) => {
+      <SettingsSection title="Cài đặt tài khoản">
+        <SettingsRow
+          icon={<User className="h-4 w-4" />}
+          title="Thông tin cá nhân"
+          subtitle={profileSummary}
+          onClick={() => setActiveSheet("profile")}
+        />
+        <SettingsRow
+          icon={<KeyRound className="h-4 w-4" />}
+          title="Mật khẩu và bảo mật"
+          subtitle="Đổi mật khẩu đăng nhập"
+          onClick={() => setActiveSheet("password")}
+        />
+        <SettingsRow
+          icon={<ShieldCheck className="h-4 w-4" />}
+          title="Thiết bị đăng nhập"
+          subtitle={sessionCount !== null ? `${sessionCount} phiên đang hoạt động` : "Quản lý thiết bị đã đăng nhập"}
+          onClick={() => setActiveSheet("sessions")}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Hiển thị">
+        <SettingsRow
+          icon={
+            mode === "light" ? (
+              <Sun className="h-4 w-4" />
+            ) : mode === "dark" ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Monitor className="h-4 w-4" />
+            )
+          }
+          title="Giao diện"
+          trailing={
+            <div
+              role="radiogroup"
+              aria-label="Chế độ hiển thị"
+              className="inline-flex items-center rounded-full bg-bg-muted p-0.5 gap-0.5"
+            >
+              {THEME_MODES.map((opt) => {
                 const active = mode === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
-                    aria-pressed={active}
+                    role="radio"
+                    aria-checked={active}
                     onClick={() => setMode(opt.value)}
                     className={clsx(
-                      "lumo-pressable rounded-subcard p-3 text-left flex flex-col gap-2.5 transition-colors",
-                      active
-                        ? "bg-accent-soft ring-2 ring-accent"
-                        : "bg-bg-muted hover:bg-accent-soft"
+                      "min-h-[32px] rounded-full px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
+                      active ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
                     )}
                   >
-                    <div className={clsx("h-12 w-full rounded-btn relative overflow-hidden", opt.swatchClass)}>
-                      {active ? (
-                        <span className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full bg-accent text-on-accent flex items-center justify-center shadow-sm">
-                          <Check aria-hidden="true" className="h-3 w-3 stroke-[3]" />
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        {opt.icon}
-                        <span className={clsx("text-sm font-bold", active ? "text-accent-ink" : "text-ink")}>
-                          {opt.label}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-ink-secondary leading-snug">{opt.desc}</p>
-                    </div>
+                    {opt.label}
                   </button>
                 );
               })}
             </div>
-          </section>
+          }
+        />
+      </SettingsSection>
 
-          <ProfileFormCard />
-        </div>
+      <SettingsSection>
+        <SettingsRow
+          danger
+          disabled={signingOut}
+          icon={<LogOut className="h-4 w-4" />}
+          title="Đăng xuất"
+          trailing={null}
+          onClick={() => void handleLogout()}
+        />
+      </SettingsSection>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5">
-          <PasswordFormCard />
-          <SessionsCard />
-        </div>
-      </div>
+      <SettingsSheet
+        open={activeSheet !== null}
+        title={activeSheet ? SHEET_META[activeSheet].title : ""}
+        subtitle={activeSheet ? SHEET_META[activeSheet].subtitle : undefined}
+        onClose={() => setActiveSheet(null)}
+      >
+        {activeSheet === "profile" ? (
+          <ProfileFormCard embedded />
+        ) : activeSheet === "password" ? (
+          <PasswordFormCard embedded />
+        ) : activeSheet === "sessions" ? (
+          <SessionsCard embedded onCountChange={setSessionCount} />
+        ) : null}
+      </SettingsSheet>
     </div>
   );
 }
+

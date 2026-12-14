@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
 import { ChevronRight, Mic, Volume2 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
+import { IconActionButton } from "@/components/ui/SettingsList";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { NoHouseholdCard } from "@/app/(family)/binh-an/_components/NoHouseholdCard";
 import { HeroStatusCard } from "@/app/(family)/binh-an/_components/HeroStatusCard";
@@ -137,7 +137,6 @@ export default function BinhAnPage() {
             onSpeakClick={() => setSpeakOpen(true)}
             onOpenHubSheet={() => setDeviceSheet("hub")}
             onManageBands={() => setDeviceSheet("band")}
-            onHardwareChanged={refreshHardware}
           />
         </div>
 
@@ -147,20 +146,13 @@ export default function BinhAnPage() {
           <section className="lumo-group p-4 sm:p-5 space-y-3 h-full">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="h-7 w-7 rounded-full bg-warm-soft text-warm-ink flex items-center justify-center shrink-0">
-                  <Mic aria-hidden="true" className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">Lời nhắn ({voices.length}/4)</h2>
-                </div>
+                <Mic aria-hidden="true" className="h-4 w-4 text-warm-ink shrink-0" />
+                <h2 className="text-[15px] sm:text-base font-bold text-ink whitespace-nowrap">Lời nhắn</h2>
+                <span className="text-xs font-semibold text-ink-muted tabular-nums">{voices.length}/4</span>
               </div>
-              <Link
-                href="/loi-nhan"
-                className="min-h-[36px] inline-flex items-center gap-1 rounded-full px-2.5 text-xs sm:text-sm font-bold text-warm-ink hover:bg-warm-soft/60 shrink-0 whitespace-nowrap"
-              >
-                <span>Quản lý</span>
-                <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-              </Link>
+              <IconActionButton href="/loi-nhan" label="Quản lý lời nhắn">
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </IconActionButton>
             </div>
 
             {voices.length > 0 && overview.hub ? (

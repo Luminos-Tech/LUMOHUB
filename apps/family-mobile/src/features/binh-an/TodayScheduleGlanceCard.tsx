@@ -29,22 +29,21 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
   return (
     <SurfaceCard style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ width: 32, height: 32, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.plumSoft, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <CalendarClock size={16} color={colors.plumInk} />
-          </View>
-          <AppText variant="h2" numberOfLines={1} style={{ flexShrink: 1 }}>
-            Lịch nhắc ({enabledCount})
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 }}>
+          <CalendarClock size={16} color={colors.plumInk} />
+          <AppText variant="h2" numberOfLines={1}>Lịch nhắc</AppText>
+          <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
+            {enabledCount}
           </AppText>
         </View>
         <Pressable
           accessibilityRole="button"
-          hitSlop={6}
+          accessibilityLabel="Quản lý lịch nhắc"
+          hitSlop={8}
           onPress={() => router.push("/(tabs)/lich-nhac")}
-          style={{ minHeight: 38, flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}
+          style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
         >
-          <AppText variant="label" color={colors.plumInk} style={{ fontSize: 13 }}>Quản lý</AppText>
-          <ChevronRight size={15} color={colors.plumInk} />
+          <ChevronRight size={18} color={colors.textMuted} />
         </Pressable>
       </View>
 
@@ -79,16 +78,18 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
                   borderTopColor: colors.border,
                 }}
               >
-                <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: isNext ? colors.plumSoft : colors.bgMuted, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0 }}>
-                  <AppText variant="num" color={isNext ? colors.plumInk : colors.textSecondary}>{item.time_of_day}</AppText>
-                </View>
+                <AppText
+                  variant="num"
+                  color={isNext ? colors.accentInk : colors.textSecondary}
+                  style={{ minWidth: 44, fontSize: 13.5, flexShrink: 0 }}
+                >
+                  {item.time_of_day}
+                </AppText>
                 <AppText variant="label" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{item.title}</AppText>
                 {isNext ? (
-                  <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warmSoft, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 0 }}>
-                    <AppText variant="caption" color={colors.warmInk} style={{ fontFamily: "BeVietnamPro_700Bold", fontSize: 11 }}>
-                      Sắp tới
-                    </AppText>
-                  </View>
+                  <AppText variant="caption" color={colors.warmInk} style={{ fontFamily: "BeVietnamPro_600SemiBold", fontSize: 11, flexShrink: 0 }}>
+                    Sắp tới
+                  </AppText>
                 ) : null}
               </View>
             );
@@ -98,3 +99,4 @@ export function TodayScheduleGlanceCard({ schedules }: TodayScheduleGlanceCardPr
     </SurfaceCard>
   );
 }
+

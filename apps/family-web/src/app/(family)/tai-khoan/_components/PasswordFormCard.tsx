@@ -6,7 +6,7 @@ import { PasswordChangeRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { TouchButton } from "@/components/ui/TouchButton";
 
-export function PasswordFormCard() {
+export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -53,6 +53,82 @@ export function PasswordFormCard() {
     }
   };
 
+  const body = (
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+      <div>
+        <label htmlFor="pw-current" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+          Mật khẩu hiện tại
+        </label>
+        <input
+          id="pw-current"
+          type="password"
+          required
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="pw-new" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+            Mật khẩu mới (từ 8 ký tự)
+          </label>
+          <input
+            id="pw-new"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+          />
+        </div>
+        <div>
+          <label htmlFor="pw-confirm" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+            Nhập lại mật khẩu mới
+          </label>
+          <input
+            id="pw-confirm"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+          />
+        </div>
+      </div>
+
+      <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-ink-secondary min-h-[40px]">
+        <input
+          type="checkbox"
+          checked={revokeOthers}
+          onChange={(e) => setRevokeOthers(e.target.checked)}
+          className="h-4 w-4 rounded border-border accent-[var(--color-accent)]"
+        />
+        <span>Đăng xuất các thiết bị khác sau khi đổi mật khẩu</span>
+      </label>
+
+      {feedback ? (
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+          {feedback.msg}
+        </p>
+      ) : null}
+
+      <div>
+        <TouchButton type="submit" variant={embedded ? "primary" : "secondary"} fullWidth={embedded} loading={busy}>
+          Cập nhật mật khẩu
+        </TouchButton>
+      </div>
+    </form>
+  );
+
+  if (embedded) return body;
+
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-4">
       <div className="flex items-center gap-2.5">
@@ -65,77 +141,7 @@ export function PasswordFormCard() {
         </div>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-        <div>
-          <label htmlFor="pw-current" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-            Mật khẩu hiện tại
-          </label>
-          <input
-            id="pw-current"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="pw-new" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-              Mật khẩu mới (từ 8 ký tự)
-            </label>
-            <input
-              id="pw-new"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
-            />
-          </div>
-          <div>
-            <label htmlFor="pw-confirm" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-              Nhập lại mật khẩu mới
-            </label>
-            <input
-              id="pw-confirm"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
-            />
-          </div>
-        </div>
-
-        <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-ink-secondary min-h-[40px]">
-          <input
-            type="checkbox"
-            checked={revokeOthers}
-            onChange={(e) => setRevokeOthers(e.target.checked)}
-            className="h-4 w-4 rounded border-border accent-[var(--color-accent)]"
-          />
-          <span>Đăng xuất các thiết bị khác sau khi đổi mật khẩu</span>
-        </label>
-
-        {feedback ? (
-          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
-            {feedback.msg}
-          </p>
-        ) : null}
-
-        <div>
-          <TouchButton type="submit" variant="secondary" loading={busy}>
-            Cập nhật mật khẩu
-          </TouchButton>
-        </div>
-      </form>
+      {body}
     </section>
   );
 }

@@ -2,10 +2,8 @@
 
 import React from "react";
 import { Activity, QrCode, Users, Watch } from "lucide-react";
-import { isHubHeartbeatStale, type HubOverview } from "@lumohub/family-shared";
+import type { HubOverview } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
-import { useNowTick } from "@/lib/use-now-tick";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface FamilyHeroSummaryProps {
@@ -25,20 +23,12 @@ export function FamilyHeroSummary({
   timezone,
   onOpenInvite,
 }: FamilyHeroSummaryProps) {
-  const nowMs = useNowTick();
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
   return (
     <section className="py-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-3 min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-            Gia đình · {householdName}
-          </h1>
-          <StatusBadge
-            tone={hub ? (hubOnline ? "safe" : "offline") : "offline"}
-            label={hub ? (hubOnline ? "Trực tuyến" : "Ngoại tuyến") : "Chưa có Hub"}
-          />
-        </div>
+        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
+          Gia đình · {householdName}
+        </h1>
 
         <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-ink-secondary tabular-nums">
           <span className="inline-flex items-center gap-1.5">
@@ -72,3 +62,4 @@ export function FamilyHeroSummary({
     </section>
   );
 }
+

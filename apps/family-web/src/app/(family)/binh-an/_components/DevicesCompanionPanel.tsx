@@ -1,7 +1,7 @@
 "use client";
 
 import { useNowTick } from "@/lib/use-now-tick";
-import React, { useState } from "react";
+import React from "react";
 import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,15 +10,14 @@ import {
   MessageSquareHeart,
   Plus,
   QrCode,
-  SlidersHorizontal,
+  Settings,
   Watch,
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { isHubHeartbeatStale, type OverviewResponse, type WearMode } from "@lumohub/family-shared";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { isHubHeartbeatStale, type OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { IconActionButton } from "@/components/ui/SettingsList";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { BandCompanionCard } from "@/app/(family)/binh-an/_components/BandCompanionCard";
 
@@ -27,7 +26,6 @@ interface DevicesCompanionPanelProps {
   onSpeakClick: () => void;
   onOpenHubSheet: () => void;
   onManageBands: () => void;
-  onHardwareChanged: () => Promise<void>;
 }
 
 export function DevicesCompanionPanel({
@@ -35,11 +33,8 @@ export function DevicesCompanionPanel({
   onSpeakClick,
   onOpenHubSheet,
   onManageBands,
-  onHardwareChanged,
 }: DevicesCompanionPanelProps) {
   const nowMs = useNowTick();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const hub = overview.hub;
   const bands = overview.bands;
@@ -54,24 +49,6 @@ export function DevicesCompanionPanel({
         ? "/images/products/hub-halo-amber.webp"
         : "/images/products/hub-front-hero.webp";
 
-  const handleToggleWearMode = async (bandId: number, currentMode: WearMode) => {
-    const nextMode: WearMode = currentMode === "wrist_band" ? "chest_pendant" : "wrist_band";
-    setBusyKey(`band-${bandId}`);
-    setFeedback(null);
-    try {
-      await apiClient.patchBand(bandId, { wear_mode: nextMode });
-      await onHardwareChanged();
-      setFeedback({
-        type: "ok",
-        msg: nextMode === "chest_pendant" ? "Đã đổi sang Band đeo cổ." : "Đã đổi sang Band đeo tay.",
-      });
-    } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới đổi được kiểu đeo." });
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
@@ -85,7 +62,7 @@ export function DevicesCompanionPanel({
       </div>
 
       {hub ? (
-        <div className="pt-3.5 border-t border-border space-y-2.5">
+        <div className="pt-3.5 border-t border-border space-y-3">
           <div className="flex items-center gap-3">
             <div className="h-14 w-14 rounded-subcard bg-bg-muted overflow-hidden shrink-0">
               <Image
@@ -96,10 +73,13 @@ export function DevicesCompanionPanel({
                 className={clsx("h-full w-full object-cover transition-opacity", !hubOnline && "opacity-75 grayscale-[25%]")}
               />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center gap-1.5">
                 <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
-                <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
+                <span
+                  aria-hidden="true"
+                  className={clsx("h-2 w-2 rounded-full shrink-0", hubOnline ? "bg-safe-ink" : "bg-offline")}
+                />
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
                 {hubOnline ? (
@@ -116,28 +96,21 @@ export function DevicesCompanionPanel({
                 {hub.last_heartbeat_at ? <span className="text-ink-muted">· {formatTimeHHMM(hub.last_heartbeat_at, tz)}</span> : null}
               </div>
             </div>
+            <IconActionButton label="Cài đặt LUMO Hub" onClick={onOpenHubSheet}>
+              <Settings aria-hidden="true" className="h-4 w-4" />
+            </IconActionButton>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-0.5">
-            <TouchButton
-              variant="warm"
-              size="sm"
-              className="min-h-[40px] whitespace-nowrap"
-              onClick={onSpeakClick}
-            >
-              <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              <span>Nói qua Hub</span>
-            </TouchButton>
-            <TouchButton
-              variant="secondary"
-              size="sm"
-              className="min-h-[40px] whitespace-nowrap"
-              onClick={onOpenHubSheet}
-            >
-              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              <span>Cài đặt Hub</span>
-            </TouchButton>
-          </div>
+          <TouchButton
+            variant="warm"
+            size="sm"
+            fullWidth
+            className="min-h-[40px] whitespace-nowrap"
+            onClick={onSpeakClick}
+          >
+            <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span>Nói qua Hub</span>
+          </TouchButton>
         </div>
       ) : (
         <div className="pt-3.5 border-t border-border space-y-3">
@@ -176,14 +149,9 @@ export function DevicesCompanionPanel({
               <span>LUMO Band · {bands.length}/2</span>
             </span>
             {bands.length > 0 ? (
-              <button
-                type="button"
-                onClick={onManageBands}
-                className="min-h-[36px] inline-flex items-center gap-1 rounded-btn px-2 text-xs font-semibold text-accent-ink hover:bg-bg-muted whitespace-nowrap shrink-0"
-              >
-                <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>Quản lý</span>
-              </button>
+              <IconActionButton label="Cài đặt LUMO Band" onClick={onManageBands}>
+                <Settings aria-hidden="true" className="h-4 w-4" />
+              </IconActionButton>
             ) : null}
           </div>
 
@@ -193,8 +161,6 @@ export function DevicesCompanionPanel({
                 <BandCompanionCard
                   key={band.id}
                   band={band}
-                  busy={busyKey === `band-${band.id}`}
-                  onToggleWearMode={(id, cur) => void handleToggleWearMode(id, cur)}
                   onManageBands={onManageBands}
                 />
               ))}
@@ -220,12 +186,7 @@ export function DevicesCompanionPanel({
           ) : null}
         </div>
       ) : null}
-
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>
-          {feedback.msg}
-        </p>
-      ) : null}
     </section>
   );
 }
+

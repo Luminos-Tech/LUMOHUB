@@ -140,35 +140,19 @@ export function TelemetryDial({
         >
           {title}
         </AppText>
-        {isOffline ? (
-          <View
-            style={{
-              backgroundColor: colors.offlineBadgeBg,
-              borderRadius: LUMO_RADIUS.pill,
-              paddingHorizontal: 7,
-              paddingVertical: 2,
-              maxWidth: "100%",
-            }}
-          >
-            <AppText
-              variant="caption"
-              color={colors.offlineBadgeFg}
-              numberOfLines={1}
-              style={{ fontSize: 10, lineHeight: 13, fontFamily: "BeVietnamPro_700Bold", textAlign: "center" }}
-            >
-              {subtitle}
-            </AppText>
-          </View>
-        ) : (
-          <AppText
-            variant="caption"
-            color={toneColor}
-            numberOfLines={2}
-            style={{ fontSize: 11, lineHeight: 15, fontFamily: "BeVietnamPro_600SemiBold", textAlign: "center" }}
-          >
-            {subtitle}
-          </AppText>
-        )}
+        <AppText
+          variant="caption"
+          color={isOffline ? (onDark ? colors.heroTextSecondary : colors.textMuted) : toneColor}
+          numberOfLines={2}
+          style={{
+            fontSize: 11,
+            lineHeight: 15,
+            fontFamily: isOffline ? "BeVietnamPro_500Medium" : "BeVietnamPro_600SemiBold",
+            textAlign: "center",
+          }}
+        >
+          {subtitle}
+        </AppText>
       </View>
     </>
   );

@@ -93,16 +93,34 @@ export function HeroStatusCard({
           ? "warn"
           : "power";
 
+  const statusDotColor =
+    tone === "safe"
+      ? colors.safeInk
+      : tone === "warn"
+        ? colors.warnInk
+        : tone === "danger"
+          ? colors.dangerInk
+          : colors.offline;
+
   return (
     <>
       <View style={{ gap: 14, paddingVertical: 2 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-          <View style={{ borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-              {overview.household.name}
-            </AppText>
-          </View>
+          {overview.active_incident ? (
+            <>
+              <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                {overview.household.name}
+              </AppText>
+            </>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusDotColor }} />
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                {overview.household.name}
+              </AppText>
+            </View>
+          )}
         </View>
 
         <View style={{ gap: 4 }}>
@@ -133,7 +151,7 @@ export function HeroStatusCard({
           <TelemetryDial
             title="Nguồn Hub"
             valueText={powerPct !== null ? `${powerPct}%` : "--"}
-            subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Ngoại tuyến" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
+            subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Chưa kết nối" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
             progressPct={powerPct}
             tone={powerTone}
             ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}

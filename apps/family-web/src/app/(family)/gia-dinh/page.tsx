@@ -2,12 +2,11 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { QrCode, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { EldersSheetContent } from "@/app/(family)/thiet-bi/_components/EldersSheetContent";
 import { QuietHoursSheetContent } from "@/app/(family)/thiet-bi/_components/QuietHoursSheetContent";
@@ -93,23 +92,6 @@ export default function GiaDinhPage() {
             household={currentHousehold}
             onOpenRulesSheet={() => setActiveSheet("quiet")}
           />
-
-          <section className="lumo-group p-4 sm:p-5 space-y-3">
-            <div className="flex items-start gap-2.5">
-              <span className="h-9 w-9 rounded-full bg-plum-soft text-plum-ink flex items-center justify-center shrink-0">
-                <QrCode aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-ink">Mời anh chị em</h2>
-                <p className="text-xs text-ink-secondary mt-0.5">
-                  Tạo mã 6 số hoặc QR để mời người thân.
-                </p>
-              </div>
-            </div>
-            <TouchButton pill variant="secondary" size="sm" fullWidth onClick={() => setActiveSheet("invite")}>
-              Mở mã mời &amp; Tham gia nhà
-            </TouchButton>
-          </section>
 
           <WebPushCard />
         </div>

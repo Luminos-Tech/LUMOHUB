@@ -134,10 +134,8 @@ export function WebPushCard() {
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <span className="h-9 w-9 rounded-subcard bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-            <Bell aria-hidden="true" className="h-4 w-4" />
-          </span>
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <Bell aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-bold text-ink">Thông báo khẩn cấp trên thiết bị này</p>

@@ -1,27 +1,35 @@
-import React from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
-import { ArrowLeft, Check, Home, LogOut, Monitor, Moon, Sun } from "lucide-react-native";
+import { ArrowLeft, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } from "lucide-react-native";
 import { LUMO_RADIUS, type ThemeMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
+import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
 import { SkeletonList } from "@/components/ui/Skeleton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { TouchButton } from "@/components/ui/TouchButton";
-import { THEME_SWATCH_PREVIEWS, useLumoTheme } from "@/context/ThemeContext";
+import { useLumoTheme } from "@/context/ThemeContext";
 import { PasswordCard } from "@/features/tai-khoan/PasswordCard";
 import { ProfileCard } from "@/features/tai-khoan/ProfileCard";
 import { SessionsCard } from "@/features/tai-khoan/SessionsCard";
+import { SettingsMenuGroup } from "@/features/thiet-bi/SettingsMenuGroup";
 import { useFamilyStore } from "@/store/family-store";
 import { useMobileSessionStore } from "@/store/mobile-session-store";
 
-const THEME_OPTIONS: { value: ThemeMode; label: string; desc: string }[] = [
-  { value: "light", label: "Sáng Luminos", desc: "Sáng dịu mắt" },
-  { value: "dark", label: "Tối Sapphire", desc: "Nền tối sâu" },
-  { value: "system", label: "Theo máy", desc: "Tự động" },
+type AccountSheet = "profile" | "password" | "sessions" | null;
+
+const THEME_MODES: { value: ThemeMode; label: string }[] = [
+  { value: "light", label: "Sáng" },
+  { value: "dark", label: "Tối" },
+  { value: "system", label: "Tự động" },
 ];
+
+const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string; subtitle: string }> = {
+  profile: { title: "Thông tin cá nhân", subtitle: "Họ tên và số điện thoại liên hệ" },
+  password: { title: "Mật khẩu và bảo mật", subtitle: "Tối thiểu 8 ký tự cho tài khoản gia đình" },
+  sessions: { title: "Thiết bị đăng nhập", subtitle: "Kiểm tra và thu hồi phiên trên máy khác" },
+};
 
 function initialsFromName(name: string | null | undefined): string {
   const parts = (name || "").trim().split(/\s+/).filter(Boolean);
@@ -38,24 +46,45 @@ export default function TaiKhoanScreen() {
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const authStatus = useMobileSessionStore((s) => s.authStatus);
-  const signingOut = useMobileSessionStore((s) => s.signingOut);
   const signOut = useMobileSessionStore((s) => s.signOut);
 
-  const isIos = Platform.OS === "ios";
+  const [activeSheet, setActiveSheet] = useState<AccountSheet>(null);
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
 
-  const scrollBody = (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
-    >
-      {loadingBootstrap && !user ? (
-        <SkeletonList rows={3} />
-      ) : errorMessage && !user ? (
-        <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
-      ) : (
-        <>
-          <SurfaceCard ambient style={{ gap: 12 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+  if (authStatus !== "authenticated") return <Redirect href="/(auth)/dang-nhap" />;
+
+  const roleLabel = user?.role === "admin" ? "Quản trị viên" : "Tài khoản gia đình";
+  const profileSummary = user?.phone ? `${user.full_name} · ${user.phone}` : (user?.full_name || "Cập nhật họ tên, SĐT");
+  const ThemeIcon = mode === "light" ? Sun : mode === "dark" ? Moon : Monitor;
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ height: 2, backgroundColor: colors.accent }} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại"
+            hitSlop={8}
+            onPress={() => router.back()}
+            style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center" }}
+          >
+            <ArrowLeft size={20} color={colors.text} />
+          </Pressable>
+          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            Tài khoản
+          </AppText>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 18 }}>
+        {loadingBootstrap && !user ? (
+          <SkeletonList rows={3} />
+        ) : errorMessage && !user ? (
+          <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
+        ) : (
+          <>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
               <View
                 style={{
                   width: 48,
@@ -71,163 +100,136 @@ export default function TaiKhoanScreen() {
                   {initialsFromName(user?.full_name)}
                 </AppText>
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                  <AppText variant="h2" numberOfLines={1}>
-                    {user?.full_name || "Người dùng LUMO"}
-                  </AppText>
-                  <StatusBadge
-                    tone="accent"
-                    label={user?.role === "admin" ? "Quản trị viên" : "Tài khoản gia đình"}
-                  />
-                </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <AppText variant="h2" numberOfLines={1}>
+                  {user?.full_name || "Tài khoản cá nhân"}
+                </AppText>
                 <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                  {user?.email || "--"}
+                  {user?.email || "--"} · {roleLabel}
                 </AppText>
               </View>
             </View>
-            <TouchButton
-              size="sm"
-              variant="secondary"
-              style={{ alignSelf: "flex-start" }}
-              icon={<Home size={15} color={colors.text} />}
-              onPress={() => router.replace("/(tabs)/binh-an")}
-            >
-              Về Bình An
-            </TouchButton>
-          </SurfaceCard>
 
-          <SurfaceCard style={{ gap: 10 }}>
-            <AppText variant="h2">Giao diện hiển thị</AppText>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              {THEME_OPTIONS.map((opt) => {
-                const active = mode === opt.value;
-                const Icon = opt.value === "light" ? Sun : opt.value === "dark" ? Moon : Monitor;
-                const iconColor =
-                  opt.value === "light" ? colors.warnInk : opt.value === "dark" ? colors.accentInk : colors.textSecondary;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => setMode(opt.value)}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      minHeight: 98,
-                      borderRadius: LUMO_RADIUS.subcard,
-                      borderWidth: active ? 2 : 0,
-                      borderColor: active ? colors.accent : "transparent",
-                      backgroundColor: active ? colors.accentSoft : colors.surfaceElevated,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 4,
-                      paddingHorizontal: 6,
-                      paddingVertical: 8,
-                    }}
-                  >
-                    {active ? (
-                      <View style={{ position: "absolute", top: 6, right: 6 }}>
-                        <Check size={13} color={colors.accentInk} />
-                      </View>
-                    ) : null}
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        width: 44,
-                        height: 22,
-                        borderRadius: 8,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <View
+            <SettingsMenuGroup
+              title="Cài đặt tài khoản"
+              items={[
+                {
+                  key: "profile",
+                  icon: <User size={18} color={colors.textSecondary} />,
+                  title: "Thông tin cá nhân",
+                  subtitle: profileSummary,
+                  onPress: () => setActiveSheet("profile"),
+                },
+                {
+                  key: "password",
+                  icon: <KeyRound size={18} color={colors.textSecondary} />,
+                  title: "Mật khẩu và bảo mật",
+                  subtitle: "Đổi mật khẩu đăng nhập",
+                  onPress: () => setActiveSheet("password"),
+                },
+                {
+                  key: "sessions",
+                  icon: <ShieldCheck size={18} color={colors.textSecondary} />,
+                  title: "Thiết bị đăng nhập",
+                  subtitle: sessionCount !== null ? `${sessionCount} phiên đang hoạt động` : "Quản lý thiết bị đã đăng nhập",
+                  onPress: () => setActiveSheet("sessions"),
+                },
+              ]}
+            />
+
+            <View style={{ gap: 6 }}>
+              <AppText variant="caption" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
+                Hiển thị
+              </AppText>
+              <SurfaceCard
+                style={{
+                  paddingHorizontal: 15,
+                  paddingVertical: 11,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <View style={{ width: 24, alignItems: "center", justifyContent: "center" }}>
+                    <ThemeIcon size={18} color={colors.textSecondary} />
+                  </View>
+                  <AppText variant="label">Giao diện</AppText>
+                </View>
+
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Chế độ hiển thị"
+                  style={{
+                    flexDirection: "row",
+                    backgroundColor: colors.bgMuted,
+                    borderRadius: LUMO_RADIUS.pill,
+                    padding: 3,
+                    gap: 2,
+                  }}
+                >
+                  {THEME_MODES.map((opt) => {
+                    const active = mode === opt.value;
+                    return (
+                      <Pressable
+                        key={opt.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setMode(opt.value)}
                         style={{
-                          flex: 1,
-                          backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].bg,
+                          minHeight: 30,
+                          paddingHorizontal: 10,
+                          borderRadius: LUMO_RADIUS.pill,
+                          backgroundColor: active ? colors.surface : "transparent",
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].accent }} />
-                      </View>
-                      <View
-                        style={{
-                          flex: 1,
-                          backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].bg2,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: THEME_SWATCH_PREVIEWS[opt.value].accent2 }} />
-                      </View>
-                    </View>
-                    <Icon size={14} color={iconColor} />
-                    <AppText
-                      variant="caption"
-                      color={active ? colors.accentInk : colors.text}
-                      style={{ fontFamily: "BeVietnamPro_600SemiBold", textAlign: "center" }}
-                      numberOfLines={2}
-                    >
-                      {opt.label}
-                    </AppText>
-                    <AppText variant="caption" color={colors.textMuted} style={{ textAlign: "center", fontSize: 11 }} numberOfLines={1}>
-                      {opt.desc}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
+                        <AppText
+                          variant="caption"
+                          color={active ? colors.text : colors.textSecondary}
+                          style={{ fontFamily: active ? "BeVietnamPro_700Bold" : "BeVietnamPro_500Medium" }}
+                        >
+                          {opt.label}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </SurfaceCard>
             </View>
-          </SurfaceCard>
 
-          <ProfileCard />
-          <PasswordCard />
-          <SessionsCard />
+            <SettingsMenuGroup
+              items={[
+                {
+                  key: "logout",
+                  icon: <LogOut size={18} color={colors.dangerInk} />,
+                  title: "Đăng xuất",
+                  danger: true,
+                  trailing: null,
+                  onPress: () => void signOut(),
+                },
+              ]}
+            />
+          </>
+        )}
+      </ScrollView>
 
-          <TouchButton
-            variant="secondary"
-            fullWidth
-            style={{ borderColor: colors.danger, backgroundColor: colors.dangerSoft }}
-            icon={<LogOut size={18} color={colors.dangerInk} />}
-            loading={signingOut}
-            onPress={() => void signOut()}
-          >
-            Đăng xuất
-          </TouchButton>
-        </>
-      )}
-    </ScrollView>
-  );
-
-  if (authStatus !== "authenticated") return <Redirect href="/(auth)/dang-nhap" />;
-
-  return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <View style={{ height: 2, backgroundColor: colors.accent }} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 8 }}>
-          <TouchButton
-            variant="ghost"
-            size="sm"
-            style={{ flexShrink: 0 }}
-            accessibilityLabel="Quay lại"
-            icon={<ArrowLeft size={18} color={colors.text} />}
-            onPress={() => router.back()}
-          >
-            Quay lại
-          </TouchButton>
-          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-            Tài khoản cá nhân
-          </AppText>
-        </View>
-      </View>
-
-      {isIos ? (
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          {scrollBody}
-        </KeyboardAvoidingView>
-      ) : (
-        <View style={{ flex: 1 }}>{scrollBody}</View>
-      )}
+      <SettingsSheetModal
+        visible={activeSheet !== null}
+        title={activeSheet ? SHEET_META[activeSheet].title : ""}
+        subtitle={activeSheet ? SHEET_META[activeSheet].subtitle : undefined}
+        onClose={() => setActiveSheet(null)}
+      >
+        {activeSheet === "profile" ? (
+          <ProfileCard embedded />
+        ) : activeSheet === "password" ? (
+          <PasswordCard embedded />
+        ) : activeSheet === "sessions" ? (
+          <SessionsCard embedded onCountChange={setSessionCount} />
+        ) : null}
+      </SettingsSheetModal>
     </SafeAreaView>
   );
 }

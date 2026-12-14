@@ -1,16 +1,11 @@
 import React from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
-import { ArrowRight, CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react-native";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
+import { CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react-native";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 interface PairingStatusBannerProps {
   hasHub: boolean;
-  hubOnline: boolean;
   bandsCount: number;
 }
 
@@ -22,46 +17,26 @@ const STEPS = [
 
 export function PairingStatusBanner({
   hasHub,
-  hubOnline,
   bandsCount,
 }: PairingStatusBannerProps) {
-  const router = useRouter();
   const { colors } = useLumoTheme();
 
   return (
     <View style={{ gap: 12, paddingVertical: 2 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 190, gap: 4 }}>
-          <AppText variant="h1" color={colors.text}>Ghép nối LUMO Hub &amp; Band</AppText>
-          <AppText variant="secondary" color={colors.textSecondary}>
-            Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
-          </AppText>
-        </View>
-        <TouchButton
-          pill
-          variant="warm"
-          size="sm"
-          style={{ flexShrink: 0 }}
-          onPress={() => router.push("/(tabs)/binh-an")}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <AppText variant="label" color={colors.warmPopInk} style={{ fontSize: 13 }}>Về Bình An</AppText>
-            <ArrowRight size={14} color={colors.warmPopInk} />
-          </View>
-        </TouchButton>
+      <View style={{ gap: 4 }}>
+        <AppText variant="h1" color={colors.text}>Ghép nối LUMO Hub &amp; Band</AppText>
+        <AppText variant="secondary" color={colors.textSecondary}>
+          Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
+        </AppText>
       </View>
 
       <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 10 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Cpu size={15} color={colors.accentInk} />
             <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
-              LUMO Hub
+              {hasHub ? "1 Hub" : "Chưa ghép Hub"}
             </AppText>
-            <StatusBadge
-              tone={!hasHub ? "offline" : hubOnline ? "safe" : "offline"}
-              label={!hasHub ? "Chưa ghép" : hubOnline ? "Trực tuyến" : "Ngoại tuyến"}
-            />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
             <Watch size={15} color={colors.powerInk} />
@@ -71,23 +46,12 @@ export function PairingStatusBanner({
           </View>
         </View>
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {STEPS.map((st) => (
-            <View key={st.num} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <View
-                style={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: LUMO_RADIUS.pill,
-                  backgroundColor: colors.accentSoft,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "Manrope_700Bold", fontSize: 11 }}>
-                  {st.num}
-                </AppText>
-              </View>
+            <View key={st.num} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "Manrope_700Bold" }}>
+                {`${st.num}.`}
+              </AppText>
               <AppText variant="caption" color={colors.textSecondary} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
                 {st.label}
               </AppText>
@@ -98,3 +62,4 @@ export function PairingStatusBanner({
     </View>
   );
 }
+

@@ -1,7 +1,7 @@
 import React from "react";
 import { Platform, Pressable, Switch, View } from "react-native";
 import { CalendarClock, ChevronRight, HandHeart, Mic, Moon, Pill, Sun, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type ScheduleRead, type ScheduleType } from "@lumohub/family-shared";
+import type { ScheduleRead, ScheduleType } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatDaysMaskVi } from "@/lib/format";
@@ -26,14 +26,14 @@ export function ScheduleRowCard({
   onEdit,
 }: ScheduleRowCardProps) {
   const { colors } = useLumoTheme();
-  const typeVisual: Record<ScheduleType, { bg: string; icon: React.ReactNode }> = {
-    morning_greeting: { bg: colors.warmSoft, icon: <Sun size={13} color={colors.warmInk} /> },
-    medicine: { bg: colors.dangerSoft, icon: <Pill size={13} color={colors.dangerInk} /> },
-    checkin_prompt: { bg: colors.safeSoft, icon: <HandHeart size={13} color={colors.safeInk} /> },
-    evening_care: { bg: colors.plumSoft, icon: <Moon size={13} color={colors.plumInk} /> },
-    custom: { bg: colors.accentSoft, icon: <CalendarClock size={13} color={colors.accentInk} /> },
+  const typeIcon: Record<ScheduleType, React.ReactNode> = {
+    morning_greeting: <Sun size={14} color={colors.warmInk} />,
+    medicine: <Pill size={14} color={colors.dangerInk} />,
+    checkin_prompt: <HandHeart size={14} color={colors.safeInk} />,
+    evening_care: <Moon size={14} color={colors.plumInk} />,
+    custom: <CalendarClock size={14} color={colors.accentInk} />,
   };
-  const dot = typeVisual[item.schedule_type] ?? typeVisual.custom;
+  const iconNode = typeIcon[item.schedule_type] ?? typeIcon.custom;
   const sourceLabel = item.voice_message_id
     ? (voiceTitle ?? "Lời nhắn gia đình")
     : item.tts_text || "Giọng LUMO";
@@ -45,14 +45,13 @@ export function ScheduleRowCard({
           style={{
             width: 20,
             height: 20,
-            borderRadius: LUMO_RADIUS.pill,
-            backgroundColor: dot.bg,
+            backgroundColor: colors.surface,
             alignItems: "center",
             justifyContent: "center",
-            opacity: item.is_enabled ? 1 : 0.55,
+            opacity: item.is_enabled ? 1 : 0.5,
           }}
         >
-          {dot.icon}
+          {iconNode}
         </View>
         {showBottomRail ? (
           <View style={{ width: 2, flex: 1, marginTop: 4, backgroundColor: colors.border }} />
@@ -86,22 +85,13 @@ export function ScheduleRowCard({
             opacity: item.is_enabled ? 1 : 0.6,
           }}
         >
-          <View
-            style={{
-              minWidth: 50,
-              paddingHorizontal: 7,
-              paddingVertical: 3,
-              borderRadius: LUMO_RADIUS.subcard,
-              backgroundColor: item.is_enabled ? colors.accentSoft : colors.surfaceElevated,
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
+          <AppText
+            variant="num"
+            color={item.is_enabled ? colors.accentInk : colors.textSecondary}
+            style={{ minWidth: 46, flexShrink: 0 }}
           >
-            <AppText variant="num" color={item.is_enabled ? colors.accentInk : colors.textSecondary}>
-              {item.time_of_day}
-            </AppText>
-          </View>
+            {item.time_of_day}
+          </AppText>
 
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <AppText variant="label" numberOfLines={1}>{item.title}</AppText>

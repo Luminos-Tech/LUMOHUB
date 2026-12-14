@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
-export function ProfileFormCard() {
+export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
   const user = useFamilyStore((s) => s.user);
   const setUser = useFamilyStore((s) => s.setUser);
 
@@ -46,6 +46,54 @@ export function ProfileFormCard() {
     }
   };
 
+  const formNode = (
+    <form onSubmit={(e) => void handleSave(e)} className={embedded ? "space-y-3" : "space-y-3 pt-2 border-t border-border"}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="profile-fullname" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+            Họ và tên
+          </label>
+          <input
+            id="profile-fullname"
+            type="text"
+            required
+            maxLength={120}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+          />
+        </div>
+        <div>
+          <label htmlFor="profile-phone" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+            Số điện thoại liên hệ
+          </label>
+          <input
+            id="profile-phone"
+            type="tel"
+            maxLength={20}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="VD: 0901234567"
+            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
+          />
+        </div>
+      </div>
+
+      {feedback ? (
+        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+          {feedback.msg}
+        </p>
+      ) : null}
+
+      <TouchButton type="submit" fullWidth={embedded} loading={busy}>
+        <Save aria-hidden="true" className="h-4 w-4" />
+        <span>Lưu hồ sơ</span>
+      </TouchButton>
+    </form>
+  );
+
+  if (embedded) return formNode;
+
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -64,49 +112,7 @@ export function ProfileFormCard() {
         />
       </div>
 
-      <form onSubmit={(e) => void handleSave(e)} className="space-y-3 pt-2 border-t border-border">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="profile-fullname" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-              Họ và tên
-            </label>
-            <input
-              id="profile-fullname"
-              type="text"
-              required
-              maxLength={120}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
-            />
-          </div>
-          <div>
-            <label htmlFor="profile-phone" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-              Số điện thoại liên hệ
-            </label>
-            <input
-              id="profile-phone"
-              type="tel"
-              maxLength={20}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="VD: 0901234567"
-              className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
-            />
-          </div>
-        </div>
-
-        {feedback ? (
-          <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
-            {feedback.msg}
-          </p>
-        ) : null}
-
-        <TouchButton type="submit" loading={busy}>
-          <Save aria-hidden="true" className="h-4 w-4" />
-          <span>Lưu hồ sơ</span>
-        </TouchButton>
-      </form>
+      {formNode}
     </section>
   );
 }

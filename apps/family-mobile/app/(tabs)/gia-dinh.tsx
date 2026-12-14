@@ -117,7 +117,6 @@ export default function GiaDinhScreen() {
             <EmergencyContactsCard
               household={currentHh}
               onEditContacts={() => setActiveSheet("quiet")}
-              onOpenAccount={() => router.push("/tai-khoan")}
             />
 
             <SettingsMenuGroup
