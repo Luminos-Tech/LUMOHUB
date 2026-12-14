@@ -73,18 +73,18 @@ export function QuickSpeakModal({
   return (
     <SettingsSheetModal
       visible={visible}
-      title="Gửi lời hỏi thăm về Hub"
+      title="Nói qua Hub"
       onClose={onClose}
     >
       <SurfaceCard style={{ gap: 12 }}>
         <AppTextInput
-          label="Nhắn bằng giọng đọc LUMO (tối đa 300 chữ)"
+          label="Giọng đọc LUMO"
           multiline
           numberOfLines={3}
           maxLength={300}
           value={text}
           onChangeText={setText}
-          placeholder="Ví dụ: Ba mẹ ơi, nhớ uống nước ấm và nghỉ ngơi nhé!"
+          placeholder="Nhập lời nhắn..."
         />
         <TouchButton
           size="lg"
@@ -94,14 +94,14 @@ export function QuickSpeakModal({
           icon={<Send size={18} color={colors.onAccent} />}
           onPress={() => void sendSpeak("tts", false)}
         >
-          Phát ngay lên Hub
+          Phát
         </TouchButton>
       </SurfaceCard>
 
       {voiceItems.length > 0 ? (
         <SurfaceCard style={{ gap: 10 }}>
           <AppText variant="label" color={colors.textSecondary}>
-            Hoặc phát bản thu giọng gia đình
+            Bản thu gia đình
           </AppText>
           {voiceItems.map((v) => (
             <TouchButton
@@ -121,7 +121,7 @@ export function QuickSpeakModal({
       {quietPending ? (
         <SurfaceCard tone="warn" style={{ gap: 10 }}>
           <AppText variant="label">
-            Nhà ba mẹ đang trong Giờ yên tĩnh ban đêm. Bạn có muốn chắc chắn phát lên Hub ngay không?
+            Đang trong Giờ yên tĩnh. Vẫn phát?
           </AppText>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <TouchButton
@@ -129,7 +129,7 @@ export function QuickSpeakModal({
               style={{ flex: 1 }}
               onPress={() => void sendSpeak(quietPending.mode, true, quietPending.voiceId)}
             >
-              Vẫn phát ngay
+              Phát
             </TouchButton>
             <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => setQuietPending(null)}>
               Để sau

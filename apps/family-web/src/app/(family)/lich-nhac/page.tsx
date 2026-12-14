@@ -12,16 +12,9 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NextScheduleHero } from "@/app/(family)/lich-nhac/_components/NextScheduleHero";
-import { ScheduleDayStrip, type SchedulePeriod } from "@/app/(family)/lich-nhac/_components/ScheduleDayStrip";
+import { ScheduleDayStrip } from "@/app/(family)/lich-nhac/_components/ScheduleDayStrip";
 import { ScheduleTimelineSection } from "@/app/(family)/lich-nhac/_components/ScheduleTimelineSection";
 import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
-
-function periodOfTime(hhmm: string): "morning" | "afternoon" | "evening" {
-  const hour = Number(hhmm.slice(0, 2));
-  if (hour >= 5 && hour < 12) return "morning";
-  if (hour >= 12 && hour < 18) return "afternoon";
-  return "evening";
-}
 
 export default function LichNhacPage() {
   const router = useRouter();
@@ -39,7 +32,6 @@ export default function LichNhacPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedBit, setSelectedBit] = useState<number | null>(null);
-  const [period, setPeriod] = useState<SchedulePeriod>("all");
 
   const nowMs = useNowTick();
   const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
@@ -79,36 +71,17 @@ export default function LichNhacPage() {
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
-  const sections: { key: "morning" | "afternoon" | "evening"; title: string }[] = [
-    { key: "morning", title: "Sáng" },
-    { key: "afternoon", title: "Trưa · Chiều" },
-    { key: "evening", title: "Tối" },
-  ];
 
-  const dayFiltered =
+  const sortedItems = (
     selectedBit === null
       ? schedules
-      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0);
-
-  const periodCounts: Record<SchedulePeriod, number> = {
-    all: dayFiltered.length,
-    morning: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "morning").length,
-    afternoon: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "afternoon").length,
-    evening: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "evening").length,
-  };
-
-  const grouped = sections
-    .filter((sec) => period === "all" || sec.key === period)
-    .map((sec) => ({
-      ...sec,
-      items: dayFiltered
-        .filter((s) => periodOfTime(s.time_of_day) === sec.key)
-        .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
-    }))
-    .filter((sec) => sec.items.length > 0);
+      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0)
+  )
+    .slice()
+    .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-4">
       <NextScheduleHero
         nextSchedule={nextSchedule}
         enabledCount={enabledCount}
@@ -125,9 +98,6 @@ export default function LichNhacPage() {
         timezone={timezone}
         selectedBit={selectedBit}
         onSelectBit={setSelectedBit}
-        period={period}
-        onChangePeriod={setPeriod}
-        periodCounts={periodCounts}
       />
 
       {actionError ? (
@@ -142,40 +112,32 @@ export default function LichNhacPage() {
             icon={<CalendarClock className="h-6 w-6" />}
             title="Chưa có lịch nhắc"
             description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
-            ctaLabel="Thêm lịch đầu tiên"
+            ctaLabel="Thêm"
             onAction={() => {
               setEditing(null);
               setModalOpen(true);
             }}
           />
-        ) : grouped.length === 0 ? (
+        ) : sortedItems.length === 0 ? (
           <EmptyStateCard
             icon={<CalendarClock className="h-6 w-6" />}
-            title="Không có lịch ở mục đã chọn"
-            description="Thử chọn ngày khác hoặc hiển thị tất cả lịch nhắc."
+            title="Không có lịch trong ngày này"
+            description="Chọn ngày khác hoặc hiện tất cả."
             ctaLabel="Hiện tất cả"
-            onAction={() => {
-              setSelectedBit(null);
-              setPeriod("all");
-            }}
+            onAction={() => setSelectedBit(null)}
           />
         ) : (
-          grouped.map((sec) => (
-            <ScheduleTimelineSection
-              key={sec.key}
-              title={sec.title}
-              items={sec.items}
-              voiceTitleById={voiceTitleById}
-              busyId={busyId}
-              onEdit={(item) => {
-                setEditing(item);
-                setModalOpen(true);
-              }}
-              onToggle={(item) => void handleToggle(item)}
-            />
-          ))
+          <ScheduleTimelineSection
+            items={sortedItems}
+            voiceTitleById={voiceTitleById}
+            busyId={busyId}
+            onEdit={(item) => {
+              setEditing(item);
+              setModalOpen(true);
+            }}
+            onToggle={(item) => void handleToggle(item)}
+          />
         )}
-
       </div>
 
       <ScheduleFormModal

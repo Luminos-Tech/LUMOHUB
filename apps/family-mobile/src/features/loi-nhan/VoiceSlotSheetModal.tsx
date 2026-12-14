@@ -205,20 +205,19 @@ export function VoiceSlotSheetModal({
   };
 
   const syncTone = !voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn";
-  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã lưu trên Hub" : "Đang chờ đồng bộ";
+  const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ";
   const scripts = slot && slot.samplePhrases.length > 0 ? slot.samplePhrases : slot ? [slot.samplePhrase] : [];
   return (
     <SettingsSheetModal
       visible={visible && slot !== null}
-      title={slot ? `${slot.order}. ${slot.label}` : "Studio lời nhắn"}
-      subtitle={slot?.hint}
+      title={slot ? `${slot.order}. ${slot.label}` : "Lời nhắn"}
       onClose={handleCloseSheet}
     >
       {slot ? (
         <>
           <SurfaceCard style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <AppText variant="label" color={colors.textSecondary} style={{ flexShrink: 1 }}>
-              Trạng thái đồng bộ trên Hub
+              Đồng bộ Hub
             </AppText>
             <StatusBadge tone={syncTone} label={syncLabel} />
           </SurfaceCard>

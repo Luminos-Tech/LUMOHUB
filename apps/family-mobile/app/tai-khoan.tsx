@@ -6,6 +6,7 @@ import { ArrowLeft, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } fr
 import { LUMO_RADIUS, type ThemeMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -25,10 +26,10 @@ const THEME_MODES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "Tự động" },
 ];
 
-const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string; subtitle: string }> = {
-  profile: { title: "Thông tin cá nhân", subtitle: "Họ tên và số điện thoại liên hệ" },
-  password: { title: "Mật khẩu và bảo mật", subtitle: "Tối thiểu 8 ký tự cho tài khoản gia đình" },
-  sessions: { title: "Thiết bị đăng nhập", subtitle: "Kiểm tra và thu hồi phiên trên máy khác" },
+const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string }> = {
+  profile: { title: "Thông tin cá nhân" },
+  password: { title: "Đổi mật khẩu" },
+  sessions: { title: "Thiết bị đăng nhập" },
 };
 
 function initialsFromName(name: string | null | undefined): string {
@@ -84,31 +85,34 @@ export default function TaiKhoanScreen() {
           <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
         ) : (
           <>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: colors.accentSoft,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <AppText variant="label" color={colors.accentInk}>
-                  {initialsFromName(user?.full_name)}
-                </AppText>
+            <SurfaceCard heroDark style={{ padding: 16 }}>
+              <HeroWaveBg />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    backgroundColor: colors.heroTray,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <AppText variant="label" color={colors.heroText}>
+                    {initialsFromName(user?.full_name)}
+                  </AppText>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <AppText variant="h2" color={colors.heroText} numberOfLines={1}>
+                    {user?.full_name || "Tài khoản cá nhân"}
+                  </AppText>
+                  <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1}>
+                    {user?.email || "--"} · {roleLabel}
+                  </AppText>
+                </View>
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <AppText variant="h2" numberOfLines={1}>
-                  {user?.full_name || "Tài khoản cá nhân"}
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                  {user?.email || "--"} · {roleLabel}
-                </AppText>
-              </View>
-            </View>
+            </SurfaceCard>
 
             <SettingsMenuGroup
               title="Cài đặt tài khoản"
@@ -219,7 +223,6 @@ export default function TaiKhoanScreen() {
       <SettingsSheetModal
         visible={activeSheet !== null}
         title={activeSheet ? SHEET_META[activeSheet].title : ""}
-        subtitle={activeSheet ? SHEET_META[activeSheet].subtitle : undefined}
         onClose={() => setActiveSheet(null)}
       >
         {activeSheet === "profile" ? (

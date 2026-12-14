@@ -7,6 +7,7 @@ import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react";
 import { isHubHeartbeatStale, OverviewResponse } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
 import { BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type DialTone, TelemetryDial } from "@/app/(family)/binh-an/_components/TelemetryDial";
 import { WeeklyConsistencyChart } from "@/app/(family)/binh-an/_components/WeeklyConsistencyChart";
 
@@ -91,98 +92,113 @@ export function HeroStatusCard({
           ? "warn"
           : "power";
 
+  const heroToneCls =
+    tone === "safe"
+      ? "lumo-hero-dark-safe"
+      : tone === "warn"
+        ? "lumo-hero-dark-warn"
+        : tone === "danger"
+          ? "lumo-hero-dark-danger"
+          : "lumo-hero-dark-offline";
+
   const statusDotCls =
     tone === "safe"
-      ? "bg-safe-ink"
+      ? "bg-hero-safe"
       : tone === "warn"
-        ? "bg-warn-ink"
+        ? "bg-hero-warn"
         : tone === "danger"
-          ? "bg-danger-ink"
-          : "bg-offline";
+          ? "bg-hero-danger"
+          : "bg-hero-subtext";
 
   return (
-    <section className="py-1 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {overview.active_incident ? (
-          <>
-            <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-            <span className="text-xs font-semibold text-ink-secondary">{overview.household.name}</span>
-          </>
-        ) : (
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-secondary">
-            <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", statusDotCls)} />
-            <span>{overview.household.name}</span>
-          </span>
-        )}
-      </div>
-
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{headline}</h1>
-        <p className="text-sm text-ink-secondary leading-relaxed text-pretty">{subline}</p>
-      </div>
-
-      <div className="lumo-group p-4 sm:p-5 space-y-4">
-        <div className="grid grid-cols-3 gap-1 sm:gap-2">
-          <TelemetryDial
-            title="Bình An"
-            valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
-            subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
-            progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
-            tone={checkinDialTone}
-            ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} trên ${weekDots.length || 7} ngày`}
-            onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
-          />
-          <TelemetryDial
-            title="Vận Động"
-            valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
-            unit={bands.length > 0 ? "bước" : undefined}
-            subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
-            progressPct={movementDialPct}
-            tone={movementDialTone}
-            ariaLabel={bands.length > 0 ? `Vận động hôm nay: ${totalSteps} bước` : "Chưa ghép LUMO Band"}
-            onClick={hub ? onOpenBandSheet : undefined}
-          />
-          <TelemetryDial
-            title="Nguồn Hub"
-            valueText={powerPct !== null ? `${powerPct}%` : "--"}
-            subtitle={
-              !hub
-                ? "Chưa ghép"
-                : !hubOnline
-                  ? "Chưa kết nối"
-                  : hub.is_charging_ac
-                    ? "Cắm điện"
-                    : "Pin dự phòng"
-            }
-            progressPct={powerPct}
-            tone={powerTone}
-            ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
-            onClick={onOpenHubSheet}
-          />
+    <section className={clsx("relative overflow-hidden p-5 sm:p-6 lumo-hero-dark", heroToneCls)}>
+      <HeroWaveBg />
+      <div className="relative z-10 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {overview.active_incident ? (
+            <>
+              <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
+              <span className="text-xs font-semibold text-hero-subtext">{overview.household.name}</span>
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-hero-subtext">
+              <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", statusDotCls)} />
+              <span>{overview.household.name}</span>
+            </span>
+          )}
         </div>
 
-        {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
-          <div className="flex flex-wrap gap-2 pt-3 border-t border-border">
-            {!hub.is_charging_ac ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn-ink">
-                {hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                  <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
-                ) : (
-                  <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
-                )}
-                <span>
-                  Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
-                </span>
-              </span>
-            ) : null}
-            {hub.mic_muted_hw ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3 py-1 text-xs font-semibold text-ink-secondary">
-                <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-offline shrink-0" />
-                <span>Mic Hub đang tắt</span>
-              </span>
-            ) : null}
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">{headline}</h1>
+          <p className="text-sm text-hero-subtext leading-relaxed text-pretty">{subline}</p>
+        </div>
+
+        <div className="pt-4 border-t lumo-hero-divider space-y-3">
+          <div className="grid grid-cols-3 gap-1 sm:gap-2">
+            <TelemetryDial
+              onDark
+              title="Bình An"
+              valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
+              subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
+              progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
+              tone={checkinDialTone}
+              ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} trên ${weekDots.length || 7} ngày`}
+              onClick={weekDots.length > 0 ? () => setWeekModalOpen(true) : undefined}
+            />
+            <TelemetryDial
+              onDark
+              title="Vận Động"
+              valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
+              unit={bands.length > 0 ? "bước" : undefined}
+              subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
+              progressPct={movementDialPct}
+              tone={movementDialTone}
+              ariaLabel={bands.length > 0 ? `Vận động hôm nay: ${totalSteps} bước` : "Chưa ghép LUMO Band"}
+              onClick={hub ? onOpenBandSheet : undefined}
+            />
+            <TelemetryDial
+              onDark
+              title="Nguồn Hub"
+              valueText={powerPct !== null ? `${powerPct}%` : "--"}
+              subtitle={
+                !hub
+                  ? "Chưa ghép"
+                  : !hubOnline
+                    ? "Chưa kết nối"
+                    : hub.is_charging_ac
+                      ? "Cắm điện"
+                      : "Pin dự phòng"
+              }
+              progressPct={powerPct}
+              tone={powerTone}
+              ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
+              onClick={onOpenHubSheet}
+            />
           </div>
-        ) : null}
+
+          {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
+            <div className="flex flex-wrap gap-2 pt-3 border-t lumo-hero-divider">
+              {!hub.is_charging_ac ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-hero-tray border lumo-hero-divider px-3 py-1 text-xs font-semibold text-hero-warn">
+                  {hub.battery_pct !== null && hub.battery_pct < 25 ? (
+                    <BatteryWarning aria-hidden="true" className="h-3.5 w-3.5 text-hero-warn shrink-0" />
+                  ) : (
+                    <BatteryCharging aria-hidden="true" className="h-3.5 w-3.5 text-hero-warn shrink-0" />
+                  )}
+                  <span>
+                    Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
+                  </span>
+                </span>
+              ) : null}
+              {hub.mic_muted_hw ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-hero-tray border lumo-hero-divider px-3 py-1 text-xs font-semibold text-hero-subtext">
+                  <MicOff aria-hidden="true" className="h-3.5 w-3.5 text-hero-subtext shrink-0" />
+                  <span>Mic Hub đang tắt</span>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <WeeklyConsistencyChart

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Phone } from "lucide-react";
 import { sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { formatDurationSec } from "@/lib/format";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface VoiceStudioHeroProps {
   voices: VoiceRead[];
@@ -25,26 +26,29 @@ export function VoiceStudioHero({
       : "0/4 bản thu · Tối đa 30 giây";
 
   const callBtnCls =
-    "lumo-pressable min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-bg-muted px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft whitespace-nowrap shrink-0";
+    "lumo-pressable min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-hero-tray border lumo-hero-divider px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-hero-text hover:opacity-90 whitespace-nowrap shrink-0";
 
   return (
-    <section className="py-1 flex items-center justify-between gap-3">
-      <div className="min-w-0 space-y-0.5">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug">Lời nhắn</h1>
-        <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">{summaryText}</p>
-      </div>
+    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+      <HeroWaveBg />
+      <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug">Lời nhắn</h1>
+          <p className="text-xs sm:text-sm text-hero-subtext tabular-nums">{summaryText}</p>
+        </div>
 
-      {callHref ? (
-        <a href={callHref} className={callBtnCls}>
-          <Phone aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
-          <span>{callLabel}</span>
-        </a>
-      ) : (
-        <Link href="/gia-dinh" className={callBtnCls}>
-          <Phone aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
-          <span>{callLabel}</span>
-        </Link>
-      )}
+        {callHref ? (
+          <a href={callHref} className={callBtnCls}>
+            <Phone aria-hidden="true" className="h-4 w-4 text-hero-safe shrink-0" />
+            <span>{callLabel}</span>
+          </a>
+        ) : (
+          <Link href="/gia-dinh" className={callBtnCls}>
+            <Phone aria-hidden="true" className="h-4 w-4 text-hero-safe shrink-0" />
+            <span>{callLabel}</span>
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

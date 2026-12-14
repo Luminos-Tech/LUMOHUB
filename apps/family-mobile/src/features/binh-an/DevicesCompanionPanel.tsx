@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import {
   Cpu,
   MessageSquareHeart,
-  Plus,
   QrCode,
   Settings,
   Watch,
@@ -14,11 +13,12 @@ import {
 } from "lucide-react-native";
 import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BandCompanionCard } from "@/features/binh-an/BandCompanionCard";
-import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface DevicesCompanionPanelProps {
   overview: OverviewResponse;
@@ -50,6 +50,15 @@ export function DevicesCompanionPanel({
         ? require("../../../assets/images/hub-halo-amber.webp")
         : require("../../../assets/images/hub-front-hero.webp");
 
+  const hubPresence: DevicePresenceStatus = overview.active_incident
+    ? "alert"
+    : hubOnline
+      ? "online"
+      : "offline";
+  const hubOfflineLabel = !hubOnline && hub
+    ? formatOfflineElapsedVi(hub.last_heartbeat_at, nowMs)
+    : null;
+
   return (
     <SurfaceCard style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -63,19 +72,19 @@ export function DevicesCompanionPanel({
       </View>
 
       {hub ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Image
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+            <DeviceAvatarBadge
               source={hubImage}
               accessibilityLabel="LUMO Hub tại nhà ba mẹ"
-              style={{ width: 52, height: 52, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted, flexShrink: 0, opacity: hubOnline ? 1 : 0.72 }}
+              status={hubPresence}
+              offlineLabel={hubOfflineLabel}
+              dimmed={!hubOnline}
+              size={64}
             />
-            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <AppText variant="label">LUMO Hub</AppText>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hubOnline ? colors.safeInk : colors.offline }} />
-              </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+              <AppText variant="label">LUMO Hub</AppText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
                 {hubOnline ? <Wifi size={13} color={colors.safeInk} /> : <WifiOff size={13} color={colors.textMuted} />}
                 <AppText
                   variant="caption"
@@ -87,6 +96,28 @@ export function DevicesCompanionPanel({
                   {hub.last_heartbeat_at ? ` · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}` : ""}
                 </AppText>
               </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Nói qua Hub"
+                onPress={onSpeakClick}
+                style={{
+                  alignSelf: "flex-start",
+                  minHeight: 34,
+                  borderRadius: LUMO_RADIUS.pill,
+                  backgroundColor: colors.warmPop,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <MessageSquareHeart size={14} color={colors.warmPopInk} />
+                <AppText variant="caption" color={colors.warmPopInk} style={{ fontFamily: "BeVietnamPro_700Bold", fontSize: 12 }}>
+                  Nói qua Hub
+                </AppText>
+              </Pressable>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -98,16 +129,6 @@ export function DevicesCompanionPanel({
               <Settings size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
-
-          <TouchButton
-            variant="warm"
-            size="sm"
-            fullWidth
-            icon={<MessageSquareHeart size={15} color={colors.warmPopInk} />}
-            onPress={onSpeakClick}
-          >
-            Nói qua Hub
-          </TouchButton>
         </View>
       ) : (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
@@ -115,7 +136,7 @@ export function DevicesCompanionPanel({
             <Image
               source={require("../../../assets/images/setup-qr-pairing.webp")}
               accessibilityLabel="Tem QR dưới đáy LUMO Hub"
-              style={{ width: 52, height: 52, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted, flexShrink: 0 }}
+              style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.bgMuted, flexShrink: 0 }}
             />
             <AppText variant="secondary" style={{ flex: 1, minWidth: 0 }}>
               Quét mã QR dưới đáy LUMO Hub để kết nối.
@@ -141,53 +162,33 @@ export function DevicesCompanionPanel({
                 LUMO BAND · {bands.length}/2
               </AppText>
             </View>
-            {bands.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cài đặt LUMO Band"
-                hitSlop={8}
-                onPress={onManageBands}
-                style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-              >
-                <Settings size={17} color={colors.textSecondary} />
-              </Pressable>
-            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cài đặt LUMO Band"
+              hitSlop={8}
+              onPress={onManageBands}
+              style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+            >
+              <Settings size={17} color={colors.textSecondary} />
+            </Pressable>
           </View>
 
-          {bands.map((band, idx) => (
-            <BandCompanionCard
-              key={band.id}
-              band={band}
-              showDivider={idx > 0}
-              onManageBands={onManageBands}
-            />
-          ))}
-
-          {bands.length < 2 ? (
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: colors.border,
-                paddingTop: 12,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-            >
-              <AppText variant="label" style={{ flex: 1, minWidth: 0 }}>
-                Thêm LUMO Band
-              </AppText>
-              <View style={{ flexDirection: "row", gap: 8, flexShrink: 0 }}>
-                <TouchButton size="sm" icon={<Plus size={14} color={colors.onAccent} />} onPress={() => router.push("/(tabs)/quet-ma")}>
-                  Quét mã
-                </TouchButton>
-                <TouchButton variant="secondary" size="sm" onPress={onManageBands}>
-                  Nhập mã
-                </TouchButton>
-              </View>
-            </View>
-          ) : null}
+          {bands.length > 0 ? (
+            bands.map((band, idx) => (
+              <BandCompanionCard
+                key={band.id}
+                band={band}
+                hubOnline={hubOnline}
+                hubLastHeartbeatAt={hub.last_heartbeat_at}
+                activeIncidentType={overview.active_incident?.incident_type}
+                nowMs={nowMs}
+                showDivider={idx > 0}
+                onManageBands={onManageBands}
+              />
+            ))
+          ) : (
+            <AppText variant="caption" color={colors.textMuted}>Chưa ghép Band</AppText>
+          )}
         </View>
       ) : null}
     </SurfaceCard>

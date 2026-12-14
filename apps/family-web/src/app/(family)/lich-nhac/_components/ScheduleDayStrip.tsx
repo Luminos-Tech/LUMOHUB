@@ -4,16 +4,11 @@ import React, { useMemo } from "react";
 import clsx from "clsx";
 import { WEEKDAY_BITS, type ScheduleRead, type ScheduleType } from "@lumohub/family-shared";
 
-export type SchedulePeriod = "all" | "morning" | "afternoon" | "evening";
-
 interface ScheduleDayStripProps {
   schedules: ScheduleRead[];
   timezone: string;
   selectedBit: number | null;
   onSelectBit: (bit: number | null) => void;
-  period: SchedulePeriod;
-  onChangePeriod: (next: SchedulePeriod) => void;
-  periodCounts: Record<SchedulePeriod, number>;
 }
 
 const DOT_TONE_CLASS: Record<ScheduleType, string> = {
@@ -23,13 +18,6 @@ const DOT_TONE_CLASS: Record<ScheduleType, string> = {
   evening_care: "bg-plum",
   custom: "bg-accent",
 };
-
-const PERIOD_PILLS: readonly { key: SchedulePeriod; label: string }[] = [
-  { key: "all", label: "Tất cả" },
-  { key: "morning", label: "Sáng" },
-  { key: "afternoon", label: "Trưa" },
-  { key: "evening", label: "Tối" },
-];
 
 function getWeekDaysMeta(timeZone: string) {
   const now = new Date();
@@ -67,87 +55,58 @@ export function ScheduleDayStrip({
   timezone,
   selectedBit,
   onSelectBit,
-  period,
-  onChangePeriod,
-  periodCounts,
 }: ScheduleDayStripProps) {
   const days = useMemo(() => getWeekDaysMeta(timezone), [timezone]);
 
   return (
-    <section className="space-y-2.5">
-      <div className="py-1">
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-          {days.map((day) => {
-            const active = selectedBit === day.bit;
-            const daySchedules = schedules.filter(
-              (s) => s.is_enabled && (s.days_mask & day.bit) !== 0
-            );
-            const dotClasses = Array.from(
-              new Set(daySchedules.map((s) => DOT_TONE_CLASS[s.schedule_type] ?? "bg-accent"))
-            ).slice(0, 3);
-
-            return (
-              <button
-                key={day.bit}
-                type="button"
-                aria-pressed={active}
-                aria-label={`Lọc lịch ${day.label} ngày ${day.dayNum}`}
-                onClick={() => onSelectBit(active ? null : day.bit)}
-                className={clsx(
-                  "lumo-pressable min-h-[62px] rounded-full py-2 px-1 flex flex-col items-center justify-center gap-1 transition-colors",
-                  active
-                    ? "bg-hero-surface text-hero-text"
-                    : day.isToday
-                      ? "bg-accent-soft text-accent-ink"
-                      : "text-ink-secondary hover:bg-bg-muted"
-                )}
-              >
-                <span className={clsx("text-[10.5px] font-semibold leading-none", active ? "text-hero-subtext" : "")}>
-                  {day.label}
-                </span>
-                <span className="text-sm font-bold tabular-nums leading-none">{day.dayNum}</span>
-                <span className="h-1.5 flex items-center justify-center gap-0.5" aria-hidden="true">
-                  {dotClasses.map((cls, i) => (
-                    <span
-                      key={i}
-                      className={clsx("h-1.5 w-1.5 rounded-full", active ? "bg-warm-pop" : cls)}
-                    />
-                  ))}
-                </span>
-              </button>
-            );
-          })}
+    <section className="space-y-1.5">
+      {selectedBit !== null ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => onSelectBit(null)}
+            className="text-xs font-semibold text-accent-ink hover:underline"
+          >
+            Hiện tất cả
+          </button>
         </div>
-      </div>
+      ) : null}
 
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Lọc theo buổi trong ngày">
-        {PERIOD_PILLS.map((p) => {
-          const active = period === p.key;
-          const count = periodCounts[p.key];
+      <div className="lumo-group p-1.5 grid grid-cols-7 gap-1">
+        {days.map((day) => {
+          const active = selectedBit === day.bit;
+          const daySchedules = schedules.filter(
+            (s) => s.is_enabled && (s.days_mask & day.bit) !== 0
+          );
+          const dotClasses = Array.from(
+            new Set(daySchedules.map((s) => DOT_TONE_CLASS[s.schedule_type] ?? "bg-accent"))
+          ).slice(0, 3);
+
           return (
             <button
-              key={p.key}
+              key={day.bit}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onChangePeriod(p.key)}
+              aria-pressed={active}
+              aria-label={`Lọc lịch ${day.label} ngày ${day.dayNum}`}
+              onClick={() => onSelectBit(active ? null : day.bit)}
               className={clsx(
-                "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full pl-3 pr-2 py-1 text-xs font-semibold transition-colors",
+                "lumo-pressable min-h-[52px] rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition-colors",
                 active
-                  ? "bg-hero-surface text-hero-text"
-                  : "bg-surface text-ink-secondary hover:bg-bg-muted"
+                  ? "bg-accent text-on-accent"
+                  : day.isToday
+                    ? "bg-accent-soft text-accent-ink"
+                    : "text-ink-secondary hover:bg-bg-muted"
               )}
             >
-              <span>{p.label}</span>
-              <span
-                className={clsx(
-                  "h-5 min-w-[20px] px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-bold tabular-nums",
-                  active
-                    ? "bg-warm-pop text-warm-pop-ink"
-                    : "bg-bg-muted text-ink-muted"
-                )}
-              >
-                {count}
+              <span className="text-[10px] font-semibold leading-none">{day.label}</span>
+              <span className="text-sm font-bold tabular-nums leading-tight">{day.dayNum}</span>
+              <span className="h-1 flex items-center justify-center gap-0.5" aria-hidden="true">
+                {dotClasses.map((cls, i) => (
+                  <span
+                    key={i}
+                    className={clsx("h-1 w-1 rounded-full", active ? "bg-on-accent" : cls)}
+                  />
+                ))}
               </span>
             </button>
           );

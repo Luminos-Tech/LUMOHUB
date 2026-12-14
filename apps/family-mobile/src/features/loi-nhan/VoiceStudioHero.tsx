@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { Phone } from "lucide-react-native";
 import { LUMO_RADIUS, sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatDurationSec } from "@/lib/format";
 
@@ -28,41 +30,44 @@ export function VoiceStudioHero({
       : "0/4 bản thu · Tối đa 30 giây";
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingVertical: 2 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <AppText variant="h1" color={colors.text}>Lời nhắn</AppText>
-        <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
-          {summaryText}
-        </AppText>
-      </View>
+    <SurfaceCard heroDark style={{ padding: 16 }}>
+      <HeroWaveBg />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <AppText variant="h1" color={colors.heroText}>Lời nhắn</AppText>
+          <AppText variant="caption" color={colors.heroTextSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+            {summaryText}
+          </AppText>
+        </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          if (callHref) {
-            void Linking.openURL(callHref);
-          } else {
-            router.push("/(tabs)/gia-dinh");
-          }
-        }}
-        style={{
-          minHeight: 38,
-          borderRadius: LUMO_RADIUS.pill,
-          backgroundColor: colors.bgMuted,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          flexShrink: 0,
-        }}
-      >
-        <Phone size={15} color={colors.safeInk} />
-        <AppText variant="label" color={colors.text} numberOfLines={1} style={{ fontSize: 13 }}>
-          {callLabel}
-        </AppText>
-      </Pressable>
-    </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (callHref) {
+              void Linking.openURL(callHref);
+            } else {
+              router.push("/(tabs)/gia-dinh");
+            }
+          }}
+          style={{
+            minHeight: 38,
+            borderRadius: LUMO_RADIUS.pill,
+            backgroundColor: colors.heroTray,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            flexShrink: 0,
+          }}
+        >
+          <Phone size={15} color={colors.heroSafe} />
+          <AppText variant="label" color={colors.heroText} numberOfLines={1} style={{ fontSize: 13 }}>
+            {callLabel}
+          </AppText>
+        </Pressable>
+      </View>
+    </SurfaceCard>
   );
 }
 

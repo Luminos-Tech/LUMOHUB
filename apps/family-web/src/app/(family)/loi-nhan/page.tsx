@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mic } from "lucide-react";
 import { VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { type CustomVoiceMemo, listCustomVoiceMemos } from "@/lib/custom-voice-store";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
@@ -11,6 +12,8 @@ import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { VoiceStudioHero } from "@/app/(family)/loi-nhan/_components/VoiceStudioHero";
 import { VoiceSlotCard } from "@/app/(family)/loi-nhan/_components/VoiceSlotCard";
 import { VoiceSlotSheet } from "@/app/(family)/loi-nhan/_components/VoiceSlotSheet";
+import { CustomVoiceListCard } from "@/app/(family)/loi-nhan/_components/CustomVoiceListCard";
+import { CustomVoiceSheet } from "@/app/(family)/loi-nhan/_components/CustomVoiceSheet";
 
 export default function LoiNhanPage() {
   const router = useRouter();
@@ -26,6 +29,21 @@ export default function LoiNhanPage() {
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
+  const [customSheetOpen, setCustomSheetOpen] = useState(false);
+  const [customMemos, setCustomMemos] = useState<CustomVoiceMemo[]>([]);
+
+  const reloadCustomMemos = useCallback(async () => {
+    if (activeHouseholdId === null) {
+      setCustomMemos([]);
+      return;
+    }
+    const items = await listCustomVoiceMemos(activeHouseholdId);
+    setCustomMemos(items);
+  }, [activeHouseholdId]);
+
+  useEffect(() => {
+    void reloadCustomMemos();
+  }, [reloadCustomMemos]);
 
   if (loadingBootstrap) return <SkeletonList rows={4} />;
   if (errorMessage && households.length === 0) {
@@ -67,6 +85,27 @@ export default function LoiNhanPage() {
         ))}
       </section>
 
+      <CustomVoiceListCard
+        memos={customMemos}
+        householdId={activeHouseholdId}
+        codec="pcm_24k"
+        isOffline={!isOnlineBrowser}
+        onLocalChanged={reloadCustomMemos}
+        onHubSynced={refreshVoices}
+      />
+
+      <div className="pt-2 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setCustomSheetOpen(true)}
+          aria-label="Ghi âm thêm lời nhắn"
+          title="Ghi âm thêm"
+          className="lumo-pressable h-14 w-14 rounded-full bg-danger text-on-accent ring-4 ring-danger-soft shadow-lg flex items-center justify-center hover:opacity-90"
+        >
+          <Mic aria-hidden="true" className="h-6 w-6" />
+        </button>
+      </div>
+
       <VoiceSlotSheet
         open={activeSlot !== null}
         slot={activeSlot}
@@ -77,6 +116,16 @@ export default function LoiNhanPage() {
         isOffline={!isOnlineBrowser}
         onClose={() => setActiveSlot(null)}
         onChanged={refreshVoices}
+      />
+
+      <CustomVoiceSheet
+        open={customSheetOpen}
+        householdId={activeHouseholdId}
+        codec="pcm_24k"
+        isOffline={!isOnlineBrowser}
+        onClose={() => setCustomSheetOpen(false)}
+        onLocalSaved={reloadCustomMemos}
+        onHubSynced={refreshVoices}
       />
     </div>
   );

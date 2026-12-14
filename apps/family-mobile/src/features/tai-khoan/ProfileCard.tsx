@@ -58,7 +58,7 @@ export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
         placeholder="Nhập họ và tên"
       />
       <AppTextInput
-        label="Số điện thoại liên hệ"
+        label="Số điện thoại"
         numeric
         keyboardType="phone-pad"
         value={phone}
@@ -87,7 +87,7 @@ export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
         icon={<Save size={16} color={colors.onAccent} />}
         onPress={() => void handleSave()}
       >
-        Lưu hồ sơ cá nhân
+        Lưu
       </TouchButton>
     </View>
   );

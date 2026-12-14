@@ -1,33 +1,60 @@
 import React from "react";
-import { Image, Pressable, View } from "react-native";
-import { type BandOverview, LUMO_RADIUS } from "@lumohub/family-shared";
+import { Pressable, View } from "react-native";
+import type { BandOverview } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BatteryRingBadge } from "@/features/binh-an/BatteryRingBadge";
-import { wearModeLabelVi } from "@/lib/format";
+import { formatOfflineElapsedVi, wearModeLabelVi } from "@/lib/format";
 
 interface BandCompanionCardProps {
   band: BandOverview;
+  hubOnline: boolean;
+  hubLastHeartbeatAt?: string | null;
+  activeIncidentType?: string | null;
+  nowMs: number;
   showDivider?: boolean;
   onManageBands: () => void;
 }
 
+const BAND_INCIDENT_TYPES = new Set([
+  "critical_fall",
+  "soft_fall",
+  "sos_button",
+  "band_battery_low",
+]);
+
 export function BandCompanionCard({
   band,
+  hubOnline,
+  hubLastHeartbeatAt,
+  activeIncidentType,
+  nowMs,
   showDivider = false,
   onManageBands,
 }: BandCompanionCardProps) {
   const { colors } = useLumoTheme();
   const lowBatt = band.battery_pct !== null && band.battery_pct < 20;
-  const dotColor = lowBatt
-    ? colors.warnInk
-    : band.is_ble_connected
-      ? colors.safeInk
-      : colors.offline;
   const img =
     band.wear_mode === "chest_pendant"
       ? require("../../../assets/images/band-pendant.webp")
       : require("../../../assets/images/band-wrist.webp");
+
+  const hasAlert =
+    band.safety_status === "battery_low" ||
+    lowBatt ||
+    BAND_INCIDENT_TYPES.has(activeIncidentType ?? "");
+
+  const presence: DevicePresenceStatus = hasAlert
+    ? "alert"
+    : hubOnline && band.is_ble_connected
+      ? "online"
+      : "offline";
+
+  const offlineLabel =
+    presence === "offline" && !hubOnline
+      ? formatOfflineElapsedVi(hubLastHeartbeatAt, nowMs)
+      : null;
 
   return (
     <Pressable
@@ -37,30 +64,24 @@ export function BandCompanionCard({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: 12,
         paddingTop: showDivider ? 12 : 0,
         borderTopWidth: showDivider ? 1 : 0,
         borderTopColor: colors.border,
       }}
     >
-      <Image
+      <DeviceAvatarBadge
         source={img}
         accessibilityLabel={`LUMO Band của ${band.elder_name}`}
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: LUMO_RADIUS.subcard,
-          backgroundColor: colors.bgMuted,
-          flexShrink: 0,
-        }}
+        status={presence}
+        offlineLabel={offlineLabel}
+        dimmed={presence === "offline"}
+        size={64}
       />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotColor }} />
-          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {band.elder_name}
-          </AppText>
-        </View>
+        <AppText variant="label" numberOfLines={1}>
+          {band.elder_name}
+        </AppText>
         <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
           {wearModeLabelVi(band.wear_mode)} · {band.steps_today.toLocaleString("vi-VN")} bước
           {lowBatt ? " · Pin yếu" : ""}

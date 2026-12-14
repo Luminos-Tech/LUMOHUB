@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface PairingStatusBannerProps {
   hasHub: boolean;
@@ -19,41 +20,44 @@ export function PairingStatusBanner({
   bandsCount,
 }: PairingStatusBannerProps) {
   return (
-    <section className="py-1 space-y-3.5">
-      <div className="space-y-1 min-w-0">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-          Ghép nối LUMO Hub &amp; Band
-        </h1>
-        <p className="text-xs sm:text-sm text-ink-secondary">
-          Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-ink">
-          <span className="inline-flex items-center gap-1.5">
-            <Cpu aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>{hasHub ? "1 Hub" : "Chưa ghép Hub"}</span>
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-power-ink" />
-            <span>LUMO Band: {bandsCount}/2</span>
-          </span>
+    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+      <HeroWaveBg />
+      <div className="relative z-10 space-y-3.5">
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">
+            Ghép nối LUMO Hub &amp; Band
+          </h1>
+          <p className="text-xs sm:text-sm text-hero-subtext">
+            Quét tem QR dưới đáy Hub hoặc mặt sau hộp Band.
+          </p>
         </div>
 
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-secondary">
-          {STEPS.map((st) => {
-            const Icon = st.icon;
-            return (
-              <li key={st.num} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="font-bold text-accent-ink tabular-nums">{st.num}.</span>
-                <Icon aria-hidden="true" className="h-3.5 w-3.5 text-ink-secondary hidden sm:inline" />
-                <span className="font-semibold text-ink">{st.label}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t lumo-hero-divider">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-hero-text">
+            <span className="inline-flex items-center gap-1.5">
+              <Cpu aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
+              <span>{hasHub ? "1 Hub" : "Chưa ghép Hub"}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Watch aria-hidden="true" className="h-3.5 w-3.5 text-hero-power" />
+              <span>LUMO Band: {bandsCount}/2</span>
+            </span>
+          </div>
+
+          <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-hero-subtext">
+            {STEPS.map((st) => {
+              const Icon = st.icon;
+              return (
+                <li key={st.num} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="font-bold text-hero-accent tabular-nums">{st.num}.</span>
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5 text-hero-subtext hidden sm:inline" />
+                  <span className="font-semibold text-hero-text">{st.label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
   );

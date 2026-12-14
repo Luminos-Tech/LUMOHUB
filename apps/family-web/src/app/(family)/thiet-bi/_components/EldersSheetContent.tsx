@@ -115,10 +115,6 @@ export function EldersSheetContent({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink-secondary">
-        Lưu tên gọi, số điện thoại gọi nhanh 1 chạm và mức độ vận động của ba mẹ.
-      </p>
-
       {elders.length > 0 ? (
         <ul className="divide-y divide-border rounded-subcard border border-border bg-surface-elevated px-3.5">
           {elders.map((el) => (
@@ -154,7 +150,7 @@ export function EldersSheetContent({
                   </select>
                   <div className="flex items-center justify-end gap-2">
                     <TouchButton size="sm" variant="ghost" onClick={() => setEditingId(null)}>Hủy</TouchButton>
-                    <TouchButton size="sm" loading={busy} onClick={() => void handleSaveEdit(el.id)}>Lưu thay đổi</TouchButton>
+                    <TouchButton size="sm" loading={busy} onClick={() => void handleSaveEdit(el.id)}>Lưu</TouchButton>
                   </div>
                 </div>
               ) : (
@@ -172,7 +168,7 @@ export function EldersSheetContent({
                     <div className="flex items-center gap-2">
                       <TouchButton size="sm" variant="ghost" onClick={() => setConfirmId(null)}>Hủy</TouchButton>
                       <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleDelete(el.id)}>
-                        Xác nhận xóa
+                        Xóa
                       </TouchButton>
                     </div>
                   ) : (
@@ -209,7 +205,7 @@ export function EldersSheetContent({
       )}
 
       <form onSubmit={(e) => void handleAddElder(e)} className="space-y-3 pt-2 border-t border-border">
-        <p className="text-sm font-bold text-ink">Thêm hồ sơ mới</p>
+        <p className="text-sm font-bold text-ink">Thêm Ba / Mẹ</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <div>
             <label htmlFor="sheet-elder-name" className="sr-only">Tên ba hoặc mẹ</label>
@@ -237,7 +233,7 @@ export function EldersSheetContent({
         </div>
         <div>
           <label htmlFor="sheet-elder-mobility" className="block text-xs font-semibold text-ink-secondary mb-1">
-            Mức độ vận động hàng ngày
+            Vận động
           </label>
           <select
             id="sheet-elder-mobility"
@@ -252,7 +248,7 @@ export function EldersSheetContent({
         </div>
         <TouchButton type="submit" fullWidth loading={busy}>
           <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Thêm hồ sơ ba mẹ</span>
+          <span>Thêm</span>
         </TouchButton>
       </form>
 

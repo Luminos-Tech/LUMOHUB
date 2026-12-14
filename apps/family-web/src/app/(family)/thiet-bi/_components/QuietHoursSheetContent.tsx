@@ -74,9 +74,9 @@ export function QuietHoursSheetContent({
     <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
       <div className="flex items-center justify-between gap-3 lumo-subcard p-3.5">
         <div>
-          <p className="text-sm font-bold text-ink">Bật Giờ yên tĩnh ban đêm</p>
+          <p className="text-sm font-bold text-ink">Giờ yên tĩnh</p>
           <p className="text-xs text-ink-secondary">
-            Tạm tắt lời nhắc thường trên Hub (vẫn phát cảnh báo khẩn cấp).
+            Tắt nhắc thường ban đêm, giữ cảnh báo khẩn.
           </p>
         </div>
         <button
@@ -122,7 +122,7 @@ export function QuietHoursSheetContent({
           />
         </div>
         <div>
-          <label htmlFor="sheet-silence-h" className="block text-xs font-semibold text-ink mb-1">Cảnh báo im lặng (4-24h)</label>
+          <label htmlFor="sheet-silence-h" className="block text-xs font-semibold text-ink mb-1">Ngưỡng im lặng (giờ)</label>
           <input
             id="sheet-silence-h"
             type="number"
@@ -137,7 +137,7 @@ export function QuietHoursSheetContent({
 
       <div>
         <label htmlFor="sheet-hh-address" className="block text-xs font-semibold text-ink mb-1">
-          Địa chỉ nhà ba mẹ (hiện khi có cảnh báo để gọi hỗ trợ)
+          Địa chỉ nhà
         </label>
         <input
           id="sheet-hh-address"
@@ -145,20 +145,20 @@ export function QuietHoursSheetContent({
           maxLength={255}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder="Ví dụ: 123 Nguyễn Trãi, P. Bến Thành, Q.1, TP.HCM"
+          placeholder="Số nhà, đường, phường/xã..."
           className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="sheet-nb-name" className="block text-xs font-semibold text-ink mb-1">Tên hàng xóm hỗ trợ</label>
+          <label htmlFor="sheet-nb-name" className="block text-xs font-semibold text-ink mb-1">Hàng xóm tin cậy</label>
           <input
             id="sheet-nb-name"
             type="text"
             value={neighborName}
             onChange={(e) => setNeighborName(e.target.value)}
-            placeholder="Ví dụ: Cô Tư hàng xóm"
+            placeholder="Ví dụ: Cô Tư"
             className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
           />
         </div>
@@ -181,7 +181,7 @@ export function QuietHoursSheetContent({
         </p>
       ) : null}
 
-      <TouchButton type="submit" fullWidth loading={busy}>Lưu cấu hình ngôi nhà</TouchButton>
+      <TouchButton type="submit" fullWidth loading={busy}>Lưu</TouchButton>
     </form>
   );
 }

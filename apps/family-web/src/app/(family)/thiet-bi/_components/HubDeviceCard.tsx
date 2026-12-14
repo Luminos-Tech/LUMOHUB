@@ -3,7 +3,7 @@
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { Battery, ChevronDown, Mic, MicOff, Sun, Timer, Volume2, Zap } from "lucide-react";
+import { Battery, Mic, MicOff, Sun, Timer, Volume2, Zap } from "lucide-react";
 import {
   type HubOverview,
   HubSettingsPatchSchema,
@@ -68,9 +68,9 @@ export function HubDeviceCard({
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã đồng bộ âm lượng và đèn Halo xuống LUMO Hub." });
+      setFeedback({ type: "ok", msg: "Đã lưu." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được cài đặt Hub." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được." });
     } finally {
       setBusy(false);
     }
@@ -82,9 +82,9 @@ export function HubDeviceCard({
     setFeedback(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh kiểm tra âm thanh và đèn Halo xuống Hub." });
+      setFeedback({ type: "ok", msg: "Đã gửi lệnh thử Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub hiện ngoại tuyến, chưa thể kiểm tra." });
+      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub ngoại tuyến." });
     } finally {
       setBusy(false);
     }
@@ -98,7 +98,7 @@ export function HubDeviceCard({
       await apiClient.unclaimHub(hub.id);
       setConfirmUnclaim(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ liên kết LUMO Hub khỏi ngôi nhà." });
+      setFeedback({ type: "ok", msg: "Đã gỡ Hub." });
     } catch (err) {
       setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub." });
     } finally {
@@ -113,7 +113,7 @@ export function HubDeviceCard({
       <div className="flex items-center gap-3">
         <Image
           src={hub ? "/images/products/hub-front-hero.webp" : "/images/products/setup-qr-pairing.webp"}
-          alt={hub ? "Thiết bị LUMO Hub không màn hình" : "Mặt đáy LUMO Hub có mã QR ghép nối"}
+          alt={hub ? "LUMO Hub" : "Mã QR LUMO Hub"}
           width={56}
           height={56}
           className="h-14 w-14 rounded-[16px] object-cover bg-surface-elevated shrink-0"
@@ -122,19 +122,19 @@ export function HubDeviceCard({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[15px] sm:text-base font-bold text-ink">LUMO Hub</h3>
             {hub ? (
-              <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Đang trực tuyến" : "Ngoại tuyến"} />
+              <StatusBadge tone={hubOnline ? "safe" : "offline"} label={hubOnline ? "Trực tuyến" : "Ngoại tuyến"} />
             ) : (
-              <StatusBadge tone="offline" label="Chưa ghép nối" />
+              <StatusBadge tone="offline" label="Chưa ghép" />
             )}
           </div>
           {hub ? (
             <p className="text-xs text-ink-secondary tabular-nums truncate">
-              {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} · Cập nhật{" "}
+              {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} ·{" "}
               {hub.last_heartbeat_at ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
             </p>
           ) : (
             <p className="text-xs sm:text-sm text-ink-secondary">
-              Nhập mã dán ở mặt đáy LUMO Hub để bắt đầu sử dụng.
+              Nhập mã dưới đáy LUMO Hub.
             </p>
           )}
         </div>
@@ -150,10 +150,10 @@ export function HubDeviceCard({
                 ) : (
                   <Battery aria-hidden="true" className="h-3.5 w-3.5 text-warn-ink shrink-0" />
                 )}
-                <span>Nguồn & Pin</span>
+                <span>Nguồn</span>
               </p>
               <p className="text-xs sm:text-sm font-bold text-ink tabular-nums truncate">
-                {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin dự phòng · ${hub.battery_pct ?? "--"}%`}
+                {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin · ${hub.battery_pct ?? "--"}%`}
               </p>
             </div>
             <div className="pl-3.5 space-y-1 min-w-0">
@@ -163,7 +163,7 @@ export function HubDeviceCard({
                 ) : (
                   <Mic aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
                 )}
-                <span>Công tắc mic</span>
+                <span>Mic</span>
               </p>
               <p className="text-xs sm:text-sm font-bold text-ink truncate">
                 {hub.mic_muted_hw ? "Đang tắt" : "Đang bật"}
@@ -173,9 +173,9 @@ export function HubDeviceCard({
 
           <div className="border-t border-border lumo-hairline-divide">
             {[
-              { id: "hub-vol", icon: <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Âm lượng Hub", valueText: `${volume}%`, min: 0, max: 100, value: volume, pct: volume, onChange: setVolume },
-              { id: "hub-led", icon: <Sun aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Độ sáng đèn Halo", valueText: `${brightness}%`, min: 0, max: 100, value: brightness, pct: brightness, onChange: setBrightness },
-              { id: "hub-grace", icon: <Timer aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Chờ bấm hủy rơi Band", helper: "Thời gian ba mẹ bấm nút hủy nếu lỡ rơi Band.", valueText: `${graceSec} giây`, min: 10, max: 30, value: graceSec, pct: pctGrace, onChange: setGraceSec },
+              { id: "hub-vol", icon: <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Âm lượng", valueText: `${volume}%`, min: 0, max: 100, value: volume, pct: volume, onChange: setVolume },
+              { id: "hub-led", icon: <Sun aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Đèn Halo", valueText: `${brightness}%`, min: 0, max: 100, value: brightness, pct: brightness, onChange: setBrightness },
+              { id: "hub-grace", icon: <Timer aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Hủy báo rơi", valueText: `${graceSec}s`, min: 10, max: 30, value: graceSec, pct: pctGrace, onChange: setGraceSec },
             ].map((item) => (
               <div key={item.id} className="py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -185,7 +185,6 @@ export function HubDeviceCard({
                   </label>
                   <span className="rounded-full bg-bg-muted/80 px-2.5 py-0.5 text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
                 </div>
-                {item.helper ? <p className="text-[11px] text-ink-muted mt-0.5">{item.helper}</p> : null}
                 <input id={item.id} type="range" min={item.min} max={item.max} value={item.value} onChange={(e) => item.onChange(Number(e.target.value))} style={pctVar(item.pct)} className="lumo-range mt-1" />
               </div>
             ))}
@@ -197,41 +196,27 @@ export function HubDeviceCard({
               <span>Thử Hub</span>
             </TouchButton>
             <TouchButton className="flex-1" loading={busy} onClick={() => void handleSaveSettings()}>
-              Lưu cài đặt Hub
+              Lưu
             </TouchButton>
           </div>
 
-          <details className="pt-3 border-t border-border group">
-            <summary className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-ink-secondary list-none">
-              <span>Thông số kỹ thuật & Nâng cao</span>
-              <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="mt-2.5 pt-2.5 border-t border-border/70 space-y-2.5 text-xs text-ink-secondary tabular-nums">
-              <div className="grid gap-1.5 grid-cols-2">
-                <p>Mã thiết bị: <span className="font-semibold text-ink">{hub.serial_code}</span></p>
-                <p>Phần mềm: <span className="font-semibold text-ink">{hub.firmware_version || "Chưa rõ"}</span></p>
-                <p>Mạng: <span className="font-semibold text-ink">{hub.connection_type === "lte_4g" ? "4G LTE" : "Wi-Fi"}</span></p>
-                <p>Tín hiệu: <span className="font-semibold text-ink">{typeof hub.rssi_dbm === "number" ? `${hub.rssi_dbm} dBm` : "--"}</span></p>
-              </div>
-              <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
-                {confirmUnclaim ? (
-                  <>
-                    <span className="text-xs font-semibold text-danger-ink">Gỡ Hub khỏi nhà?</span>
-                    <div className="flex gap-2">
-                      <TouchButton size="sm" variant="ghost" onClick={() => setConfirmUnclaim(false)}>Hủy</TouchButton>
-                      <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleUnclaim()}>
-                        Xác nhận gỡ Hub
-                      </TouchButton>
-                    </div>
-                  </>
-                ) : (
-                  <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmUnclaim(true)}>
-                    <span className="text-danger-ink">Gỡ liên kết Hub</span>
+          <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
+            {confirmUnclaim ? (
+              <>
+                <span className="text-xs font-semibold text-danger-ink">Gỡ Hub?</span>
+                <div className="flex gap-2">
+                  <TouchButton size="sm" variant="ghost" onClick={() => setConfirmUnclaim(false)}>Hủy</TouchButton>
+                  <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleUnclaim()}>
+                    Gỡ
                   </TouchButton>
-                )}
-              </div>
-            </div>
-          </details>
+                </div>
+              </>
+            ) : (
+              <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmUnclaim(true)}>
+                <span className="text-danger-ink">Gỡ Hub</span>
+              </TouchButton>
+            )}
+          </div>
         </>
       ) : (
         <HubClaimForm householdId={householdId} onClaimed={onChanged} onFeedback={setFeedback} />

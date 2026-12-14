@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import clsx from "clsx";
+import { Clock, Trash2 } from "lucide-react";
 import {
   ScheduleCreateSchema,
   SchedulePatchSchema,
@@ -11,8 +12,10 @@ import {
   type VoiceRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { formatDaysMaskVi } from "@/lib/format";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { ScheduleCategoryAudioFields } from "@/app/(family)/lich-nhac/_components/ScheduleCategoryAudioFields";
 
 interface ScheduleFormModalProps {
   open: boolean;
@@ -33,6 +36,7 @@ export function ScheduleFormModal({
 }: ScheduleFormModalProps) {
   const [scheduleType, setScheduleType] = useState<ScheduleType>("medicine");
   const [title, setTitle] = useState("Nhắc ba mẹ uống thuốc");
+  const [titleTouched, setTitleTouched] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState("08:00");
   const [daysMask, setDaysMask] = useState(127);
   const [audioSource, setAudioSource] = useState<"tts" | "voice">("tts");
@@ -49,6 +53,7 @@ export function ScheduleFormModal({
     if (editingSchedule) {
       setScheduleType(editingSchedule.schedule_type);
       setTitle(editingSchedule.title);
+      setTitleTouched(true);
       setTimeOfDay(editingSchedule.time_of_day);
       setDaysMask(editingSchedule.days_mask || 127);
       if (editingSchedule.voice_message_id) {
@@ -63,6 +68,7 @@ export function ScheduleFormModal({
     } else {
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
+      setTitleTouched(false);
       setTimeOfDay("08:00");
       setDaysMask(127);
       setAudioSource("tts");
@@ -141,130 +147,102 @@ export function ScheduleFormModal({
   };
 
   return (
-    <SettingsSheet
-      open={open}
-      title={editingSchedule ? "Chỉnh sửa lịch nhắc" : "Thêm lịch nhắc trong ngày"}
-      onClose={onClose}
-    >
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="sch-type" className="block text-sm font-semibold text-ink">Nhóm nhắc</label>
-              <select
-                id="sch-type"
-                disabled={Boolean(editingSchedule)}
-                value={scheduleType}
-                onChange={(e) => setScheduleType(e.target.value as ScheduleType)}
-                className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink disabled:opacity-65"
-              >
-                <option value="morning_greeting">Lời chào buổi sáng</option>
-                <option value="medicine">Uống thuốc</option>
-                <option value="checkin_prompt">Nhắc điểm danh</option>
-                <option value="evening_care">Lời hỏi thăm buổi tối</option>
-                <option value="custom">Lịch nhắc riêng</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="sch-time" className="block text-sm font-semibold text-ink">Giờ phát (24h)</label>
-              <input
-                id="sch-time"
-                type="time"
-                required
-                value={timeOfDay}
-                onChange={(e) => setTimeOfDay(e.target.value)}
-                className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base tabular-nums text-ink"
-              />
+    <SettingsSheet open={open} title={editingSchedule ? "Sửa lịch" : "Lịch mới"} onClose={onClose}>
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+        <input
+          id="sch-title"
+          type="text"
+          required
+          aria-label="Tiêu đề lịch nhắc"
+          placeholder="Thêm tiêu đề"
+          maxLength={150}
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setTitleTouched(true);
+          }}
+          className="w-full text-lg font-bold bg-transparent border-0 border-b border-border rounded-none px-0 pb-2.5 text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+        />
+
+        <div className="divide-y divide-border">
+          <div className="py-3 flex items-start gap-3">
+            <Clock aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0 mt-2.5" />
+            <div className="flex-1 min-w-0 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  id="sch-time"
+                  type="time"
+                  required
+                  aria-label="Giờ phát"
+                  value={timeOfDay}
+                  onChange={(e) => setTimeOfDay(e.target.value)}
+                  className="min-h-[38px] rounded-btn border border-border bg-surface px-3 text-base font-bold tabular-nums text-ink"
+                />
+                <span className="text-xs font-semibold text-ink-secondary">{formatDaysMaskVi(daysMask)}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-1">
+                {WEEKDAY_BITS.map((d) => {
+                  const selected = (daysMask & d.bit) !== 0;
+                  return (
+                    <button
+                      key={d.label}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleDay(d.bit)}
+                      className={clsx(
+                        "lumo-pressable h-9 w-9 rounded-full text-xs font-bold transition-colors",
+                        selected ? "bg-accent text-on-accent" : "bg-bg-muted text-ink-muted hover:text-ink"
+                      )}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="sch-title" className="block text-sm font-semibold text-ink">Tên lịch nhắc</label>
-            <input
-              id="sch-title"
-              type="text"
-              required
-              maxLength={150}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 py-2 text-base text-ink"
-            />
-          </div>
+          <ScheduleCategoryAudioFields
+            scheduleType={scheduleType}
+            editingLocked={Boolean(editingSchedule)}
+            onSelectType={(value, defaultTitle) => {
+              setScheduleType(value);
+              if (!titleTouched || !title.trim()) setTitle(defaultTitle);
+            }}
+            audioSource={audioSource}
+            onChangeAudioSource={(next) => {
+              setAudioSource(next);
+              if (next === "voice" && voiceId === "" && voices[0]) setVoiceId(voices[0].id);
+            }}
+            voices={voices}
+            voiceId={voiceId}
+            onChangeVoiceId={setVoiceId}
+            ttsText={ttsText}
+            onChangeTtsText={setTtsText}
+          />
+        </div>
 
-          <div className="space-y-1.5">
-            <span className="block text-sm font-semibold text-ink">Lặp lại các ngày</span>
-            <div className="grid grid-cols-7 gap-1.5">
-              {WEEKDAY_BITS.map((d) => {
-                const selected = (daysMask & d.bit) !== 0;
-                return (
-                  <button
-                    key={d.label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleDay(d.bit)}
-                    className={
-                      selected
-                        ? "min-h-[44px] rounded-btn border border-accent bg-accent-soft text-sm font-bold text-accent-ink"
-                        : "min-h-[44px] rounded-btn border border-border bg-surface text-sm font-semibold text-ink-muted"
-                    }
-                  >
-                    {d.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {errorMsg ? <p role="alert" className="text-xs font-semibold text-danger-ink">{errorMsg}</p> : null}
 
-          <div className="space-y-2">
-            <span className="block text-sm font-semibold text-ink">Kiểu phát trên Hub</span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setAudioSource("tts")}
-                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold ${audioSource === "tts" ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-ink-secondary"}`}
-              >
-                Giọng đọc LUMO
-              </button>
-              <button
-                type="button"
-                disabled={voices.length === 0}
-                onClick={() => {
-                  setAudioSource("voice");
-                  if (voiceId === "" && voices[0]) setVoiceId(voices[0].id);
-                }}
-                className={`min-h-[44px] rounded-btn border px-3 text-sm font-semibold disabled:opacity-50 ${audioSource === "voice" ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-ink-secondary"}`}
-              >
-                Giọng gia đình đã thu
-              </button>
-            </div>
-            {audioSource === "tts" ? (
-              <textarea id="sch-tts" aria-label="Câu nhắc phát lên Hub" rows={2} maxLength={300} value={ttsText} onChange={(e) => setTtsText(e.target.value)} className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2 text-base text-ink" />
+        <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
+          {editingSchedule ? (
+            confirmDelete ? (
+              <div className="flex items-center gap-1.5">
+                <TouchButton size="sm" variant="danger" loading={submitting} onClick={() => void handleDelete()}>Xóa</TouchButton>
+                <TouchButton size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Hủy</TouchButton>
+              </div>
             ) : (
-              <select id="sch-voice" aria-label="Chọn bản ghi âm" value={voiceId} onChange={(e) => setVoiceId(Number(e.target.value))} className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base text-ink">
-                {voices.map((v) => <option key={v.id} value={v.id}>{v.title}</option>)}
-              </select>
-            )}
-          </div>
+              <TouchButton size="sm" variant="ghost" disabled={submitting} onClick={() => setConfirmDelete(true)}>
+                <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
+                <span className="text-danger-ink">Xóa</span>
+              </TouchButton>
+            )
+          ) : <span />}
 
-          {errorMsg ? <p role="alert" className="text-sm font-medium text-danger-ink">{errorMsg}</p> : null}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            {editingSchedule ? (
-              confirmDelete ? (
-                <div className="flex items-center gap-2">
-                  <TouchButton variant="danger" loading={submitting} onClick={() => void handleDelete()}>Xác nhận xóa</TouchButton>
-                  <TouchButton variant="ghost" onClick={() => setConfirmDelete(false)}>Hủy</TouchButton>
-                </div>
-              ) : (
-                <TouchButton variant="ghost" disabled={submitting} onClick={() => setConfirmDelete(true)}>
-                  <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
-                  <span className="text-danger-ink">Xóa lịch</span>
-                </TouchButton>
-              )
-            ) : <span />}
-
-            <TouchButton type="submit" size="md" loading={submitting}>{editingSchedule ? "Lưu thay đổi" : "Lưu lịch nhắc"}</TouchButton>
-          </div>
-        </form>
-      </SettingsSheet>
+          <TouchButton type="submit" size="md" loading={submitting}>Lưu</TouchButton>
+        </div>
+      </form>
+    </SettingsSheet>
   );
 }

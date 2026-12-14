@@ -117,12 +117,12 @@ export function BandManagerCard({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Image
             source={require("../../../assets/images/band-wrist.webp")}
-            accessibilityLabel="Band đeo tay và mặt dây chuyền LUMO Band không nút bấm"
+            accessibilityLabel="LUMO Band"
             style={{ width: 54, height: 54, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.surfaceElevated }}
           />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <AppText variant="h2">Hồ sơ Ba Mẹ & LUMO Band</AppText>
-            <AppText variant="secondary">Hỗ trợ tối đa 2 LUMO Band không nút bấm.</AppText>
+            <AppText variant="h2">Ba Mẹ & LUMO Band</AppText>
+            <AppText variant="secondary">Tối đa 2 Band</AppText>
           </View>
         </View>
       ) : bands.length === 0 ? (
@@ -133,7 +133,7 @@ export function BandManagerCard({
             style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.bgMuted }}
           />
           <AppText variant="secondary" style={{ flex: 1 }}>
-            Mỗi LUMO Hub kết nối tối đa 2 LUMO Band đeo tay hoặc đeo cổ cho ba mẹ.
+            Kết nối tối đa 2 Band cho ba và mẹ.
           </AppText>
         </View>
       ) : null}
@@ -168,12 +168,12 @@ export function BandManagerCard({
                     {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}%`}
                   </AppText>
                 </View>
-                <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Đang kết nối" : "Ngoại tuyến"} />
+                <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Kết nối" : "Ngoại tuyến"} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Gỡ Band ${b.slot_index}`}
                   disabled={busy}
-                  onPress={() => Alert.alert("Gỡ LUMO Band?", `Bạn có chắc muốn gỡ Band ${b.slot_index} (${b.elder_name || "Chưa gán"}) khỏi LUMO Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ Band", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
+                  onPress={() => Alert.alert("Gỡ Band?", `Gỡ Band ${b.slot_index} khỏi Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
                   style={{ minWidth: 40, minHeight: 40, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
                 >
                   <Trash2 size={17} color={colors.dangerInk} />
@@ -232,13 +232,13 @@ export function BandManagerCard({
             bands.length === 1 && !showPairForm ? (
               <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
                 <TouchButton variant="secondary" fullWidth icon={<Plus size={16} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
-                  Ghép thêm LUMO Band thứ 2
+                  Ghép Band 2
                 </TouchButton>
               </View>
             ) : (
               <View style={{ borderTopWidth: bands.length > 0 ? 1 : 0, borderTopColor: colors.border, paddingTop: bands.length > 0 ? 12 : 0, gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <AppText variant="label">Ghép LUMO Band mới</AppText>
+                  <AppText variant="label">Ghép Band</AppText>
                   {bands.length > 0 ? (
                     <Pressable accessibilityRole="button" onPress={() => setShowPairForm(false)} style={{ paddingHorizontal: 6, paddingVertical: 4 }}>
                       <AppText variant="caption" color={colors.textMuted}>Thu gọn</AppText>
@@ -263,10 +263,10 @@ export function BandManagerCard({
                   ))}
                 </View>
                 <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-                  <AppTextInput flex={1} value={macInput} onChangeText={setMacInput} autoCapitalize="characters" placeholder="Nhập mã định danh trên Band" />
+                  <AppTextInput flex={1} value={macInput} onChangeText={setMacInput} autoCapitalize="characters" placeholder="Mã trên Band" />
                   <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
                 </View>
-                <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép vào Band ${slotIndex}`}</TouchButton>
+                <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép Band ${slotIndex}`}</TouchButton>
               </View>
             )
           ) : null}
@@ -274,7 +274,7 @@ export function BandManagerCard({
       ) : !showElders ? (
         <View style={{ gap: 6, paddingVertical: 4 }}>
           <AppText variant="label">Chưa có LUMO Hub</AppText>
-          <AppText variant="caption">Hãy ghép nối LUMO Hub trước khi thêm hoặc quản lý LUMO Band.</AppText>
+          <AppText variant="caption">Hãy ghép nối LUMO Hub trước.</AppText>
         </View>
       ) : null}
 

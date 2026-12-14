@@ -67,15 +67,16 @@ export function PasswordCard({ embedded = false }: { embedded?: boolean }) {
         onChangeText={setCurrentPassword}
       />
       <AppTextInput
-        label="Mật khẩu mới (tối thiểu 8 ký tự)"
+        label="Mật khẩu mới"
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
+        placeholder="Từ 8 ký tự"
         value={newPassword}
         onChangeText={setNewPassword}
       />
       <AppTextInput
-        label="Nhập lại mật khẩu mới"
+        label="Xác nhận mật khẩu"
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
@@ -85,7 +86,7 @@ export function PasswordCard({ embedded = false }: { embedded?: boolean }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <AppText variant="secondary" style={{ flex: 1 }}>
-          Đăng xuất các thiết bị khác sau khi đổi
+          Đăng xuất thiết bị khác
         </AppText>
         <Switch
           value={revokeOthers}
@@ -110,7 +111,7 @@ export function PasswordCard({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       <TouchButton variant={embedded ? "primary" : "secondary"} fullWidth loading={busy} onPress={() => void handleSubmit()}>
-        Cập nhật mật khẩu
+        Lưu
       </TouchButton>
     </View>
   );

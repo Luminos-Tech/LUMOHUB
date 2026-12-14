@@ -71,9 +71,9 @@ export function InviteShareSheetContent({
   return (
     <View style={{ gap: 16 }}>
       <View style={{ gap: 10 }}>
-        <AppText variant="label">Tạo mã mời 6 số / mã QR</AppText>
+        <AppText variant="label">Mã mời gia đình</AppText>
         <AppText variant="caption" color={colors.textSecondary}>
-          Mã mời có hiệu lực 15 phút để anh chị em hoặc người thân cùng theo dõi ba mẹ.
+          Hiệu lực 15 phút.
         </AppText>
 
         <TouchButton
@@ -83,7 +83,7 @@ export function InviteShareSheetContent({
           icon={<QrCode size={18} color={colors.accentInk} />}
           onPress={() => void handleCreateInvite()}
         >
-          {inviteCode ? "Tạo mã mời mới" : "Tạo mã mời 6 số / QR"}
+          {inviteCode ? "Tạo mã mới" : "Tạo mã mời"}
         </TouchButton>
 
         {inviteCode ? (
@@ -124,9 +124,9 @@ export function InviteShareSheetContent({
       </View>
 
       <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 14, gap: 10 }}>
-        <AppText variant="label">Tham gia một ngôi nhà khác</AppText>
+        <AppText variant="label">Tham gia nhà khác</AppText>
         <AppTextInput
-          label="Mã mời 6 chữ số"
+          label="Mã 6 số"
           numeric
           value={joinCode}
           onChangeText={(t) => setJoinCode(t.replace(/\D/g, ""))}
@@ -135,11 +135,11 @@ export function InviteShareSheetContent({
           placeholder="VD: 123456"
         />
         <AppTextInput
-          label="Vai trò / quan hệ (không bắt buộc)"
+          label="Quan hệ (tùy chọn)"
           value={relationshipLabel}
           onChangeText={setRelationshipLabel}
           maxLength={60}
-          placeholder="VD: Con gái, Con rể, Cháu nội"
+          placeholder="VD: Con gái, Con rể"
         />
         <TouchButton
           variant="secondary"
@@ -148,7 +148,7 @@ export function InviteShareSheetContent({
           icon={<UserPlus size={16} color={colors.text} />}
           onPress={() => void handleJoin()}
         >
-          Tham gia ngôi nhà
+          Tham gia
         </TouchButton>
       </View>
 

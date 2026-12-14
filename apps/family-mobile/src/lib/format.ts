@@ -139,3 +139,17 @@ export function wifiSignalLabelVi(
   if (rssiDbm >= -75) return "Wi-Fi trung bình";
   return "Wi-Fi sóng yếu";
 }
+
+export function formatOfflineElapsedVi(
+  iso: string | null | undefined,
+  nowMs = Date.now()
+): string | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  const diffMin = Math.max(1, Math.floor((nowMs - ts) / 60_000));
+  if (diffMin < 60) return `${diffMin}p`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}g`;
+  return `${Math.floor(diffHours / 24)}n`;
+}

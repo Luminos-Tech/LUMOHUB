@@ -105,7 +105,7 @@ export function EldersSection({
         gap: 10,
       }}
     >
-      <AppText variant="label">Số điện thoại & mức vận động của ba mẹ</AppText>
+      <AppText variant="label">Danh sách Ba Mẹ</AppText>
       {elders.map((el, idx) => (
         <View
           key={el.id}
@@ -152,7 +152,7 @@ export function EldersSection({
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <TouchButton variant="ghost" style={{ flex: 1 }} onPress={() => setEditingId(null)}>Hủy</TouchButton>
-                <TouchButton style={{ flex: 1 }} loading={busy} onPress={() => void handleSaveEdit(el.id)}>Lưu thay đổi</TouchButton>
+                <TouchButton style={{ flex: 1 }} loading={busy} onPress={() => void handleSaveEdit(el.id)}>Lưu</TouchButton>
               </View>
             </View>
           ) : (
@@ -244,7 +244,7 @@ export function EldersSection({
         })}
       </View>
       <TouchButton variant="secondary" disabled={busy} icon={<Plus size={16} color={colors.text} />} onPress={() => void handleAddElder()}>
-        Thêm hồ sơ ba mẹ
+        Thêm
       </TouchButton>
     </View>
   );

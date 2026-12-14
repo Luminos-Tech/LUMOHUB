@@ -49,17 +49,12 @@ export function DeviceControlModals({
   };
 
   const sheetTitle = activeSheet === "hub" ? "LUMO Hub" : `LUMO Band (${bands.length}/2)`;
-  const sheetSubtitle =
-    activeSheet === "hub"
-      ? "Âm lượng, đèn Halo & trạng thái thiết bị"
-      : "Kiểu đeo, người đeo & ghép LUMO Band";
 
   return (
     <>
       <SettingsSheetModal
         visible={activeSheet !== null}
         title={sheetTitle}
-        subtitle={sheetSubtitle}
         onClose={() => setActiveSheet(null)}
       >
         {householdId !== null && activeSheet === "hub" ? (

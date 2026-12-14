@@ -65,7 +65,7 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
         </div>
         <div>
           <label htmlFor="profile-phone" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-            Số điện thoại liên hệ
+            Số điện thoại
           </label>
           <input
             id="profile-phone"
@@ -87,7 +87,7 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
 
       <TouchButton type="submit" fullWidth={embedded} loading={busy}>
         <Save aria-hidden="true" className="h-4 w-4" />
-        <span>Lưu hồ sơ</span>
+        <span>Lưu</span>
       </TouchButton>
     </form>
   );

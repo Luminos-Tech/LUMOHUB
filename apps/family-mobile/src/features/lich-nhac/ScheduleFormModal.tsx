@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, TextInput, View } from "react-native";
+import { Clock } from "lucide-react-native";
 import {
   LUMO_RADIUS,
   ScheduleCreateSchema,
@@ -10,13 +11,14 @@ import {
   type VoiceRead,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { AppTextInput } from "@/components/ui/AppTextInput";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ScheduleAudioSection } from "@/features/lich-nhac/ScheduleAudioSection";
+import { ScheduleCategoryRow } from "@/features/lich-nhac/ScheduleCategoryRow";
 import { ScheduleDeleteSection } from "@/features/lich-nhac/ScheduleDeleteSection";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { formatDaysMaskVi } from "@/lib/format";
 
 interface ScheduleFormModalProps {
   visible: boolean;
@@ -27,14 +29,6 @@ interface ScheduleFormModalProps {
   onSaved: () => Promise<void>;
   onDelete?: (id: number) => Promise<void>;
 }
-
-const TYPE_OPTIONS: { value: ScheduleType; label: string; defaultTitle: string }[] = [
-  { value: "morning_greeting", label: "Chào buổi sáng", defaultTitle: "Chào buổi sáng ba mẹ" },
-  { value: "medicine", label: "Nhắc uống thuốc", defaultTitle: "Nhắc ba mẹ uống thuốc" },
-  { value: "checkin_prompt", label: "Nhắc điểm danh", defaultTitle: "Nhắc điểm danh hằng ngày" },
-  { value: "evening_care", label: "Hỏi thăm tối", defaultTitle: "Lời hỏi thăm buổi tối" },
-  { value: "custom", label: "Lịch nhắc khác", defaultTitle: "Lịch nhắc chăm sóc" },
-];
 
 export function ScheduleFormModal({
   visible,
@@ -109,7 +103,7 @@ export function ScheduleFormModal({
           is_enabled: editingSchedule.is_enabled,
         });
         if (!parsedPatch.success) {
-          setErrorMsg(parsedPatch.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin lịch nhắc.");
+          setErrorMsg(parsedPatch.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin.");
           setSubmitting(false);
           return;
         }
@@ -125,7 +119,7 @@ export function ScheduleFormModal({
           is_enabled: true,
         });
         if (!parsedCreate.success) {
-          setErrorMsg(parsedCreate.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin lịch nhắc.");
+          setErrorMsg(parsedCreate.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin.");
           setSubmitting(false);
           return;
         }
@@ -157,115 +151,115 @@ export function ScheduleFormModal({
   return (
     <SettingsSheetModal
       visible={visible}
-      title={editingSchedule ? "Chỉnh sửa lịch nhắc" : "Thêm lịch nhắc chăm sóc"}
+      title={editingSchedule ? "Sửa lịch" : "Lịch mới"}
       onClose={onClose}
     >
-      <View style={{ gap: 8, opacity: editingSchedule ? 0.65 : 1 }}>
-        <AppText variant="label">Nhóm lời nhắc</AppText>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {TYPE_OPTIONS.map((opt) => {
-            const active = scheduleType === opt.value;
-            return (
-              <Pressable
-                key={opt.value}
-                disabled={Boolean(editingSchedule)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active, disabled: Boolean(editingSchedule) }}
-                onPress={() => {
-                  setScheduleType(opt.value);
-                  if (!titleTouched || !title.trim()) {
-                    setTitle(opt.defaultTitle);
-                  }
-                }}
-                style={{
-                  minHeight: 44,
-                  borderRadius: LUMO_RADIUS.pill,
-                  borderWidth: 1,
-                  borderColor: active ? colors.accent : colors.border,
-                  backgroundColor: active ? colors.accentSoft : colors.surface,
-                  paddingHorizontal: 14,
-                  justifyContent: "center",
-                }}
-              >
-                <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary}>
-                  {opt.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <AppTextInput
-        label="Tên hiển thị"
+      <TextInput
         value={title}
         onChangeText={(next) => {
           setTitle(next);
           setTitleTouched(true);
         }}
         maxLength={150}
+        placeholder="Thêm tiêu đề"
+        placeholderTextColor={colors.textMuted}
+        style={{
+          fontFamily: "BeVietnamPro_700Bold",
+          fontSize: 18,
+          color: colors.text,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        }}
       />
 
-      <AppTextInput
-        label="Giờ phát (HH:MM, định dạng 24 giờ)"
-        numeric
-        value={timeOfDay}
-        onChangeText={setTimeOfDay}
-        keyboardType={Platform.OS === "ios" ? "numbers-and-punctuation" : "default"}
-        maxLength={5}
-        placeholder="08:00"
-      />
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ paddingTop: 8 }}>
+          <Clock size={16} color={colors.textMuted} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <TextInput
+              value={timeOfDay}
+              onChangeText={setTimeOfDay}
+              keyboardType={Platform.OS === "ios" ? "numbers-and-punctuation" : "default"}
+              maxLength={5}
+              placeholder="08:00"
+              placeholderTextColor={colors.textMuted}
+              style={{
+                fontFamily: "Manrope_700Bold",
+                fontSize: 16,
+                color: colors.text,
+                minHeight: 38,
+                paddingHorizontal: 12,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+              }}
+            />
+            <AppText variant="caption" color={colors.textSecondary}>
+              {formatDaysMaskVi(daysMask)}
+            </AppText>
+          </View>
 
-      <View style={{ gap: 8 }}>
-        <AppText variant="label">Lặp lại các ngày</AppText>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {WEEKDAY_BITS.map((day) => {
-            const active = (daysMask & day.bit) !== 0;
-            return (
-              <Pressable
-                key={day.bit}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => toggleDayBit(day.bit)}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  paddingHorizontal: 10,
-                  borderRadius: LUMO_RADIUS.button,
-                  borderWidth: 1,
-                  borderColor: active ? colors.accent : colors.border,
-                  backgroundColor: active ? colors.accentSoft : colors.surface,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary}>
-                  {day.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 4 }}>
+            {WEEKDAY_BITS.map((day) => {
+              const active = (daysMask & day.bit) !== 0;
+              return (
+                <Pressable
+                  key={day.bit}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => toggleDayBit(day.bit)}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: active ? colors.accent : colors.bgMuted,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <AppText variant="caption" color={active ? colors.onAccent : colors.textMuted} style={{ fontSize: 11.5 }}>
+                    {day.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
-      <ScheduleAudioSection
-        audioSource={audioSource}
-        setAudioSource={setAudioSource}
-        ttsText={ttsText}
-        setTtsText={setTtsText}
-        voices={voices}
-        voiceMessageId={voiceMessageId}
-        setVoiceMessageId={setVoiceMessageId}
+      <ScheduleCategoryRow
+        scheduleType={scheduleType}
+        disabled={Boolean(editingSchedule)}
+        onSelect={(val, defTitle) => {
+          setScheduleType(val);
+          if (!titleTouched || !title.trim()) setTitle(defTitle);
+        }}
       />
 
+      <View style={{ paddingVertical: 6 }}>
+        <ScheduleAudioSection
+          audioSource={audioSource}
+          setAudioSource={setAudioSource}
+          ttsText={ttsText}
+          setTtsText={setTtsText}
+          voices={voices}
+          voiceMessageId={voiceMessageId}
+          setVoiceMessageId={setVoiceMessageId}
+        />
+      </View>
+
       {errorMsg ? (
-        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 12 }}>
-          <AppText variant="label" color={colors.dangerInk}>{errorMsg}</AppText>
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>{errorMsg}</AppText>
         </View>
       ) : null}
 
       <TouchButton size="lg" fullWidth loading={submitting} onPress={() => void handleSave()}>
-        {editingSchedule ? "Lưu thay đổi" : "Lưu lịch nhắc"}
+        Lưu
       </TouchButton>
 
       {editingSchedule && onDelete ? (

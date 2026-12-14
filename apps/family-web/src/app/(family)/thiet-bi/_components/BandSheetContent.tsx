@@ -131,8 +131,8 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
     <div className="space-y-3.5">
       {bands.length === 0 ? (
         <div className="pb-3 border-b border-border flex items-center gap-3">
-          <Image src="/images/products/band-wrist.webp" alt="Thiết bị đeo LUMO Band" width={48} height={48} className="h-12 w-12 rounded-[14px] object-cover bg-surface shrink-0" />
-          <p className="text-xs sm:text-sm text-ink-secondary">Mỗi LUMO Hub kết nối tối đa 2 LUMO Band đeo tay hoặc đeo cổ cho ba và mẹ.</p>
+          <Image src="/images/products/band-wrist.webp" alt="LUMO Band" width={48} height={48} className="h-12 w-12 rounded-[14px] object-cover bg-surface shrink-0" />
+          <p className="text-xs sm:text-sm text-ink-secondary">Kết nối tối đa 2 Band cho ba và mẹ.</p>
         </div>
       ) : null}
 
@@ -163,7 +163,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Đang kết nối" : "Ngoại tuyến"} />
+                  <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Kết nối" : "Ngoại tuyến"} />
                   <button
                     type="button"
                     disabled={busy}
@@ -181,7 +181,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                   <span className="text-xs sm:text-sm font-semibold text-danger-ink">Gỡ Band {b.slot_index}?</span>
                   <div className="flex items-center gap-1.5">
                     <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmRemoveId(null)}>Hủy</TouchButton>
-                    <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleRemoveBand(b.id)}>Xác nhận gỡ</TouchButton>
+                    <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleRemoveBand(b.id)}>Gỡ</TouchButton>
                   </div>
                 </div>
               ) : null}
@@ -236,16 +236,16 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
             <button
               type="button"
               onClick={() => setShowPairForm(true)}
-              className="lumo-pressable w-full min-h-[44px] rounded-full bg-bg-muted hover:bg-accent-soft px-4 py-2 text-sm font-semibold text-accent-ink inline-flex items-center justify-center gap-2"
+              className="lumo-pressable w-full min-h-[42px] rounded-full bg-bg-muted hover:bg-accent-soft px-4 py-2 text-sm font-semibold text-accent-ink inline-flex items-center justify-center gap-2"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
-              <span>Ghép thêm LUMO Band thứ 2</span>
+              <span>Ghép Band 2</span>
             </button>
           </div>
         ) : (
           <form onSubmit={(e) => void handlePairBand(e)} className={clsx("space-y-3", bands.length > 0 && "pt-3 border-t border-border")}>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-ink">Ghép LUMO Band mới</p>
+              <p className="text-sm font-bold text-ink">Ghép Band</p>
               {bands.length > 0 ? (
                 <button type="button" onClick={() => setShowPairForm(false)} className="text-xs font-semibold text-ink-muted hover:text-ink">Thu gọn</button>
               ) : null}
@@ -262,13 +262,13 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
             <input
               type="text"
               required
-              aria-label="Mã trên tem hộp Band"
+              aria-label="Mã Band"
               value={macInput}
               onChange={(e) => setMacInput(e.target.value)}
-              placeholder="Nhập mã định danh trên Band"
+              placeholder="Mã trên Band"
               className="w-full min-h-[44px] rounded-btn border border-border bg-surface px-3.5 text-sm text-ink"
             />
-            <TouchButton type="submit" fullWidth loading={busy}>{`Ghép vào Band ${slotIndex}`}</TouchButton>
+            <TouchButton type="submit" fullWidth loading={busy}>{`Ghép Band ${slotIndex}`}</TouchButton>
           </form>
         )
       ) : null}

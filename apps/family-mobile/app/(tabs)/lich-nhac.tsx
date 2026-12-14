@@ -15,18 +15,11 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { NextScheduleHero } from "@/features/lich-nhac/NextScheduleHero";
-import { ScheduleDayStrip, type SchedulePeriod } from "@/features/lich-nhac/ScheduleDayStrip";
+import { ScheduleDayStrip } from "@/features/lich-nhac/ScheduleDayStrip";
 import { ScheduleFormModal } from "@/features/lich-nhac/ScheduleFormModal";
 import { ScheduleRowCard } from "@/features/lich-nhac/ScheduleRowCard";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
-
-function periodOfTime(hhmm: string): "morning" | "afternoon" | "evening" {
-  const hour = Number(hhmm.slice(0, 2));
-  if (hour >= 5 && hour < 12) return "morning";
-  if (hour >= 12 && hour < 18) return "afternoon";
-  return "evening";
-}
 
 export default function LichNhacScreen() {
   const router = useRouter();
@@ -46,7 +39,6 @@ export default function LichNhacScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedBit, setSelectedBit] = useState<number | null>(null);
-  const [period, setPeriod] = useState<SchedulePeriod>("all");
 
   const nowMs = useNowTick();
   const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
@@ -80,28 +72,14 @@ export default function LichNhacScreen() {
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
-  const sections: { key: "morning" | "afternoon" | "evening"; title: string }[] = [
-    { key: "morning", title: "Sáng" },
-    { key: "afternoon", title: "Trưa · Chiều" },
-    { key: "evening", title: "Tối" },
-  ];
 
-  const dayFiltered =
+  const sortedItems = (
     selectedBit === null
       ? schedules
-      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0);
-
-  const periodCounts: Record<SchedulePeriod, number> = {
-    all: dayFiltered.length,
-    morning: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "morning").length,
-    afternoon: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "afternoon").length,
-    evening: dayFiltered.filter((s) => periodOfTime(s.time_of_day) === "evening").length,
-  };
-
-  const visibleSections = sections.filter((sec) => period === "all" || sec.key === period);
-  const hasVisibleRows = visibleSections.some((sec) =>
-    dayFiltered.some((s) => periodOfTime(s.time_of_day) === sec.key)
-  );
+      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0)
+  )
+    .slice()
+    .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
@@ -156,9 +134,6 @@ export default function LichNhacScreen() {
               timezone={timezone}
               selectedBit={selectedBit}
               onSelectBit={setSelectedBit}
-              period={period}
-              onChangePeriod={setPeriod}
-              periodCounts={periodCounts}
             />
 
             {actionError ? (
@@ -172,57 +147,37 @@ export default function LichNhacScreen() {
                 icon={<CalendarClock size={26} color={colors.accentInk} />}
                 title="Chưa có lịch nhắc"
                 description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
-                ctaLabel="Thêm lịch đầu tiên"
+                ctaLabel="Thêm"
                 onAction={() => {
                   setEditing(null);
                   setModalOpen(true);
                 }}
               />
-            ) : !hasVisibleRows ? (
+            ) : sortedItems.length === 0 ? (
               <EmptyStateCard
                 icon={<CalendarClock size={24} color={colors.accentInk} />}
-                title="Không có lịch ở mục đã chọn"
-                description="Thử chọn ngày khác hoặc hiện tất cả lịch nhắc."
+                title="Không có lịch trong ngày này"
+                description="Chọn ngày khác hoặc hiện tất cả."
                 ctaLabel="Hiện tất cả"
-                onAction={() => {
-                  setSelectedBit(null);
-                  setPeriod("all");
-                }}
+                onAction={() => setSelectedBit(null)}
               />
             ) : (
-              visibleSections.map((sec) => {
-                const items = dayFiltered
-                  .filter((s) => periodOfTime(s.time_of_day) === sec.key)
-                  .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
-                if (items.length === 0) return null;
-                return (
-                  <SurfaceCard key={sec.key} style={{ paddingHorizontal: 13, paddingVertical: 10, gap: 2 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 4 }}>
-                      <AppText variant="caption" color={colors.textMuted} style={{ fontFamily: "BeVietnamPro_700Bold", flexShrink: 1 }}>
-                        {sec.title.toUpperCase()}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"], flexShrink: 0 }}>
-                        {items.length} mục
-                      </AppText>
-                    </View>
-                    {items.map((item, idx) => (
-                      <ScheduleRowCard
-                        key={item.id}
-                        item={item}
-                        voiceTitle={item.voice_message_id ? voiceTitleById.get(item.voice_message_id) : undefined}
-                        busy={busyId === item.id}
-                        showDivider={idx > 0}
-                        showBottomRail={idx < items.length - 1}
-                        onToggle={(target) => void handleToggle(target)}
-                        onEdit={(target) => {
-                          setEditing(target);
-                          setModalOpen(true);
-                        }}
-                      />
-                    ))}
-                  </SurfaceCard>
-                );
-              })
+              <SurfaceCard style={{ paddingHorizontal: 13, paddingVertical: 4 }}>
+                {sortedItems.map((item, idx) => (
+                  <ScheduleRowCard
+                    key={item.id}
+                    item={item}
+                    voiceTitle={item.voice_message_id ? voiceTitleById.get(item.voice_message_id) : undefined}
+                    busy={busyId === item.id}
+                    showDivider={idx > 0}
+                    onToggle={(target) => void handleToggle(target)}
+                    onEdit={(target) => {
+                      setEditing(target);
+                      setModalOpen(true);
+                    }}
+                  />
+                ))}
+              </SurfaceCard>
             )}
 
           </View>

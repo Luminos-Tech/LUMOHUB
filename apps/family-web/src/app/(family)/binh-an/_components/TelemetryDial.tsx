@@ -172,7 +172,7 @@ export function TelemetryDial({
         aria-label={ariaLabel}
         className={clsx(
           "lumo-pressable rounded-subcard px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0 w-full transition-colors",
-          onDark ? "hover:bg-hero-tray/75" : "hover:bg-bg-muted/65"
+          onDark ? "hover:bg-hero-tray" : "hover:bg-bg-muted/65"
         )}
       >
         {content}

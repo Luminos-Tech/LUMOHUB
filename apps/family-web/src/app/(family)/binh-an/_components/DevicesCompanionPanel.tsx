@@ -2,13 +2,11 @@
 
 import { useNowTick } from "@/lib/use-now-tick";
 import React from "react";
-import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
 import {
   Cpu,
   MessageSquareHeart,
-  Plus,
   QrCode,
   Settings,
   Watch,
@@ -16,7 +14,8 @@ import {
   WifiOff,
 } from "lucide-react";
 import { isHubHeartbeatStale, type OverviewResponse } from "@lumohub/family-shared";
-import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { IconActionButton } from "@/components/ui/SettingsList";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { BandCompanionCard } from "@/app/(family)/binh-an/_components/BandCompanionCard";
@@ -49,6 +48,15 @@ export function DevicesCompanionPanel({
         ? "/images/products/hub-halo-amber.webp"
         : "/images/products/hub-front-hero.webp";
 
+  const hubPresence: DevicePresenceStatus = overview.active_incident
+    ? "alert"
+    : hubOnline
+      ? "online"
+      : "offline";
+  const hubOfflineLabel = !hubOnline && hub
+    ? formatOfflineElapsedVi(hub.last_heartbeat_at, nowMs)
+    : null;
+
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
@@ -62,25 +70,18 @@ export function DevicesCompanionPanel({
       </div>
 
       {hub ? (
-        <div className="pt-3.5 border-t border-border space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-14 w-14 rounded-subcard bg-bg-muted overflow-hidden shrink-0">
-              <Image
-                src={hubImageSrc}
-                alt="Thiết bị LUMO Hub đặt tại nhà ba mẹ"
-                width={56}
-                height={56}
-                className={clsx("h-full w-full object-cover transition-opacity", !hubOnline && "opacity-75 grayscale-[25%]")}
-              />
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
-                <span
-                  aria-hidden="true"
-                  className={clsx("h-2 w-2 rounded-full shrink-0", hubOnline ? "bg-safe-ink" : "bg-offline")}
-                />
-              </div>
+        <div className="pt-3.5 border-t border-border">
+          <div className="flex items-start gap-3.5">
+            <DeviceAvatarBadge
+              src={hubImageSrc}
+              alt="Thiết bị LUMO Hub đặt tại nhà ba mẹ"
+              status={hubPresence}
+              offlineLabel={hubOfflineLabel}
+              dimmed={!hubOnline}
+              size={64}
+            />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
                 {hubOnline ? (
                   <span className="inline-flex items-center gap-1 font-semibold text-safe-ink">
@@ -95,22 +96,21 @@ export function DevicesCompanionPanel({
                 )}
                 {hub.last_heartbeat_at ? <span className="text-ink-muted">· {formatTimeHHMM(hub.last_heartbeat_at, tz)}</span> : null}
               </div>
+
+              <TouchButton
+                variant="warm"
+                size="sm"
+                className="min-h-[34px] px-3 text-xs whitespace-nowrap"
+                onClick={onSpeakClick}
+              >
+                <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Nói qua Hub</span>
+              </TouchButton>
             </div>
             <IconActionButton label="Cài đặt LUMO Hub" onClick={onOpenHubSheet}>
               <Settings aria-hidden="true" className="h-4 w-4" />
             </IconActionButton>
           </div>
-
-          <TouchButton
-            variant="warm"
-            size="sm"
-            fullWidth
-            className="min-h-[40px] whitespace-nowrap"
-            onClick={onSpeakClick}
-          >
-            <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span>Nói qua Hub</span>
-          </TouchButton>
         </div>
       ) : (
         <div className="pt-3.5 border-t border-border space-y-3">
@@ -118,9 +118,9 @@ export function DevicesCompanionPanel({
             <Image
               src="/images/products/setup-qr-pairing.webp"
               alt="Mặt đáy LUMO Hub có mã QR ghép nối"
-              width={52}
-              height={52}
-              className="h-12 w-12 rounded-subcard bg-bg-muted object-cover shrink-0"
+              width={56}
+              height={56}
+              className="h-14 w-14 rounded-[16px] bg-bg-muted object-cover shrink-0"
             />
             <p className="text-xs sm:text-sm text-ink-secondary flex-1 leading-relaxed">
               Quét mã QR dưới đáy LUMO Hub để kết nối.
@@ -148,11 +148,9 @@ export function DevicesCompanionPanel({
               <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
               <span>LUMO Band · {bands.length}/2</span>
             </span>
-            {bands.length > 0 ? (
-              <IconActionButton label="Cài đặt LUMO Band" onClick={onManageBands}>
-                <Settings aria-hidden="true" className="h-4 w-4" />
-              </IconActionButton>
-            ) : null}
+            <IconActionButton label="Cài đặt LUMO Band" onClick={onManageBands}>
+              <Settings aria-hidden="true" className="h-4 w-4" />
+            </IconActionButton>
           </div>
 
           {bands.length > 0 ? (
@@ -161,29 +159,17 @@ export function DevicesCompanionPanel({
                 <BandCompanionCard
                   key={band.id}
                   band={band}
+                  hubOnline={hubOnline}
+                  hubLastHeartbeatAt={hub.last_heartbeat_at}
+                  activeIncidentType={overview.active_incident?.incident_type}
+                  nowMs={nowMs}
                   onManageBands={onManageBands}
                 />
               ))}
             </div>
-          ) : null}
-
-          {bands.length < 2 ? (
-            <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-ink">Thêm LUMO Band</span>
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/quet-ma"
-                  className="lumo-pressable min-h-[36px] inline-flex items-center justify-center gap-1 rounded-btn bg-accent-soft px-3 text-xs font-semibold text-accent-ink hover:bg-bg-muted whitespace-nowrap"
-                >
-                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  <span>Quét mã</span>
-                </Link>
-                <TouchButton variant="secondary" size="sm" className="min-h-[36px] whitespace-nowrap" onClick={onManageBands}>
-                  Nhập mã
-                </TouchButton>
-              </div>
-            </div>
-          ) : null}
+          ) : (
+            <p className="text-xs text-ink-muted">Chưa ghép Band</p>
+          )}
         </div>
       ) : null}
     </section>

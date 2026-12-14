@@ -61,19 +61,12 @@ export default function GiaDinhScreen() {
     activeSheet === "elders"
       ? "Hồ sơ Ba Mẹ"
       : activeSheet === "quiet"
-        ? "Quy tắc nhà & Liên hệ"
-        : "Thành viên & Mã mời";
-
-  const sheetSubtitle =
-    activeSheet === "elders"
-      ? "Lưu SĐT và mức độ vận động để cả nhà gọi nhanh khi cần"
-      : activeSheet === "quiet"
-        ? "Khung giờ nghỉ ban đêm, địa chỉ và hàng xóm tin cậy"
-        : "Mã mời 6 số / QR (15 phút) hoặc nhập mã tham gia nhà";
+        ? "Quy tắc nhà"
+        : "Mời người thân";
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
-      <MobileTopBar title="Gia đình" subtitle="Hồ sơ, liên hệ & nhật ký" />
+      <MobileTopBar title="Gia đình" />
 
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
@@ -141,7 +134,6 @@ export default function GiaDinhScreen() {
       <SettingsSheetModal
         visible={activeSheet !== null}
         title={sheetTitle}
-        subtitle={sheetSubtitle}
         onClose={() => setActiveSheet(null)}
       >
         {activeHouseholdId !== null && activeSheet === "elders" ? (

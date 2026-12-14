@@ -195,11 +195,6 @@ export default function BinhAnPage() {
       <SettingsSheet
         open={deviceSheet !== null}
         title={deviceSheet === "hub" ? "LUMO Hub" : `LUMO Band (${overview.bands.length}/2)`}
-        subtitle={
-          deviceSheet === "hub"
-            ? "Âm lượng, đèn Halo & trạng thái thiết bị"
-            : "Kiểu đeo, người đeo & ghép LUMO Band"
-        }
         onClose={() => setDeviceSheet(null)}
       >
         {deviceSheet === "hub" ? (

@@ -99,11 +99,11 @@ export function QuickSpeakSheet({
             >
               <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 shrink-0">
                 <h2 id={titleId} className="text-base sm:text-lg font-bold text-ink truncate">
-                  Gửi lời hỏi thăm về Hub
+                  Nói qua Hub
                 </h2>
                 <button
                   type="button"
-                  aria-label="Đóng hộp thoại gửi lời hỏi thăm"
+                  aria-label="Đóng"
                   onClick={onClose}
                   className="min-h-[44px] min-w-[44px] -mr-1.5 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 shrink-0"
                 >
@@ -114,12 +114,13 @@ export function QuickSpeakSheet({
               <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-3.5">
                 <div className="space-y-2">
                   <label htmlFor="quick-speak-text" className="block text-sm font-semibold text-ink">
-                    Nhắn bằng giọng đọc LUMO (tối đa 300 chữ)
+                    Giọng đọc LUMO
                   </label>
                   <textarea
                     id="quick-speak-text"
                     rows={3}
                     maxLength={300}
+                    placeholder="Nhập lời nhắn..."
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base text-ink"
@@ -132,14 +133,14 @@ export function QuickSpeakSheet({
                     onClick={() => void sendPayload("tts", false)}
                   >
                     <Send aria-hidden="true" className="h-4 w-4" />
-                    <span>Phát ngay lên Hub</span>
+                    <span>Phát</span>
                   </TouchButton>
                 </div>
 
                 {quickVoices.length > 0 ? (
                   <div className="pt-2 border-t border-border space-y-2">
                     <p className="text-sm font-semibold text-ink-secondary">
-                      Hoặc phát bản thu giọng gia đình:
+                      Bản thu gia đình
                     </p>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {quickVoices.map((v) => (
@@ -161,7 +162,7 @@ export function QuickSpeakSheet({
                 {quietConfirm ? (
                   <div className="rounded-subcard border border-warn/40 bg-warn-soft p-4 space-y-3">
                     <p className="text-sm font-semibold text-ink">
-                      Nhà ba mẹ đang trong Giờ yên tĩnh ban đêm. Bạn có chắc muốn phát lên Hub ngay bây giờ không?
+                      Đang trong Giờ yên tĩnh. Vẫn phát?
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <TouchButton
@@ -169,7 +170,7 @@ export function QuickSpeakSheet({
                         loading={submitting}
                         onClick={() => void sendPayload(quietConfirm.mode, true, quietConfirm.voiceId)}
                       >
-                        Vẫn phát ngay
+                        Phát
                       </TouchButton>
                       <TouchButton variant="secondary" onClick={() => setQuietConfirm(null)}>
                         Để sau

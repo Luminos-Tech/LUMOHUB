@@ -4,7 +4,9 @@ import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
 import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
@@ -93,105 +95,122 @@ export function HeroStatusCard({
           ? "warn"
           : "power";
 
+  const heroAmbientTone =
+    tone === "safe"
+      ? "safe"
+      : tone === "warn"
+        ? "warn"
+        : tone === "danger"
+          ? "danger"
+          : "offline";
+
   const statusDotColor =
     tone === "safe"
-      ? colors.safeInk
+      ? colors.heroSafe
       : tone === "warn"
-        ? colors.warnInk
+        ? colors.heroWarn
         : tone === "danger"
-          ? colors.dangerInk
-          : colors.offline;
+          ? colors.heroDanger
+          : colors.heroTextSecondary;
 
   return (
     <>
-      <View style={{ gap: 14, paddingVertical: 2 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          {overview.active_incident ? (
-            <>
-              <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                {overview.household.name}
-              </AppText>
-            </>
-          ) : (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusDotColor }} />
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                {overview.household.name}
-              </AppText>
-            </View>
-          )}
-        </View>
-
-        <View style={{ gap: 4 }}>
-          <AppText variant="hero" color={colors.text}>{headline}</AppText>
-          <AppText variant="secondary" color={colors.textSecondary}>{subline}</AppText>
-        </View>
-
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          <TelemetryDial
-            title="Bình An"
-            valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
-            subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
-            progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
-            tone={checkinDialTone}
-            ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
-            onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
-          />
-          <TelemetryDial
-            title="Vận Động"
-            valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
-            unit={bands.length > 0 ? "bước" : undefined}
-            subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
-            progressPct={movementDialPct}
-            tone={movementDialTone}
-            ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
-            onPress={hub ? onOpenBandSheet : undefined}
-          />
-          <TelemetryDial
-            title="Nguồn Hub"
-            valueText={powerPct !== null ? `${powerPct}%` : "--"}
-            subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Chưa kết nối" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
-            progressPct={powerPct}
-            tone={powerTone}
-            ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
-            onPress={onOpenHubSheet}
-          />
-        </View>
-
-        {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {!hub.is_charging_ac ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.warnSoft, paddingHorizontal: 10, paddingVertical: 5 }}>
-                {hub.battery_pct !== null && hub.battery_pct < 25 ? (
-                  <BatteryWarning size={14} color={colors.warnInk} />
-                ) : (
-                  <BatteryCharging size={14} color={colors.warnInk} />
-                )}
-                <AppText variant="caption" color={colors.warnInk} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                  Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
+      <SurfaceCard heroDark ambientTone={heroAmbientTone} style={{ padding: 18 }}>
+        <HeroWaveBg />
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            {overview.active_incident ? (
+              <>
+                <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
+                <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                  {overview.household.name}
+                </AppText>
+              </>
+            ) : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusDotColor }} />
+                <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                  {overview.household.name}
                 </AppText>
               </View>
-            ) : null}
-            {hub.mic_muted_hw ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <MicOff size={14} color={colors.textSecondary} />
-                <AppText variant="caption" color={colors.text} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                  Mic Hub đang tắt
-                </AppText>
-              </View>
-            ) : null}
+            )}
           </View>
-        ) : null}
 
-        <WeekCheckinStrip
-          weekDots={weekDots}
-          checkedDays={checkedDays}
-          timezone={tz}
-          showModal={showWeekModal}
-          setShowModal={setShowWeekModal}
-        />
-      </View>
+          <View style={{ gap: 4 }}>
+            <AppText variant="hero" color={colors.heroText}>{headline}</AppText>
+            <AppText variant="secondary" color={colors.heroTextSecondary}>{subline}</AppText>
+          </View>
+
+          <View style={{ height: 1, backgroundColor: colors.heroText, opacity: 0.16 }} />
+
+          <View style={{ flexDirection: "row", gap: 6 }}>
+            <TelemetryDial
+              onDark
+              title="Bình An"
+              valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
+              subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
+              progressPct={weekDots.length > 0 ? (checkedDays / weekDots.length) * 100 : null}
+              tone={checkinDialTone}
+              ariaLabel={`Nhịp điểm danh 7 ngày: ${checkedDays} ngày`}
+              onPress={weekDots.length > 0 ? () => setShowWeekModal(true) : undefined}
+            />
+            <TelemetryDial
+              onDark
+              title="Vận Động"
+              valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
+              unit={bands.length > 0 ? "bước" : undefined}
+              subtitle={bands.length > 0 ? `${totalActiveMin}p · ${Math.round(movementDialPct ?? 0)}%` : "Chưa ghép"}
+              progressPct={movementDialPct}
+              tone={movementDialTone}
+              ariaLabel={bands.length > 0 ? `Vận động ${totalSteps} bước` : "Chưa ghép Band"}
+              onPress={hub ? onOpenBandSheet : undefined}
+            />
+            <TelemetryDial
+              onDark
+              title="Nguồn Hub"
+              valueText={powerPct !== null ? `${powerPct}%` : "--"}
+              subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Chưa kết nối" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}
+              progressPct={powerPct}
+              tone={powerTone}
+              ariaLabel={powerPct !== null ? `Pin LUMO Hub ${powerPct}%` : "Chưa có dữ liệu pin Hub"}
+              onPress={onOpenHubSheet}
+            />
+          </View>
+
+          {hub && (!hub.is_charging_ac || hub.mic_muted_hw) ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {!hub.is_charging_ac ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  {hub.battery_pct !== null && hub.battery_pct < 25 ? (
+                    <BatteryWarning size={14} color={colors.heroWarn} />
+                  ) : (
+                    <BatteryCharging size={14} color={colors.heroWarn} />
+                  )}
+                  <AppText variant="caption" color={colors.heroWarn} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                    Mất điện AC{hub.battery_pct !== null ? ` · Pin ${hub.battery_pct}%` : ""}
+                  </AppText>
+                </View>
+              ) : null}
+              {hub.mic_muted_hw ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.heroTray, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <MicOff size={14} color={colors.heroTextSecondary} />
+                  <AppText variant="caption" color={colors.heroText} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                    Mic Hub đang tắt
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </SurfaceCard>
+
+      <WeekCheckinStrip
+        weekDots={weekDots}
+        checkedDays={checkedDays}
+        timezone={tz}
+        showModal={showWeekModal}
+        setShowModal={setShowWeekModal}
+      />
     </>
   );
 }

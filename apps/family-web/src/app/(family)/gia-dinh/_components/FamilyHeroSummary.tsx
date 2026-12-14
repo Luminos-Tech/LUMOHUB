@@ -4,6 +4,7 @@ import React from "react";
 import { Activity, QrCode, Users, Watch } from "lucide-react";
 import type { HubOverview } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface FamilyHeroSummaryProps {
@@ -24,41 +25,44 @@ export function FamilyHeroSummary({
   onOpenInvite,
 }: FamilyHeroSummaryProps) {
   return (
-    <section className="py-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="space-y-3 min-w-0 flex-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-          Gia đình · {householdName}
-        </h1>
+    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+      <HeroWaveBg />
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div className="space-y-3 min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">
+            Gia đình · {householdName}
+          </h1>
 
-        <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-ink-secondary tabular-nums">
-          <span className="inline-flex items-center gap-1.5">
-            <Users aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink" />
-            <span>
-              Ba Mẹ: <strong className="font-semibold text-ink">{eldersCount}</strong>
+          <div className="border-t lumo-hero-divider pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-hero-subtext tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <Users aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
+              <span>
+                Ba Mẹ: <strong className="font-semibold text-hero-text">{eldersCount}</strong>
+              </span>
             </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Watch aria-hidden="true" className="h-3.5 w-3.5 text-power-ink" />
-            <span>
-              LUMO Band: <strong className="font-semibold text-ink">{bandsCount}/2</strong>
+            <span className="inline-flex items-center gap-1.5">
+              <Watch aria-hidden="true" className="h-3.5 w-3.5 text-hero-power" />
+              <span>
+                LUMO Band: <strong className="font-semibold text-hero-text">{bandsCount}/2</strong>
+              </span>
             </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Activity aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink" />
-            <span>
-              Tín hiệu Hub:{" "}
-              <strong className="font-semibold text-ink">
-                {hub ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
-              </strong>
+            <span className="inline-flex items-center gap-1.5">
+              <Activity aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe" />
+              <span>
+                Tín hiệu Hub:{" "}
+                <strong className="font-semibold text-hero-text">
+                  {hub ? formatTimeHHMM(hub.last_heartbeat_at, timezone) : "--:--"}
+                </strong>
+              </span>
             </span>
-          </span>
+          </div>
         </div>
-      </div>
 
-      <TouchButton variant="warm" size="md" className="w-full sm:w-auto shrink-0 whitespace-nowrap" onClick={onOpenInvite}>
-        <QrCode aria-hidden="true" className="h-4 w-4" />
-        <span>Mời người thân</span>
-      </TouchButton>
+        <TouchButton variant="warm" size="sm" className="self-start sm:self-auto shrink-0 whitespace-nowrap" onClick={onOpenInvite}>
+          <QrCode aria-hidden="true" className="h-4 w-4" />
+          <span>Mời người thân</span>
+        </TouchButton>
+      </div>
     </section>
   );
 }

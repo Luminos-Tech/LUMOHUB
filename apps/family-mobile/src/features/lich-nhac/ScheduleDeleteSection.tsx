@@ -17,18 +17,18 @@ export function ScheduleDeleteSection({ disabled, onConfirmDelete }: ScheduleDel
 
   if (!confirming) {
     return (
-      <TouchButton variant="ghost" disabled={disabled} icon={<Trash2 size={16} color={colors.dangerInk} />} onPress={() => setConfirming(true)}>
-        <AppText variant="label" color={colors.dangerInk}>Xóa lịch nhắc này</AppText>
+      <TouchButton size="sm" variant="ghost" disabled={disabled} icon={<Trash2 size={16} color={colors.dangerInk} />} onPress={() => setConfirming(true)}>
+        <AppText variant="label" color={colors.dangerInk}>Xóa</AppText>
       </TouchButton>
     );
   }
 
   return (
-    <View style={{ borderRadius: LUMO_RADIUS.subcard, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft, padding: 12, gap: 10 }}>
-      <AppText variant="label" color={colors.dangerInk}>Chắc chắn xóa lịch nhắc này?</AppText>
+    <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10, gap: 8 }}>
+      <AppText variant="label" color={colors.dangerInk}>Xóa lịch này?</AppText>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchButton variant="secondary" style={{ flex: 1 }} disabled={disabled} onPress={() => setConfirming(false)}>Hủy</TouchButton>
-        <TouchButton variant="danger" style={{ flex: 1 }} loading={disabled} onPress={async () => { await onConfirmDelete(); setConfirming(false); }}>Xóa ngay</TouchButton>
+        <TouchButton size="sm" variant="secondary" style={{ flex: 1 }} disabled={disabled} onPress={() => setConfirming(false)}>Hủy</TouchButton>
+        <TouchButton size="sm" variant="danger" style={{ flex: 1 }} loading={disabled} onPress={async () => { await onConfirmDelete(); setConfirming(false); }}>Xóa</TouchButton>
       </View>
     </View>
   );

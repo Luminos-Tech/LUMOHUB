@@ -91,9 +91,9 @@ export function QuietHoursSheetContent({
         }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <AppText variant="label">Tạm tắt lời nhắc thường ban đêm</AppText>
+          <AppText variant="label">Giờ yên tĩnh</AppText>
           <AppText variant="caption" color={colors.textSecondary}>
-            Hub giảm nhắc sinh hoạt trong khung giờ ngủ nhưng vẫn giữ nguyên báo động khẩn cấp.
+            Tắt nhắc thường ban đêm, giữ cảnh báo khẩn.
           </AppText>
         </View>
         <Switch
@@ -107,7 +107,7 @@ export function QuietHoursSheetContent({
       <View style={{ flexDirection: "row", gap: 10 }}>
         <AppTextInput
           flex={1}
-          label="Từ giờ (HH:MM)"
+          label="Từ giờ"
           numeric
           value={quietStart}
           onChangeText={setQuietStart}
@@ -116,7 +116,7 @@ export function QuietHoursSheetContent({
         />
         <AppTextInput
           flex={1}
-          label="Đến giờ (HH:MM)"
+          label="Đến giờ"
           numeric
           value={quietEnd}
           onChangeText={setQuietEnd}
@@ -126,7 +126,7 @@ export function QuietHoursSheetContent({
       </View>
 
       <AppTextInput
-        label="Ngưỡng cảnh báo im lặng bất thường (4–24 giờ)"
+        label="Ngưỡng im lặng (giờ)"
         numeric
         value={silenceHours}
         onChangeText={(t) => setSilenceHours(t.replace(/\D/g, ""))}
@@ -136,23 +136,23 @@ export function QuietHoursSheetContent({
       />
 
       <AppTextInput
-        label="Địa chỉ nhà ba mẹ"
+        label="Địa chỉ nhà"
         value={address}
         onChangeText={setAddress}
         maxLength={255}
-        placeholder="VD: 123 Nguyễn Trãi, Q.1, TP.HCM"
+        placeholder="Số nhà, đường, phường/xã..."
       />
 
       <AppTextInput
-        label="Tên hàng xóm hỗ trợ"
+        label="Hàng xóm tin cậy"
         value={neighborName}
         onChangeText={setNeighborName}
         maxLength={150}
-        placeholder="VD: Cô Lan nhà kế bên"
+        placeholder="VD: Cô Lan"
       />
 
       <AppTextInput
-        label="Số điện thoại hàng xóm"
+        label="SĐT hàng xóm"
         numeric
         value={neighborPhone}
         onChangeText={setNeighborPhone}
@@ -176,7 +176,7 @@ export function QuietHoursSheetContent({
       ) : null}
 
       <TouchButton size="lg" fullWidth loading={busy} onPress={() => void handleSave()}>
-        Lưu quy tắc & liên hệ
+        Lưu
       </TouchButton>
     </View>
   );

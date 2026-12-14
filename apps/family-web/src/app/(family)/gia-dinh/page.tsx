@@ -19,10 +19,10 @@ import { SafetyIncidentTimelineCard } from "@/app/(family)/gia-dinh/_components/
 
 type ActiveSheet = "elders" | "quiet" | "invite" | null;
 
-const SHEET_META: Record<Exclude<ActiveSheet, null>, { title: string; subtitle: string }> = {
-  elders: { title: "Hồ sơ Ba Mẹ", subtitle: "Tên gọi, số điện thoại gọi nhanh & mức vận động" },
-  invite: { title: "Thành viên & Mã mời", subtitle: "Tạo mã 6 số/QR hoặc tham gia ngôi nhà khác" },
-  quiet: { title: "Quy tắc nhà & Hỗ trợ khẩn cấp", subtitle: "Giờ yên tĩnh ban đêm, địa chỉ nhà & hàng xóm" },
+const SHEET_META: Record<Exclude<ActiveSheet, null>, { title: string }> = {
+  elders: { title: "Hồ sơ Ba Mẹ" },
+  invite: { title: "Mời người thân" },
+  quiet: { title: "Quy tắc nhà" },
 };
 
 export default function GiaDinhPage() {
@@ -100,7 +100,6 @@ export default function GiaDinhPage() {
       <SettingsSheet
         open={activeSheet !== null}
         title={activeSheet ? SHEET_META[activeSheet].title : ""}
-        subtitle={activeSheet ? SHEET_META[activeSheet].subtitle : undefined}
         onClose={() => setActiveSheet(null)}
       >
         {activeSheet === "elders" ? (

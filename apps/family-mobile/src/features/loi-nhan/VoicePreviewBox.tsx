@@ -43,7 +43,7 @@ export function VoicePreviewBox({
       <SurfaceCard elevated style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <AppText variant="label" color={colors.accentInk} style={{ flexShrink: 1 }}>
-            Bản thu mới (chưa lưu lên Hub)
+            Bản nháp
           </AppText>
           <AppText variant="num" color={colors.textSecondary} style={{ fontSize: 12.5 }}>
             {formatDurationSec(draft.durationMs)}
@@ -55,7 +55,7 @@ export function VoicePreviewBox({
           icon={playing ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.accentInk} />}
           onPress={onTogglePreview}
         >
-          {playing ? "Tạm dừng nghe thử" : "Nghe thử bản vừa thu"}
+          {playing ? "Tạm dừng" : "Nghe thử"}
         </TouchButton>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TouchButton
@@ -65,7 +65,7 @@ export function VoicePreviewBox({
             icon={<Check size={16} color={colors.onAccent} />}
             onPress={onUploadDraft}
           >
-            Lưu & Đồng bộ
+            Lưu
           </TouchButton>
           <TouchButton
             variant="secondary"
@@ -74,7 +74,7 @@ export function VoicePreviewBox({
             icon={<RotateCcw size={15} color={colors.textSecondary} />}
             onPress={onDiscardDraft}
           >
-            Bỏ nháp
+            Bỏ
           </TouchButton>
         </View>
       </SurfaceCard>
@@ -90,7 +90,7 @@ export function VoicePreviewBox({
           Bản hiện tại · {formatDurationSec(voice.duration_ms)}
         </AppText>
         <AppText variant="caption" color={colors.safeInk} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
-          Sẵn sàng trên Hub
+          Sẵn sàng
         </AppText>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -103,7 +103,7 @@ export function VoicePreviewBox({
           icon={playing ? <Pause size={15} color={colors.text} /> : <Play size={15} color={colors.accentInk} />}
           onPress={onTogglePreview}
         >
-          {playing ? "Tạm dừng" : "Nghe bản lưu"}
+          {playing ? "Tạm dừng" : "Nghe"}
         </TouchButton>
         <TouchButton
           size="sm"
@@ -112,7 +112,7 @@ export function VoicePreviewBox({
           icon={<Volume2 size={15} color={colors.onAccent} />}
           onPress={onPlayOnHub}
         >
-          Phát lên Hub
+          Phát Hub
         </TouchButton>
       </View>
     </SurfaceCard>

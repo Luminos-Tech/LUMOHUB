@@ -143,7 +143,6 @@ export function VoiceSlotSheet({
     <SettingsSheet
       open={open}
       title={`${slot.order}. ${slot.label}`}
-      subtitle={slot.hint}
       onClose={() => {
         recorder.cancel();
         clearDraft();
@@ -154,10 +153,10 @@ export function VoiceSlotSheet({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-ink-secondary">Trạng thái đồng bộ trên Hub</span>
+        <span className="text-sm font-semibold text-ink-secondary">Đồng bộ Hub</span>
         <StatusBadge
           tone={!voice ? "offline" : voice.synced_to_hub_at ? "safe" : "warn"}
-          label={!voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã lưu trên Hub" : "Đang chờ đồng bộ"}
+          label={!voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ"}
         />
       </div>
 
@@ -181,16 +180,16 @@ export function VoiceSlotSheet({
 
       {draft ? (
         <div className="rounded-subcard border border-accent/40 bg-accent-soft/35 p-4 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-ink">Bản thu mới (chưa lưu lên Hub)</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-accent-ink">Bản nháp</p>
           <audio controls src={draft.previewUrl} className="w-full" />
           <div className="grid grid-cols-2 gap-2">
             <TouchButton loading={busy} onClick={() => void handleSaveDraft()}>
               <Check aria-hidden="true" className="h-4 w-4" />
-              <span>Lưu & Đồng bộ</span>
+              <span>Lưu</span>
             </TouchButton>
             <TouchButton variant="secondary" disabled={busy} onClick={clearDraft}>
               <RotateCcw aria-hidden="true" className="h-4 w-4" />
-              <span>Bỏ nháp</span>
+              <span>Bỏ</span>
             </TouchButton>
           </div>
         </div>
@@ -198,7 +197,7 @@ export function VoiceSlotSheet({
         <div className="lumo-subcard p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary tabular-nums">
             <span>Bản hiện tại · {formatDurationSec(voice.duration_ms)}</span>
-            <span>Sẵn sàng trên Hub</span>
+            <span>Sẵn sàng</span>
           </div>
           {open ? <SavedVoicePlayer key={voice.id} voiceId={voice.id} /> : null}
         </div>
@@ -219,22 +218,22 @@ export function VoiceSlotSheet({
         />
         <TouchButton variant="secondary" disabled={busy || recorder.recording || isOffline} onClick={() => fileInputRef.current?.click()}>
           <Upload aria-hidden="true" className="h-4 w-4" />
-          <span>Chọn tệp có sẵn</span>
+          <span>Chọn tệp</span>
         </TouchButton>
 
         {voice ? (
           <TouchButton variant="primary" disabled={busy || !hubId || isOffline} onClick={() => void handlePlayOnHub(false)}>
             <Volume2 aria-hidden="true" className="h-4 w-4" />
-            <span>Phát lên Hub</span>
+            <span>Phát Hub</span>
           </TouchButton>
         ) : null}
       </div>
 
       {quietConfirm ? (
         <div className="rounded-subcard border border-warn/40 bg-warn-soft p-3.5 space-y-2.5">
-          <p className="text-sm font-semibold text-ink">Đang trong Giờ yên tĩnh ban đêm. Vẫn phát lên Hub ngay?</p>
+          <p className="text-sm font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát?</p>
           <div className="flex flex-wrap gap-2">
-            <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>Vẫn phát ngay</TouchButton>
+            <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>Phát</TouchButton>
             <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
           </div>
         </div>
@@ -244,16 +243,16 @@ export function VoiceSlotSheet({
         <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
           {deleteConfirm ? (
             <>
-              <span className="text-sm font-semibold text-danger-ink">Xóa bản thu này?</span>
+              <span className="text-sm font-semibold text-danger-ink">Xóa bản thu?</span>
               <div className="flex gap-2">
                 <TouchButton variant="ghost" onClick={() => setDeleteConfirm(false)}>Hủy</TouchButton>
-                <TouchButton variant="danger" loading={busy} onClick={() => void handleDelete()}>Xác nhận xóa</TouchButton>
+                <TouchButton variant="danger" loading={busy} onClick={() => void handleDelete()}>Xóa</TouchButton>
               </div>
             </>
           ) : (
             <TouchButton variant="ghost" disabled={busy || isOffline} onClick={() => setDeleteConfirm(true)}>
               <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
-              <span className="text-danger-ink">Xóa lời nhắn này</span>
+              <span className="text-danger-ink">Xóa</span>
             </TouchButton>
           )}
         </div>

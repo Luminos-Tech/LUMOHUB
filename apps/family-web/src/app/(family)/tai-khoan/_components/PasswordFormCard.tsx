@@ -73,7 +73,7 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="pw-new" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-            Mật khẩu mới (từ 8 ký tự)
+            Mật khẩu mới
           </label>
           <input
             id="pw-new"
@@ -81,6 +81,7 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
             required
             minLength={8}
             autoComplete="new-password"
+            placeholder="Từ 8 ký tự"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
@@ -88,7 +89,7 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
         </div>
         <div>
           <label htmlFor="pw-confirm" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
-            Nhập lại mật khẩu mới
+            Xác nhận mật khẩu
           </label>
           <input
             id="pw-confirm"
@@ -110,7 +111,7 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
           onChange={(e) => setRevokeOthers(e.target.checked)}
           className="h-4 w-4 rounded border-border accent-[var(--color-accent)]"
         />
-        <span>Đăng xuất các thiết bị khác sau khi đổi mật khẩu</span>
+        <span>Đăng xuất thiết bị khác</span>
       </label>
 
       {feedback ? (
@@ -121,7 +122,7 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
 
       <div>
         <TouchButton type="submit" variant={embedded ? "primary" : "secondary"} fullWidth={embedded} loading={busy}>
-          Cập nhật mật khẩu
+          Lưu
         </TouchButton>
       </div>
     </form>

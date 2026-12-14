@@ -17,10 +17,12 @@ export function UserAvatar({
   fullName,
   size = "md",
   active = false,
+  onDark = false,
 }: {
   fullName?: string | null;
   size?: "sm" | "md" | "lg";
   active?: boolean;
+  onDark?: boolean;
 }) {
   const sizeClass =
     size === "sm"
@@ -35,9 +37,11 @@ export function UserAvatar({
       className={clsx(
         "inline-flex shrink-0 items-center justify-center rounded-full font-bold transition-colors",
         sizeClass,
-        active
-          ? "bg-accent text-on-accent"
-          : "bg-accent-soft text-accent-ink border border-border-strong"
+        onDark
+          ? "bg-hero-tray text-hero-text border lumo-hero-divider"
+          : active
+            ? "bg-accent text-on-accent"
+            : "bg-accent-soft text-accent-ink border border-border-strong"
       )}
     >
       {initialsFromName(fullName)}

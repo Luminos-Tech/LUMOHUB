@@ -12,6 +12,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SettingsRow, SettingsSection } from "@/components/ui/SettingsList";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
+import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfileFormCard } from "@/app/(family)/tai-khoan/_components/ProfileFormCard";
 import { PasswordFormCard } from "@/app/(family)/tai-khoan/_components/PasswordFormCard";
@@ -25,10 +26,10 @@ const THEME_MODES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "Tự động" },
 ];
 
-const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string; subtitle: string }> = {
-  profile: { title: "Thông tin cá nhân", subtitle: "Họ tên và số điện thoại liên hệ" },
-  password: { title: "Mật khẩu và bảo mật", subtitle: "Tối thiểu 8 ký tự cho tài khoản gia đình" },
-  sessions: { title: "Thiết bị đăng nhập", subtitle: "Kiểm tra và thu hồi phiên trên máy khác" },
+const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string }> = {
+  profile: { title: "Thông tin cá nhân" },
+  password: { title: "Đổi mật khẩu" },
+  sessions: { title: "Thiết bị đăng nhập" },
 };
 
 export default function TaiKhoanPage() {
@@ -68,15 +69,18 @@ export default function TaiKhoanPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <section className="py-1 flex items-center gap-3.5 min-w-0">
-        <UserAvatar fullName={user?.full_name} size="md" active />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug truncate">
-            {user?.full_name || "Tài khoản cá nhân"}
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-secondary truncate">
-            {user?.email || "--"} · {roleLabel}
-          </p>
+      <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+        <HeroWaveBg />
+        <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+          <UserAvatar fullName={user?.full_name} size="md" onDark />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug truncate">
+              {user?.full_name || "Tài khoản cá nhân"}
+            </h1>
+            <p className="text-xs sm:text-sm text-hero-subtext truncate">
+              {user?.email || "--"} · {roleLabel}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -156,7 +160,6 @@ export default function TaiKhoanPage() {
       <SettingsSheet
         open={activeSheet !== null}
         title={activeSheet ? SHEET_META[activeSheet].title : ""}
-        subtitle={activeSheet ? SHEET_META[activeSheet].subtitle : undefined}
         onClose={() => setActiveSheet(null)}
       >
         {activeSheet === "profile" ? (

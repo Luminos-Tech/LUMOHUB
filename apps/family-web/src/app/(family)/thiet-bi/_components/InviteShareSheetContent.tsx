@@ -66,13 +66,13 @@ export function InviteShareSheetContent({
     <div className="space-y-5">
       <div className="space-y-3">
         <div>
-          <h3 className="text-base font-bold text-ink">Mời anh chị em vào cùng ngôi nhà</h3>
-          <p className="text-sm text-ink-secondary">Mã mời 6 số có hiệu lực trong 15 phút.</p>
+          <h3 className="text-sm font-bold text-ink">Mã mời gia đình</h3>
+          <p className="text-xs text-ink-secondary">Hiệu lực 15 phút.</p>
         </div>
 
         <TouchButton variant="primary" fullWidth loading={busy} onClick={() => void handleCreateInvite()}>
           <QrCode aria-hidden="true" className="h-4 w-4" />
-          <span>Tạo mã mời 6 số / QR</span>
+          <span>Tạo mã mời</span>
         </TouchButton>
 
         {inviteCode ? (
@@ -102,7 +102,7 @@ export function InviteShareSheetContent({
       </div>
 
       <form onSubmit={(e) => void handleJoin(e)} className="pt-4 border-t border-border space-y-3">
-        <p className="text-sm font-bold text-ink">Hoặc nhập mã mời để tham gia nhà khác</p>
+        <p className="text-sm font-bold text-ink">Tham gia nhà khác</p>
         <div className="flex flex-wrap gap-2">
           <label htmlFor="sheet-join-invite" className="sr-only">Nhập mã mời 6 số</label>
           <input
