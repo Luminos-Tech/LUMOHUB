@@ -37,6 +37,7 @@ export default function BinhAnScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
+  const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [refreshing, setRefreshing] = useState(false);
   const [speakOpen, setSpeakOpen] = useState(false);
@@ -216,9 +217,11 @@ export default function BinhAnScreen() {
 
       <QuickSpeakModal
         visible={speakOpen}
+        householdId={activeHouseholdId ?? 0}
         hubId={overview?.hub?.id ?? null}
         voices={voices}
         quickVoices={overview?.quick_voices}
+        onVoicesChanged={refreshVoices}
         onClose={() => setSpeakOpen(false)}
       />
 

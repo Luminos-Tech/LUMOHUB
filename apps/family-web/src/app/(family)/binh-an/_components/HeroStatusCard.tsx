@@ -111,29 +111,32 @@ export function HeroStatusCard({
           : "bg-hero-subtext";
 
   return (
-    <section className={clsx("relative overflow-hidden p-5 sm:p-6 lumo-hero-dark", heroToneCls)}>
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroToneCls)}>
       <HeroWaveBg />
-      <div className="relative z-10 space-y-4">
+      <div className="relative z-10 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {overview.active_incident ? (
             <>
               <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-              <span className="text-xs font-semibold text-hero-subtext">{overview.household.name}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full lumo-hero-pill px-2.5 py-0.5 text-[11px] font-semibold text-hero-text">
+                <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", statusDotCls)} />
+                <span className="truncate max-w-[180px]">{overview.household.name}</span>
+              </span>
             </>
           ) : (
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-hero-subtext">
+            <span className="inline-flex items-center gap-1.5 rounded-full lumo-hero-pill px-2.5 py-0.5 text-[11px] font-semibold text-hero-text">
               <span aria-hidden="true" className={clsx("h-2 w-2 rounded-full shrink-0", statusDotCls)} />
-              <span>{overview.household.name}</span>
+              <span className="truncate max-w-[200px]">{overview.household.name}</span>
             </span>
           )}
         </div>
 
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-hero-text leading-snug text-balance">{headline}</h1>
-          <p className="text-sm text-hero-subtext leading-relaxed text-pretty">{subline}</p>
+        <div className="space-y-0.5">
+          <h1 className="text-lg sm:text-[21px] font-bold text-hero-text leading-snug text-balance">{headline}</h1>
+          <p className="text-xs sm:text-[13px] text-hero-subtext leading-snug text-pretty">{subline}</p>
         </div>
 
-        <div className="pt-4 border-t lumo-hero-divider space-y-3">
+        <div className="pt-2.5 border-t lumo-hero-divider space-y-2.5">
           <div className="grid grid-cols-3 gap-1 sm:gap-2">
             <TelemetryDial
               onDark

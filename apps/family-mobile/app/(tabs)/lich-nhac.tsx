@@ -1,11 +1,11 @@
-import { selectNextSchedule } from "@lumohub/family-shared";
+import { selectNextSchedule, type ScheduleRead } from "@lumohub/family-shared";
 import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { CalendarClock } from "lucide-react-native";
-import type { ScheduleRead } from "@lumohub/family-shared";
+import { CalendarClock, CalendarDays, List } from "lucide-react-native";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
@@ -14,7 +14,9 @@ import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
+import { getZoneClockMeta } from "@/features/lich-nhac/calendar-clock";
 import { NextScheduleHero } from "@/features/lich-nhac/NextScheduleHero";
+import { ScheduleDayGrid } from "@/features/lich-nhac/ScheduleDayGrid";
 import { ScheduleDayStrip } from "@/features/lich-nhac/ScheduleDayStrip";
 import { ScheduleFormModal } from "@/features/lich-nhac/ScheduleFormModal";
 import { ScheduleRowCard } from "@/features/lich-nhac/ScheduleRowCard";
@@ -32,9 +34,12 @@ export default function LichNhacScreen() {
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshSchedules = useFamilyStore((s) => s.refreshSchedules);
+  const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
+  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
+  const [quickDefaults, setQuickDefaults] = useState<{ timeOfDay: string; daysMask: number } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,6 +48,7 @@ export default function LichNhacScreen() {
   const nowMs = useNowTick();
   const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
   const nextSchedule = useMemo(() => selectNextSchedule(schedules, timezone, nowMs), [schedules, timezone, nowMs]);
+  const { todayBit, monthLabel } = useMemo(() => getZoneClockMeta(timezone, nowMs), [timezone, nowMs]);
 
   const handleToggle = async (item: ScheduleRead) => {
     setBusyId(item.id);
@@ -72,6 +78,13 @@ export default function LichNhacScreen() {
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
+  const activeDayBit = selectedBit ?? todayBit;
+
+  const openCreateModal = (defaults?: { timeOfDay: string; daysMask: number }) => {
+    setEditing(null);
+    setQuickDefaults(defaults ?? null);
+    setModalOpen(true);
+  };
 
   const sortedItems = (
     selectedBit === null
@@ -123,17 +136,80 @@ export default function LichNhacScreen() {
               enabledCount={enabledCount}
               totalCount={schedules.length}
               voiceTitle={nextSchedule?.voice_message_id ? voiceTitleById.get(nextSchedule.voice_message_id) ?? null : null}
-              onAdd={() => {
-                setEditing(null);
-                setModalOpen(true);
-              }}
+              onAdd={() => openCreateModal()}
             />
+
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <AppText variant="label">{monthLabel}</AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setSelectedBit(todayBit)}
+                  style={{
+                    minHeight: 30,
+                    borderRadius: LUMO_RADIUS.pill,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                    paddingHorizontal: 10,
+                    justifyContent: "center",
+                  }}
+                >
+                  <AppText variant="caption" color={colors.textSecondary}>Hôm nay</AppText>
+                </Pressable>
+              </View>
+
+              <View
+                style={{
+                  flexDirection: "row",
+                  borderRadius: LUMO_RADIUS.pill,
+                  backgroundColor: colors.bgMuted,
+                  padding: 3,
+                  gap: 2,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: viewMode === "calendar" }}
+                  onPress={() => setViewMode("calendar")}
+                  style={{
+                    minHeight: 30,
+                    borderRadius: LUMO_RADIUS.pill,
+                    backgroundColor: viewMode === "calendar" ? colors.surface : "transparent",
+                    paddingHorizontal: 10,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <CalendarDays size={13} color={viewMode === "calendar" ? colors.text : colors.textSecondary} />
+                  <AppText variant="caption" color={viewMode === "calendar" ? colors.text : colors.textSecondary}>Lịch</AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: viewMode === "list" }}
+                  onPress={() => setViewMode("list")}
+                  style={{
+                    minHeight: 30,
+                    borderRadius: LUMO_RADIUS.pill,
+                    backgroundColor: viewMode === "list" ? colors.surface : "transparent",
+                    paddingHorizontal: 10,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <List size={13} color={viewMode === "list" ? colors.text : colors.textSecondary} />
+                  <AppText variant="caption" color={viewMode === "list" ? colors.text : colors.textSecondary}>Danh sách</AppText>
+                </Pressable>
+              </View>
+            </View>
 
             <ScheduleDayStrip
               schedules={schedules}
               timezone={timezone}
-              selectedBit={selectedBit}
-              onSelectBit={setSelectedBit}
+              selectedBit={viewMode === "calendar" ? activeDayBit : selectedBit}
+              onSelectBit={(bit) => setSelectedBit(viewMode === "calendar" ? (bit ?? todayBit) : bit)}
             />
 
             {actionError ? (
@@ -142,16 +218,32 @@ export default function LichNhacScreen() {
               </SurfaceCard>
             ) : null}
 
-            {schedules.length === 0 ? (
+            {viewMode === "calendar" ? (
+              <View style={{ gap: 8 }}>
+                <ScheduleDayGrid
+                  schedules={schedules}
+                  timezone={timezone}
+                  activeDayBit={activeDayBit}
+                  nowMs={nowMs}
+                  voiceTitleById={voiceTitleById}
+                  onQuickAdd={(timeOfDay, bit) => openCreateModal({ timeOfDay, daysMask: bit })}
+                  onEdit={(target) => {
+                    setQuickDefaults(null);
+                    setEditing(target);
+                    setModalOpen(true);
+                  }}
+                />
+                <AppText variant="caption" color={colors.textMuted} style={{ textAlign: "center" }}>
+                  Chạm khung giờ trống để thêm nhanh hoặc chạm thẻ lịch để sửa.
+                </AppText>
+              </View>
+            ) : schedules.length === 0 ? (
               <EmptyStateCard
                 icon={<CalendarClock size={26} color={colors.accentInk} />}
                 title="Chưa có lịch nhắc"
                 description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
                 ctaLabel="Thêm"
-                onAction={() => {
-                  setEditing(null);
-                  setModalOpen(true);
-                }}
+                onAction={() => openCreateModal()}
               />
             ) : sortedItems.length === 0 ? (
               <EmptyStateCard
@@ -172,6 +264,7 @@ export default function LichNhacScreen() {
                     showDivider={idx > 0}
                     onToggle={(target) => void handleToggle(target)}
                     onEdit={(target) => {
+                      setQuickDefaults(null);
                       setEditing(target);
                       setModalOpen(true);
                     }}
@@ -190,8 +283,11 @@ export default function LichNhacScreen() {
           householdId={activeHouseholdId}
           voices={voices}
           editingSchedule={editing}
+          initialTime={quickDefaults?.timeOfDay}
+          initialDaysMask={quickDefaults?.daysMask}
           onClose={() => setModalOpen(false)}
           onSaved={refreshSchedules}
+          onVoicesChanged={refreshVoices}
           onDelete={handleDelete}
         />
       ) : null}

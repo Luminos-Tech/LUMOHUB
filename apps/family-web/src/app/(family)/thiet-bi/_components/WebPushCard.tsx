@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
 import { Bell, RefreshCw } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -121,28 +120,15 @@ export function WebPushCard() {
   const showBlockedHint = !loading && (!supported || !vapidEnabled || !vapidKey || permission === "denied");
   const isEnabled = Boolean(subscribedEndpoint);
 
-  const badge = !supported
-    ? { tone: "offline" as const, label: "Chưa hỗ trợ" }
-    : vapidEnabled === false || !vapidKey
-      ? { tone: "warn" as const, label: "Chưa sẵn sàng" }
-      : permission === "denied"
-        ? { tone: "danger" as const, label: "Đang bị chặn" }
-        : isEnabled
-          ? { tone: "safe" as const, label: "Đang bật" }
-          : { tone: "offline" as const, label: "Đang tắt" };
-
   return (
     <section className="lumo-group p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <Bell aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-ink">Thông báo khẩn cấp trên thiết bị này</p>
-              <StatusBadge tone={badge.tone} label={badge.label} />
-            </div>
+            <p className="text-sm font-bold text-ink">Thông báo trên thiết bị này</p>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Nhận cảnh báo khẩn cấp và điểm danh ngay cả khi đóng tab.
+              Nhận cảnh báo khẩn và điểm danh ngay cả khi đóng tab.
             </p>
           </div>
         </div>
@@ -151,12 +137,12 @@ export function WebPushCard() {
           type="button"
           role="switch"
           aria-checked={isEnabled}
-          aria-label="Bật tắt thông báo khẩn cấp trên thiết bị này"
+          aria-label="Bật tắt thông báo trên thiết bị này"
           disabled={!canSwitch || busy}
           onClick={() => void handleToggle()}
           className={clsx(
-            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50",
-            isEnabled ? "bg-accent" : "bg-bg-muted"
+            "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 disabled:opacity-50",
+            isEnabled ? "border-accent bg-accent" : "border-border-strong bg-offline-soft"
           )}
         >
           <span

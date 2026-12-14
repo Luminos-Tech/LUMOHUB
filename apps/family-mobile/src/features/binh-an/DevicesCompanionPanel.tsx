@@ -73,7 +73,7 @@ export function DevicesCompanionPanel({
 
       {hub ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 11 }}>
             <DeviceAvatarBadge
               source={hubImage}
               accessibilityLabel="LUMO Hub tại nhà ba mẹ"
@@ -82,9 +82,9 @@ export function DevicesCompanionPanel({
               dimmed={!hubOnline}
               size={64}
             />
-            <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-              <AppText variant="label">LUMO Hub</AppText>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 2 }}>
+              <AppText variant="label" numberOfLines={1}>LUMO Hub</AppText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
                 {hubOnline ? <Wifi size={13} color={colors.safeInk} /> : <WifiOff size={13} color={colors.textMuted} />}
                 <AppText
                   variant="caption"
@@ -96,38 +96,38 @@ export function DevicesCompanionPanel({
                   {hub.last_heartbeat_at ? ` · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}` : ""}
                 </AppText>
               </View>
-
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cài đặt LUMO Hub"
+                hitSlop={8}
+                onPress={onOpenHubSheet}
+                style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center" }}
+              >
+                <Settings size={18} color={colors.textSecondary} />
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Nói qua Hub"
                 onPress={onSpeakClick}
                 style={{
-                  alignSelf: "flex-start",
-                  minHeight: 34,
+                  minHeight: 30,
                   borderRadius: LUMO_RADIUS.pill,
                   backgroundColor: colors.warmPop,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: 6,
+                  gap: 5,
                 }}
               >
-                <MessageSquareHeart size={14} color={colors.warmPopInk} />
-                <AppText variant="caption" color={colors.warmPopInk} style={{ fontFamily: "BeVietnamPro_700Bold", fontSize: 12 }}>
+                <MessageSquareHeart size={13} color={colors.warmPopInk} />
+                <AppText variant="caption" color={colors.warmPopInk} style={{ fontFamily: "BeVietnamPro_700Bold", fontSize: 11.5 }}>
                   Nói qua Hub
                 </AppText>
               </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cài đặt LUMO Hub"
-              hitSlop={8}
-              onPress={onOpenHubSheet}
-              style={{ width: 38, height: 38, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-            >
-              <Settings size={18} color={colors.textSecondary} />
-            </Pressable>
           </View>
         </View>
       ) : (

@@ -13,7 +13,7 @@ import {
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface BandSheetContentProps {
@@ -29,9 +29,16 @@ const WEAR_MODES: { value: WearMode; label: string }[] = [
 ];
 
 type SwitchOpt<T> = { value: T; label: string; disabled?: boolean };
-function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; value: T; disabled?: boolean; label?: string; onSelect: (v: T) => void }) {
+function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; value: T; disabled?: boolean; label?: string; inset?: boolean; onSelect: (v: T) => void }) {
   return (
-    <div role="group" aria-label={p.label} className="bg-surface/80 p-1 rounded-full grid grid-cols-2 gap-1">
+    <div
+      role="group"
+      aria-label={p.label}
+      className={clsx(
+        "p-1 rounded-full grid grid-cols-2 gap-1",
+        p.inset ? "bg-surface border border-border" : "bg-bg-muted"
+      )}
+    >
       {p.options.map((opt) => {
         const active = p.value === opt.value;
         return (
@@ -41,7 +48,7 @@ function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; val
             disabled={p.disabled || opt.disabled}
             onClick={() => !active && p.onSelect(opt.value)}
             className={clsx(
-              "lumo-pressable min-h-[36px] rounded-full text-xs sm:text-sm font-semibold transition disabled:opacity-45",
+              "lumo-pressable min-h-[34px] rounded-full text-xs sm:text-sm font-semibold transition disabled:opacity-45",
               active ? "bg-accent text-on-accent shadow-sm" : "text-ink-secondary hover:text-ink"
             )}
           >
@@ -139,45 +146,44 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
 
       {bands.length > 0 ? (
-        <div className="lumo-hairline-divide">
+        <div className="space-y-3">
           {bands.map((b) => (
-            <div key={b.id} className="py-3 first:pt-1 space-y-3">
+            <div key={b.id} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Image
+                <div className="flex items-center gap-3 min-w-0">
+                  <DeviceAvatarBadge
                     src={b.wear_mode === "chest_pendant" ? "/images/products/band-pendant.webp" : "/images/products/band-wrist.webp"}
                     alt={`LUMO Band của ${b.elder_name}`}
-                    width={44}
-                    height={44}
-                    className="h-11 w-11 rounded-[14px] bg-bg-muted/70 object-cover shrink-0"
+                    status={b.is_ble_connected ? "online" : "offline"}
+                    dimmed={!b.is_ble_connected}
+                    size={46}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-bold text-ink truncate">{b.elder_name || "Chưa gán"}</span>
-                      <span className="inline-flex items-center rounded-full bg-bg-muted/80 px-2 py-0.5 text-[11px] font-semibold text-ink-secondary shrink-0">Band {b.slot_index}</span>
+                      <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-secondary shrink-0">
+                        Band {b.slot_index}
+                      </span>
                     </div>
                     <p className="text-xs font-medium text-ink-secondary tabular-nums flex items-center gap-1 mt-0.5">
                       <Battery aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted shrink-0" />
-                      <span>Pin {b.battery_pct ?? "--"}%</span>
+                      <span>Pin {b.battery_pct ?? "--"}% · {b.is_ble_connected ? "Đang kết nối" : "Chưa kết nối"}</span>
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Kết nối" : "Ngoại tuyến"} />
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label={`Gỡ Band ${b.slot_index}`}
-                    onClick={() => setConfirmRemoveId(confirmRemoveId === b.id ? null : b.id)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full text-danger-ink hover:bg-danger-soft/70 shrink-0 disabled:opacity-45"
-                  >
-                    <Trash2 aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`Gỡ Band ${b.slot_index}`}
+                  onClick={() => setConfirmRemoveId(confirmRemoveId === b.id ? null : b.id)}
+                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full text-danger-ink hover:bg-danger-soft/70 shrink-0 disabled:opacity-45"
+                >
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                </button>
               </div>
 
               {confirmRemoveId === b.id ? (
-                <div className="bg-danger-soft/70 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2">
+                <div className="bg-danger-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                   <span className="text-xs sm:text-sm font-semibold text-danger-ink">Gỡ Band {b.slot_index}?</span>
                   <div className="flex items-center gap-1.5">
                     <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmRemoveId(null)}>Hủy</TouchButton>
@@ -186,11 +192,18 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                 </div>
               ) : null}
 
-              <PillSwitch label={`Kiểu đeo Band ${b.slot_index}`} options={WEAR_MODES} value={b.wear_mode} disabled={busy} onSelect={(wm) => void handlePatchBand(b.id, { wear_mode: wm })} />
+              <PillSwitch
+                inset
+                label={`Kiểu đeo Band ${b.slot_index}`}
+                options={WEAR_MODES}
+                value={b.wear_mode}
+                disabled={busy}
+                onSelect={(wm) => void handlePatchBand(b.id, { wear_mode: wm })}
+              />
 
               {elders.length > 0 && elders.length <= 4 ? (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold text-ink-muted mr-0.5">Gán cho:</span>
+                  <span className="text-xs font-semibold text-ink-muted mr-0.5">Người đeo:</span>
                   {elders.map((el) => {
                     const active = b.elder_profile_id === el.id;
                     const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
@@ -201,11 +214,11 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                         disabled={busy || takenByOther}
                         onClick={() => void handlePatchBand(b.id, { elder_profile_id: active ? null : el.id })}
                         className={clsx(
-                          "lumo-pressable min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45",
-                          active ? "bg-accent-soft text-accent-ink" : "bg-bg-muted/70 text-ink-secondary hover:text-ink"
+                          "lumo-pressable min-h-[32px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45",
+                          active ? "bg-accent-soft text-accent-ink" : "bg-surface border border-border text-ink-secondary hover:text-ink"
                         )}
                       >
-                        {active ? <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : null}
+                        {active ? <Check aria-hidden="true" className="h-3 w-3 shrink-0" /> : null}
                         <span>{el.display_name}</span>
                       </button>
                     );
@@ -217,7 +230,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                   value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
                   disabled={busy}
                   onChange={(e) => void handlePatchBand(b.id, { elder_profile_id: e.target.value ? Number(e.target.value) : null })}
-                  className="w-full min-h-[42px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
+                  className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
                 >
                   <option value="">Chưa gán ba/mẹ (Bỏ gán)</option>
                   {elders.map((el) => (
@@ -266,7 +279,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
               value={macInput}
               onChange={(e) => setMacInput(e.target.value)}
               placeholder="Mã trên Band"
-              className="w-full min-h-[44px] rounded-btn border border-border bg-surface px-3.5 text-sm text-ink"
+              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3.5 text-sm text-ink"
             />
             <TouchButton type="submit" fullWidth loading={busy}>{`Ghép Band ${slotIndex}`}</TouchButton>
           </form>
@@ -274,7 +287,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       ) : null}
 
       {feedback ? (
-        <p role="status" className={clsx("rounded-subcard px-3.5 py-2.5 text-sm font-semibold", feedback.type === "ok" ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink")}>
+        <p role="status" className={clsx("rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold", feedback.type === "ok" ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink")}>
           {feedback.msg}
         </p>
       ) : null}

@@ -9,6 +9,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatDaysMaskVi } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface NextScheduleHeroProps {
   nextSchedule: ScheduleRead | null;
@@ -44,9 +45,10 @@ export function NextScheduleHero({
   onAdd,
 }: NextScheduleHeroProps) {
   const { colors } = useLumoTheme();
+  const heroTone = useHubHeroTone();
 
   return (
-    <SurfaceCard heroDark style={{ padding: 16 }}>
+    <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>
       <HeroWaveBg />
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

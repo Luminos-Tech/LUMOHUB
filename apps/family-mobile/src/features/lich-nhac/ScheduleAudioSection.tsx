@@ -1,12 +1,17 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Mic, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type ScheduleType, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { useLumoTheme } from "@/context/ThemeContext";
+import {
+  type MobileScheduleVoiceDraft,
+  ScheduleVoiceRecorder,
+} from "@/features/lich-nhac/ScheduleVoiceRecorder";
 
 interface ScheduleAudioSectionProps {
+  scheduleType: ScheduleType;
   audioSource: "tts" | "voice";
   setAudioSource: (source: "tts" | "voice") => void;
   ttsText: string;
@@ -14,9 +19,13 @@ interface ScheduleAudioSectionProps {
   voices: VoiceRead[];
   voiceMessageId: number | null;
   setVoiceMessageId: (id: number) => void;
+  voiceDraft: MobileScheduleVoiceDraft | null;
+  setVoiceDraft: (draft: MobileScheduleVoiceDraft | null) => void;
+  onRecorderError: (msg: string) => void;
 }
 
 export function ScheduleAudioSection({
+  scheduleType,
   audioSource,
   setAudioSource,
   ttsText,
@@ -24,6 +33,9 @@ export function ScheduleAudioSection({
   voices,
   voiceMessageId,
   setVoiceMessageId,
+  voiceDraft,
+  setVoiceDraft,
+  onRecorderError,
 }: ScheduleAudioSectionProps) {
   const { colors } = useLumoTheme();
 
@@ -65,7 +77,6 @@ export function ScheduleAudioSection({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            disabled={voices.length === 0}
             onPress={() => {
               setAudioSource("voice");
               if (voiceMessageId === null && voices[0]) setVoiceMessageId(voices[0].id);
@@ -76,11 +87,10 @@ export function ScheduleAudioSection({
               paddingHorizontal: 12,
               justifyContent: "center",
               backgroundColor: audioSource === "voice" ? colors.surface : "transparent",
-              opacity: voices.length === 0 ? 0.45 : 1,
             }}
           >
             <AppText variant="caption" color={audioSource === "voice" ? colors.text : colors.textSecondary}>
-              Bản thu
+              Ghi âm
             </AppText>
           </Pressable>
         </View>
@@ -95,29 +105,15 @@ export function ScheduleAudioSection({
             placeholder="Nội dung LUMO sẽ đọc..."
           />
         ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {voices.map((v) => {
-              const selected = voiceMessageId === v.id;
-              return (
-                <Pressable
-                  key={v.id}
-                  accessibilityRole="button"
-                  onPress={() => setVoiceMessageId(v.id)}
-                  style={{
-                    minHeight: 34,
-                    borderRadius: LUMO_RADIUS.pill,
-                    backgroundColor: selected ? colors.accentSoft : colors.bgMuted,
-                    paddingHorizontal: 12,
-                    justifyContent: "center",
-                  }}
-                >
-                  <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
-                    {v.title}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ScheduleVoiceRecorder
+            scheduleType={scheduleType}
+            voices={voices}
+            voiceMessageId={voiceMessageId}
+            draft={voiceDraft}
+            onSelectVoiceId={setVoiceMessageId}
+            onChangeDraft={setVoiceDraft}
+            onRecorderError={onRecorderError}
+          />
         )}
       </View>
     </View>

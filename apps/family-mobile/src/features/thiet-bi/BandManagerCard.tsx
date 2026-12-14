@@ -7,7 +7,7 @@ import {
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -146,41 +146,42 @@ export function BandManagerCard({
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
           <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
-          {bands.map((b, idx) => (
+          {bands.map((b) => (
             <View
               key={b.id}
               style={{
+                borderRadius: 16,
+                backgroundColor: colors.surfaceElevated,
+                padding: 12,
                 gap: 10,
-                borderTopWidth: idx > 0 ? 1 : 0,
-                borderTopColor: colors.border,
-                paddingTop: idx > 0 ? 12 : 0,
               }}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image
+                <DeviceAvatarBadge
                   source={b.wear_mode === "chest_pendant" ? require("../../../assets/images/band-pendant.webp") : require("../../../assets/images/band-wrist.webp")}
                   accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay"}
-                  style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: colors.bgMuted }}
+                  status={b.is_ble_connected ? "online" : "offline"}
+                  dimmed={!b.is_ble_connected}
+                  size={44}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <AppText variant="label" numberOfLines={1}>{b.elder_name || "Chưa gán"}</AppText>
                   <AppText variant="caption" color={colors.textSecondary}>
-                    {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}%`}
+                    {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}% · ${b.is_ble_connected ? "Kết nối" : "Chưa kết nối"}`}
                   </AppText>
                 </View>
-                <StatusBadge tone={b.is_ble_connected ? "safe" : "offline"} label={b.is_ble_connected ? "Kết nối" : "Ngoại tuyến"} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Gỡ Band ${b.slot_index}`}
                   disabled={busy}
                   onPress={() => Alert.alert("Gỡ Band?", `Gỡ Band ${b.slot_index} khỏi Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
-                  style={{ minWidth: 40, minHeight: 40, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
+                  style={{ minWidth: 38, minHeight: 38, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
                 >
                   <Trash2 size={17} color={colors.dangerInk} />
                 </Pressable>
               </View>
 
-              <View style={{ flexDirection: "row", backgroundColor: colors.bgMuted, borderRadius: LUMO_RADIUS.pill, padding: 3, gap: 4 }}>
+              <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: LUMO_RADIUS.pill, padding: 3, gap: 4 }}>
                 {(["wrist_band", "chest_pendant"] as const).map((wm) => {
                   const selected = b.wear_mode === wm;
                   return (
@@ -189,7 +190,7 @@ export function BandManagerCard({
                       accessibilityRole="button"
                       disabled={busy}
                       onPress={() => !selected && void handlePatchBand(b.id, { wear_mode: wm })}
-                      style={{ flex: 1, minHeight: 38, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}
+                      style={{ flex: 1, minHeight: 36, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}
                     >
                       <AppText variant="caption" color={selected ? colors.onAccent : colors.textSecondary}>
                         {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
@@ -201,7 +202,7 @@ export function BandManagerCard({
 
               {elders.length > 0 ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                  <AppText variant="caption" color={colors.textMuted}>Gán cho:</AppText>
+                  <AppText variant="caption" color={colors.textMuted}>Người đeo:</AppText>
                   {elders.map((el) => {
                     const assigned = b.elder_profile_id === el.id;
                     const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
@@ -212,9 +213,11 @@ export function BandManagerCard({
                         disabled={busy || takenByOther}
                         onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })}
                         style={{
-                          flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36,
+                          flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34,
                           borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 11,
-                          backgroundColor: assigned ? colors.accentSoft : colors.bgMuted,
+                          borderWidth: assigned ? 0 : 1,
+                          borderColor: colors.border,
+                          backgroundColor: assigned ? colors.accentSoft : colors.surface,
                           opacity: takenByOther ? 0.45 : 1,
                         }}
                       >

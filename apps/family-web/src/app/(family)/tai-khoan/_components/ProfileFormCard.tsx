@@ -48,9 +48,9 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
 
   const formNode = (
     <form onSubmit={(e) => void handleSave(e)} className={embedded ? "space-y-3" : "space-y-3 pt-2 border-t border-border"}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-2xl bg-bg-muted/55 p-3.5 grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="profile-fullname" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+          <label htmlFor="profile-fullname" className="block text-xs font-semibold text-ink-secondary mb-1">
             Họ và tên
           </label>
           <input
@@ -60,11 +60,11 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
             maxLength={120}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
           />
         </div>
         <div>
-          <label htmlFor="profile-phone" className="block text-xs sm:text-sm font-semibold text-ink mb-1">
+          <label htmlFor="profile-phone" className="block text-xs font-semibold text-ink-secondary mb-1">
             Số điện thoại
           </label>
           <input
@@ -74,13 +74,13 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="VD: 0901234567"
-            className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
+            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
           />
         </div>
       </div>
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

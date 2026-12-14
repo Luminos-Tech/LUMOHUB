@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { HeartHandshake, Mic, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { LoginRequestSchema, RegisterRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -98,41 +98,18 @@ export default function DangNhapPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
-          <section className="lg:col-span-6 lumo-card lumo-hero-ambient overflow-hidden p-5 sm:p-6 space-y-4">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent-ink">
-                Không camera · Giọng nói tiếng Việt
-              </span>
-              <h1 className="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">
-                An tâm về nhà ba mẹ
-              </h1>
-            </div>
-
-            <div className="overflow-hidden rounded-subcard bg-surface-elevated">
+          <section className="lg:col-span-6">
+            <div className="overflow-hidden rounded-card border border-border bg-surface shadow-lumo-card">
               <Image
-                src="/images/products/hub-on-shelf.webp"
-                alt="Thiết bị LUMO Hub đặt trên kệ gỗ gia đình, không camera và không màn hình"
-                width={640}
-                height={320}
-                className="h-40 sm:h-48 w-full object-cover"
+                src="/images/products/set-flatlay.webp"
+                alt="Bộ thiết bị LUMO Hub và LUMO Band đặt cạnh nhau"
+                width={1800}
+                height={1200}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="block w-full h-auto"
                 priority
               />
             </div>
-
-            <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-secondary">
-              <li className="inline-flex items-center gap-1.5">
-                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-safe-ink shrink-0" />
-                <span className="font-semibold text-ink">Không dùng camera</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <HeartHandshake aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
-                <span className="font-semibold text-ink">Điểm danh 1 chạm</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Mic aria-hidden="true" className="h-4 w-4 text-warn-ink shrink-0" />
-                <span className="font-semibold text-ink">Gửi giọng nói về Hub</span>
-              </li>
-            </ul>
           </section>
 
           <section className="lg:col-span-6 lumo-card w-full p-5 sm:p-7 space-y-5">

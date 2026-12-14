@@ -63,8 +63,8 @@ export function InviteShareSheetContent({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-3">
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
         <div>
           <h3 className="text-sm font-bold text-ink">Mã mời gia đình</h3>
           <p className="text-xs text-ink-secondary">Hiệu lực 15 phút.</p>
@@ -76,7 +76,7 @@ export function InviteShareSheetContent({
         </TouchButton>
 
         {inviteCode ? (
-          <div className="lumo-subcard p-4 flex flex-wrap items-center gap-4">
+          <div className="rounded-xl bg-surface border border-border p-3.5 flex flex-wrap items-center gap-4">
             {inviteQr ? (
               <Image
                 alt="Mã QR mời gia đình"
@@ -84,13 +84,14 @@ export function InviteShareSheetContent({
                 width={148}
                 height={148}
                 unoptimized
-                className="rounded-btn bg-surface p-2 border border-border"
+                className="rounded-xl bg-surface p-1.5 border border-border"
               />
             ) : null}
             <div className="space-y-2">
               <p className="text-2xl font-bold text-accent-ink tracking-widest tabular-nums">{inviteCode}</p>
               <TouchButton
                 variant="secondary"
+                size="sm"
                 onClick={() => void navigator.clipboard?.writeText(inviteCode)}
               >
                 <Copy aria-hidden="true" className="h-4 w-4" />
@@ -101,7 +102,7 @@ export function InviteShareSheetContent({
         ) : null}
       </div>
 
-      <form onSubmit={(e) => void handleJoin(e)} className="pt-4 border-t border-border space-y-3">
+      <form onSubmit={(e) => void handleJoin(e)} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-2.5">
         <p className="text-sm font-bold text-ink">Tham gia nhà khác</p>
         <div className="flex flex-wrap gap-2">
           <label htmlFor="sheet-join-invite" className="sr-only">Nhập mã mời 6 số</label>
@@ -113,7 +114,7 @@ export function InviteShareSheetContent({
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, ""))}
             placeholder="Mã 6 chữ số (VD: 123456)"
-            className="flex-1 min-w-[180px] min-h-[44px] rounded-subcard border border-border bg-surface px-3.5 text-base tabular-nums text-ink"
+            className="flex-1 min-w-[160px] min-h-[42px] rounded-xl border border-border bg-surface px-3.5 text-sm tabular-nums text-ink"
           />
           <TouchButton type="submit" variant="secondary" disabled={busy}>
             <UserPlus aria-hidden="true" className="h-4 w-4" />
@@ -123,7 +124,7 @@ export function InviteShareSheetContent({
       </form>
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

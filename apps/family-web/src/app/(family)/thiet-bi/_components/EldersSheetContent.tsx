@@ -116,7 +116,7 @@ export function EldersSheetContent({
   return (
     <div className="space-y-4">
       {elders.length > 0 ? (
-        <ul className="divide-y divide-border rounded-subcard border border-border bg-surface-elevated px-3.5">
+        <ul className="divide-y divide-border rounded-2xl bg-bg-muted/55 px-3.5">
           {elders.map((el) => (
             <li key={el.id} className="py-3 space-y-2.5 text-sm">
               {editingId === el.id ? (
@@ -127,7 +127,7 @@ export function EldersSheetContent({
                       aria-label="Sửa tên ba mẹ"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full min-h-[40px] rounded-btn border border-border bg-surface px-3 text-sm text-ink"
+                      className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
                     />
                     <input
                       type="tel"
@@ -135,14 +135,14 @@ export function EldersSheetContent({
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="SĐT (090...)"
-                      className="w-full min-h-[40px] rounded-btn border border-border bg-surface px-3 text-sm tabular-nums text-ink"
+                      className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </div>
                   <select
                     aria-label="Mức độ vận động"
                     value={editMobility}
                     onChange={(e) => setEditMobility(e.target.value as MobilityGroup)}
-                    className="w-full min-h-[40px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
+                    className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
                   >
                     {MOBILITY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -199,12 +199,12 @@ export function EldersSheetContent({
           ))}
         </ul>
       ) : (
-        <p className="lumo-subcard p-3.5 text-sm text-ink-secondary">
+        <p className="rounded-2xl bg-bg-muted/55 p-3.5 text-sm text-ink-secondary">
           Chưa có hồ sơ ba mẹ nào trong ngôi nhà này.
         </p>
       )}
 
-      <form onSubmit={(e) => void handleAddElder(e)} className="space-y-3 pt-2 border-t border-border">
+      <form onSubmit={(e) => void handleAddElder(e)} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
         <p className="text-sm font-bold text-ink">Thêm Ba / Mẹ</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <div>
@@ -216,7 +216,7 @@ export function EldersSheetContent({
               value={elderName}
               onChange={(e) => setElderName(e.target.value)}
               placeholder="Tên gọi (VD: Ba, Mẹ)"
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm text-ink"
+              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
             />
           </div>
           <div>
@@ -227,7 +227,7 @@ export function EldersSheetContent({
               value={elderPhone}
               onChange={(e) => setElderPhone(e.target.value)}
               placeholder="SĐT (VD: 0901234567)"
-              className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-base sm:text-sm tabular-nums text-ink"
+              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
             />
           </div>
         </div>
@@ -239,7 +239,7 @@ export function EldersSheetContent({
             id="sheet-elder-mobility"
             value={mobility}
             onChange={(e) => setMobility(e.target.value as MobilityGroup)}
-            className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
+            className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
           >
             {MOBILITY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -253,7 +253,7 @@ export function EldersSheetContent({
       </form>
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
+        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

@@ -5,6 +5,11 @@ import clsx from "clsx";
 import { Mic, Tag, Volume2 } from "lucide-react";
 import type { ScheduleType, VoiceRead } from "@lumohub/family-shared";
 
+import {
+  ScheduleVoicePicker,
+  type ScheduleVoiceDraft,
+} from "@/app/(family)/lich-nhac/_components/ScheduleVoicePicker";
+
 export const SCHEDULE_TYPE_OPTIONS: readonly {
   value: ScheduleType;
   label: string;
@@ -26,7 +31,10 @@ interface ScheduleCategoryAudioFieldsProps {
   onChangeAudioSource: (source: "tts" | "voice") => void;
   voices: VoiceRead[];
   voiceId: number | "";
+  voiceDraft: ScheduleVoiceDraft | null;
   onChangeVoiceId: (id: number) => void;
+  onChangeVoiceDraft: (draft: ScheduleVoiceDraft | null) => void;
+  onRecorderError: (msg: string) => void;
   ttsText: string;
   onChangeTtsText: (text: string) => void;
 }
@@ -39,7 +47,10 @@ export function ScheduleCategoryAudioFields({
   onChangeAudioSource,
   voices,
   voiceId,
+  voiceDraft,
   onChangeVoiceId,
+  onChangeVoiceDraft,
+  onRecorderError,
   ttsText,
   onChangeTtsText,
 }: ScheduleCategoryAudioFieldsProps) {
@@ -89,14 +100,13 @@ export function ScheduleCategoryAudioFields({
             </button>
             <button
               type="button"
-              disabled={voices.length === 0}
               onClick={() => onChangeAudioSource("voice")}
               className={clsx(
-                "min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors disabled:opacity-45",
+                "min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors",
                 audioSource === "voice" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary"
               )}
             >
-              Bản thu
+              Ghi âm
             </button>
           </div>
 
@@ -109,20 +119,18 @@ export function ScheduleCategoryAudioFields({
               maxLength={300}
               value={ttsText}
               onChange={(e) => onChangeTtsText(e.target.value)}
-              className="w-full rounded-subcard border border-border bg-surface px-3 py-2 text-sm text-ink"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink"
             />
           ) : (
-            <select
-              id="sch-voice"
-              aria-label="Chọn bản thu"
-              value={voiceId}
-              onChange={(e) => onChangeVoiceId(Number(e.target.value))}
-              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
-            >
-              {voices.map((v) => (
-                <option key={v.id} value={v.id}>{v.title}</option>
-              ))}
-            </select>
+            <ScheduleVoicePicker
+              scheduleType={scheduleType}
+              voices={voices}
+              voiceId={voiceId}
+              draft={voiceDraft}
+              onChangeVoiceId={onChangeVoiceId}
+              onChangeDraft={onChangeVoiceDraft}
+              onRecorderError={onRecorderError}
+            />
           )}
         </div>
       </div>

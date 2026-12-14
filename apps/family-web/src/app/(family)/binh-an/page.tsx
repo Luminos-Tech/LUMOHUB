@@ -32,6 +32,7 @@ export default function BinhAnPage() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
+  const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<DeviceSheetType>(null);
@@ -187,8 +188,11 @@ export default function BinhAnPage() {
 
       <QuickSpeakSheet
         open={speakOpen}
+        householdId={householdId}
         hubId={overview.hub?.id ?? null}
+        voices={voices}
         quickVoices={overview.quick_voices}
+        onVoicesChanged={refreshVoices}
         onClose={() => setSpeakOpen(false)}
       />
 

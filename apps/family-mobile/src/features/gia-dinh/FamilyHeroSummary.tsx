@@ -7,6 +7,7 @@ import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatTimeHHMM } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface FamilyHeroSummaryProps {
   householdName: string;
@@ -24,6 +25,7 @@ export function FamilyHeroSummary({
   timezone,
 }: FamilyHeroSummaryProps) {
   const { colors } = useLumoTheme();
+  const heroTone = useHubHeroTone();
 
   const stats = [
     { label: "Ba Mẹ", value: `${eldersCount}` },
@@ -32,7 +34,7 @@ export function FamilyHeroSummary({
   ];
 
   return (
-    <SurfaceCard heroDark style={{ padding: 16 }}>
+    <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>
       <HeroWaveBg />
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

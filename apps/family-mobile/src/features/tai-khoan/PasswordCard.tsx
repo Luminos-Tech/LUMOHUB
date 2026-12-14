@@ -84,7 +84,18 @@ export function PasswordCard({ embedded = false }: { embedded?: boolean }) {
         onChangeText={setConfirmPassword}
       />
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <View
+        style={{
+          borderRadius: 16,
+          backgroundColor: colors.surfaceElevated,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
         <AppText variant="secondary" style={{ flex: 1 }}>
           Đăng xuất thiết bị khác
         </AppText>

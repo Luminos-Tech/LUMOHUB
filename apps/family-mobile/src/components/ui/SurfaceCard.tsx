@@ -30,7 +30,12 @@ export function SurfaceCard({
 
   const toneStyle = heroDark
     ? {
-        bg: ambientTone === "offline" ? colors.heroOfflineSurface : colors.heroSurface,
+        bg:
+          ambientTone === "offline"
+            ? colors.heroOfflineSurface
+            : ambientTone === "danger"
+              ? colors.heroDangerSurface
+              : colors.heroSurface,
         border: isDark ? colors.borderStrong : "transparent",
         width: isDark ? 1 : 0,
         flat: false,
@@ -68,7 +73,7 @@ export function SurfaceCard({
           borderRadius: heroDark ? LUMO_RADIUS.hero : isNestedTransparent ? 0 : isGroupDefault ? 22 : LUMO_RADIUS.subcard,
           padding: isNestedTransparent ? 0 : heroDark || isGroupDefault ? 16 : 12,
           overflow: isNestedTransparent ? "visible" : "hidden",
-          shadowColor: heroDark ? colors.heroSurface : colors.text,
+          shadowColor: heroDark ? toneStyle.bg : colors.text,
           shadowOffset: { width: 0, height: heroDark ? 10 : isGroupDefault ? 4 : 0 },
           shadowOpacity: toneStyle.flat ? 0 : heroDark ? (isDark ? 0.45 : 0.24) : isGroupDefault ? (isDark ? 0 : 0.05) : 0,
           shadowRadius: heroDark ? 22 : isGroupDefault ? 14 : 0,

@@ -15,6 +15,7 @@ import { PasswordCard } from "@/features/tai-khoan/PasswordCard";
 import { ProfileCard } from "@/features/tai-khoan/ProfileCard";
 import { SessionsCard } from "@/features/tai-khoan/SessionsCard";
 import { SettingsMenuGroup } from "@/features/thiet-bi/SettingsMenuGroup";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { useFamilyStore } from "@/store/family-store";
 import { useMobileSessionStore } from "@/store/mobile-session-store";
 
@@ -48,6 +49,7 @@ export default function TaiKhoanScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const authStatus = useMobileSessionStore((s) => s.authStatus);
   const signOut = useMobileSessionStore((s) => s.signOut);
+  const heroTone = useHubHeroTone();
 
   const [activeSheet, setActiveSheet] = useState<AccountSheet>(null);
   const [sessionCount, setSessionCount] = useState<number | null>(null);
@@ -85,7 +87,7 @@ export default function TaiKhoanScreen() {
           <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
         ) : (
           <>
-            <SurfaceCard heroDark style={{ padding: 16 }}>
+            <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>
               <HeroWaveBg />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View

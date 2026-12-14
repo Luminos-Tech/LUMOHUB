@@ -76,90 +76,138 @@ export function QuietHoursSheetContent({
   };
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 12 }}>
       <View
         style={{
+          borderRadius: 16,
+          backgroundColor: colors.surfaceElevated,
+          padding: 12,
+          gap: 10,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <AppText variant="label">Giờ yên tĩnh</AppText>
+            <AppText variant="caption" color={colors.textSecondary}>
+              Tắt nhắc thường ban đêm, giữ cảnh báo khẩn.
+            </AppText>
+          </View>
+          <Switch
+            value={quietEnabled}
+            onValueChange={setQuietEnabled}
+            trackColor={{ false: colors.borderStrong, true: colors.accent }}
+            thumbColor={colors.onAccent}
+          />
+        </View>
+
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 10,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            opacity: quietEnabled ? 1 : 0.45,
+          }}
+        >
+          <AppTextInput
+            flex={1}
+            label="Bắt đầu"
+            numeric
+            editable={quietEnabled}
+            value={quietStart}
+            onChangeText={setQuietStart}
+            maxLength={5}
+            placeholder="21:30"
+            style={{ borderRadius: 12 }}
+          />
+          <AppTextInput
+            flex={1}
+            label="Kết thúc"
+            numeric
+            editable={quietEnabled}
+            value={quietEnd}
+            onChangeText={setQuietEnd}
+            maxLength={5}
+            placeholder="06:00"
+            style={{ borderRadius: 12 }}
+          />
+        </View>
+      </View>
+
+      <View
+        style={{
+          borderRadius: 16,
+          backgroundColor: colors.surfaceElevated,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
-          borderRadius: LUMO_RADIUS.subcard,
-          borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.surfaceElevated,
-          padding: 12,
         }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <AppText variant="label">Giờ yên tĩnh</AppText>
+          <AppText variant="label">Ngưỡng im lặng</AppText>
           <AppText variant="caption" color={colors.textSecondary}>
-            Tắt nhắc thường ban đêm, giữ cảnh báo khẩn.
+            Báo khi không tương tác (4 - 24 giờ)
           </AppText>
         </View>
-        <Switch
-          value={quietEnabled}
-          onValueChange={setQuietEnabled}
-          trackColor={{ false: colors.borderStrong, true: colors.accent }}
-          thumbColor={colors.onAccent}
-        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          <AppTextInput
+            numeric
+            value={silenceHours}
+            onChangeText={(t) => setSilenceHours(t.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder="12"
+            style={{ width: 58, minHeight: 38, textAlign: "center", borderRadius: 12 }}
+          />
+          <AppText variant="caption" color={colors.textSecondary}>giờ</AppText>
+        </View>
       </View>
 
-      <View style={{ flexDirection: "row", gap: 10 }}>
+      <View
+        style={{
+          borderRadius: 16,
+          backgroundColor: colors.surfaceElevated,
+          padding: 12,
+          gap: 10,
+        }}
+      >
         <AppTextInput
-          flex={1}
-          label="Từ giờ"
-          numeric
-          value={quietStart}
-          onChangeText={setQuietStart}
-          maxLength={5}
-          placeholder="21:30"
+          label="Địa chỉ nhà"
+          value={address}
+          onChangeText={setAddress}
+          maxLength={255}
+          placeholder="Số nhà, đường, phường/xã..."
+          style={{ borderRadius: 12 }}
         />
-        <AppTextInput
-          flex={1}
-          label="Đến giờ"
-          numeric
-          value={quietEnd}
-          onChangeText={setQuietEnd}
-          maxLength={5}
-          placeholder="06:00"
-        />
+
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <AppTextInput
+            flex={1}
+            label="Hàng xóm tin cậy"
+            value={neighborName}
+            onChangeText={setNeighborName}
+            maxLength={150}
+            placeholder="VD: Cô Lan"
+            style={{ borderRadius: 12 }}
+          />
+
+          <AppTextInput
+            flex={1}
+            label="SĐT hàng xóm"
+            numeric
+            value={neighborPhone}
+            onChangeText={setNeighborPhone}
+            keyboardType="phone-pad"
+            maxLength={20}
+            placeholder="090..."
+            style={{ borderRadius: 12 }}
+          />
+        </View>
       </View>
-
-      <AppTextInput
-        label="Ngưỡng im lặng (giờ)"
-        numeric
-        value={silenceHours}
-        onChangeText={(t) => setSilenceHours(t.replace(/\D/g, ""))}
-        keyboardType="number-pad"
-        maxLength={2}
-        placeholder="12"
-      />
-
-      <AppTextInput
-        label="Địa chỉ nhà"
-        value={address}
-        onChangeText={setAddress}
-        maxLength={255}
-        placeholder="Số nhà, đường, phường/xã..."
-      />
-
-      <AppTextInput
-        label="Hàng xóm tin cậy"
-        value={neighborName}
-        onChangeText={setNeighborName}
-        maxLength={150}
-        placeholder="VD: Cô Lan"
-      />
-
-      <AppTextInput
-        label="SĐT hàng xóm"
-        numeric
-        value={neighborPhone}
-        onChangeText={setNeighborPhone}
-        keyboardType="phone-pad"
-        maxLength={20}
-        placeholder="VD: 0901234567"
-      />
 
       {feedback ? (
         <View

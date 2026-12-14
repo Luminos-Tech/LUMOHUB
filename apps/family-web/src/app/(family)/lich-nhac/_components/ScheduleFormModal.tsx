@@ -12,18 +12,23 @@ import {
   type VoiceRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { convertBlobToPcmWav } from "@/lib/audio-wav";
 import { formatDaysMaskVi } from "@/lib/format";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { ScheduleCategoryAudioFields } from "@/app/(family)/lich-nhac/_components/ScheduleCategoryAudioFields";
+import type { ScheduleVoiceDraft } from "@/app/(family)/lich-nhac/_components/ScheduleVoicePicker";
 
 interface ScheduleFormModalProps {
   open: boolean;
   householdId: number;
   voices: VoiceRead[];
   editingSchedule?: ScheduleRead | null;
+  initialTime?: string;
+  initialDaysMask?: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onVoicesChanged: () => Promise<void>;
 }
 
 export function ScheduleFormModal({
@@ -31,8 +36,11 @@ export function ScheduleFormModal({
   householdId,
   voices,
   editingSchedule = null,
+  initialTime,
+  initialDaysMask,
   onClose,
   onSaved,
+  onVoicesChanged,
 }: ScheduleFormModalProps) {
   const [scheduleType, setScheduleType] = useState<ScheduleType>("medicine");
   const [title, setTitle] = useState("Nhắc ba mẹ uống thuốc");
@@ -41,15 +49,20 @@ export function ScheduleFormModal({
   const [daysMask, setDaysMask] = useState(127);
   const [audioSource, setAudioSource] = useState<"tts" | "voice">("tts");
   const [voiceId, setVoiceId] = useState<number | "">("");
+  const [voiceDraft, setVoiceDraft] = useState<ScheduleVoiceDraft | null>(null);
   const [ttsText, setTtsText] = useState("Ba mẹ nhớ uống thuốc đúng giờ nhé!");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setVoiceDraft(null);
+      return;
+    }
     setConfirmDelete(false);
     setErrorMsg(null);
+    setVoiceDraft(null);
     if (editingSchedule) {
       setScheduleType(editingSchedule.schedule_type);
       setTitle(editingSchedule.title);
@@ -69,13 +82,13 @@ export function ScheduleFormModal({
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
       setTitleTouched(false);
-      setTimeOfDay("08:00");
-      setDaysMask(127);
+      setTimeOfDay(initialTime ?? "08:00");
+      setDaysMask(initialDaysMask ?? 127);
       setAudioSource("tts");
       setVoiceId("");
       setTtsText("Ba mẹ nhớ uống thuốc đúng giờ nhé!");
     }
-  }, [open, editingSchedule]);
+  }, [open, editingSchedule, initialTime, initialDaysMask]);
 
   const toggleDay = (bit: number) => {
     const next = daysMask ^ bit;
@@ -85,11 +98,30 @@ export function ScheduleFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const chosenVoiceId = audioSource === "voice" && typeof voiceId === "number" ? voiceId : null;
+
+    let chosenVoiceId: number | null = audioSource === "voice" && typeof voiceId === "number" ? voiceId : null;
+    if (audioSource === "voice" && !voiceDraft && chosenVoiceId === null) {
+      setErrorMsg("Bấm nút micro để ghi âm hoặc chọn bản thu có sẵn.");
+      return;
+    }
+
     const chosenTts = audioSource === "tts" ? ttsText.trim() || null : null;
 
     setSubmitting(true);
     try {
+      if (audioSource === "voice" && voiceDraft) {
+        const wavBlob = await convertBlobToPcmWav(voiceDraft.blob, 24000);
+        const voiceTitle = title.trim().slice(0, 100) || "Lời nhắc gia đình";
+        const uploaded = await apiClient.uploadVoice(
+          householdId,
+          voiceDraft.slotKey,
+          voiceTitle,
+          wavBlob,
+          "pcm_24k"
+        );
+        chosenVoiceId = uploaded.id;
+        await onVoicesChanged();
+      }
       if (editingSchedule) {
         const parsedPatch = SchedulePatchSchema.safeParse({
           title,
@@ -217,7 +249,10 @@ export function ScheduleFormModal({
             }}
             voices={voices}
             voiceId={voiceId}
+            voiceDraft={voiceDraft}
             onChangeVoiceId={setVoiceId}
+            onChangeVoiceDraft={setVoiceDraft}
+            onRecorderError={setErrorMsg}
             ttsText={ttsText}
             onChangeTtsText={setTtsText}
           />

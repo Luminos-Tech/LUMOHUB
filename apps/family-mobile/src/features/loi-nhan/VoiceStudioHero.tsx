@@ -8,6 +8,7 @@ import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatDurationSec } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface VoiceStudioHeroProps {
   voices: VoiceRead[];
@@ -20,6 +21,7 @@ export function VoiceStudioHero({
 }: VoiceStudioHeroProps) {
   const router = useRouter();
   const { colors } = useLumoTheme();
+  const heroTone = useHubHeroTone();
   const count = voices.length;
   const totalMs = voices.reduce((acc, v) => acc + v.duration_ms, 0);
   const callHref = callableElder?.phone?.trim() ? sanitizeTelHref(callableElder.phone.trim()) : null;
@@ -30,7 +32,7 @@ export function VoiceStudioHero({
       : "0/4 bản thu · Tối đa 30 giây";
 
   return (
-    <SurfaceCard heroDark style={{ padding: 16 }}>
+    <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>
       <HeroWaveBg />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

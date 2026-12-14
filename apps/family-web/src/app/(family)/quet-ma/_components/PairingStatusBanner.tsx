@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import clsx from "clsx";
 import { CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface PairingStatusBannerProps {
@@ -19,8 +21,10 @@ export function PairingStatusBanner({
   hasHub,
   bandsCount,
 }: PairingStatusBannerProps) {
+  const { heroClass } = useHubHeroTone();
+
   return (
-    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
       <HeroWaveBg />
       <div className="relative z-10 space-y-3.5">
         <div className="space-y-1 min-w-0">

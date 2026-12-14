@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Device from "expo-device";
-import { HeartHandshake, Mic, Moon, ShieldCheck, Sun } from "lucide-react-native";
+import { Moon, ShieldCheck, Sun } from "lucide-react-native";
 import { LoginRequestSchema, LUMO_RADIUS, RegisterRequestSchema } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
@@ -139,49 +139,22 @@ export default function DangNhapScreen() {
         </Pressable>
       </View>
 
-      <SurfaceCard ambient style={{ gap: 12 }}>
-        <View
-          style={{
-            alignSelf: "flex-start",
-            borderRadius: LUMO_RADIUS.pill,
-            backgroundColor: colors.accentSoft,
-            paddingHorizontal: 10,
-            paddingVertical: 4,
-          }}
-        >
-          <AppText variant="caption" color={colors.accentInk} style={{ fontFamily: "BeVietnamPro_700Bold" }}>
-            Không camera · Giọng nói tiếng Việt
-          </AppText>
-        </View>
-
-        <View style={{ gap: 4 }}>
-          <AppText variant="hero">An tâm về nhà ba mẹ</AppText>
-        </View>
-
-        <View style={{ overflow: "hidden", borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.bgMuted }}>
-          <Image
-            source={require("../../assets/images/hub-on-shelf.webp")}
-            accessibilityLabel="Thiết bị LUMO Hub đặt trên kệ gỗ gia đình"
-            style={{ width: "100%", height: 146 }}
-            resizeMode="cover"
-          />
-        </View>
-
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <ShieldCheck size={15} color={colors.safeInk} />
-            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Không dùng camera</AppText>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <HeartHandshake size={15} color={colors.accentInk} />
-            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Điểm danh 1 chạm mỗi ngày</AppText>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Mic size={15} color={colors.warnInk} />
-            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>Gửi giọng nói về Hub</AppText>
-          </View>
-        </View>
-      </SurfaceCard>
+      <View
+        style={{
+          overflow: "hidden",
+          borderRadius: LUMO_RADIUS.card,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+        }}
+      >
+        <Image
+          source={require("../../assets/images/set-flatlay.webp")}
+          accessibilityLabel="Bộ thiết bị LUMO Hub và LUMO Band đặt cạnh nhau"
+          style={{ width: "100%", aspectRatio: 3 / 2 }}
+          resizeMode="contain"
+        />
+      </View>
 
       <SurfaceCard style={{ gap: 14 }}>
         <View style={{ gap: 3 }}>

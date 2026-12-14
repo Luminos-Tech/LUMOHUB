@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import clsx from "clsx";
 import { Activity, QrCode, Users, Watch } from "lucide-react";
 import type { HubOverview } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { TouchButton } from "@/components/ui/TouchButton";
 
@@ -24,8 +26,10 @@ export function FamilyHeroSummary({
   timezone,
   onOpenInvite,
 }: FamilyHeroSummaryProps) {
+  const { heroClass } = useHubHeroTone();
+
   return (
-    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
       <HeroWaveBg />
       <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div className="space-y-3 min-w-0 flex-1">

@@ -179,7 +179,7 @@ export function VoiceSlotSheet({
       />
 
       {draft ? (
-        <div className="rounded-subcard border border-accent/40 bg-accent-soft/35 p-4 space-y-3">
+        <div className="rounded-2xl border border-accent/40 bg-accent-soft/35 p-3.5 space-y-3">
           <p className="text-xs font-bold uppercase tracking-wider text-accent-ink">Bản nháp</p>
           <audio controls src={draft.previewUrl} className="w-full" />
           <div className="grid grid-cols-2 gap-2">
@@ -194,7 +194,7 @@ export function VoiceSlotSheet({
           </div>
         </div>
       ) : voice ? (
-        <div className="lumo-subcard p-4 space-y-2.5">
+        <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary tabular-nums">
             <span>Bản hiện tại · {formatDurationSec(voice.duration_ms)}</span>
             <span>Sẵn sàng</span>
@@ -230,36 +230,36 @@ export function VoiceSlotSheet({
       </div>
 
       {quietConfirm ? (
-        <div className="rounded-subcard border border-warn/40 bg-warn-soft p-3.5 space-y-2.5">
+        <div className="rounded-2xl bg-warn-soft p-3.5 space-y-2.5">
           <p className="text-sm font-semibold text-ink">Đang trong Giờ yên tĩnh. Vẫn phát?</p>
           <div className="flex flex-wrap gap-2">
-            <TouchButton loading={busy} onClick={() => void handlePlayOnHub(true)}>Phát</TouchButton>
-            <TouchButton variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
+            <TouchButton size="sm" loading={busy} onClick={() => void handlePlayOnHub(true)}>Phát</TouchButton>
+            <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(false)}>Để sau</TouchButton>
           </div>
         </div>
       ) : null}
 
       {voice ? (
-        <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2">
           {deleteConfirm ? (
-            <>
-              <span className="text-sm font-semibold text-danger-ink">Xóa bản thu?</span>
+            <div className="w-full rounded-xl bg-danger-soft px-3.5 py-2 flex items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm font-semibold text-danger-ink">Xóa bản thu?</span>
               <div className="flex gap-2">
-                <TouchButton variant="ghost" onClick={() => setDeleteConfirm(false)}>Hủy</TouchButton>
-                <TouchButton variant="danger" loading={busy} onClick={() => void handleDelete()}>Xóa</TouchButton>
+                <TouchButton size="sm" variant="ghost" onClick={() => setDeleteConfirm(false)}>Hủy</TouchButton>
+                <TouchButton size="sm" variant="danger" loading={busy} onClick={() => void handleDelete()}>Xóa</TouchButton>
               </div>
-            </>
+            </div>
           ) : (
-            <TouchButton variant="ghost" disabled={busy || isOffline} onClick={() => setDeleteConfirm(true)}>
+            <TouchButton fullWidth size="sm" variant="ghost" disabled={busy || isOffline} onClick={() => setDeleteConfirm(true)}>
               <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-ink" />
-              <span className="text-danger-ink">Xóa</span>
+              <span className="text-danger-ink">Xóa bản thu</span>
             </TouchButton>
           )}
         </div>
       ) : null}
 
       {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe-ink" : "rounded-subcard bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"}>
+        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
           {feedback.msg}
         </p>
       ) : null}

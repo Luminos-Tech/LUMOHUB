@@ -17,16 +17,21 @@ import { useLumoTheme } from "@/context/ThemeContext";
 import { ScheduleAudioSection } from "@/features/lich-nhac/ScheduleAudioSection";
 import { ScheduleCategoryRow } from "@/features/lich-nhac/ScheduleCategoryRow";
 import { ScheduleDeleteSection } from "@/features/lich-nhac/ScheduleDeleteSection";
+import type { MobileScheduleVoiceDraft } from "@/features/lich-nhac/ScheduleVoiceRecorder";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { formatDaysMaskVi } from "@/lib/format";
+import { buildMobileVoiceUploadFile, discardLocalVoiceFile } from "@/lib/voice-audio";
 
 interface ScheduleFormModalProps {
   visible: boolean;
   householdId: number;
   voices: VoiceRead[];
   editingSchedule: ScheduleRead | null;
+  initialTime?: string;
+  initialDaysMask?: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onVoicesChanged: () => Promise<void>;
   onDelete?: (id: number) => Promise<void>;
 }
 
@@ -35,8 +40,11 @@ export function ScheduleFormModal({
   householdId,
   voices,
   editingSchedule,
+  initialTime,
+  initialDaysMask,
   onClose,
   onSaved,
+  onVoicesChanged,
   onDelete,
 }: ScheduleFormModalProps) {
   const { colors } = useLumoTheme();
@@ -47,12 +55,19 @@ export function ScheduleFormModal({
   const [daysMask, setDaysMask] = useState(127);
   const [audioSource, setAudioSource] = useState<"tts" | "voice">("tts");
   const [voiceMessageId, setVoiceMessageId] = useState<number | null>(null);
+  const [voiceDraft, setVoiceDraft] = useState<MobileScheduleVoiceDraft | null>(null);
   const [ttsText, setTtsText] = useState("Ba mẹ ơi, đến giờ uống thuốc rồi ạ.");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      setVoiceDraft((prev) => {
+        if (prev?.uri) void discardLocalVoiceFile(prev.uri);
+        return null;
+      });
+      return;
+    }
     setErrorMsg(null);
     if (editingSchedule) {
       setScheduleType(editingSchedule.schedule_type);
@@ -73,13 +88,13 @@ export function ScheduleFormModal({
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
       setTitleTouched(false);
-      setTimeOfDay("08:00");
-      setDaysMask(127);
+      setTimeOfDay(initialTime ?? "08:00");
+      setDaysMask(initialDaysMask ?? 127);
       setAudioSource("tts");
       setVoiceMessageId(null);
       setTtsText("Ba mẹ ơi, đến giờ uống thuốc rồi ạ.");
     }
-  }, [visible, editingSchedule]);
+  }, [visible, editingSchedule, initialTime, initialDaysMask]);
 
   const toggleDayBit = (bit: number) => {
     const next = (daysMask & bit) !== 0 ? daysMask & ~bit : daysMask | bit;
@@ -88,19 +103,28 @@ export function ScheduleFormModal({
 
   const handleSave = async () => {
     setErrorMsg(null);
-    const chosenVoiceId = audioSource === "voice" && voiceMessageId !== null ? voiceMessageId : null;
+    let chosenVoiceId: number | null = audioSource === "voice" && voiceMessageId !== null ? voiceMessageId : null;
+    if (audioSource === "voice" && !voiceDraft && chosenVoiceId === null) {
+      setErrorMsg("Bấm nút micro để ghi âm hoặc chọn bản thu có sẵn.");
+      return;
+    }
     const chosenTts = audioSource === "tts" ? ttsText.trim() || null : null;
 
     setSubmitting(true);
     try {
+      if (audioSource === "voice" && voiceDraft) {
+        const file = buildMobileVoiceUploadFile(voiceDraft.uri, voiceDraft.slotKey);
+        const vTitle = title.trim().slice(0, 100) || "Lời nhắc gia đình";
+        const uploaded = await apiClient.uploadVoice(householdId, voiceDraft.slotKey, vTitle, file, "pcm_24k");
+        chosenVoiceId = uploaded.id;
+        void discardLocalVoiceFile(voiceDraft.uri);
+        setVoiceDraft(null);
+        await onVoicesChanged();
+      }
       if (editingSchedule) {
         const parsedPatch = SchedulePatchSchema.safeParse({
-          title,
-          time_of_day: timeOfDay,
-          days_mask: daysMask,
-          voice_message_id: chosenVoiceId,
-          tts_text: chosenTts,
-          is_enabled: editingSchedule.is_enabled,
+          title, time_of_day: timeOfDay, days_mask: daysMask,
+          voice_message_id: chosenVoiceId, tts_text: chosenTts, is_enabled: editingSchedule.is_enabled,
         });
         if (!parsedPatch.success) {
           setErrorMsg(parsedPatch.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin.");
@@ -110,13 +134,8 @@ export function ScheduleFormModal({
         await apiClient.patchSchedule(editingSchedule.id, parsedPatch.data);
       } else {
         const parsedCreate = ScheduleCreateSchema.safeParse({
-          schedule_type: scheduleType,
-          title,
-          time_of_day: timeOfDay,
-          days_mask: daysMask,
-          voice_message_id: chosenVoiceId,
-          tts_text: chosenTts,
-          is_enabled: true,
+          schedule_type: scheduleType, title, time_of_day: timeOfDay,
+          days_mask: daysMask, voice_message_id: chosenVoiceId, tts_text: chosenTts, is_enabled: true,
         });
         if (!parsedCreate.success) {
           setErrorMsg(parsedCreate.error.issues[0]?.message ?? "Vui lòng kiểm tra thông tin.");
@@ -242,6 +261,7 @@ export function ScheduleFormModal({
 
       <View style={{ paddingVertical: 6 }}>
         <ScheduleAudioSection
+          scheduleType={scheduleType}
           audioSource={audioSource}
           setAudioSource={setAudioSource}
           ttsText={ttsText}
@@ -249,6 +269,9 @@ export function ScheduleFormModal({
           voices={voices}
           voiceMessageId={voiceMessageId}
           setVoiceMessageId={setVoiceMessageId}
+          voiceDraft={voiceDraft}
+          setVoiceDraft={setVoiceDraft}
+          onRecorderError={setErrorMsg}
         />
       </View>
 

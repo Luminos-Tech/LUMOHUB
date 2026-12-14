@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import clsx from "clsx";
 import { CalendarClock, Clock, Mic, Plus, Volume2 } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
 import { formatDaysMaskVi } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -41,8 +43,10 @@ export function NextScheduleHero({
   voiceTitle,
   onAdd,
 }: NextScheduleHeroProps) {
+  const { heroClass } = useHubHeroTone();
+
   return (
-    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
       <HeroWaveBg />
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="space-y-1.5 min-w-0 flex-1">

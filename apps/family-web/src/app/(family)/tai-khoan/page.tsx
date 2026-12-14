@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } from "lucide-react";
 import type { ThemeMode } from "@lumohub/family-shared";
 import { apiClient } from "@/lib/api-client";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { useFamilyStore } from "@/store/family-store";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { SkeletonList } from "@/components/ui/Skeleton";
@@ -40,6 +41,7 @@ export default function TaiKhoanPage() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const reset = useFamilyStore((s) => s.reset);
   const { mode, setMode } = useTheme();
+  const { heroClass } = useHubHeroTone();
 
   const [activeSheet, setActiveSheet] = useState<AccountSheet>(null);
   const [sessionCount, setSessionCount] = useState<number | null>(null);
@@ -69,7 +71,7 @@ export default function TaiKhoanPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+      <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
         <HeroWaveBg />
         <div className="relative z-10 flex items-center gap-3.5 min-w-0">
           <UserAvatar fullName={user?.full_name} size="md" onDark />

@@ -113,39 +113,65 @@ export function HeroStatusCard({
           ? colors.heroDanger
           : colors.heroTextSecondary;
 
+  const householdPillBg = tone === "offline" ? colors.offlineBadgeBg : colors.heroTray;
+
   return (
     <>
-      <SurfaceCard heroDark ambientTone={heroAmbientTone} style={{ padding: 18 }}>
+      <SurfaceCard heroDark ambientTone={heroAmbientTone} style={{ padding: 14 }}>
         <HeroWaveBg />
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             {overview.active_incident ? (
               <>
                 <StatusBadge tone={tone} label={badgeLabel} pulse={tone === "danger"} />
-                <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
-                  {overview.household.name}
-                </AppText>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    borderRadius: LUMO_RADIUS.pill,
+                    backgroundColor: householdPillBg,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusDotColor }} />
+                  <AppText variant="caption" color={colors.heroText} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+                    {overview.household.name}
+                  </AppText>
+                </View>
               </>
             ) : (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusDotColor }} />
-                <AppText variant="caption" color={colors.heroTextSecondary} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  borderRadius: LUMO_RADIUS.pill,
+                  backgroundColor: householdPillBg,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                }}
+              >
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusDotColor }} />
+                <AppText variant="caption" color={colors.heroText} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", flexShrink: 1 }}>
                   {overview.household.name}
                 </AppText>
               </View>
             )}
           </View>
 
-          <View style={{ gap: 4 }}>
-            <AppText variant="hero" color={colors.heroText}>{headline}</AppText>
-            <AppText variant="secondary" color={colors.heroTextSecondary}>{subline}</AppText>
+          <View style={{ gap: 2 }}>
+            <AppText variant="h1" color={colors.heroText}>{headline}</AppText>
+            <AppText variant="caption" color={colors.heroTextSecondary}>{subline}</AppText>
           </View>
 
           <View style={{ height: 1, backgroundColor: colors.heroText, opacity: 0.16 }} />
 
-          <View style={{ flexDirection: "row", gap: 6 }}>
+          <View style={{ flexDirection: "row", gap: 4 }}>
             <TelemetryDial
               onDark
+              neutralTrack={tone === "offline"}
               title="Bình An"
               valueText={weekDots.length > 0 ? `${checkedDays}/${weekDots.length}` : "--"}
               subtitle={weekDots.length > 0 ? (checkedDays >= 5 ? "Đều · 7 ngày" : "7 ngày qua") : "Chưa có"}
@@ -156,6 +182,7 @@ export function HeroStatusCard({
             />
             <TelemetryDial
               onDark
+              neutralTrack={tone === "offline"}
               title="Vận Động"
               valueText={bands.length > 0 ? totalSteps.toLocaleString("vi-VN") : "--"}
               unit={bands.length > 0 ? "bước" : undefined}
@@ -167,6 +194,7 @@ export function HeroStatusCard({
             />
             <TelemetryDial
               onDark
+              neutralTrack={tone === "offline"}
               title="Nguồn Hub"
               valueText={powerPct !== null ? `${powerPct}%` : "--"}
               subtitle={!hub ? "Chưa ghép" : !hubOnline ? "Chưa kết nối" : hub.is_charging_ac ? "Cắm điện" : "Pin dự phòng"}

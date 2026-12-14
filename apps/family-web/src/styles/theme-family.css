@@ -74,7 +74,7 @@
   --color-plum-ink-rgb: 109 40 217;
 
   --color-hero-surface: #2684E8;
-  --color-hero-offline: #4D7EB8;
+  --color-hero-offline: #586272;
   --color-hero-tray: rgba(14, 62, 146, 0.34);
   --color-hero-text: #FFFFFF;
   --color-hero-subtext: #F2F9FF;
@@ -189,7 +189,7 @@
   --color-plum-ink-rgb: 221 214 254;
 
   --color-hero-surface: #1650A8;
-  --color-hero-offline: #223E6E;
+  --color-hero-offline: #2A303B;
   --color-hero-tray: rgba(5, 16, 40, 0.56);
   --color-hero-text: #FFFFFF;
   --color-hero-subtext: #EDF6FF;
@@ -347,12 +347,19 @@ textarea {
 }
 
 .lumo-hero-dark-danger {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 176, 196, 0.26), transparent 60%), linear-gradient(135deg, #1658B8 0%, #2172DF 55%, #378AF3 100%);
+  background-color: #BE183C;
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 224, 234, 0.24), transparent 60%), linear-gradient(135deg, #9F1239 0%, #BE123C 55%, #D91B44 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 16px 36px -14px rgba(159, 18, 57, 0.40);
 }
 
 .lumo-hero-dark-offline {
   background-color: var(--color-hero-offline);
-  background-image: linear-gradient(135deg, #2D4A75 0%, #3E6091 58%, #5074A8 100%);
+  background-image: linear-gradient(135deg, #4B5563 0%, #5B6574 58%, #6B7685 100%);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 32px -16px rgba(31, 41, 55, 0.36);
+  --color-hero-track: rgba(255, 255, 255, 0.24);
+  --color-hero-subtext: #E5E7EB;
+  --color-hero-tray: rgba(17, 24, 39, 0.34);
 }
 
 [data-theme="dark"] .lumo-hero-dark {
@@ -370,11 +377,36 @@ textarea {
 }
 
 [data-theme="dark"] .lumo-hero-dark-danger {
-  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 176, 196, 0.22), transparent 60%), linear-gradient(135deg, #0D2D66 0%, #154594 58%, #205CB8 100%);
+  background-color: #7F1D3A;
+  background-image: radial-gradient(95% 75% at 88% 0%, rgba(255, 176, 196, 0.20), transparent 60%), linear-gradient(135deg, #6B0F2B 0%, #881337 58%, #9F1239 100%);
 }
 
 [data-theme="dark"] .lumo-hero-dark-offline {
-  background-image: linear-gradient(135deg, #152642 0%, #21395E 100%);
+  background-image: linear-gradient(135deg, #222730 0%, #2D333E 58%, #373E4B 100%);
+  border-color: rgba(203, 213, 225, 0.16);
+  --color-hero-track: rgba(255, 255, 255, 0.18);
+  --color-hero-subtext: #CBD5E1;
+  --color-hero-tray: rgba(0, 0, 0, 0.38);
+}
+
+.lumo-hero-pill {
+  background-color: rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+}
+
+[data-theme="dark"] .lumo-hero-pill {
+  background-color: rgba(0, 0, 0, 0.34);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.lumo-hero-dial-btn {
+  transition: background-color 150ms ease, transform 120ms var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lumo-hero-dial-btn:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+  }
 }
 
 .lumo-hero-divider {

@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { Image, View } from "react-native";
-import { Battery, Bluetooth, Mic, MicOff, Sun, Timer, Volume2, Zap } from "lucide-react-native";
+import { View } from "react-native";
+import { Battery, Bluetooth, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react-native";
 import { type HubOverview, HubSettingsPatchSchema, isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { HubClaimSection } from "@/features/thiet-bi/HubClaimSection";
 import { HubStepperRow } from "@/features/thiet-bi/HubStepperRow";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface HubDeviceCardProps {
   householdId: number;
@@ -108,26 +108,53 @@ export function HubDeviceCard({
     }
   };
 
+  const offlineLabel = hub && !hubOnline ? formatOfflineElapsedVi(hub.last_heartbeat_at) : null;
+
   const content = (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Image
+      <View
+        style={{
+          borderRadius: 16,
+          backgroundColor: colors.surfaceElevated,
+          padding: 12,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <DeviceAvatarBadge
           source={hub ? require("../../../assets/images/hub-front-hero.webp") : require("../../../assets/images/setup-qr-pairing.webp")}
           accessibilityLabel={hub ? "LUMO Hub" : "Mã QR LUMO Hub"}
-          style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.surfaceElevated }}
+          status={!hub ? "offline" : hubOnline ? "online" : "offline"}
+          offlineLabel={offlineLabel}
+          dimmed={!hub || !hubOnline}
+          size={48}
         />
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <AppText variant="h2">LUMO Hub</AppText>
-            <StatusBadge
-              tone={hub ? (hubOnline ? "safe" : "offline") : "offline"}
-              label={hub ? (hubOnline ? "Trực tuyến" : "Ngoại tuyến") : "Chưa ghép"}
-            />
-          </View>
+          {!embedded ? <AppText variant="h2">LUMO Hub</AppText> : null}
           {hub ? (
-            <AppText variant="caption" numberOfLines={1}>
-              {wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)} · {formatTimeHHMM(hub.last_heartbeat_at, timezone)}
-            </AppText>
+            <>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {hubOnline ? <Wifi size={13} color={colors.safeInk} /> : <WifiOff size={13} color={colors.textMuted} />}
+                <AppText variant="caption" color={hubOnline ? colors.safeInk : colors.textSecondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {`${hubOnline ? wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm) : "Ngoại tuyến"}${hub.last_heartbeat_at ? ` · ${formatTimeHHMM(hub.last_heartbeat_at, timezone)}` : ""}`}
+                </AppText>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  {hub.is_charging_ac ? <Zap size={12} color={colors.powerInk} /> : <Battery size={12} color={colors.warnInk} />}
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11.5 }}>
+                    {hub.is_charging_ac ? `Cắm điện ${hub.battery_pct ?? "--"}%` : `Pin ${hub.battery_pct ?? "--"}%`}
+                  </AppText>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  {hub.mic_muted_hw ? <MicOff size={12} color={colors.offline} /> : <Mic size={12} color={colors.safeInk} />}
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11.5 }}>
+                    {hub.mic_muted_hw ? "Mic tắt" : "Mic bật"}
+                  </AppText>
+                </View>
+              </View>
+            </>
           ) : (
             <AppText variant="secondary">Quét QR hoặc nhập mã đáy thiết bị.</AppText>
           )}
@@ -136,26 +163,13 @@ export function HubDeviceCard({
 
       {hub ? (
         <View style={{ gap: 10 }}>
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, flexDirection: "row" }}>
-            <View style={{ flex: 1, paddingRight: 10, gap: 4 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                {hub.is_charging_ac ? <Zap size={14} color={colors.powerInk} /> : <Battery size={14} color={colors.warnInk} />}
-                <AppText variant="caption">Nguồn</AppText>
-              </View>
-              <AppText variant="label" numberOfLines={1}>
-                {hub.is_charging_ac ? `Cắm điện · ${hub.battery_pct ?? "--"}%` : `Pin · ${hub.battery_pct ?? "--"}%`}
-              </AppText>
-            </View>
-            <View style={{ flex: 1, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: colors.border, gap: 4 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                {hub.mic_muted_hw ? <MicOff size={14} color={colors.offline} /> : <Mic size={14} color={colors.safeInk} />}
-                <AppText variant="caption">Mic</AppText>
-              </View>
-              <AppText variant="label" numberOfLines={1}>{hub.mic_muted_hw ? "Đang tắt" : "Đang bật"}</AppText>
-            </View>
-          </View>
-
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+          <View
+            style={{
+              borderRadius: 16,
+              backgroundColor: colors.surfaceElevated,
+              paddingHorizontal: 14,
+            }}
+          >
             <HubStepperRow
               icon={<Volume2 size={16} color={colors.accentInk} />}
               label="Âm lượng"
@@ -202,7 +216,7 @@ export function HubDeviceCard({
 
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
             {!confirmUnclaim ? (
-              <TouchButton variant="ghost" disabled={busy} onPress={() => setConfirmUnclaim(true)}>
+              <TouchButton fullWidth variant="ghost" disabled={busy} onPress={() => setConfirmUnclaim(true)}>
                 <AppText variant="label" color={colors.dangerInk}>Gỡ Hub</AppText>
               </TouchButton>
             ) : (

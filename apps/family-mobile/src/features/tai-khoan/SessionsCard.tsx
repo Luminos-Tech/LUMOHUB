@@ -98,7 +98,17 @@ export function SessionsCard({
           Chưa ghi nhận thêm thiết bị nào khác.
         </AppText>
       ) : (
-        <View>
+        <View
+          style={
+            embedded
+              ? {
+                  borderRadius: 16,
+                  backgroundColor: colors.surfaceElevated,
+                  paddingHorizontal: 14,
+                }
+              : undefined
+          }
+        >
           {visibleSessions.map((s, idx) => {
             const Icon = s.platform === "web" ? Monitor : Smartphone;
             const hasMore = idx < visibleSessions.length - 1;

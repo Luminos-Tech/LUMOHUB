@@ -74,7 +74,7 @@ export function SessionsCard({
   ) : sessions.length === 0 ? (
     <p className="text-sm text-ink-muted">Không có phiên hoạt động nào khác.</p>
   ) : (
-    <ul className="divide-y divide-border">
+    <ul className={embedded ? "divide-y divide-border rounded-2xl bg-bg-muted/55 px-3.5" : "divide-y divide-border"}>
       {sessions.slice(0, 6).map((s) => {
         const isMobile = s.platform === "ios" || s.platform === "android";
         return (

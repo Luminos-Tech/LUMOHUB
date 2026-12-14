@@ -5,6 +5,7 @@ import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface PairingStatusBannerProps {
   hasHub: boolean;
@@ -22,9 +23,10 @@ export function PairingStatusBanner({
   bandsCount,
 }: PairingStatusBannerProps) {
   const { colors } = useLumoTheme();
+  const heroTone = useHubHeroTone();
 
   return (
-    <SurfaceCard heroDark style={{ padding: 16 }}>
+    <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>
       <HeroWaveBg />
       <View style={{ gap: 12 }}>
         <View style={{ gap: 4 }}>

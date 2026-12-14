@@ -2,9 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
+import clsx from "clsx";
 import { Phone } from "lucide-react";
 import { sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
 import { formatDurationSec } from "@/lib/format";
+import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface VoiceStudioHeroProps {
@@ -16,6 +18,7 @@ export function VoiceStudioHero({
   voices,
   callableElder,
 }: VoiceStudioHeroProps) {
+  const { heroClass } = useHubHeroTone();
   const count = voices.length;
   const totalMs = voices.reduce((acc, v) => acc + v.duration_ms, 0);
   const callHref = callableElder?.phone?.trim() ? sanitizeTelHref(callableElder.phone.trim()) : null;
@@ -29,7 +32,7 @@ export function VoiceStudioHero({
     "lumo-pressable min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-hero-tray border lumo-hero-divider px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-hero-text hover:opacity-90 whitespace-nowrap shrink-0";
 
   return (
-    <section className="relative overflow-hidden p-4 sm:p-5 lumo-hero-dark">
+    <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
       <HeroWaveBg />
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">

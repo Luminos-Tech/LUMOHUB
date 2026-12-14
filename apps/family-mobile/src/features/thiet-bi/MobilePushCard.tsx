@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Platform, View } from "react-native";
 import { BellRing } from "lucide-react-native";
 import { AppText } from "@/components/ui/AppText";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -27,36 +26,26 @@ export function MobilePushCard() {
     }
   };
 
-  const badgeTone =
-    pushStatus === "registered" ? "safe" : pushStatus === "denied" || pushStatus === "error" ? "warn" : "offline";
-
-  const badgeLabel =
-    pushStatus === "registered"
-      ? "Đã bật"
+  const statusHint =
+    pushMessage ??
+    (pushStatus === "denied"
+      ? "Chưa cấp quyền thông báo trong Cài đặt thiết bị."
       : pushStatus === "simulator"
-        ? "Máy ảo"
-        : pushStatus === "denied"
-          ? "Chưa cấp quyền"
-          : "Chờ đăng ký";
+        ? "Máy ảo không nhận thông báo đẩy, hãy kiểm tra trên máy thật."
+        : Platform.OS === "android"
+          ? "Ưu tiên âm báo lớn và rung liên tục khi có tín hiệu khẩn cấp."
+          : "Bật Thông báo ưu tiên để nhận cảnh báo khi ở chế độ Tập trung.");
 
   return (
     <SurfaceCard style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
-          <BellRing size={18} color={colors.accentInk} style={{ flexShrink: 0 }} />
-          <AppText variant="h2" style={{ flexShrink: 1 }}>
-            Cảnh báo trên điện thoại
-          </AppText>
-        </View>
-        <StatusBadge tone={badgeTone} label={badgeLabel} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <BellRing size={18} color={colors.accentInk} style={{ flexShrink: 0 }} />
+        <AppText variant="h2" style={{ flex: 1 }}>
+          Cảnh báo trên điện thoại
+        </AppText>
       </View>
 
-      <AppText variant="secondary">
-        {pushMessage ??
-          (Platform.OS === "android"
-            ? "Ưu tiên âm báo lớn và rung liên tục khi có tín hiệu khẩn cấp hoặc té ngã."
-            : "Thông báo ưu tiên có thể vượt qua chế độ Tập trung nếu bạn cho phép trong Cài đặt.")}
-      </AppText>
+      <AppText variant="secondary">{statusHint}</AppText>
 
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => void refreshPushRegistration()}>

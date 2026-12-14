@@ -71,7 +71,7 @@ export function DevicesCompanionPanel({
 
       {hub ? (
         <div className="pt-3.5 border-t border-border">
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <DeviceAvatarBadge
               src={hubImageSrc}
               alt="Thiết bị LUMO Hub đặt tại nhà ba mẹ"
@@ -80,9 +80,9 @@ export function DevicesCompanionPanel({
               dimmed={!hubOnline}
               size={64}
             />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-sm sm:text-[15px] font-bold text-ink">LUMO Hub</p>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
+            <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+              <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Hub</p>
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums">
                 {hubOnline ? (
                   <span className="inline-flex items-center gap-1 font-semibold text-safe-ink">
                     <Wifi aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
@@ -96,20 +96,21 @@ export function DevicesCompanionPanel({
                 )}
                 {hub.last_heartbeat_at ? <span className="text-ink-muted">· {formatTimeHHMM(hub.last_heartbeat_at, tz)}</span> : null}
               </div>
-
+            </div>
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <IconActionButton label="Cài đặt LUMO Hub" onClick={onOpenHubSheet}>
+                <Settings aria-hidden="true" className="h-4 w-4" />
+              </IconActionButton>
               <TouchButton
                 variant="warm"
                 size="sm"
-                className="min-h-[34px] px-3 text-xs whitespace-nowrap"
+                className="min-h-[30px] px-2.5 py-1 text-[11px] font-bold whitespace-nowrap"
                 onClick={onSpeakClick}
               >
                 <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span>Nói qua Hub</span>
               </TouchButton>
             </div>
-            <IconActionButton label="Cài đặt LUMO Hub" onClick={onOpenHubSheet}>
-              <Settings aria-hidden="true" className="h-4 w-4" />
-            </IconActionButton>
           </div>
         </div>
       ) : (

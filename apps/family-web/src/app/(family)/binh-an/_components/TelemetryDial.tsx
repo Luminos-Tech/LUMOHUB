@@ -93,7 +93,7 @@ export function TelemetryDial({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={isOffline || progressPct === null ? 0 : clamped}
-        className="relative h-[72px] w-[72px] sm:h-[86px] sm:w-[86px] shrink-0 flex items-center justify-center"
+        className="relative h-[64px] w-[64px] sm:h-[74px] sm:w-[74px] shrink-0 flex items-center justify-center"
       >
         <svg viewBox="0 0 92 92" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle
@@ -123,7 +123,7 @@ export function TelemetryDial({
         <div className="absolute inset-0 flex flex-col items-center justify-center px-1">
           <span
             className={clsx(
-              "text-sm sm:text-base font-bold leading-none tabular-nums",
+              "text-xs sm:text-sm font-bold leading-none tabular-nums",
               valueColorCls
             )}
           >
@@ -132,7 +132,7 @@ export function TelemetryDial({
           {unit ? (
             <span
               className={clsx(
-                "text-[10px] font-semibold mt-0.5 leading-none",
+                "text-[9.5px] font-semibold mt-0.5 leading-none",
                 onDark ? "text-hero-subtext" : "text-ink-muted"
               )}
             >
@@ -151,7 +151,7 @@ export function TelemetryDial({
             "text-[10.5px] sm:text-[11px] leading-tight",
             isOffline
               ? onDark
-                ? "font-medium text-hero-subtext/85"
+                ? "font-medium text-hero-subtext opacity-85"
                 : "font-medium text-ink-muted"
               : onDark
                 ? clsx("font-semibold", DARK_TEXT_MAP[tone])
@@ -171,8 +171,8 @@ export function TelemetryDial({
         onClick={onClick}
         aria-label={ariaLabel}
         className={clsx(
-          "lumo-pressable rounded-subcard px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0 w-full transition-colors",
-          onDark ? "hover:bg-hero-tray" : "hover:bg-bg-muted/65"
+          "lumo-pressable rounded-subcard px-1.5 sm:px-2 py-1.5 flex flex-col items-center text-center gap-1.5 min-w-0 w-full transition-colors",
+          onDark ? "lumo-hero-dial-btn" : "hover:bg-bg-muted/65"
         )}
       >
         {content}
@@ -181,7 +181,7 @@ export function TelemetryDial({
   }
 
   return (
-    <div className="px-1.5 sm:px-2 py-2.5 flex flex-col items-center text-center gap-2 min-w-0">
+    <div className="px-1.5 sm:px-2 py-1.5 flex flex-col items-center text-center gap-1.5 min-w-0">
       {content}
     </div>
   );
