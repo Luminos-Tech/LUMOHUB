@@ -62,31 +62,31 @@ export function NextScheduleHero({
           </div>
 
           {nextSchedule ? (
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <span className="text-2xl sm:text-3xl font-bold text-hero-text tabular-nums leading-none">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl sm:text-3xl font-bold text-hero-text tabular-nums leading-none pt-0.5 shrink-0">
                 {nextSchedule.time_of_day}
               </span>
-              <div className="min-w-0 space-y-1">
-                <h1 className="text-base sm:text-lg font-bold text-hero-text leading-snug">
+              <div className="min-w-0 flex-1 space-y-1">
+                <h1 className="text-base sm:text-lg font-bold text-hero-text leading-snug text-balance">
                   {nextSchedule.title}
                 </h1>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-hero-subtext">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-warm-pop px-2 py-0.5 text-[11px] font-bold text-warm-pop-ink tabular-nums">
-                    <Clock aria-hidden="true" className="h-3 w-3" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warm-pop px-2 py-0.5 text-[11px] font-bold text-warm-pop-ink tabular-nums whitespace-nowrap">
+                    <Clock aria-hidden="true" className="h-3 w-3 shrink-0" />
                     <span>{countdownLabelVi(nextSchedule.time_of_day)}</span>
                   </span>
-                  <span>
+                  <span className="whitespace-nowrap">
                     {nextSchedule.scheduled_date
                       ? `Ngày ${formatShortDate(nextSchedule.scheduled_date)}`
                       : formatDaysMaskVi(nextSchedule.days_mask)}
                   </span>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 min-w-0">
                     {nextSchedule.voice_message_id ? (
-                      <Mic aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe" />
+                      <Mic aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe shrink-0" />
                     ) : (
-                      <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent" />
+                      <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-hero-accent shrink-0" />
                     )}
-                    <span>{voiceTitle ?? "Giọng LUMO"}</span>
+                    <span className="truncate">{voiceTitle ?? "Giọng LUMO"}</span>
                   </span>
                 </div>
               </div>

@@ -2,24 +2,22 @@
 
 import React, { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { ElderCreateSchema, ElderPatchSchema, type ElderRead } from "@lumohub/family-shared";
+import {
+  ElderCreateSchema,
+  ElderPatchSchema,
+  formatBirthDateVi,
+  type ElderRead,
+} from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { mobilityGroupLabelVi } from "@/lib/format";
 import { TouchButton } from "@/components/ui/TouchButton";
+import { ElderFormFields, type MobilityGroup } from "@/app/(family)/thiet-bi/_components/ElderFormFields";
 
 interface EldersSheetContentProps {
   householdId: number;
   elders: ElderRead[];
   onChanged: () => Promise<void>;
 }
-
-type MobilityGroup = "independent" | "rehab" | "assisted";
-
-const MOBILITY_OPTIONS: Array<{ value: MobilityGroup; label: string }> = [
-  { value: "independent", label: "Tự đi lại vững" },
-  { value: "rehab", label: "Đang phục hồi vận động" },
-  { value: "assisted", label: "Cần hỗ trợ đi lại" },
-];
 
 export function EldersSheetContent({
   householdId,
@@ -28,11 +26,13 @@ export function EldersSheetContent({
 }: EldersSheetContentProps) {
   const [elderName, setElderName] = useState("");
   const [elderPhone, setElderPhone] = useState("");
+  const [elderBirthDate, setElderBirthDate] = useState("");
   const [mobility, setMobility] = useState<MobilityGroup>("independent");
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
+  const [editBirthDate, setEditBirthDate] = useState("");
   const [editMobility, setEditMobility] = useState<MobilityGroup>("independent");
 
   const [confirmId, setConfirmId] = useState<number | null>(null);
@@ -45,6 +45,7 @@ export function EldersSheetContent({
     const parsed = ElderCreateSchema.safeParse({
       display_name: elderName,
       phone: elderPhone.trim() || null,
+      birth_date: elderBirthDate.trim() || null,
       mobility_group: mobility,
     });
     if (!parsed.success) {
@@ -56,6 +57,7 @@ export function EldersSheetContent({
       await apiClient.createElder(householdId, parsed.data);
       setElderName("");
       setElderPhone("");
+      setElderBirthDate("");
       setMobility("independent");
       await onChanged();
     } catch (err) {
@@ -70,6 +72,7 @@ export function EldersSheetContent({
     setEditingId(el.id);
     setEditName(el.display_name);
     setEditPhone(el.phone ?? "");
+    setEditBirthDate(el.birth_date ?? "");
     setEditMobility(el.mobility_group ?? "independent");
   };
 
@@ -78,6 +81,7 @@ export function EldersSheetContent({
     const parsed = ElderPatchSchema.safeParse({
       display_name: editName.trim(),
       phone: editPhone.trim() || null,
+      birth_date: editBirthDate.trim() || null,
       mobility_group: editMobility,
     });
     if (!parsed.success) {
@@ -118,33 +122,17 @@ export function EldersSheetContent({
             <li key={el.id} className="py-3 first:pt-0 last:pb-0 space-y-2.5 text-sm">
               {editingId === el.id ? (
                 <div className="space-y-2.5">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      aria-label="Sửa tên ba mẹ"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
-                    />
-                    <input
-                      type="tel"
-                      aria-label="Sửa số điện thoại ba mẹ"
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      placeholder="SĐT (090...)"
-                      className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
-                    />
-                  </div>
-                  <select
-                    aria-label="Mức độ vận động"
-                    value={editMobility}
-                    onChange={(e) => setEditMobility(e.target.value as MobilityGroup)}
-                    className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
-                  >
-                    {MOBILITY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
+                  <ElderFormFields
+                    idPrefix={`edit-${el.id}`}
+                    name={editName}
+                    phone={editPhone}
+                    birthDate={editBirthDate}
+                    mobility={editMobility}
+                    onChangeName={setEditName}
+                    onChangePhone={setEditPhone}
+                    onChangeBirthDate={setEditBirthDate}
+                    onChangeMobility={setEditMobility}
+                  />
                   <div className="flex items-center justify-end gap-2">
                     <TouchButton size="sm" variant="ghost" onClick={() => setEditingId(null)}>Hủy</TouchButton>
                     <TouchButton size="sm" loading={busy} onClick={() => void handleSaveEdit(el.id)}>Lưu</TouchButton>
@@ -159,6 +147,7 @@ export function EldersSheetContent({
                     </p>
                     <p className="text-xs text-ink-muted">
                       {mobilityGroupLabelVi(el.mobility_group ?? "independent")}
+                      {el.birth_date ? ` · Sinh nhật ${formatBirthDateVi(el.birth_date)}` : ""}
                     </p>
                   </div>
                   {confirmId === el.id ? (
@@ -203,43 +192,19 @@ export function EldersSheetContent({
 
       <form onSubmit={(e) => void handleAddElder(e)} className="pt-3.5 space-y-3">
         <p className="text-sm font-bold text-ink">Thêm Ba / Mẹ</p>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="sheet-elder-name" className="sr-only">Tên ba hoặc mẹ</label>
-            <input
-              id="sheet-elder-name"
-              type="text"
-              required
-              value={elderName}
-              onChange={(e) => setElderName(e.target.value)}
-              placeholder="Tên gọi (VD: Ba, Mẹ)"
-              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
-            />
-          </div>
-          <div>
-            <label htmlFor="sheet-elder-phone" className="sr-only">Số điện thoại</label>
-            <input
-              id="sheet-elder-phone"
-              type="tel"
-              value={elderPhone}
-              onChange={(e) => setElderPhone(e.target.value)}
-              placeholder="SĐT (VD: 0901234567)"
-              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
-            />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            id="sheet-elder-mobility"
-            aria-label="Vận động"
-            value={mobility}
-            onChange={(e) => setMobility(e.target.value as MobilityGroup)}
-            className="flex-1 min-w-0 min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
-          >
-            {MOBILITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+        <ElderFormFields
+          idPrefix="sheet-elder"
+          name={elderName}
+          phone={elderPhone}
+          birthDate={elderBirthDate}
+          mobility={mobility}
+          nameRequired
+          onChangeName={setElderName}
+          onChangePhone={setElderPhone}
+          onChangeBirthDate={setElderBirthDate}
+          onChangeMobility={setMobility}
+        />
+        <div className="flex justify-end">
           <TouchButton size="sm" type="submit" loading={busy}>
             <Plus aria-hidden="true" className="h-4 w-4" />
             <span>Thêm</span>

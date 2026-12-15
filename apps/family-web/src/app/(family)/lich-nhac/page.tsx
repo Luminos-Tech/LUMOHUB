@@ -6,6 +6,7 @@ import { CalendarClock } from "lucide-react";
 import {
   formatLocalDateIso,
   selectNextSchedule,
+  type ElderRead,
   type ScheduleRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -17,7 +18,7 @@ import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NextScheduleHero } from "@/app/(family)/lich-nhac/_components/NextScheduleHero";
 import { ScheduleMonthCalendar } from "@/app/(family)/lich-nhac/_components/ScheduleMonthCalendar";
 import { DayChecklistCard } from "@/app/(family)/lich-nhac/_components/DayChecklistCard";
-import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
+import { ScheduleFormModal, type ScheduleInitialDraft } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
 
 export default function LichNhacPage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function LichNhacPage() {
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
   const schedules = useFamilyStore((s) => s.schedules);
+  const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
@@ -42,6 +44,7 @@ export default function LichNhacPage() {
   });
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
+  const [prefillDraft, setPrefillDraft] = useState<ScheduleInitialDraft | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -69,19 +72,6 @@ export default function LichNhacPage() {
     );
   }
 
-  const handleToggleComplete = async (item: ScheduleRead, targetDate: string | null) => {
-    setBusyId(item.id);
-    setActionError(null);
-    try {
-      await apiClient.patchSchedule(item.id, { completed_date: targetDate });
-      await refreshSchedules();
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const handleToggleEnable = async (item: ScheduleRead) => {
     setBusyId(item.id);
     setActionError(null);
@@ -100,11 +90,24 @@ export default function LichNhacPage() {
 
   const openCreateModal = () => {
     setEditing(null);
+    setPrefillDraft(null);
+    setModalOpen(true);
+  };
+
+  const openBirthdayWishModal = (elder: ElderRead) => {
+    setEditing(null);
+    setPrefillDraft({
+      scheduleType: "birthday",
+      title: `Chúc mừng sinh nhật ${elder.display_name}`,
+      scheduledDate: selectedDateIso,
+      timeOfDay: "08:00",
+      ttsText: `Chúc mừng sinh nhật ${elder.display_name}! Con chúc ${elder.display_name} luôn mạnh khỏe, bình an và thật nhiều niềm vui bên gia đình.`,
+    });
     setModalOpen(true);
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 sm:space-y-5">
       <NextScheduleHero
         nextSchedule={nextSchedule}
         enabledCount={enabledCount}
@@ -126,6 +129,7 @@ export default function LichNhacPage() {
             selectedDateIso={selectedDateIso}
             todayIso={todayIso}
             schedules={schedules}
+            elders={elders}
             onChangeMonth={setMonthYear}
             onSelectDate={setSelectedDateIso}
           />
@@ -135,15 +139,18 @@ export default function LichNhacPage() {
           <DayChecklistCard
             selectedDateIso={selectedDateIso}
             todayIso={todayIso}
+            timezone={timezone}
             schedules={schedules}
+            elders={elders}
             voiceTitleById={voiceTitleById}
             busyId={busyId}
             onAdd={openCreateModal}
             onEdit={(item) => {
               setEditing(item);
+              setPrefillDraft(null);
               setModalOpen(true);
             }}
-            onToggleComplete={handleToggleComplete}
+            onCreateBirthdayWish={openBirthdayWishModal}
             onToggleEnable={handleToggleEnable}
           />
         </div>
@@ -155,6 +162,7 @@ export default function LichNhacPage() {
         timezone={timezone}
         voices={voices}
         editingSchedule={editing}
+        prefillDraft={prefillDraft}
         initialDateIso={selectedDateIso}
         onClose={() => setModalOpen(false)}
         onSaved={refreshSchedules}

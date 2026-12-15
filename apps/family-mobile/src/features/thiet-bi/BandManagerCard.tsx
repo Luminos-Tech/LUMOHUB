@@ -142,7 +142,7 @@ export function BandManagerCard({
       {hubId ? (
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
-          <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
+          <NearFieldBandBanner embedded hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
           {bands.map((b, idx) => (
             <View
               key={b.id}

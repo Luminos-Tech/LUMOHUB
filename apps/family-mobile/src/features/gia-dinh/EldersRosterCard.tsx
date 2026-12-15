@@ -1,8 +1,8 @@
 import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
 import { Pressable, View } from "react-native";
-import { Phone, Settings } from "lucide-react-native";
-import { type BandOverview, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
+import { Cake, Phone, Settings, Watch } from "lucide-react-native";
+import { formatBirthDateVi, type BandOverview, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -24,7 +24,7 @@ export function EldersRosterCard({
   const { colors } = useLumoTheme();
 
   return (
-    <SurfaceCard style={{ gap: 12 }}>
+    <SurfaceCard style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 }}>
           <AppText variant="h2" numberOfLines={1}>Hồ sơ Ba Mẹ</AppText>
@@ -44,21 +44,13 @@ export function EldersRosterCard({
       </View>
 
       {elders.length === 0 ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: colors.surfaceElevated,
-            padding: 14,
-            gap: 4,
-          }}
-        >
-          <AppText variant="label">Chưa có hồ sơ Ba Mẹ</AppText>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
           <AppText variant="caption" color={colors.textSecondary}>
-            Thêm tên và SĐT để gọi nhanh khi cần.
+            Thêm tên, SĐT và ngày sinh để gọi nhanh và báo sinh nhật.
           </AppText>
         </View>
       ) : (
-        <View>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
           {elders.map((el, idx) => {
             const band = bands.find((b) => b.elder_profile_id === el.id);
             const hasNext = idx < elders.length - 1;
@@ -78,14 +70,27 @@ export function EldersRosterCard({
                 <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                     <AppText variant="label">{el.display_name}</AppText>
-                    <StatusBadge
-                      tone={band ? (band.is_ble_connected ? "safe" : "offline") : "offline"}
-                      label={band ? `Band ${band.slot_index} · ${wearModeLabelVi(band.wear_mode)}` : "Chưa gán Band"}
-                    />
+                    <StatusBadge tone="accent" label={mobilityGroupLabelVi(el.mobility_group ?? "independent")} />
                   </View>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    {el.phone || "Chưa có SĐT"} · {mobilityGroupLabelVi(el.mobility_group ?? "independent")}
-                  </AppText>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                    <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+                      {el.phone || "Chưa có SĐT"}
+                    </AppText>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                      <Watch size={12} color={colors.accentInk} />
+                      <AppText variant="caption" color={colors.textSecondary}>
+                        {band ? `${wearModeLabelVi(band.wear_mode)}${band.battery_pct !== null ? ` · ${band.battery_pct}%` : ""}` : "Chưa gán"}
+                      </AppText>
+                    </View>
+                    {el.birth_date ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                        <Cake size={12} color={colors.warmInk} />
+                        <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
+                          {`Sinh nhật ${formatBirthDateVi(el.birth_date)}`}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
 
                 {el.phone ? (

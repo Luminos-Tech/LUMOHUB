@@ -19,12 +19,21 @@ import { ScheduleCategoryAudioFields } from "@/app/(family)/lich-nhac/_component
 import { ScheduleDateTimeField } from "@/app/(family)/lich-nhac/_components/ScheduleDateTimeField";
 import type { ScheduleVoiceDraft } from "@/app/(family)/lich-nhac/_components/ScheduleVoicePicker";
 
+export interface ScheduleInitialDraft {
+  scheduleType: ScheduleType;
+  title: string;
+  scheduledDate: string;
+  timeOfDay: string;
+  ttsText: string;
+}
+
 interface ScheduleFormModalProps {
   open: boolean;
   householdId: number;
   timezone: string;
   voices: VoiceRead[];
   editingSchedule?: ScheduleRead | null;
+  prefillDraft?: ScheduleInitialDraft | null;
   initialDateIso?: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -37,6 +46,7 @@ export function ScheduleFormModal({
   timezone,
   voices,
   editingSchedule = null,
+  prefillDraft = null,
   initialDateIso,
   onClose,
   onSaved,
@@ -84,6 +94,17 @@ export function ScheduleFormModal({
         setVoiceId("");
         setTtsText(editingSchedule.tts_text ?? "");
       }
+    } else if (prefillDraft) {
+      setScheduleType(prefillDraft.scheduleType);
+      setTitle(prefillDraft.title);
+      setTitleTouched(true);
+      setMode("date");
+      setScheduledDate(prefillDraft.scheduledDate);
+      setTimeOfDay(prefillDraft.timeOfDay);
+      setDaysMask(127);
+      setAudioSource("tts");
+      setVoiceId("");
+      setTtsText(prefillDraft.ttsText);
     } else {
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
@@ -96,7 +117,7 @@ export function ScheduleFormModal({
       setVoiceId("");
       setTtsText("Ba mẹ nhớ uống thuốc đúng giờ nhé!");
     }
-  }, [open, editingSchedule, fallbackDate]);
+  }, [open, editingSchedule, prefillDraft, fallbackDate]);
 
   const toggleDayBit = (bit: number) => {
     const next = daysMask ^ bit;

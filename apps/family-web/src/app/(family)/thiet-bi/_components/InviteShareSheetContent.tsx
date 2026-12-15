@@ -90,15 +90,15 @@ export function InviteShareSheetContent({
         </div>
 
         {inviteCode ? (
-          <div className="rounded-subcard border border-border p-3.5 flex flex-wrap items-center gap-4">
+          <div className="pt-3 flex flex-wrap items-center gap-4">
             {inviteQr ? (
               <Image
                 alt="Mã QR mời gia đình"
                 src={inviteQr}
-                width={136}
-                height={136}
+                width={132}
+                height={132}
                 unoptimized
-                className="rounded-subcard bg-surface p-1 border border-border"
+                className="rounded-subcard bg-surface p-1.5"
               />
             ) : null}
             <div className="space-y-2">

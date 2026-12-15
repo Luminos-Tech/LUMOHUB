@@ -56,40 +56,9 @@ class _BrowserPushSession(requests.Session):
         return super().send(request, **kwargs)
 
 
-def _notify_browsers(session_factory, alert: IncidentAlert) -> None:
-    if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
+def _deliver_browser_push(session_factory, subscriptions: list, payload: str) -> None:
+    if not subscriptions or not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
         return
-    with session_factory() as db:
-        family_subs = db.execute(
-            select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
-            .join(HouseholdMember, HouseholdMember.user_id == PushSubscription.user_id)
-            .join(User, User.id == HouseholdMember.user_id)
-            .where(HouseholdMember.household_id == alert.household_id, User.is_active.is_(True),
-                   PushSubscription.is_active.is_(True))
-        ).all()
-        org_subs = db.execute(
-            select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
-            .join(OrganizationMember, OrganizationMember.user_id == PushSubscription.user_id)
-            .join(Organization, Organization.id == OrganizationMember.organization_id)
-            .join(Household, Household.organization_id == Organization.id)
-            .join(User, User.id == OrganizationMember.user_id)
-            .where(
-                Household.id == alert.household_id,
-                Organization.is_active.is_(True),
-                OrganizationMember.role.in_(("org_admin", "care_staff")),
-                User.is_active.is_(True),
-                PushSubscription.is_active.is_(True),
-            )
-        ).all()
-        by_id = {sub.id: sub for sub in family_subs}
-        for sub in org_subs:
-            by_id.setdefault(sub.id, sub)
-        subscriptions = list(by_id.values())
-    if not subscriptions:
-        return
-
-    title, body = build_incident_copy(alert)
-    payload = json.dumps({"title": title, "body": body, "url": "/binh-an"}, ensure_ascii=False)
     expired = []
     with _BrowserPushSession() as http:
         http.trust_env = False
@@ -117,6 +86,68 @@ def _notify_browsers(session_factory, alert: IncidentAlert) -> None:
     if expired:
         with session_factory() as db, db.begin():
             db.execute(update(PushSubscription).where(PushSubscription.id.in_(expired)).values(is_active=False))
+
+
+def _list_family_subscriptions(db: Session, household_id: int) -> list:
+    return db.execute(
+        select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
+        .join(HouseholdMember, HouseholdMember.user_id == PushSubscription.user_id)
+        .join(User, User.id == HouseholdMember.user_id)
+        .where(HouseholdMember.household_id == household_id, User.is_active.is_(True),
+               PushSubscription.is_active.is_(True))
+    ).all()
+
+
+def _notify_browsers(session_factory, alert: IncidentAlert) -> None:
+    if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
+        return
+    with session_factory() as db:
+        family_subs = _list_family_subscriptions(db, alert.household_id)
+        org_subs = db.execute(
+            select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
+            .join(OrganizationMember, OrganizationMember.user_id == PushSubscription.user_id)
+            .join(Organization, Organization.id == OrganizationMember.organization_id)
+            .join(Household, Household.organization_id == Organization.id)
+            .join(User, User.id == OrganizationMember.user_id)
+            .where(
+                Household.id == alert.household_id,
+                Organization.is_active.is_(True),
+                OrganizationMember.role.in_(("org_admin", "care_staff")),
+                User.is_active.is_(True),
+                PushSubscription.is_active.is_(True),
+            )
+        ).all()
+        by_id = {sub.id: sub for sub in family_subs}
+        for sub in org_subs:
+            by_id.setdefault(sub.id, sub)
+        subscriptions = list(by_id.values())
+    if not subscriptions:
+        return
+
+    title, body = build_incident_copy(alert)
+    payload = json.dumps({"title": title, "body": body, "url": "/binh-an"}, ensure_ascii=False)
+    _deliver_browser_push(session_factory, subscriptions, payload)
+
+
+def _send_household_info_sync(session_factory, household_id: int, title: str, body: str, url: str) -> None:
+    if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
+        return
+    with session_factory() as db:
+        subscriptions = _list_family_subscriptions(db, household_id)
+    if not subscriptions:
+        return
+    payload = json.dumps({"title": title, "body": body, "url": url}, ensure_ascii=False)
+    _deliver_browser_push(session_factory, subscriptions, payload)
+
+
+async def send_household_info_web_push(
+    session_factory,
+    household_id: int,
+    title: str,
+    body: str,
+    url: str = "/lich-nhac",
+) -> None:
+    await asyncio.to_thread(_send_household_info_sync, session_factory, household_id, title, body, url)
 
 
 async def notify_incident_channels(db_or_factory, alert: IncidentAlert) -> None:

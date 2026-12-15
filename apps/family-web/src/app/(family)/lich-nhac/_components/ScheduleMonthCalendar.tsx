@@ -3,13 +3,14 @@
 import React, { useMemo } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { scheduleAppliesOnDate, type ScheduleRead } from "@lumohub/family-shared";
+import { isBirthdayOnDate, scheduleAppliesOnDate, type ElderRead, type ScheduleRead } from "@lumohub/family-shared";
 
 interface ScheduleMonthCalendarProps {
   monthYear: { year: number; month: number }; // 1-based month
   selectedDateIso: string;
   todayIso: string;
   schedules: ScheduleRead[];
+  elders?: ElderRead[];
   onChangeMonth: (next: { year: number; month: number }) => void;
   onSelectDate: (dateIso: string) => void;
 }
@@ -29,6 +30,7 @@ export function ScheduleMonthCalendar({
   selectedDateIso,
   todayIso,
   schedules,
+  elders = [],
   onChangeMonth,
   onSelectDate,
 }: ScheduleMonthCalendarProps) {
@@ -40,17 +42,18 @@ export function ScheduleMonthCalendar({
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
-    const list: Array<{ iso: string; dayNum: number; inMonth: boolean; hasEvent: boolean }> = [];
+    const list: Array<{ iso: string; dayNum: number; inMonth: boolean; hasEvent: boolean; hasBirthday: boolean }> = [];
     for (let i = 0; i < totalCells; i++) {
       const dayDelta = i - startOffset + 1;
       const dt = new Date(Date.UTC(year, month - 1, dayDelta));
       const iso = toIsoDate(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
       const inMonth = dt.getUTCMonth() + 1 === month && dt.getUTCFullYear() === year;
       const hasEvent = schedules.some((s) => scheduleAppliesOnDate(s, iso));
-      list.push({ iso, dayNum: dt.getUTCDate(), inMonth, hasEvent });
+      const hasBirthday = elders.some((el) => isBirthdayOnDate(el.birth_date, iso));
+      list.push({ iso, dayNum: dt.getUTCDate(), inMonth, hasEvent, hasBirthday });
     }
     return list;
-  }, [year, month, schedules]);
+  }, [year, month, schedules, elders]);
 
   const shiftMonth = (delta: number) => {
     const dt = new Date(Date.UTC(year, month - 1 + delta, 1));
@@ -131,14 +134,25 @@ export function ScheduleMonthCalendar({
                 )}
               >
                 <span>{cell.dayNum}</span>
-                {cell.hasEvent ? (
-                  <span
-                    aria-hidden="true"
-                    className={clsx(
-                      "absolute bottom-1 h-1 w-1 rounded-full",
-                      isSelected ? "bg-on-accent" : "bg-accent"
-                    )}
-                  />
+                {cell.hasEvent || cell.hasBirthday ? (
+                  <span aria-hidden="true" className="absolute bottom-1 flex items-center gap-0.5">
+                    {cell.hasEvent ? (
+                      <span
+                        className={clsx(
+                          "h-1 w-1 rounded-full",
+                          isSelected ? "bg-on-accent" : "bg-accent"
+                        )}
+                      />
+                    ) : null}
+                    {cell.hasBirthday ? (
+                      <span
+                        className={clsx(
+                          "h-1 w-1 rounded-full",
+                          isSelected ? "bg-warm-pop" : "bg-warm"
+                        )}
+                      />
+                    ) : null}
+                  </span>
                 ) : null}
               </button>
             </div>

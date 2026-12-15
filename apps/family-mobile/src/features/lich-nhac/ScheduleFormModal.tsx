@@ -22,12 +22,21 @@ import type { MobileScheduleVoiceDraft } from "@/features/lich-nhac/ScheduleVoic
 import { ApiError, apiClient } from "@/lib/api-client";
 import { buildMobileVoiceUploadFile, discardLocalVoiceFile } from "@/lib/voice-audio";
 
+export interface ScheduleInitialDraft {
+  scheduleType: ScheduleType;
+  title: string;
+  scheduledDate: string;
+  timeOfDay: string;
+  ttsText: string;
+}
+
 interface ScheduleFormModalProps {
   visible: boolean;
   householdId: number;
   timezone: string;
   voices: VoiceRead[];
   editingSchedule: ScheduleRead | null;
+  prefillDraft?: ScheduleInitialDraft | null;
   initialDateIso?: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -41,6 +50,7 @@ export function ScheduleFormModal({
   timezone,
   voices,
   editingSchedule,
+  prefillDraft = null,
   initialDateIso,
   onClose,
   onSaved,
@@ -91,6 +101,17 @@ export function ScheduleFormModal({
         setVoiceMessageId(null);
         setTtsText(editingSchedule.tts_text ?? "");
       }
+    } else if (prefillDraft) {
+      setScheduleType(prefillDraft.scheduleType);
+      setTitle(prefillDraft.title);
+      setTitleTouched(true);
+      setMode("date");
+      setScheduledDate(prefillDraft.scheduledDate);
+      setTimeOfDay(prefillDraft.timeOfDay);
+      setDaysMask(127);
+      setAudioSource("tts");
+      setVoiceMessageId(null);
+      setTtsText(prefillDraft.ttsText);
     } else {
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
@@ -103,7 +124,7 @@ export function ScheduleFormModal({
       setVoiceMessageId(null);
       setTtsText("Ba mẹ ơi, đến giờ uống thuốc rồi ạ.");
     }
-  }, [visible, editingSchedule, fallbackDate]);
+  }, [visible, editingSchedule, prefillDraft, fallbackDate]);
 
   const toggleDayBit = (bit: number) => {
     const next = (daysMask & bit) !== 0 ? daysMask & ~bit : daysMask | bit;

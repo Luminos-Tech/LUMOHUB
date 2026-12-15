@@ -2,7 +2,6 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 
 interface VoiceSampleScriptCardProps {
@@ -20,10 +19,10 @@ export function VoiceSampleScriptCard({
   const activeScript = scripts[selectedIdx] ?? scripts[0] ?? "";
 
   return (
-    <SurfaceCard style={{ gap: 10 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <AppText variant="caption" color={colors.textMuted}>
-          MẪU CÂU GỢI Ý
+          Gợi ý câu mẫu:
         </AppText>
         {scripts.length > 1 ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -36,7 +35,7 @@ export function VoiceSampleScriptCard({
                   hitSlop={4}
                   onPress={() => onSelect(idx)}
                   style={{
-                    minHeight: 32,
+                    minHeight: 30,
                     paddingHorizontal: 10,
                     borderRadius: LUMO_RADIUS.pill,
                     backgroundColor: active ? colors.accentSoft : colors.bgMuted,
@@ -45,7 +44,7 @@ export function VoiceSampleScriptCard({
                   }}
                 >
                   <AppText variant="caption" color={active ? colors.accentInk : colors.textSecondary}>
-                    Mẫu {idx + 1}
+                    {`Mẫu ${idx + 1}`}
                   </AppText>
                 </Pressable>
               );
@@ -58,6 +57,6 @@ export function VoiceSampleScriptCard({
           &ldquo;{activeScript}&rdquo;
         </AppText>
       </View>
-    </SurfaceCard>
+    </View>
   );
 }

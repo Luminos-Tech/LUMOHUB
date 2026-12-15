@@ -81,7 +81,7 @@ export function DevicesCompanionPanel({
               status={hubPresence}
               offlineLabel={hubOfflineLabel}
               dimmed={!hubOnline}
-              size={64}
+              size={68}
             />
             <View style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 2 }}>
               <AppText variant="label" numberOfLines={1}>LUMO Hub</AppText>
@@ -172,25 +172,7 @@ export function DevicesCompanionPanel({
       )}
 
       {hub ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 }}>
-              <AppText variant="label" numberOfLines={1}>LUMO Band</AppText>
-              <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
-                {`${bands.length}/2`}
-              </AppText>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cài đặt LUMO Band"
-              hitSlop={8}
-              onPress={onManageBands}
-              style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-            >
-              <Settings size={17} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
           {bands.length > 0 ? (
             bands.map((band, idx) => (
               <BandCompanionCard
@@ -201,11 +183,33 @@ export function DevicesCompanionPanel({
                 activeIncidentType={overview.active_incident?.incident_type}
                 nowMs={nowMs}
                 showDivider={idx > 0}
+                showSettingsButton={idx === 0}
                 onManageBands={onManageBands}
               />
             ))
           ) : (
-            <AppText variant="caption" color={colors.textMuted}>Chưa ghép Band</AppText>
+            <View style={{ paddingTop: 12, flexDirection: "row", alignItems: "flex-start", gap: 11 }}>
+              <DeviceAvatarBadge
+                source={require("../../../assets/images/band-wrist.webp")}
+                accessibilityLabel="LUMO Band chưa ghép"
+                status="offline"
+                dimmed
+                size={68}
+              />
+              <Pressable onPress={onManageBands} style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 2 }}>
+                <AppText variant="label" numberOfLines={1}>LUMO Band</AppText>
+                <AppText variant="caption" color={colors.textMuted}>Chưa ghép vòng đeo</AppText>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cài đặt LUMO Band"
+                hitSlop={8}
+                onPress={onManageBands}
+                style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+              >
+                <Settings size={17} color={colors.textSecondary} />
+              </Pressable>
+            </View>
           )}
         </View>
       ) : null}

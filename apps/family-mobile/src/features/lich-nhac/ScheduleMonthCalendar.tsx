@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { LUMO_RADIUS, scheduleAppliesOnDate, type ScheduleRead } from "@lumohub/family-shared";
+import { isBirthdayOnDate, LUMO_RADIUS, scheduleAppliesOnDate, type ElderRead, type ScheduleRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -11,6 +11,7 @@ interface ScheduleMonthCalendarProps {
   selectedDateIso: string;
   todayIso: string;
   schedules: ScheduleRead[];
+  elders?: ElderRead[];
   onChangeMonth: (next: { year: number; month: number }) => void;
   onSelectDate: (dateIso: string) => void;
 }
@@ -30,6 +31,7 @@ export function ScheduleMonthCalendar({
   selectedDateIso,
   todayIso,
   schedules,
+  elders = [],
   onChangeMonth,
   onSelectDate,
 }: ScheduleMonthCalendarProps) {
@@ -42,7 +44,7 @@ export function ScheduleMonthCalendar({
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
-    const list: { iso: string; dayNum: number; inMonth: boolean; hasEvent: boolean }[] = [];
+    const list: { iso: string; dayNum: number; inMonth: boolean; hasEvent: boolean; hasBirthday: boolean }[] = [];
     for (let i = 0; i < totalCells; i++) {
       const dt = new Date(Date.UTC(year, month - 1, i - startOffset + 1));
       const iso = toIsoDate(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
@@ -52,6 +54,7 @@ export function ScheduleMonthCalendar({
         dayNum: dt.getUTCDate(),
         inMonth,
         hasEvent: schedules.some((s) => scheduleAppliesOnDate(s, iso)),
+        hasBirthday: elders.some((el) => isBirthdayOnDate(el.birth_date, iso)),
       });
     }
     const rows: (typeof list)[] = [];
@@ -59,7 +62,7 @@ export function ScheduleMonthCalendar({
       rows.push(list.slice(r, r + 7));
     }
     return rows;
-  }, [year, month, schedules]);
+  }, [year, month, schedules, elders]);
 
   const shiftMonth = (delta: number) => {
     const dt = new Date(Date.UTC(year, month - 1 + delta, 1));
@@ -164,17 +167,37 @@ export function ScheduleMonthCalendar({
                     >
                       {cell.dayNum}
                     </AppText>
-                    {cell.hasEvent ? (
+                    {cell.hasEvent || cell.hasBirthday ? (
                       <View
                         style={{
                           position: "absolute",
                           bottom: 3,
-                          width: 4,
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor: isSelected ? colors.onAccent : colors.accent,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 2,
                         }}
-                      />
+                      >
+                        {cell.hasEvent ? (
+                          <View
+                            style={{
+                              width: 4,
+                              height: 4,
+                              borderRadius: 2,
+                              backgroundColor: isSelected ? colors.onAccent : colors.accent,
+                            }}
+                          />
+                        ) : null}
+                        {cell.hasBirthday ? (
+                          <View
+                            style={{
+                              width: 4,
+                              height: 4,
+                              borderRadius: 2,
+                              backgroundColor: isSelected ? colors.warmPop : colors.warm,
+                            }}
+                          />
+                        ) : null}
+                      </View>
                     ) : null}
                   </Pressable>
                 </View>

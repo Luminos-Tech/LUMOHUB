@@ -137,7 +137,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
         </div>
       ) : null}
 
-      <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
+      <NearFieldBandBanner embedded hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
 
       {bands.length > 0 ? (
         <div className="divide-y divide-border">

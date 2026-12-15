@@ -8,9 +8,14 @@ import {
   createFamilyApiClient,
   createFamilyStore,
   createMemoryTokenAdapter,
+  formatBirthDateVi,
+  getHubScheduleStatus,
+  getTurningAge,
+  isBirthdayOnDate,
   isCustomVoiceSlot,
   scheduleAppliesOnDate,
   selectNextSchedule,
+  wasScheduleTriggeredOnDate,
   type WebSocketLike,
   type WsConnectionState,
 } from "../src/index.ts";
@@ -197,6 +202,15 @@ async function testWsFirstFrameAndBackoff(): Promise<void> {
   assert.equal(scheduleAppliesOnDate(oneOff, "2026-12-20"), true);
   assert.equal(scheduleAppliesOnDate(oneOff, "2026-12-19"), false);
   assert.equal(selectNextSchedule([oneOff], "Asia/Ho_Chi_Minh", Date.parse("2026-12-15T10:00:00+07:00"))?.id, 1);
+  assert.equal(getHubScheduleStatus(oneOff, "2026-12-15", "2026-12-15", "08:30", "Asia/Ho_Chi_Minh"), "upcoming");
+  assert.equal(getHubScheduleStatus(oneOff, "2026-12-15", "2026-12-15", "09:15", "Asia/Ho_Chi_Minh"), "missed");
+  const doneItem = { ...oneOff, last_triggered_at: "2026-12-15T09:00:10+07:00" };
+  assert.equal(wasScheduleTriggeredOnDate(doneItem, "2026-12-15", "Asia/Ho_Chi_Minh"), true);
+  assert.equal(getHubScheduleStatus(doneItem, "2026-12-15", "2026-12-15", "09:15", "Asia/Ho_Chi_Minh"), "done");
+  assert.equal(isBirthdayOnDate("1956-02-29", "2026-02-28"), true);
+  assert.equal(isBirthdayOnDate("1956-02-29", "2024-02-29"), true);
+  assert.equal(getTurningAge("1956-05-12", "2026-05-12"), 70);
+  assert.equal(formatBirthDateVi("1956-05-12"), "12/05/1956");
 }
 
 async function testSharedStoreEvents(): Promise<void> {

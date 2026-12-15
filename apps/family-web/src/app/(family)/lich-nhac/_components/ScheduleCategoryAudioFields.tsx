@@ -20,6 +20,7 @@ export const SCHEDULE_TYPE_OPTIONS: readonly {
   { value: "medicine", label: "Thuốc", dotCls: "bg-danger", defaultTitle: "Nhắc ba mẹ uống thuốc" },
   { value: "checkin_prompt", label: "Điểm danh", dotCls: "bg-safe", defaultTitle: "Nhắc điểm danh hằng ngày" },
   { value: "evening_care", label: "Buổi tối", dotCls: "bg-plum", defaultTitle: "Lời hỏi thăm buổi tối" },
+  { value: "birthday", label: "Sinh nhật", dotCls: "bg-warm", defaultTitle: "Chúc mừng sinh nhật ba mẹ" },
   { value: "custom", label: "Khác", dotCls: "bg-accent", defaultTitle: "Lịch nhắc chăm sóc" },
 ];
 

@@ -70,7 +70,7 @@ export default function TaiKhoanPage() {
   const profileSummary = user?.phone ? `${user.full_name} · ${user.phone}` : (user?.full_name || "Cập nhật họ tên, SĐT");
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
       <section className={clsx("relative overflow-hidden p-4 sm:p-5 lumo-hero-dark", heroClass)}>
         <HeroWaveBg />
         <div className="relative z-10 flex items-center gap-3.5 min-w-0">
@@ -119,6 +119,7 @@ export default function TaiKhoanPage() {
             )
           }
           title="Giao diện"
+          nowrapTitle
           trailing={
             <div
               role="radiogroup"
@@ -135,7 +136,7 @@ export default function TaiKhoanPage() {
                     aria-checked={active}
                     onClick={() => setMode(opt.value)}
                     className={clsx(
-                      "min-h-[32px] rounded-full px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
+                      "min-h-[32px] rounded-full px-2.5 sm:px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
                       active ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
                     )}
                   >

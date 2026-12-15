@@ -212,6 +212,7 @@ def start_scheduler():
         (scheduler_v2.dispatch_care_schedules, 30),
         (scheduler_v2.detect_device_alerts, 60),
         (scheduler_v2.detect_abnormal_silence, 300),
+        (scheduler_v2.dispatch_elder_birthday_notifications, 900),
         (scheduler_v2.cleanup_expired_v2_sessions, 3600),
     ):
         scheduler.add_job(

@@ -146,20 +146,13 @@ class MobilePushService:
         perm, reason = is_expo_permanent_error(status_code, body)
         return PushDeliveryResult(target.token_id, "expo", False, perm, reason)
 
-    async def notify_open_incident(
+    async def _dispatch_targets(
         self,
         db_or_factory,
-        alert: IncidentAlert,
-        *,
-        transport: PushTransport | None = None,
+        targets: list[PushTarget],
+        transport: PushTransport | None,
+        sender_fn,
     ) -> PushDispatchReport:
-        if alert.status != "open":
-            return PushDispatchReport(skipped=True)
-
-        with _session_scope(db_or_factory) as db:
-            rows: list[MobilePushToken] = list_active_household_push_tokens(db, alert.household_id)
-            targets = [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
-
         if not targets:
             return PushDispatchReport(skipped=True)
 
@@ -170,7 +163,7 @@ class MobilePushService:
             async with sem:
                 try:
                     cli = apns_client if (target.token_provider == "apns" and apns_client is not None) else http_client
-                    return target.token_id, await self._send_target(target, alert, active_transport, cli)
+                    return target.token_id, await sender_fn(target, active_transport, cli)
                 except Exception:
                     return target.token_id, "EXC"
 
@@ -215,6 +208,108 @@ class MobilePushService:
             failed=failed,
             deactivated_token_ids=tuple(invalid_ids),
             skipped=(attempted == 0),
+        )
+
+    async def notify_open_incident(
+        self,
+        db_or_factory,
+        alert: IncidentAlert,
+        *,
+        transport: PushTransport | None = None,
+    ) -> PushDispatchReport:
+        if alert.status != "open":
+            return PushDispatchReport(skipped=True)
+
+        with _session_scope(db_or_factory) as db:
+            rows: list[MobilePushToken] = list_active_household_push_tokens(db, alert.household_id)
+            targets = [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
+
+        return await self._dispatch_targets(
+            db_or_factory,
+            targets,
+            transport,
+            lambda target, act, cli: self._send_target(target, alert, act, cli),
+        )
+
+    async def _send_info_target(
+        self,
+        target: PushTarget,
+        title: str,
+        body: str,
+        data: dict[str, str],
+        transport: PushTransport | None,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> PushDeliveryResult | None:
+        custom = transport is not None
+        if transport is not None:
+            send_fn = transport
+        elif http_client is not None:
+            async def send_fn(url: str, headers: dict[str, str], payload: dict[str, Any]) -> tuple[int, Any]:
+                return await _post_with_client(http_client, url, headers, payload)
+        else:
+            send_fn = _default_transport
+
+        if target.token_provider == "fcm":
+            if not custom and (not (settings.FCM_API_URL or settings.FCM_PROJECT_ID) or not settings.FCM_ACCESS_TOKEN):
+                return None
+            url = settings.FCM_API_URL or f"https://fcm.googleapis.com/v1/projects/{settings.FCM_PROJECT_ID or 'lumohub-local'}/messages:send"
+            headers = {"authorization": f"Bearer {settings.FCM_ACCESS_TOKEN or 'mock-fcm-token'}", "content-type": "application/json"}
+            fcm_payload = {"message": {"token": target.push_token, "notification": {"title": title, "body": body}, "data": data}}
+            status_code, resp_body = await send_fn(url, headers, fcm_payload)
+            if 200 <= status_code < 300:
+                return PushDeliveryResult(target.token_id, "fcm", True)
+            perm, reason = is_fcm_permanent_error(status_code, resp_body)
+            return PushDeliveryResult(target.token_id, "fcm", False, perm, reason)
+
+        if target.token_provider == "apns":
+            if not custom and not (settings.APNS_AUTH_TOKEN and settings.APNS_BUNDLE_ID):
+                return None
+            host = "https://api.sandbox.push.apple.com" if settings.APNS_USE_SANDBOX else "https://api.push.apple.com"
+            url = f"{host}/3/device/{target.push_token}"
+            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.luminostech.lumofamily", settings.APNS_AUTH_TOKEN or "mock-apns-token")
+            headers["apns-priority"] = "5"
+            apns_payload = {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, **data}
+            status_code, resp_body = await send_fn(url, headers, apns_payload)
+            if 200 <= status_code < 300:
+                return PushDeliveryResult(target.token_id, "apns", True)
+            perm, reason = is_apns_permanent_error(status_code, resp_body)
+            return PushDeliveryResult(target.token_id, "apns", False, perm, reason)
+
+        if not custom and not settings.EXPO_PUSH_URL:
+            return None
+        headers = {"content-type": "application/json"}
+        if settings.EXPO_ACCESS_TOKEN:
+            headers["authorization"] = f"Bearer {settings.EXPO_ACCESS_TOKEN}"
+        expo_payload = {"to": target.push_token, "title": title, "body": body, "sound": "default", "data": data}
+        status_code, resp_body = await send_fn(settings.EXPO_PUSH_URL or "https://exp.host/--/api/v2/push/send", headers, expo_payload)
+        d = resp_body.get("data") if isinstance(resp_body, dict) else None
+        item = d[0] if isinstance(d, list) and d else d
+        expo_err = isinstance(item, dict) and item.get("status") == "error"
+        if 200 <= status_code < 300 and not expo_err:
+            return PushDeliveryResult(target.token_id, "expo", True)
+        perm, reason = is_expo_permanent_error(status_code, resp_body)
+        return PushDeliveryResult(target.token_id, "expo", False, perm, reason)
+
+    async def notify_household_info(
+        self,
+        db_or_factory,
+        household_id: int,
+        title: str,
+        body: str,
+        data: dict[str, str] | None = None,
+        *,
+        transport: PushTransport | None = None,
+    ) -> PushDispatchReport:
+        with _session_scope(db_or_factory) as db:
+            rows: list[MobilePushToken] = list_active_household_push_tokens(db, household_id)
+            targets = [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
+
+        extra = data or {}
+        return await self._dispatch_targets(
+            db_or_factory,
+            targets,
+            transport,
+            lambda target, act, cli: self._send_info_target(target, title, body, extra, act, cli),
         )
 
 

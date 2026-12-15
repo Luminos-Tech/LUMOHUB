@@ -28,6 +28,7 @@ interface SettingsRowProps {
   icon: React.ReactNode;
   title: string;
   subtitle?: string;
+  nowrapTitle?: boolean;
   trailing?: React.ReactNode;
   onClick?: () => void;
   danger?: boolean;
@@ -38,6 +39,7 @@ export function SettingsRow({
   icon,
   title,
   subtitle,
+  nowrapTitle = false,
   trailing,
   onClick,
   danger = false,
@@ -63,7 +65,7 @@ export function SettingsRow({
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={clsx("text-sm font-semibold leading-snug", danger ? "text-danger-ink" : "text-ink")}>
+          <p className={clsx("text-sm font-semibold leading-snug", nowrapTitle && "whitespace-nowrap", danger ? "text-danger-ink" : "text-ink")}>
             {title}
           </p>
           {subtitle ? (

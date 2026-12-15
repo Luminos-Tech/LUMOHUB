@@ -71,7 +71,7 @@ export function NextScheduleHero({
 
         {nextSchedule ? (
           <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
               <AppText
                 variant="num"
                 color={colors.heroText}
@@ -79,7 +79,7 @@ export function NextScheduleHero({
               >
                 {nextSchedule.time_of_day}
               </AppText>
-              <AppText variant="h2" color={colors.heroText} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="h2" color={colors.heroText} numberOfLines={2} style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
                 {nextSchedule.title}
               </AppText>
             </View>

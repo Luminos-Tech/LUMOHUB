@@ -168,11 +168,10 @@ export function EmergencyTakeoverModal() {
           {addressText ? (
             <View
               style={{
-                borderRadius: LUMO_RADIUS.subcard,
-                borderWidth: 1,
+                borderTopWidth: 1,
+                borderBottomWidth: 1,
                 borderColor: colors.border,
-                backgroundColor: colors.surfaceElevated,
-                padding: 12,
+                paddingVertical: 10,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 8,

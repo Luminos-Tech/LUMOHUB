@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -15,7 +15,6 @@ import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
-import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function BinhAnScreen() {
@@ -34,7 +33,6 @@ export default function BinhAnScreen() {
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
-  const refreshSchedules = useFamilyStore((s) => s.refreshSchedules);
 
   const { refreshing, onRefresh } = usePullRefresh();
   const [speakOpen, setSpeakOpen] = useState(false);
@@ -44,19 +42,6 @@ export default function BinhAnScreen() {
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
-
-  const handleToggleScheduleComplete = useCallback(
-    async (item: ScheduleRead, targetCompletedDate: string | null) => {
-      setBannerError(null);
-      try {
-        await apiClient.patchSchedule(item.id, { completed_date: targetCompletedDate });
-        await refreshSchedules();
-      } catch (err) {
-        setBannerError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
-      }
-    },
-    [refreshSchedules]
-  );
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
@@ -117,8 +102,8 @@ export default function BinhAnScreen() {
 
             <TodayScheduleGlanceCard
               schedules={schedules}
+              elders={elders}
               timezone={overview.household.timezone}
-              onToggleComplete={handleToggleScheduleComplete}
             />
           </View>
         )}

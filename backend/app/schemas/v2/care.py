@@ -26,7 +26,7 @@ class VoiceRead(VoiceUpload):
         return self
 
 class ScheduleCreate(Contract):
-    schedule_type: Literal["morning_greeting", "medicine", "checkin_prompt", "evening_care", "custom"]
+    schedule_type: Literal["morning_greeting", "medicine", "checkin_prompt", "evening_care", "birthday", "custom"]
     title: str = Field(min_length=1, max_length=150)
     time_of_day: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     days_mask: int = Field(127, ge=1, le=127)

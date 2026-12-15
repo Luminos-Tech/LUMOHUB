@@ -48,8 +48,8 @@ export function EmergencyContactsCard({
         </IconActionButton>
       </div>
 
-      <div className="divide-y divide-border">
-        <div className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5">
+      <div className="divide-y divide-border border-t border-border">
+        <div className="py-3 last:pb-0 flex items-center justify-between gap-2.5">
           <div className="flex items-start gap-2.5 min-w-0">
             <MapPin aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0 mt-0.5" />
             <div className="min-w-0">

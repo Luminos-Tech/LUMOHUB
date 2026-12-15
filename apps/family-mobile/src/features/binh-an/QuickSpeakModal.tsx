@@ -5,7 +5,6 @@ import { LUMO_RADIUS, type QuickVoiceSummary, type VoiceRead } from "@lumohub/fa
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { QuickSpeakVoiceTab } from "@/features/binh-an/QuickSpeakVoiceTab";
@@ -176,23 +175,21 @@ export function QuickSpeakModal({
       )}
 
       {quietPending ? (
-        <SurfaceCard tone="warn" style={{ gap: 10 }}>
-          <AppText variant="label">
-            Đang trong Giờ yên tĩnh. Vẫn phát?
-          </AppText>
-          <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.warnSoft, padding: 12, gap: 10 }}>
+          <AppText variant="label">Đang trong Giờ yên tĩnh. Vẫn phát?</AppText>
+          <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+            <TouchButton size="sm" variant="secondary" onPress={() => setQuietPending(null)}>
+              Để sau
+            </TouchButton>
             <TouchButton
+              size="sm"
               loading={sending}
-              style={{ flex: 1 }}
               onPress={() => void sendSpeak(quietPending.mode, true, quietPending.voiceId)}
             >
               Phát
             </TouchButton>
-            <TouchButton variant="secondary" style={{ flex: 1 }} onPress={() => setQuietPending(null)}>
-              Để sau
-            </TouchButton>
           </View>
-        </SurfaceCard>
+        </View>
       ) : null}
 
       {errorMsg ? (

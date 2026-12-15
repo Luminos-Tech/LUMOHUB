@@ -156,7 +156,7 @@ export default function QuetMaPage() {
   const hub = overview?.hub ?? null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 sm:space-y-5">
       <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
 
       {hub ? (

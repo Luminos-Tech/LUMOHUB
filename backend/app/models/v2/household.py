@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, CHAR, CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, String, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, CHAR, CheckConstraint, Date, DateTime, ForeignKey, Index, SmallInteger, String, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.models.user import User
@@ -66,6 +66,8 @@ class ElderProfile(Base):
     display_name: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(20))
     birth_year: Mapped[int | None] = mapped_column(SmallInteger)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    last_birthday_notified_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     gender: Mapped[str | None] = mapped_column(String(16))
     mobility_group: Mapped[str] = mapped_column(String(24), server_default=text("'independent'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))

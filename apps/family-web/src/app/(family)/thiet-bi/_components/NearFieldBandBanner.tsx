@@ -11,6 +11,7 @@ import { TouchButton } from "@/components/ui/TouchButton";
 interface NearFieldBandBannerProps {
   hubId: number;
   occupiedSlots: number[];
+  embedded?: boolean;
   onPaired: () => Promise<void>;
   onError: (msg: string | null) => void;
 }
@@ -18,6 +19,7 @@ interface NearFieldBandBannerProps {
 export function NearFieldBandBanner({
   hubId,
   occupiedSlots,
+  embedded = false,
   onPaired,
   onError,
 }: NearFieldBandBannerProps) {
@@ -67,7 +69,11 @@ export function NearFieldBandBanner({
     <div
       role="status"
       aria-live="polite"
-      className="rounded-subcard border border-accent/35 bg-accent-soft/45 p-4 space-y-3"
+      className={
+        embedded
+          ? "pb-3.5 space-y-2.5"
+          : "rounded-subcard border border-accent/35 bg-accent-soft/45 p-4 space-y-3"
+      }
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0">

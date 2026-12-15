@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
-import type { BandOverview } from "@lumohub/family-shared";
+import { Settings } from "lucide-react-native";
+import { type BandOverview, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -14,6 +15,7 @@ interface BandCompanionCardProps {
   activeIncidentType?: string | null;
   nowMs: number;
   showDivider?: boolean;
+  showSettingsButton?: boolean;
   onManageBands: () => void;
 }
 
@@ -31,6 +33,7 @@ export function BandCompanionCard({
   activeIncidentType,
   nowMs,
   showDivider = false,
+  showSettingsButton = false,
   onManageBands,
 }: BandCompanionCardProps) {
   const { colors } = useLumoTheme();
@@ -57,38 +60,56 @@ export function BandCompanionCard({
       : null;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Cài đặt LUMO Band của ${band.elder_name}`}
-      onPress={onManageBands}
+    <View
       style={{
         flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingTop: showDivider ? 12 : 0,
+        alignItems: "flex-start",
+        gap: 11,
+        paddingTop: 12,
+        paddingBottom: showDivider ? 0 : 2,
         borderTopWidth: showDivider ? 1 : 0,
         borderTopColor: colors.border,
       }}
     >
-      <DeviceAvatarBadge
-        source={img}
-        accessibilityLabel={`LUMO Band của ${band.elder_name}`}
-        status={presence}
-        offlineLabel={offlineLabel}
-        dimmed={presence === "offline"}
-        size={64}
-      />
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <AppText variant="label" numberOfLines={1}>
-          {band.elder_name}
-        </AppText>
-        <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
-          {wearModeLabelVi(band.wear_mode)} · {band.steps_today.toLocaleString("vi-VN")} bước
-          {lowBatt ? " · Pin yếu" : ""}
-        </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Cài đặt LUMO Band của ${band.elder_name}`}
+        onPress={onManageBands}
+        style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: 11 }}
+      >
+        <DeviceAvatarBadge
+          source={img}
+          accessibilityLabel={`LUMO Band của ${band.elder_name}`}
+          status={presence}
+          offlineLabel={offlineLabel}
+          dimmed={presence === "offline"}
+          size={68}
+        />
+        <View style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 2 }}>
+          <AppText variant="label" numberOfLines={1}>LUMO Band</AppText>
+          <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+            {`${band.elder_name} · ${wearModeLabelVi(band.wear_mode)}`}
+          </AppText>
+          <AppText variant="caption" color={lowBatt ? colors.dangerInk : colors.textMuted} numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
+            {`${band.steps_today.toLocaleString("vi-VN")} bước${lowBatt ? " · Pin yếu" : ""}`}
+          </AppText>
+        </View>
+      </Pressable>
+
+      <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+        {showSettingsButton ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cài đặt LUMO Band"
+            hitSlop={8}
+            onPress={onManageBands}
+            style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center" }}
+          >
+            <Settings size={17} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+        <BatteryRingBadge pct={band.battery_pct} size={38} />
       </View>
-      <BatteryRingBadge pct={band.battery_pct} size={44} />
-    </Pressable>
+    </View>
   );
 }
-

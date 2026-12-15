@@ -1,9 +1,8 @@
 "use client";
 
-import { sanitizeTelHref } from "@lumohub/family-shared";
+import { formatBirthDateVi, sanitizeTelHref, type BandOverview, type ElderRead } from "@lumohub/family-shared";
 import React from "react";
-import { Phone, Plus, Settings, Users, Watch } from "lucide-react";
-import type { BandOverview, ElderRead } from "@lumohub/family-shared";
+import { Cake, Phone, Plus, Settings, Users, Watch } from "lucide-react";
 import { mobilityGroupLabelVi } from "@/lib/format";
 import { IconActionButton } from "@/components/ui/SettingsList";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -44,18 +43,18 @@ export function EldersRosterCard({
       </div>
 
       {elders.length === 0 ? (
-        <p className="py-2 text-xs sm:text-sm text-ink-secondary">
-          Thêm tên và SĐT để gọi nhanh khi cần.
+        <p className="py-2 text-xs sm:text-sm text-ink-secondary border-t border-border pt-3">
+          Thêm tên, SĐT và ngày sinh để gọi nhanh và báo sinh nhật.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-t border-border">
           {elders.map((el) => {
             const band = bandByElderId.get(el.id);
             const initial = el.display_name.trim().charAt(0).toUpperCase() || "B";
             return (
               <li
                 key={el.id}
-                className="py-3 first:pt-1 last:pb-0 flex flex-wrap items-center justify-between gap-3"
+                className="py-3 last:pb-0 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span className="h-10 w-10 rounded-full bg-accent-soft text-accent-ink font-bold text-sm flex items-center justify-center shrink-0">
@@ -69,19 +68,28 @@ export function EldersRosterCard({
                         label={mobilityGroupLabelVi(el.mobility_group ?? "independent")}
                       />
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5 text-xs text-ink-secondary tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-ink-secondary tabular-nums">
                       <span>{el.phone || "Chưa lưu SĐT"}</span>
-                      <span aria-hidden="true" className="hidden sm:inline">·</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span aria-hidden="true" className="text-border-strong">·</span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
                         <span>
                           {band
                             ? `${band.wear_mode === "chest_pendant" ? "Đeo cổ" : "Đeo tay"}${
                                 band.battery_pct !== null ? ` · ${band.battery_pct}%` : ""
                               }`
-                            : "Chưa gán LUMO Band"}
+                            : "Chưa gán Band"}
                         </span>
                       </span>
+                      {el.birth_date ? (
+                        <>
+                          <span aria-hidden="true" className="text-border-strong">·</span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <Cake aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink shrink-0" />
+                            <span>Sinh nhật {formatBirthDateVi(el.birth_date)}</span>
+                          </span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 </div>

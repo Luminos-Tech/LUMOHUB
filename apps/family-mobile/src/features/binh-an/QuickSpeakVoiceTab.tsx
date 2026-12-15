@@ -173,18 +173,32 @@ export function QuickSpeakVoiceTab({
       {savedItems.length > 0 ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 8 }}>
           <AppText variant="caption" color={colors.textMuted}>Bản thu đã lưu</AppText>
-          {savedItems.map((v) => (
-            <TouchButton
-              key={v.id}
-              size="sm"
-              variant="secondary"
-              disabled={busy || !hubId}
-              icon={<Volume2 size={16} color={colors.accentInk} />}
-              onPress={() => void onSendVoiceId(v.id)}
-            >
-              {v.title}
-            </TouchButton>
-          ))}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {savedItems.map((v) => (
+              <Pressable
+                key={v.id}
+                accessibilityRole="button"
+                disabled={busy || !hubId}
+                onPress={() => void onSendVoiceId(v.id)}
+                style={{
+                  minHeight: 36,
+                  borderRadius: LUMO_RADIUS.pill,
+                  backgroundColor: colors.bgMuted,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  opacity: busy || !hubId ? 0.5 : 1,
+                }}
+              >
+                <Volume2 size={14} color={colors.accentInk} />
+                <AppText variant="caption" color={colors.text} numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", maxWidth: 190 }}>
+                  {v.title}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
         </View>
       ) : null}
     </View>

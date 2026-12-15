@@ -1,11 +1,23 @@
 import React, { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Pencil, Plus, Trash2 } from "lucide-react-native";
-import { ElderCreateSchema, ElderPatchSchema, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
+import {
+  ElderCreateSchema,
+  ElderPatchSchema,
+  formatBirthDateVi,
+  type ElderRead,
+  LUMO_RADIUS,
+} from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
+import {
+  buildBirthDateIso,
+  type BirthDateParts,
+  ElderBirthDateInputs,
+  splitBirthDateParts,
+} from "@/features/thiet-bi/ElderBirthDateInputs";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { mobilityGroupLabelVi } from "@/lib/format";
 
@@ -39,18 +51,26 @@ export function EldersSection({
   const { colors } = useLumoTheme();
   const [elderName, setElderName] = useState("");
   const [elderPhone, setElderPhone] = useState("");
+  const [elderBirthParts, setElderBirthParts] = useState<BirthDateParts>({ day: "", month: "", year: "" });
   const [mobility, setMobility] = useState<MobilityGroup>("independent");
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
+  const [editBirthParts, setEditBirthParts] = useState<BirthDateParts>({ day: "", month: "", year: "" });
   const [editMobility, setEditMobility] = useState<MobilityGroup>("independent");
 
   const handleAddElder = async () => {
     onError(null);
+    const bdate = buildBirthDateIso(elderBirthParts);
+    if (bdate.error) {
+      onError(bdate.error);
+      return;
+    }
     const parsed = ElderCreateSchema.safeParse({
       display_name: elderName,
       phone: elderPhone.trim() || null,
+      birth_date: bdate.value,
       mobility_group: mobility,
     });
     if (!parsed.success) {
@@ -62,6 +82,7 @@ export function EldersSection({
       await apiClient.createElder(householdId, parsed.data);
       setElderName("");
       setElderPhone("");
+      setElderBirthParts({ day: "", month: "", year: "" });
       setMobility("independent");
       await onChanged();
     } catch (err) {
@@ -73,9 +94,15 @@ export function EldersSection({
 
   const handleSaveEdit = async (elderId: number) => {
     onError(null);
+    const bdate = buildBirthDateIso(editBirthParts);
+    if (bdate.error) {
+      onError(bdate.error);
+      return;
+    }
     const parsed = ElderPatchSchema.safeParse({
       display_name: editName.trim(),
       phone: editPhone.trim() || null,
+      birth_date: bdate.value,
       mobility_group: editMobility,
     });
     if (!parsed.success) {
@@ -93,6 +120,34 @@ export function EldersSection({
       setBusy(false);
     }
   };
+
+  const renderMobilityPills = (value: MobilityGroup, onSelect: (v: MobilityGroup) => void) => (
+    <View style={{ flexDirection: "row", gap: 6 }}>
+      {MOBILITY_OPTIONS.map((opt) => {
+        const sel = value === opt.value;
+        return (
+          <Pressable
+            key={opt.value}
+            accessibilityRole="button"
+            onPress={() => onSelect(opt.value)}
+            style={{
+              flex: 1,
+              minHeight: 40,
+              borderRadius: LUMO_RADIUS.button,
+              backgroundColor: sel ? colors.accentSoft : colors.bgMuted,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingHorizontal: 6,
+            }}
+          >
+            <AppText variant="caption" style={{ textAlign: "center" }} color={sel ? colors.accentInk : colors.textSecondary}>
+              {opt.label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   return (
     <View
@@ -120,37 +175,11 @@ export function EldersSection({
                 <AppTextInput flex={1} value={editName} onChangeText={setEditName} placeholder="Tên gọi" />
                 <AppTextInput flex={1} numeric value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad" placeholder="SĐT" />
               </View>
-              <View style={{ flexDirection: "row", gap: 6 }}>
-                {MOBILITY_OPTIONS.map((opt) => {
-                  const sel = editMobility === opt.value;
-                  return (
-                    <Pressable
-                      key={opt.value}
-                      accessibilityRole="button"
-                      onPress={() => setEditMobility(opt.value)}
-                      style={{
-                        flex: 1,
-                        minHeight: 44,
-                        borderRadius: LUMO_RADIUS.button,
-                        borderWidth: 1,
-                        borderColor: sel ? colors.accent : colors.border,
-                        backgroundColor: sel ? colors.accentSoft : colors.surface,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        paddingHorizontal: 6,
-                        paddingVertical: 6,
-                      }}
-                    >
-                      <AppText variant="caption" style={{ textAlign: "center" }} color={sel ? colors.accentInk : colors.textSecondary}>
-                        {opt.label}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TouchButton variant="ghost" style={{ flex: 1 }} onPress={() => setEditingId(null)}>Hủy</TouchButton>
-                <TouchButton style={{ flex: 1 }} loading={busy} onPress={() => void handleSaveEdit(el.id)}>Lưu</TouchButton>
+              <ElderBirthDateInputs value={editBirthParts} onChange={setEditBirthParts} />
+              {renderMobilityPills(editMobility, setEditMobility)}
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+                <TouchButton size="sm" variant="ghost" onPress={() => setEditingId(null)}>Hủy</TouchButton>
+                <TouchButton size="sm" loading={busy} onPress={() => void handleSaveEdit(el.id)}>Lưu</TouchButton>
               </View>
             </View>
           ) : (
@@ -161,7 +190,9 @@ export function EldersSection({
                   <AppText variant="num" color={colors.textSecondary}>{el.phone || "Chưa có SĐT"}</AppText>
                 </AppText>
                 <AppText variant="caption" color={colors.textMuted}>
-                  {mobilityGroupLabelVi(el.mobility_group ?? "independent")}
+                  {`${mobilityGroupLabelVi(el.mobility_group ?? "independent")}${
+                    el.birth_date ? ` · Sinh nhật ${formatBirthDateVi(el.birth_date)}` : ""
+                  }`}
                 </AppText>
               </View>
               <TouchButton
@@ -173,6 +204,7 @@ export function EldersSection({
                   setEditingId(el.id);
                   setEditName(el.display_name);
                   setEditPhone(el.phone ?? "");
+                  setEditBirthParts(splitBirthDateParts(el.birth_date));
                   setEditMobility(el.mobility_group ?? "independent");
                 }}
               >
@@ -184,7 +216,7 @@ export function EldersSection({
                 accessibilityLabel={`Xóa hồ sơ ${el.display_name}`}
                 icon={<Trash2 size={16} color={colors.dangerInk} />}
                 onPress={() => {
-                  Alert.alert("Xóa hồ sơ Ba Mẹ?", `Bạn có chắc muốn xóa hồ sơ "${el.display_name}" khỏi gia đình?`, [
+                  Alert.alert("Xóa hồ sơ Ba Mẹ?", `Bạn có chắc muốn xóa hồ sơ "${el.display_name}"?`, [
                     { text: "Hủy", style: "cancel" },
                     {
                       text: "Xóa",
@@ -213,34 +245,8 @@ export function EldersSection({
         <AppTextInput flex={1} value={elderName} onChangeText={setElderName} placeholder="Tên (VD: Ba, Mẹ)" />
         <AppTextInput flex={1} numeric value={elderPhone} onChangeText={setElderPhone} keyboardType="phone-pad" placeholder="SĐT (090...)" />
       </View>
-      <View style={{ flexDirection: "row", gap: 6 }}>
-        {MOBILITY_OPTIONS.map((opt) => {
-          const sel = mobility === opt.value;
-          return (
-            <Pressable
-              key={opt.value}
-              accessibilityRole="button"
-              onPress={() => setMobility(opt.value)}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                borderRadius: LUMO_RADIUS.button,
-                borderWidth: 1,
-                borderColor: sel ? colors.accent : colors.border,
-                backgroundColor: sel ? colors.accentSoft : colors.surface,
-                alignItems: "center",
-                justifyContent: "center",
-                paddingHorizontal: 6,
-                paddingVertical: 6,
-              }}
-            >
-              <AppText variant="caption" style={{ textAlign: "center" }} color={sel ? colors.accentInk : colors.textSecondary}>
-                {opt.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ElderBirthDateInputs value={elderBirthParts} onChange={setElderBirthParts} />
+      {renderMobilityPills(mobility, setMobility)}
       <View style={{ alignItems: "flex-end" }}>
         <TouchButton size="sm" disabled={busy} icon={<Plus size={15} color={colors.onAccent} />} onPress={() => void handleAddElder()}>
           Thêm

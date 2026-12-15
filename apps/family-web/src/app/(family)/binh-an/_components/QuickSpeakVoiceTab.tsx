@@ -147,17 +147,17 @@ export function QuickSpeakVoiceTab({
       {savedItems.length > 0 ? (
         <div className="pt-3.5 space-y-2">
           <p className="text-xs font-semibold text-ink-muted">Bản thu đã lưu</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-wrap gap-2">
             {savedItems.map((v) => (
               <button
                 key={v.id}
                 type="button"
                 disabled={busy}
                 onClick={() => void onSendVoiceId(v.id)}
-                className="lumo-pressable min-h-[40px] inline-flex items-center justify-start gap-2 rounded-subcard border border-border bg-surface px-3 py-2 text-xs sm:text-sm font-semibold text-ink hover:border-border-strong"
+                className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft hover:text-accent-ink transition-colors"
               >
-                <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
-                <span className="truncate">{v.title}</span>
+                <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
+                <span className="truncate max-w-[200px]">{v.title}</span>
               </button>
             ))}
           </div>

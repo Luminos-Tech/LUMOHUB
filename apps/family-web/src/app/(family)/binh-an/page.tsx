@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
-import type { ScheduleRead } from "@lumohub/family-shared";
-import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -47,19 +45,6 @@ export default function BinhAnPage() {
     [overview?.bands]
   );
 
-  const handleToggleScheduleComplete = useCallback(
-    async (item: ScheduleRead, targetCompletedDate: string | null) => {
-      setBannerError(null);
-      try {
-        await apiClient.patchSchedule(item.id, { completed_date: targetCompletedDate });
-        await refreshSchedules();
-      } catch (err) {
-        setBannerError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
-      }
-    },
-    [refreshSchedules]
-  );
-
   if (loadingBootstrap || (loadingOverview && !overview)) {
     return <SkeletonHero />;
   }
@@ -89,7 +74,7 @@ export default function BinhAnPage() {
   const householdId = activeHouseholdId ?? overview.household.id ?? 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 sm:space-y-5">
       {overview.hub ? (
         <NearFieldBandBanner
           hubId={overview.hub.id}
@@ -126,8 +111,8 @@ export default function BinhAnPage() {
         <div className="min-w-0 lg:col-start-1 lg:col-span-7">
           <TodayScheduleGlanceCard
             schedules={schedules}
+            elders={elders}
             timezone={overview.household.timezone}
-            onToggleComplete={handleToggleScheduleComplete}
           />
         </div>
       </div>

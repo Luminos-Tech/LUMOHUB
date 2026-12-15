@@ -73,6 +73,11 @@ export const ElderCreateSchema = z.object({
     .min(1, "Vui lòng nhập tên gọi của ba hoặc mẹ.")
     .max(80),
   phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  birth_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày sinh không hợp lệ.")
+    .nullable()
+    .optional(),
   gender: z.enum(["male", "female", "other"]).nullable().optional(),
   mobility_group: z
     .enum(["independent", "rehab", "assisted"])
@@ -86,6 +91,11 @@ export const ElderReadSchema = ElderCreateSchema.extend({
 export const ElderPatchSchema = z.object({
   display_name: z.string().trim().min(1).max(80).optional(),
   phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  birth_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày sinh không hợp lệ.")
+    .nullable()
+    .optional(),
   gender: z.enum(["male", "female", "other"]).nullable().optional(),
   mobility_group: z.enum(["independent", "rehab", "assisted"]).optional(),
 });

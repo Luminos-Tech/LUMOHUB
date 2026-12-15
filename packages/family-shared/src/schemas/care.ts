@@ -118,6 +118,7 @@ export const ScheduleTypeSchema = z.enum([
   "medicine",
   "checkin_prompt",
   "evening_care",
+  "birthday",
   "custom",
 ]);
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import Field, field_validator
@@ -18,7 +18,14 @@ from app.models.v2 import ElderProfile, Household, HouseholdMember, LumoHub, Saf
 from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, require_household_access_or_403, require_member_or_403
 from app.routes.v2._hub_helpers import build_sync_config, serialize_bands, serialize_checkin_summary, serialize_hub
 from app.schemas.v2 import Contract, validate_phone_optional
-from app.schemas.v2.household import ElderCreate, ElderRead, HouseholdCreate, HouseholdRead, validate_iana_timezone
+from app.schemas.v2.household import (
+    ElderCreate,
+    ElderRead,
+    HouseholdCreate,
+    HouseholdRead,
+    validate_birth_date_optional,
+    validate_iana_timezone,
+)
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(tags=["v2-households"])
@@ -59,6 +66,7 @@ class TransferOwner(Contract):
 class ElderPatch(Contract):
     display_name: str | None = Field(None, min_length=1, max_length=80)
     phone: str | None = Field(None, max_length=20)
+    birth_date: date | None = None
     gender: str | None = Field(None, pattern=r"^(male|female|other)$")
     mobility_group: str | None = Field(None, pattern=r"^(independent|rehab|assisted)$")
 
@@ -66,6 +74,11 @@ class ElderPatch(Contract):
     @classmethod
     def _check_phone(cls, value: str | None) -> str | None:
         return validate_phone_optional(value)
+
+    @field_validator("birth_date")
+    @classmethod
+    def _check_birth_date(cls, value: date | None) -> date | None:
+        return validate_birth_date_optional(value)
 
 
 @router.get("/households", response_model=list[HouseholdRead])
@@ -263,7 +276,10 @@ def list_elders(household_id: int, user: User = Depends(get_current_v2_user), db
 @router.post("/households/{household_id}/elders", response_model=ElderRead, status_code=status.HTTP_201_CREATED)
 def create_elder(household_id: int, body: ElderCreate, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     require_household_access_or_403(db, household_id, user.id, level="owner")
-    elder = ElderProfile(household_id=household_id, **body.model_dump())
+    data = body.model_dump()
+    if data.get("birth_date") is not None:
+        data["birth_year"] = data["birth_date"].year
+    elder = ElderProfile(household_id=household_id, **data)
     db.add(elder)
     db.commit()
     db.refresh(elder)
@@ -281,8 +297,11 @@ def _owned_elder(db: Session, eid: int, user_id: int) -> ElderProfile:
 @router.patch("/elders/{eid}", response_model=ElderRead)
 def patch_elder(eid: int, body: ElderPatch, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     elder = _owned_elder(db, eid, user.id)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    updates = body.model_dump(exclude_unset=True)
+    for field, value in updates.items():
         setattr(elder, field, value)
+    if "birth_date" in updates:
+        elder.birth_year = updates["birth_date"].year if updates["birth_date"] is not None else None
     elder.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(elder)

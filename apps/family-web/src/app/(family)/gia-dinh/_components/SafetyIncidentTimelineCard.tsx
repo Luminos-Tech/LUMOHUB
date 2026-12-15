@@ -38,7 +38,9 @@ export function SafetyIncidentTimelineCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-[15px] sm:text-base font-bold text-ink">Nhật ký an toàn gần đây</h2>
-          <p className="text-xs text-ink-muted">Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu</p>
+          <p className="text-xs text-ink-muted mt-0.5 leading-snug text-pretty">
+            Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
+          </p>
         </div>
         <span className="text-xs font-semibold text-ink-muted tabular-nums whitespace-nowrap shrink-0">
           {recent.length} sự kiện
@@ -64,16 +66,18 @@ export function SafetyIncidentTimelineCard({
                   )}
                 />
                 <div className="flex-1 min-w-0 py-2.5 border-b border-border group-last:border-b-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-bold text-ink truncate">{incidentLabelVi(inc.incident_type)}</p>
-                      <p className="text-xs text-ink-secondary tabular-nums">
+                      <p className="text-sm font-bold text-ink truncate leading-snug">{incidentLabelVi(inc.incident_type)}</p>
+                      <p className="text-xs text-ink-secondary tabular-nums leading-snug">
                         Ghi nhận lúc {formatTimeHHMM(inc.occurred_at, timezone)} ·{" "}
                         {formatShortDate(inc.occurred_at, timezone)}
                         {inc.resolved_at ? ` · Đóng lúc ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
                       </p>
                     </div>
-                    <StatusBadge tone={meta.tone} label={meta.label} />
+                    <div className="shrink-0 whitespace-nowrap pt-0.5">
+                      <StatusBadge tone={meta.tone} label={meta.label} />
+                    </div>
                   </div>
                   {inc.resolution_note ? (
                     <p className="border-l-2 border-border-strong pl-2.5 text-xs text-ink-secondary">

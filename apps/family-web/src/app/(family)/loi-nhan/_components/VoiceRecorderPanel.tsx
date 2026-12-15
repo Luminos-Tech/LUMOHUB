@@ -35,7 +35,7 @@ export function VoiceRecorderPanel({
   const activeScript = scripts[selectedScriptIdx] ?? scripts[0] ?? "";
 
   return (
-    <div className="rounded-subcard bg-bg-muted/55 p-4 space-y-3">
+    <div className="space-y-3.5">
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="relative h-24 w-24 flex items-center justify-center">
           <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -96,7 +96,7 @@ export function VoiceRecorderPanel({
                 "min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors",
                 selectedScriptIdx === idx
                   ? "bg-accent-soft text-accent-ink"
-                  : "bg-surface/90 text-ink-secondary hover:bg-surface"
+                  : "bg-bg-muted text-ink-secondary hover:text-ink"
               )}
             >
               Mẫu {idx + 1}

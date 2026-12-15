@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import calendar
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -16,8 +17,9 @@ from app.routes.v2._hub_helpers import build_telemetry_snapshot, is_quiet_hours_
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 from app.services.tts_service import SAMPLE_RATE_HZ, synthesize_pcm
 from app.services.v2.push_payloads import IncidentAlert
+from app.services.v2.push_service import mobile_push_service
 from app.services.v2.voice_media import VALID_SLOTS, pcm_24k_for_stream
-from app.services.v2.web_push import notify_incident_channels
+from app.services.v2.web_push import notify_incident_channels, send_household_info_web_push
 from app.services.v2.tts_jobs import hub_tts_scope
 from app.services.v2.ws_manager_v2 import v2_tts_jobs, ws_manager_v2
 
@@ -47,8 +49,6 @@ def collect_due_reminders(now: datetime) -> list[DueReminder]:
         for schedule, household, hub in rows:
             local_now = now.astimezone(ZoneInfo(household.timezone))
             local_date = local_now.date()
-            if schedule.completed_date == local_date:
-                continue
             if schedule.time_of_day != local_now.strftime("%H:%M"):
                 continue
             if schedule.scheduled_date is not None:
@@ -198,6 +198,67 @@ async def detect_device_alerts() -> None:
 async def detect_abnormal_silence() -> None:
     alerts = await asyncio.to_thread(collect_silence_alerts, datetime.now(timezone.utc))
     await _notify_alerts(alerts)
+
+
+@dataclass(frozen=True)
+class DueBirthday:
+    elder_id: int
+    household_id: int
+    display_name: str
+    birth_date_str: str
+
+
+def collect_due_birthdays(now: datetime) -> list[DueBirthday]:
+    due: list[DueBirthday] = []
+    with SessionLocal.begin() as db:
+        rows = db.execute(
+            select(ElderProfile, Household)
+            .join(Household, Household.id == ElderProfile.household_id)
+            .where(ElderProfile.birth_date.is_not(None))
+            .order_by(ElderProfile.id)
+            .with_for_update(of=ElderProfile)
+        )
+        for elder, household in rows:
+            if elder.birth_date is None:
+                continue
+            local_now = now.astimezone(ZoneInfo(household.timezone))
+            if local_now.hour < 8 or (elder.last_birthday_notified_year or 0) >= local_now.year:
+                continue
+            target_month, target_day = elder.birth_date.month, elder.birth_date.day
+            if target_month == 2 and target_day == 29 and not calendar.isleap(local_now.year):
+                target_day = 28
+            if local_now.month != target_month or local_now.day != target_day:
+                continue
+            elder.last_birthday_notified_year = local_now.year
+            due.append(
+                DueBirthday(
+                    elder_id=elder.id,
+                    household_id=household.id,
+                    display_name=elder.display_name,
+                    birth_date_str=elder.birth_date.strftime("%d/%m/%Y"),
+                )
+            )
+    return due
+
+
+async def dispatch_elder_birthday_notifications() -> None:
+    due = await asyncio.to_thread(collect_due_birthdays, datetime.now(timezone.utc))
+    for item in due:
+        title = f"Chúc mừng sinh nhật {item.display_name}!"
+        body = (
+            f"Hôm nay là sinh nhật {item.display_name} ({item.birth_date_str}). "
+            "Mở LUMO để gửi lời chúc hoặc gọi điện cho ba mẹ nhé."
+        )
+        await asyncio.gather(
+            send_household_info_web_push(SessionLocal, item.household_id, title, body, url="/lich-nhac"),
+            mobile_push_service.notify_household_info(
+                SessionLocal,
+                item.household_id,
+                title,
+                body,
+                data={"type": "elder_birthday", "elder_id": str(item.elder_id)},
+            ),
+        )
 
 
 def _cleanup_expired_v2_sessions() -> None:

@@ -22,6 +22,7 @@ export function ScheduleCategoryRow({
     { value: "medicine", label: "Thuốc", dotColor: colors.danger, defaultTitle: "Nhắc ba mẹ uống thuốc" },
     { value: "checkin_prompt", label: "Điểm danh", dotColor: colors.safe, defaultTitle: "Nhắc điểm danh hằng ngày" },
     { value: "evening_care", label: "Buổi tối", dotColor: colors.plum, defaultTitle: "Lời hỏi thăm buổi tối" },
+    { value: "birthday", label: "Sinh nhật", dotColor: colors.warm, defaultTitle: "Chúc mừng sinh nhật ba mẹ" },
     { value: "custom", label: "Khác", dotColor: colors.accent, defaultTitle: "Lịch nhắc chăm sóc" },
   ];
 

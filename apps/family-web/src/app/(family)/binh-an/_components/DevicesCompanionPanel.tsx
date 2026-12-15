@@ -65,7 +65,7 @@ export function DevicesCompanionPanel({
           <Cpu aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />
           <h2 className="text-[15px] sm:text-base font-bold text-ink truncate">Thiết bị tại nhà</h2>
         </div>
-        <span className="text-xs font-semibold text-ink-muted tabular-nums shrink-0">
+        <span className="text-xs font-semibold text-ink-muted tabular-nums shrink-0 whitespace-nowrap">
           {hub ? `1 Hub · ${bands.length}/2 Band` : "Chưa ghép"}
         </span>
       </div>
@@ -79,32 +79,34 @@ export function DevicesCompanionPanel({
               status={hubPresence}
               offlineLabel={hubOfflineLabel}
               dimmed={!hubOnline}
-              size={64}
+              size={68}
             />
             <div className="min-w-0 flex-1 space-y-1 pt-0.5">
-              <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Hub</p>
+              <p className="text-sm sm:text-[15px] font-bold text-ink truncate leading-snug">LUMO Hub</p>
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums">
                 {hubOnline ? (
-                  <span className="inline-flex items-center gap-1 font-semibold text-safe-ink">
+                  <span className="inline-flex items-center gap-1 font-semibold text-safe-ink whitespace-nowrap">
                     <Wifi aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
                     <span>{wifiSignalLabelVi(hub.connection_type, hub.rssi_dbm)}</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-ink-muted">
+                  <span className="inline-flex items-center gap-1 text-ink-muted whitespace-nowrap">
                     <WifiOff aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted shrink-0" />
                     <span>Mất tín hiệu</span>
                   </span>
                 )}
-                {hub.last_heartbeat_at ? <span className="text-ink-muted">· {formatTimeHHMM(hub.last_heartbeat_at, tz)}</span> : null}
+                {hub.last_heartbeat_at ? (
+                  <span className="text-ink-muted whitespace-nowrap">· {formatTimeHHMM(hub.last_heartbeat_at, tz)}</span>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
                 {hub.is_charging_ac ? (
-                  <span className="inline-flex items-center gap-1 text-safe-ink font-medium">
+                  <span className="inline-flex items-center gap-1 text-safe-ink font-medium whitespace-nowrap">
                     <Zap aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     <span>Cắm điện{hub.battery_pct !== null ? ` · ${hub.battery_pct}%` : ""}</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-ink-secondary font-medium">
+                  <span className="inline-flex items-center gap-1 text-ink-secondary font-medium whitespace-nowrap">
                     <Battery aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     <span>{hub.battery_pct !== null ? `Pin ${hub.battery_pct}%` : "Dùng pin"}</span>
                   </span>
@@ -157,33 +159,41 @@ export function DevicesCompanionPanel({
       )}
 
       {hub ? (
-        <div className="pt-3.5 border-t border-border space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <p className="text-sm sm:text-[15px] font-bold text-ink truncate">LUMO Band</p>
-              <span className="text-xs font-semibold text-ink-muted tabular-nums">{bands.length}/2</span>
-            </div>
-            <IconActionButton label="Cài đặt LUMO Band" onClick={onManageBands}>
-              <Settings aria-hidden="true" className="h-4 w-4" />
-            </IconActionButton>
-          </div>
-
+        <div className="border-t border-border divide-y divide-border">
           {bands.length > 0 ? (
-            <div className="divide-y divide-border">
-              {bands.map((band) => (
-                <BandCompanionCard
-                  key={band.id}
-                  band={band}
-                  hubOnline={hubOnline}
-                  hubLastHeartbeatAt={hub.last_heartbeat_at}
-                  activeIncidentType={overview.active_incident?.incident_type}
-                  nowMs={nowMs}
-                  onManageBands={onManageBands}
-                />
-              ))}
-            </div>
+            bands.map((band, idx) => (
+              <BandCompanionCard
+                key={band.id}
+                band={band}
+                hubOnline={hubOnline}
+                hubLastHeartbeatAt={hub.last_heartbeat_at}
+                activeIncidentType={overview.active_incident?.incident_type}
+                nowMs={nowMs}
+                showSettingsButton={idx === 0}
+                onManageBands={onManageBands}
+              />
+            ))
           ) : (
-            <p className="text-xs text-ink-muted">Chưa ghép Band</p>
+            <div className="pt-3.5 flex items-start gap-3">
+              <DeviceAvatarBadge
+                src="/images/products/band-wrist.webp"
+                alt="LUMO Band chưa ghép"
+                status="offline"
+                dimmed
+                size={68}
+              />
+              <button
+                type="button"
+                onClick={onManageBands}
+                className="min-w-0 flex-1 space-y-1 pt-0.5 text-left hover:opacity-85 transition-opacity"
+              >
+                <p className="text-sm sm:text-[15px] font-bold text-ink truncate leading-snug">LUMO Band</p>
+                <p className="text-xs text-ink-muted">Chưa ghép vòng đeo</p>
+              </button>
+              <IconActionButton label="Cài đặt LUMO Band" onClick={onManageBands}>
+                <Settings aria-hidden="true" className="h-4 w-4" />
+              </IconActionButton>
+            </div>
           )}
         </div>
       ) : null}

@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { ShieldCheck } from "lucide-react-native";
-import { type IncidentRead, LUMO_RADIUS } from "@lumohub/family-shared";
+import { type IncidentRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -53,20 +53,27 @@ export function SafetyIncidentTimelineCard({
             Dữ liệu tham khảo gia đình trong giai đoạn nguyên mẫu
           </AppText>
         </View>
-        {recent.length > 0 ? (
-          <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
-            {recent.length} sự kiện
-          </AppText>
-        ) : null}
+        <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"], flexShrink: 0 }}>
+          {`${recent.length} sự kiện`}
+        </AppText>
       </View>
 
       {recent.length === 0 ? (
-        <SurfaceCard elevated style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <ShieldCheck size={18} color={colors.safeInk} />
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            paddingTop: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <ShieldCheck size={17} color={colors.safeInk} />
           <AppText variant="secondary" style={{ flex: 1 }}>
             Chưa có cảnh báo bất thường nào được ghi nhận gần đây.
           </AppText>
-        </SurfaceCard>
+        </View>
       ) : (
         <View>
           {recent.map((inc, idx) => {
@@ -106,7 +113,7 @@ export function SafetyIncidentTimelineCard({
                     gap: 6,
                   }}
                 >
-                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <AppText variant="label">{incidentLabelVi(inc.incident_type)}</AppText>
                       <AppText variant="caption" color={colors.textSecondary} style={{ fontVariant: ["tabular-nums"] }}>
@@ -114,21 +121,21 @@ export function SafetyIncidentTimelineCard({
                         {inc.resolved_at ? ` · Đóng ${formatTimeHHMM(inc.resolved_at, timezone)}` : ""}
                       </AppText>
                     </View>
-                    <StatusBadge tone={badge.tone} label={badge.label} />
+                    <View style={{ flexShrink: 0, paddingTop: 1 }}>
+                      <StatusBadge tone={badge.tone} label={badge.label} />
+                    </View>
                   </View>
                   {inc.resolution_note ? (
                     <View
                       style={{
-                        borderRadius: LUMO_RADIUS.subcard,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        backgroundColor: colors.surfaceElevated,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
+                        borderLeftWidth: 2,
+                        borderLeftColor: colors.borderStrong,
+                        paddingLeft: 10,
+                        paddingVertical: 2,
                       }}
                     >
                       <AppText variant="caption" color={colors.textSecondary}>
-                        Ghi chú: {inc.resolution_note}
+                        {`Ghi chú: ${inc.resolution_note}`}
                       </AppText>
                     </View>
                   ) : null}

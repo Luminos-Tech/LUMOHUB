@@ -33,7 +33,7 @@ class VoiceMessage(Base):
 class CareSchedule(Base):
     __tablename__ = "care_schedules"
     __table_args__ = (
-        CheckConstraint("schedule_type IN ('morning_greeting', 'medicine', 'checkin_prompt', 'evening_care', 'custom')"),
+        CheckConstraint("schedule_type IN ('morning_greeting', 'medicine', 'checkin_prompt', 'evening_care', 'birthday', 'custom')"),
         CheckConstraint("days_mask BETWEEN 1 AND 127"),
         Index("idx_schedules_active", "is_enabled", "time_of_day"),
     )

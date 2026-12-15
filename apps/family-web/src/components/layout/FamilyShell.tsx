@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CalendarClock, HeartHandshake, Mic, Plus, RefreshCw, Users } from "lucide-react";
+import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { FamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
@@ -103,19 +103,26 @@ export function FamilyShell({
       <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
         <div className="lumo-brand-bar w-full" aria-hidden="true" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
-          <Link href="/binh-an" prefetch className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleRefreshAll()}
+            disabled={manualRefreshing}
+            aria-label="Làm mới dữ liệu LUMO Gia Đình"
+            title="Nhấn để làm mới"
+            className="lumo-pressable flex items-center gap-2 shrink-0 disabled:opacity-75 text-left"
+          >
             <Image
               src="/brand/logo-luminostech.png"
               alt="Logo Luminos Tech"
               width={32}
               height={32}
-              className="h-8 w-8 object-contain shrink-0"
+              className={clsx("h-8 w-8 object-contain shrink-0 transition-transform", manualRefreshing && "animate-spin")}
               priority
             />
             <span className="text-[15px] font-bold tracking-tight text-ink whitespace-nowrap">
               LUMO<span className="hidden xl:inline"> Gia Đình</span>
             </span>
-          </Link>
+          </button>
 
           <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full bg-bg-muted/80 p-1 shrink-0">
             {FAMILY_TABS.map((tab) => {
@@ -178,16 +185,6 @@ export function FamilyShell({
                 </select>
               </div>
             ) : null}
-
-            <button
-              type="button"
-              onClick={() => void handleRefreshAll()}
-              disabled={manualRefreshing}
-              aria-label="Làm mới dữ liệu"
-              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted hover:text-ink transition-colors disabled:opacity-60"
-            >
-              <RefreshCw aria-hidden="true" className={clsx("h-4 w-4", manualRefreshing && "animate-spin")} />
-            </button>
 
             <Link
               href="/tai-khoan"

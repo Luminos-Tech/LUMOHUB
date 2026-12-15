@@ -106,7 +106,7 @@ export function QuickSpeakSheet({
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
               className="lumo-modal-surface w-full max-w-[460px] sm:max-w-[500px] max-h-[86dvh] flex flex-col overflow-hidden rounded-card"
             >
-              <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3 shrink-0">
+              <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 shrink-0">
                 <h2 id={titleId} className="text-base font-bold text-ink truncate leading-snug">
                   Nói qua Hub
                 </h2>
@@ -120,7 +120,7 @@ export function QuickSpeakSheet({
                 </button>
               </div>
 
-              <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-3.5">
+              <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
                 <div role="tablist" aria-label="Cách nói qua Hub" className="grid grid-cols-2 gap-1 rounded-full bg-bg-muted p-1">
                   <button
                     type="button"
@@ -195,7 +195,7 @@ export function QuickSpeakSheet({
                 )}
 
                 {quietConfirm ? (
-                  <div className="rounded-2xl bg-warn-soft p-3.5 space-y-2.5">
+                  <div className="rounded-subcard bg-warn-soft p-3.5 space-y-2.5">
                     <p className="text-sm font-semibold text-ink">
                       Đang trong Giờ yên tĩnh. Vẫn phát?
                     </p>

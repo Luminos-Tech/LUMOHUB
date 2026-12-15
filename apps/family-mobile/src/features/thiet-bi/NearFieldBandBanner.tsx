@@ -19,6 +19,7 @@ import { useFamilyStore } from "@/store/family-store";
 interface NearFieldBandBannerProps {
   hubId: number;
   occupiedSlots: readonly number[];
+  embedded?: boolean;
   onPaired: () => Promise<void>;
   onError: (msg: string | null) => void;
 }
@@ -31,6 +32,7 @@ const WEAR_MODES: readonly { value: WearMode; label: string }[] = [
 export function NearFieldBandBanner({
   hubId,
   occupiedSlots,
+  embedded = false,
   onPaired,
   onError,
 }: NearFieldBandBannerProps) {
@@ -96,14 +98,23 @@ export function NearFieldBandBanner({
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={{
-        borderRadius: LUMO_RADIUS.subcard,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        backgroundColor: colors.surfaceElevated,
-        padding: 14,
-        gap: 12,
-      }}
+      style={
+        embedded
+          ? {
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
+              paddingBottom: 12,
+              gap: 10,
+            }
+          : {
+              borderRadius: LUMO_RADIUS.subcard,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.surfaceElevated,
+              padding: 14,
+              gap: 12,
+            }
+      }
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <View style={{ paddingTop: 2 }}>
@@ -150,9 +161,7 @@ export function NearFieldBandBanner({
                 flex: 1,
                 minHeight: LUMO_TOUCH_TARGETS.min,
                 borderRadius: LUMO_RADIUS.button,
-                borderWidth: 1,
-                borderColor: selected ? colors.accent : colors.border,
-                backgroundColor: selected ? colors.accentSoft : colors.surface,
+                backgroundColor: selected ? colors.accentSoft : colors.bgMuted,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 10,
@@ -180,9 +189,7 @@ export function NearFieldBandBanner({
                 flex: 1,
                 minHeight: LUMO_TOUCH_TARGETS.min,
                 borderRadius: LUMO_RADIUS.button,
-                borderWidth: 1,
-                borderColor: selected ? colors.accent : colors.border,
-                backgroundColor: selected ? colors.accentSoft : colors.surface,
+                backgroundColor: selected ? colors.accentSoft : colors.bgMuted,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 10,

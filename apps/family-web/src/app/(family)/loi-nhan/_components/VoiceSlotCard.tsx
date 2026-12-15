@@ -84,7 +84,7 @@ export function VoiceSlotCard({
           onClick={onOpenSheet}
           className="min-w-0 flex-1 text-left space-y-1 hover:opacity-85 transition-opacity"
         >
-          <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{displayLabel}</p>
+          <p className="text-sm sm:text-[15px] font-bold text-ink truncate leading-snug">{displayLabel}</p>
           {voice ? (
             <div className="flex items-center gap-2.5 pt-0.5 min-w-0">
               <div className="flex items-center gap-0.5 h-3.5 w-16 sm:w-20 shrink-0" aria-hidden="true">
