@@ -29,15 +29,12 @@ const WEAR_MODES: { value: WearMode; label: string }[] = [
 ];
 
 type SwitchOpt<T> = { value: T; label: string; disabled?: boolean };
-function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; value: T; disabled?: boolean; label?: string; inset?: boolean; onSelect: (v: T) => void }) {
+function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; value: T; disabled?: boolean; label?: string; onSelect: (v: T) => void }) {
   return (
     <div
       role="group"
       aria-label={p.label}
-      className={clsx(
-        "p-1 rounded-full grid grid-cols-2 gap-1",
-        p.inset ? "bg-surface border border-border" : "bg-bg-muted"
-      )}
+      className="p-0.5 rounded-full inline-grid grid-cols-2 gap-0.5 bg-bg-muted border border-border"
     >
       {p.options.map((opt) => {
         const active = p.value === opt.value;
@@ -48,8 +45,8 @@ function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; val
             disabled={p.disabled || opt.disabled}
             onClick={() => !active && p.onSelect(opt.value)}
             className={clsx(
-              "lumo-pressable min-h-[34px] rounded-full text-xs sm:text-sm font-semibold transition disabled:opacity-45",
-              active ? "bg-accent text-on-accent shadow-sm" : "text-ink-secondary hover:text-ink"
+              "lumo-pressable min-h-[32px] px-3.5 rounded-full text-xs font-semibold transition disabled:opacity-45 whitespace-nowrap",
+              active ? "bg-surface text-accent-ink shadow-sm" : "text-ink-secondary hover:text-ink"
             )}
           >
             {opt.label}
@@ -132,10 +129,10 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="divide-y divide-border">
       {bands.length === 0 ? (
-        <div className="pb-3 border-b border-border flex items-center gap-3">
-          <Image src="/images/products/band-wrist.webp" alt="LUMO Band" width={48} height={48} className="h-12 w-12 rounded-[14px] object-cover bg-surface shrink-0" />
+        <div className="pb-3.5 flex items-center gap-3">
+          <Image src="/images/products/band-wrist.webp" alt="LUMO Band" width={46} height={46} className="h-11 w-11 rounded-[14px] object-cover bg-bg-muted shrink-0" />
           <p className="text-xs sm:text-sm text-ink-secondary">Kết nối tối đa 2 Band cho ba và mẹ.</p>
         </div>
       ) : null}
@@ -143,9 +140,9 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
 
       {bands.length > 0 ? (
-        <div className="space-y-3">
+        <div className="divide-y divide-border">
           {bands.map((b) => (
-            <div key={b.id} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
+            <div key={b.id} className="py-3.5 first:pt-0 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <DeviceAvatarBadge
@@ -153,13 +150,13 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                     alt={`LUMO Band của ${b.elder_name}`}
                     status={b.is_ble_connected ? "online" : "offline"}
                     dimmed={!b.is_ble_connected}
-                    size={46}
+                    size={44}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-bold text-ink truncate">{b.elder_name || "Chưa gán"}</span>
-                      <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-secondary shrink-0">
-                        Band {b.slot_index}
+                      <span className="text-[11px] font-semibold text-ink-muted shrink-0">
+                        · Band {b.slot_index}
                       </span>
                     </div>
                     <p className="text-xs font-medium text-ink-secondary tabular-nums flex items-center gap-1 mt-0.5">
@@ -173,14 +170,14 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                   disabled={busy}
                   aria-label={`Gỡ Band ${b.slot_index}`}
                   onClick={() => setConfirmRemoveId(confirmRemoveId === b.id ? null : b.id)}
-                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full text-danger-ink hover:bg-danger-soft/70 shrink-0 disabled:opacity-45"
+                  className="h-9 w-9 inline-flex items-center justify-center rounded-full text-danger-ink hover:bg-danger-soft/70 shrink-0 disabled:opacity-45"
                 >
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
 
               {confirmRemoveId === b.id ? (
-                <div className="bg-danger-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <div className="bg-danger-soft rounded-subcard px-3 py-2 flex items-center justify-between gap-2">
                   <span className="text-xs sm:text-sm font-semibold text-danger-ink">Gỡ Band {b.slot_index}?</span>
                   <div className="flex items-center gap-1.5">
                     <TouchButton size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmRemoveId(null)}>Hủy</TouchButton>
@@ -189,52 +186,52 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
                 </div>
               ) : null}
 
-              <PillSwitch
-                inset
-                label={`Kiểu đeo Band ${b.slot_index}`}
-                options={WEAR_MODES}
-                value={b.wear_mode}
-                disabled={busy}
-                onSelect={(wm) => void handlePatchBand(b.id, { wear_mode: wm })}
-              />
-
-              {elders.length > 0 && elders.length <= 4 ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold text-ink-muted mr-0.5">Người đeo:</span>
-                  {elders.map((el) => {
-                    const active = b.elder_profile_id === el.id;
-                    const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
-                    return (
-                      <button
-                        key={el.id}
-                        type="button"
-                        disabled={busy || takenByOther}
-                        onClick={() => void handlePatchBand(b.id, { elder_profile_id: active ? null : el.id })}
-                        className={clsx(
-                          "lumo-pressable min-h-[32px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45",
-                          active ? "bg-accent-soft text-accent-ink" : "bg-surface border border-border text-ink-secondary hover:text-ink"
-                        )}
-                      >
-                        {active ? <Check aria-hidden="true" className="h-3 w-3 shrink-0" /> : null}
-                        <span>{el.display_name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : elders.length > 4 ? (
-                <select
-                  aria-label={`Gán người đeo Band ${b.slot_index}`}
-                  value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <PillSwitch
+                  label={`Kiểu đeo Band ${b.slot_index}`}
+                  options={WEAR_MODES}
+                  value={b.wear_mode}
                   disabled={busy}
-                  onChange={(e) => void handlePatchBand(b.id, { elder_profile_id: e.target.value ? Number(e.target.value) : null })}
-                  className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
-                >
-                  <option value="">Chưa gán ba/mẹ (Bỏ gán)</option>
-                  {elders.map((el) => (
-                    <option key={el.id} value={String(el.id)}>{el.display_name}</option>
-                  ))}
-                </select>
-              ) : null}
+                  onSelect={(wm) => void handlePatchBand(b.id, { wear_mode: wm })}
+                />
+
+                {elders.length > 0 && elders.length <= 4 ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {elders.map((el) => {
+                      const active = b.elder_profile_id === el.id;
+                      const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
+                      return (
+                        <button
+                          key={el.id}
+                          type="button"
+                          disabled={busy || takenByOther}
+                          onClick={() => void handlePatchBand(b.id, { elder_profile_id: active ? null : el.id })}
+                          className={clsx(
+                            "lumo-pressable min-h-[30px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-45",
+                            active ? "bg-accent-soft text-accent-ink" : "bg-bg-muted text-ink-secondary hover:text-ink"
+                          )}
+                        >
+                          {active ? <Check aria-hidden="true" className="h-3 w-3 shrink-0" /> : null}
+                          <span>{el.display_name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : elders.length > 4 ? (
+                  <select
+                    aria-label={`Gán người đeo Band ${b.slot_index}`}
+                    value={b.elder_profile_id ? String(b.elder_profile_id) : ""}
+                    disabled={busy}
+                    onChange={(e) => void handlePatchBand(b.id, { elder_profile_id: e.target.value ? Number(e.target.value) : null })}
+                    className="min-h-[36px] rounded-subcard border border-border bg-surface px-2.5 text-xs font-semibold text-ink"
+                  >
+                    <option value="">Chưa gán ba/mẹ</option>
+                    {elders.map((el) => (
+                      <option key={el.id} value={String(el.id)}>{el.display_name}</option>
+                    ))}
+                  </select>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
@@ -242,25 +239,21 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
 
       {bands.length < 2 ? (
         bands.length === 1 && !showPairForm ? (
-          <div className="pt-3 border-t border-border">
-            <button
-              type="button"
-              onClick={() => setShowPairForm(true)}
-              className="lumo-pressable w-full min-h-[42px] rounded-full bg-bg-muted hover:bg-accent-soft px-4 py-2 text-sm font-semibold text-accent-ink inline-flex items-center justify-center gap-2"
-            >
+          <div className="pt-3.5 flex justify-end">
+            <TouchButton size="sm" variant="secondary" onClick={() => setShowPairForm(true)}>
               <Plus aria-hidden="true" className="h-4 w-4" />
               <span>Ghép Band 2</span>
-            </button>
+            </TouchButton>
           </div>
         ) : (
-          <form onSubmit={(e) => void handlePairBand(e)} className={clsx("space-y-3", bands.length > 0 && "pt-3 border-t border-border")}>
+          <form onSubmit={(e) => void handlePairBand(e)} className={clsx("space-y-3", bands.length > 0 && "pt-3.5")}>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-bold text-ink">Ghép Band</p>
               {bands.length > 0 ? (
                 <button type="button" onClick={() => setShowPairForm(false)} className="text-xs font-semibold text-ink-muted hover:text-ink">Thu gọn</button>
               ) : null}
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-wrap gap-2">
               <PillSwitch
                 label="Chọn vị trí LUMO Band"
                 value={slotIndex}
@@ -269,24 +262,28 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
               />
               <PillSwitch label="Kiểu đeo mặc định" value={wearMode} onSelect={setWearMode} options={WEAR_MODES} />
             </div>
-            <input
-              type="text"
-              required
-              aria-label="Mã Band"
-              value={macInput}
-              onChange={(e) => setMacInput(e.target.value)}
-              placeholder="Mã trên Band"
-              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3.5 text-sm text-ink"
-            />
-            <TouchButton type="submit" fullWidth loading={busy}>{`Ghép Band ${slotIndex}`}</TouchButton>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                required
+                aria-label="Mã Band"
+                value={macInput}
+                onChange={(e) => setMacInput(e.target.value)}
+                placeholder="Mã trên Band"
+                className="flex-1 min-w-0 min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
+              />
+              <TouchButton type="submit" size="sm" loading={busy}>{`Ghép Band ${slotIndex}`}</TouchButton>
+            </div>
           </form>
         )
       ) : null}
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="pt-3">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
     </div>
   );

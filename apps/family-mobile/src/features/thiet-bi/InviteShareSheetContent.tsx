@@ -62,22 +62,25 @@ export function InviteShareSheetContent({
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 14 }}>
       <View style={{ gap: 10 }}>
-        <AppText variant="label">Mã mời gia đình</AppText>
-        <AppText variant="caption" color={colors.textSecondary}>
-          Hiệu lực 15 phút.
-        </AppText>
-
-        <TouchButton
-          variant="secondary"
-          fullWidth
-          disabled={busy}
-          icon={<QrCode size={18} color={colors.accentInk} />}
-          onPress={() => void handleCreateInvite()}
-        >
-          {inviteCode ? "Tạo mã mới" : "Tạo mã mời"}
-        </TouchButton>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText variant="label">Mã mời gia đình</AppText>
+            <AppText variant="caption" color={colors.textSecondary}>
+              Hiệu lực 15 phút.
+            </AppText>
+          </View>
+          <TouchButton
+            size="sm"
+            variant="primary"
+            disabled={busy}
+            icon={<QrCode size={16} color={colors.onAccent} />}
+            onPress={() => void handleCreateInvite()}
+          >
+            {inviteCode ? "Tạo mới" : "Tạo mã"}
+          </TouchButton>
+        </View>
 
         {inviteCode ? (
           <View
@@ -87,12 +90,11 @@ export function InviteShareSheetContent({
               borderRadius: LUMO_RADIUS.subcard,
               borderWidth: 1,
               borderColor: colors.border,
-              backgroundColor: colors.surfaceElevated,
               padding: 14,
             }}
           >
             <View style={{ padding: 10, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.qrBg }}>
-              <QRCode value={inviteCode} size={144} color={colors.qrFg} backgroundColor={colors.qrBg} />
+              <QRCode value={inviteCode} size={136} color={colors.qrFg} backgroundColor={colors.qrBg} />
             </View>
             <AppText
               variant="hero"
@@ -102,15 +104,16 @@ export function InviteShareSheetContent({
               {inviteCode}
             </AppText>
             <TouchButton
-              fullWidth
-              icon={<Share2 size={16} color={colors.onAccent} />}
+              size="sm"
+              variant="secondary"
+              icon={<Share2 size={15} color={colors.text} />}
               onPress={() =>
                 void Share.share({
                   message: `Mã mời tham gia gia đình trên LUMO Hub: ${inviteCode} (hiệu lực 15 phút)`,
                 }).catch(() => {})
               }
             >
-              Chia sẻ mã mời
+              Chia sẻ
             </TouchButton>
           </View>
         ) : null}
@@ -134,15 +137,17 @@ export function InviteShareSheetContent({
           maxLength={60}
           placeholder="VD: Con gái, Con rể"
         />
-        <TouchButton
-          variant="secondary"
-          fullWidth
-          loading={busy}
-          icon={<UserPlus size={16} color={colors.text} />}
-          onPress={() => void handleJoin()}
-        >
-          Tham gia
-        </TouchButton>
+        <View style={{ alignItems: "flex-end" }}>
+          <TouchButton
+            size="sm"
+            variant="secondary"
+            loading={busy}
+            icon={<UserPlus size={15} color={colors.text} />}
+            onPress={() => void handleJoin()}
+          >
+            Tham gia
+          </TouchButton>
+        </View>
       </View>
 
       {errorMsg ? (

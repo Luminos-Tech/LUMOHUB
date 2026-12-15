@@ -118,15 +118,15 @@ export function HubDeviceCard({
   const offlineLabel = hub && !hubOnline ? formatOfflineElapsedVi(hub.last_heartbeat_at, nowMs) : null;
 
   return (
-    <div className={embedded ? "space-y-3" : "lumo-card p-4 sm:p-5 space-y-4"}>
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 flex items-center gap-3">
+    <div className={embedded ? "divide-y divide-border" : "lumo-card p-4 sm:p-5 divide-y divide-border"}>
+      <div className="pb-3.5 flex items-center gap-3">
         <DeviceAvatarBadge
           src={hub ? "/images/products/hub-front-hero.webp" : "/images/products/setup-qr-pairing.webp"}
           alt={hub ? "LUMO Hub" : "Mã QR LUMO Hub"}
           status={!hub ? "offline" : hubOnline ? "online" : "offline"}
           offlineLabel={offlineLabel}
           dimmed={!hub || !hubOnline}
-          size={48}
+          size={46}
         />
         <div className="space-y-1 min-w-0 flex-1">
           {!embedded ? <h3 className="text-[15px] font-bold text-ink">LUMO Hub</h3> : null}
@@ -172,42 +172,28 @@ export function HubDeviceCard({
 
       {hub ? (
         <>
-          <div className="rounded-2xl bg-bg-muted/55 px-4 divide-y divide-border">
+          <div className="divide-y divide-border">
             {[
               { id: "hub-vol", icon: <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Âm lượng", valueText: `${volume}%`, min: 0, max: 100, value: volume, pct: volume, onChange: setVolume },
               { id: "hub-led", icon: <Sun aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Đèn Halo", valueText: `${brightness}%`, min: 0, max: 100, value: brightness, pct: brightness, onChange: setBrightness },
               { id: "hub-grace", icon: <Timer aria-hidden="true" className="h-4 w-4 text-accent-ink shrink-0" />, label: "Hủy báo rơi", valueText: `${graceSec}s`, min: 10, max: 30, value: graceSec, pct: pctGrace, onChange: setGraceSec },
             ].map((item) => (
-              <div key={item.id} className="py-2.5">
+              <div key={item.id} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor={item.id} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-ink">
                     {item.icon}
                     <span>{item.label}</span>
                   </label>
-                  <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
+                  <span className="text-xs font-bold text-accent-ink tabular-nums shrink-0">{item.valueText}</span>
                 </div>
-                <input id={item.id} type="range" min={item.min} max={item.max} value={item.value} onChange={(e) => item.onChange(Number(e.target.value))} style={pctVar(item.pct)} className="lumo-range mt-0.5" />
+                <input id={item.id} type="range" min={item.min} max={item.max} value={item.value} onChange={(e) => item.onChange(Number(e.target.value))} style={pctVar(item.pct)} className="lumo-range mt-1" />
               </div>
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <TouchButton variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
-              {selfTestSent ? (
-                <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
-              ) : (
-                <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-              )}
-              <span>{selfTestSent ? "Đã gửi" : "Thử Hub"}</span>
-            </TouchButton>
-            <TouchButton className="flex-1" loading={busy} onClick={() => void handleSaveSettings()}>
-              Lưu
-            </TouchButton>
-          </div>
-
-          <div className="pt-2 border-t border-border">
+          <div className="pt-3.5 space-y-2.5">
             {confirmUnclaim ? (
-              <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-subcard bg-danger-soft px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-danger-ink">Gỡ Hub khỏi nhà này?</span>
                 <div className="flex gap-2">
                   <TouchButton size="sm" variant="ghost" onClick={() => setConfirmUnclaim(false)}>Hủy</TouchButton>
@@ -217,20 +203,44 @@ export function HubDeviceCard({
                 </div>
               </div>
             ) : (
-              <TouchButton fullWidth size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmUnclaim(true)}>
-                <span className="text-danger-ink font-semibold">Gỡ Hub</span>
-              </TouchButton>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmUnclaim(true)}
+                  className="text-xs font-semibold text-danger-ink hover:underline px-1.5 py-1.5 disabled:opacity-50"
+                >
+                  Gỡ Hub
+                </button>
+                <div className="flex items-center gap-2">
+                  <TouchButton size="sm" variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
+                    {selfTestSent ? (
+                      <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
+                    ) : (
+                      <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
+                    )}
+                    <span>{selfTestSent ? "Đã gửi" : "Thử Hub"}</span>
+                  </TouchButton>
+                  <TouchButton size="sm" loading={busy} onClick={() => void handleSaveSettings()}>
+                    Lưu
+                  </TouchButton>
+                </div>
+              </div>
             )}
           </div>
         </>
       ) : (
-        <HubClaimForm householdId={householdId} onClaimed={onChanged} onError={setErrorMsg} />
+        <div className="pt-3.5">
+          <HubClaimForm householdId={householdId} onClaimed={onChanged} onError={setErrorMsg} />
+        </div>
       )}
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="pt-3">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
     </div>
   );

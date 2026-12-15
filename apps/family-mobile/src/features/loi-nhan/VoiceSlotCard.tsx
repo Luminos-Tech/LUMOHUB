@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Check, Mic, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { LUMO_RADIUS, isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -9,7 +9,9 @@ import { ApiError, apiClient } from "@/lib/api-client";
 import { formatDurationSec } from "@/lib/format";
 
 interface VoiceSlotCardProps {
-  slot: VoiceSlotMeta;
+  slot?: VoiceSlotMeta;
+  title?: string;
+  hint?: string;
   voice: VoiceRead | undefined;
   hubId: number | null;
   isOffline: boolean;
@@ -21,6 +23,8 @@ const WAVE_BARS = [42, 72, 54, 92, 68, 46, 86, 62, 48, 78, 56, 40] as const;
 
 export function VoiceSlotCard({
   slot,
+  title,
+  hint,
   voice,
   hubId,
   isOffline,
@@ -28,6 +32,11 @@ export function VoiceSlotCard({
   onOpenSheet,
 }: VoiceSlotCardProps) {
   const { colors } = useLumoTheme();
+  const displayLabel = title || slot?.label || voice?.title || "Lời nhắn";
+  const displayHint = hint || slot?.hint || "";
+  const isCustom = Boolean(voice && isCustomVoiceSlot(voice.slot_key));
+  const isReady = Boolean(voice && (isCustom || voice.synced_to_hub_at));
+  const statusText = !voice ? "" : isCustom ? "Sẵn sàng phát Hub" : voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ";
   const [busy, setBusy] = useState(false);
   const [played, setPlayed] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
@@ -80,7 +89,7 @@ export function VoiceSlotCard({
           onPress={onOpenSheet}
           style={{ flex: 1, minWidth: 0, gap: 4 }}
         >
-          <AppText variant="label" numberOfLines={1}>{slot.label}</AppText>
+          <AppText variant="label" numberOfLines={1}>{displayLabel}</AppText>
           {voice ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ width: 64, flexDirection: "row", alignItems: "center", gap: 2, height: 14, flexShrink: 0 }}>
@@ -106,17 +115,17 @@ export function VoiceSlotCard({
                     width: 6,
                     height: 6,
                     borderRadius: 3,
-                    backgroundColor: voice.synced_to_hub_at ? colors.safeInk : colors.warnInk,
+                    backgroundColor: isReady ? colors.safeInk : colors.warnInk,
                   }}
                 />
                 <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ"}
+                  {statusText}
                 </AppText>
               </View>
             </View>
           ) : (
             <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-              {slot.hint}
+              {displayHint}
             </AppText>
           )}
         </Pressable>
@@ -126,7 +135,7 @@ export function VoiceSlotCard({
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Phát ${slot.label} về Hub`}
+                accessibilityLabel={`Phát ${displayLabel} về Hub`}
                 disabled={busy || !hubId || isOffline}
                 onPress={() => void handleQuickPlay(false)}
                 style={{
@@ -149,7 +158,7 @@ export function VoiceSlotCard({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Thu lại hoặc nghe ${slot.label}`}
+                accessibilityLabel={`Thu lại hoặc nghe ${displayLabel}`}
                 disabled={isOffline}
                 onPress={onOpenSheet}
                 style={{
@@ -168,7 +177,7 @@ export function VoiceSlotCard({
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Thu lời nhắn ${slot.label}`}
+              accessibilityLabel={`Thu lời nhắn ${displayLabel}`}
               disabled={isOffline}
               onPress={onOpenSheet}
               style={{

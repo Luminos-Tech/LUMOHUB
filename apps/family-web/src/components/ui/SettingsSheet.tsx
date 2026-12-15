@@ -55,9 +55,9 @@ export function SettingsSheet({
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
               className="lumo-modal-surface w-full max-w-[460px] sm:max-w-[500px] max-h-[86dvh] flex flex-col overflow-hidden rounded-card"
             >
-              <div className="lumo-modal-header flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 shrink-0">
+              <div className="lumo-modal-header flex items-center justify-between gap-3 px-4 sm:px-5 py-3 shrink-0">
                 <div className="min-w-0">
-                  <h2 id={titleId} className="text-base sm:text-lg font-bold text-ink truncate">
+                  <h2 id={titleId} className="text-base font-bold text-ink truncate leading-snug">
                     {title}
                   </h2>
                   {subtitle ? (
@@ -68,7 +68,7 @@ export function SettingsSheet({
                   type="button"
                   aria-label={`Đóng ${title}`}
                   onClick={onClose}
-                  className="min-h-[44px] min-w-[44px] -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 shrink-0"
+                  className="h-9 w-9 -mr-1 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 hover:text-ink transition-colors shrink-0"
                 >
                   <X aria-hidden="true" className="h-5 w-5" />
                 </button>

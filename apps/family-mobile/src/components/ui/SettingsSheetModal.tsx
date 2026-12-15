@@ -112,7 +112,7 @@ export function SettingsSheetModal({
                 justifyContent: "space-between",
                 gap: 10,
                 paddingHorizontal: 18,
-                paddingVertical: 13,
+                paddingVertical: 11,
                 borderBottomWidth: 1,
                 borderBottomColor: colors.border,
                 backgroundColor: colors.surface,
@@ -131,11 +131,12 @@ export function SettingsSheetModal({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Đóng ${title}`}
+                hitSlop={8}
                 onPress={onClose}
                 style={({ pressed }) => ({
-                  minWidth: 44,
-                  minHeight: 44,
-                  marginRight: -6,
+                  width: 36,
+                  height: 36,
+                  marginRight: -4,
                   borderRadius: LUMO_RADIUS.pill,
                   alignItems: "center",
                   justifyContent: "center",

@@ -241,9 +241,11 @@ export function EldersSection({
           );
         })}
       </View>
-      <TouchButton variant="secondary" disabled={busy} icon={<Plus size={16} color={colors.text} />} onPress={() => void handleAddElder()}>
-        Thêm
-      </TouchButton>
+      <View style={{ alignItems: "flex-end" }}>
+        <TouchButton size="sm" disabled={busy} icon={<Plus size={15} color={colors.onAccent} />} onPress={() => void handleAddElder()}>
+          Thêm
+        </TouchButton>
+      </View>
     </View>
   );
 }

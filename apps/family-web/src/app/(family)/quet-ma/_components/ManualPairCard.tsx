@@ -130,7 +130,7 @@ export function ManualPairCard({
                         : "bg-bg-muted text-ink-secondary hover:text-ink"
                     )}
                   >
-                    {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
+                    {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
                   </button>
                 ))}
               </div>

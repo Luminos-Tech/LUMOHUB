@@ -114,8 +114,8 @@ export function ScannedConfirmCard({
               onChange={(e) => setWearMode(e.target.value as WearMode)}
               className="w-full min-w-0 min-h-[42px] rounded-btn border border-border bg-surface px-3 text-base sm:text-sm font-semibold text-ink"
             >
-              <option value="wrist_band">Band đeo tay</option>
-              <option value="chest_pendant">Band đeo cổ</option>
+              <option value="wrist_band">Đeo tay</option>
+              <option value="chest_pendant">Đeo cổ</option>
             </select>
             <select
               aria-label="Gán cho ba mẹ"

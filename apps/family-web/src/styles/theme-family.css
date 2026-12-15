@@ -562,9 +562,7 @@ input[type="range"].lumo-range,
 }
 
 .lumo-nav-glass {
-  background-color: var(--color-nav-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  backdrop-filter: blur(22px) saturate(165%);
+  background-color: var(--color-surface);
   border-color: var(--color-border);
 }
 
@@ -596,18 +594,7 @@ input[type="range"].lumo-range,
   transition: stroke-dashoffset 650ms var(--ease-out-expo);
 }
 
-.lumo-page-enter {
-  animation: lumo-page-in 160ms var(--ease-out-expo);
-}
 
-@keyframes lumo-page-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
 .lumo-pulse-dot {
   animation: lumo-soft-pulse 1.8s ease-in-out infinite;

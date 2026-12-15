@@ -1,17 +1,16 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
-import { motion } from "motion/react";
+import { CalendarClock, HeartHandshake, Mic, Plus, RefreshCw, Users } from "lucide-react";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { FamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
-import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { FloatingBottomNav } from "@/components/layout/FloatingBottomNav";
+import { PullToRefresh } from "@/components/layout/PullToRefresh";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
@@ -32,6 +31,8 @@ export function FamilyShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const wsClientRef = useRef<FamilyWsClient | null>(null);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
 
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
@@ -41,7 +42,6 @@ export function FamilyShell({
   const setWsState = useFamilyStore((s) => s.setWsState);
   const setBrowserOnline = useFamilyStore((s) => s.setBrowserOnline);
   const applyWsEvent = useFamilyStore((s) => s.applyWsEvent);
-
 
   const hasUser = user !== null;
   const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
@@ -80,16 +80,30 @@ export function FamilyShell({
         router.replace("/dang-nhap");
       },
     });
+    wsClientRef.current = wsClient;
     wsClient.start();
-    return () => wsClient.stop();
+    return () => {
+      if (wsClientRef.current === wsClient) wsClientRef.current = null;
+      wsClient.stop();
+    };
   }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState, router]);
+
+  const handleRefreshAll = useCallback(async () => {
+    setManualRefreshing(true);
+    try {
+      wsClientRef.current?.reconnectNow();
+      await bootstrap();
+    } finally {
+      setManualRefreshing(false);
+    }
+  }, [bootstrap]);
 
   return (
     <div className="relative z-10 min-h-dvh flex flex-col bg-transparent text-ink">
       <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
         <div className="lumo-brand-bar w-full" aria-hidden="true" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
-          <Link href="/binh-an" className="flex items-center gap-2 shrink-0">
+          <Link href="/binh-an" prefetch className="flex items-center gap-2 shrink-0">
             <Image
               src="/brand/logo-luminostech.png"
               alt="Logo Luminos Tech"
@@ -112,6 +126,7 @@ export function FamilyShell({
                   <Link
                     key={tab.href}
                     href={tab.href}
+                    prefetch
                     aria-label="Quét mã ghép nối thiết bị"
                     className={clsx(
                       "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 lg:px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
@@ -129,18 +144,14 @@ export function FamilyShell({
                 <Link
                   key={tab.href}
                   href={tab.href}
+                  prefetch
                   className={clsx(
-                    "relative lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
-                    active ? "text-hero-text" : "text-ink-secondary hover:bg-surface/65 hover:text-ink"
+                    "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-100",
+                    active
+                      ? "bg-hero-surface text-hero-text"
+                      : "text-ink-secondary hover:bg-surface/65 hover:text-ink"
                   )}
                 >
-                  {active ? (
-                    <motion.span
-                      layoutId="desktop-nav-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-hero-surface -z-10"
-                    />
-                  ) : null}
                   <Icon aria-hidden="true" className="hidden lg:inline h-4 w-4 shrink-0" />
                   <span>{tab.label}</span>
                 </Link>
@@ -168,8 +179,19 @@ export function FamilyShell({
               </div>
             ) : null}
 
+            <button
+              type="button"
+              onClick={() => void handleRefreshAll()}
+              disabled={manualRefreshing}
+              aria-label="Làm mới dữ liệu"
+              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted hover:text-ink transition-colors disabled:opacity-60"
+            >
+              <RefreshCw aria-hidden="true" className={clsx("h-4 w-4", manualRefreshing && "animate-spin")} />
+            </button>
+
             <Link
               href="/tai-khoan"
+              prefetch
               aria-label="Quản lý tài khoản cá nhân"
               className={clsx(
                 "lumo-pressable min-h-[38px] inline-flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-2.5 md:pr-1 xl:pr-3 py-0.5 transition-colors",
@@ -187,10 +209,11 @@ export function FamilyShell({
         </div>
       </header>
 
-      <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12 space-y-4">
-        <OfflineDegradedBanner />
-        {children}
-      </main>
+      <PullToRefresh onRefresh={handleRefreshAll}>
+        <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12 space-y-4">
+          {children}
+        </main>
+      </PullToRefresh>
 
       <FloatingBottomNav tabs={FAMILY_TABS} pathname={pathname} />
 

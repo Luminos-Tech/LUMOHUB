@@ -28,7 +28,7 @@ import {
   type SchedulePatch,
   type ScheduleRead,
   type VoiceRead,
-  type VoiceSlot,
+  type VoiceUploadSlot,
   type WebPushCreate,
   type WebPushDelete,
 } from "../schemas/care.ts";
@@ -205,7 +205,7 @@ export function createFamilyApiClient(config: FamilyApiClientConfig) {
       http.requestJson(`/households/${householdId}/voice-messages`, z.array(VoiceReadSchema)),
     uploadVoice: (
       householdId: number,
-      slotKey: VoiceSlot,
+      slotKey: VoiceUploadSlot,
       title: string,
       audioFile: VoiceUploadFile,
       audioCodec: "pcm_16k" | "pcm_24k"

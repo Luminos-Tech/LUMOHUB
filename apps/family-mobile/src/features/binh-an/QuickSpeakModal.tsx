@@ -149,16 +149,17 @@ export function QuickSpeakModal({
             onChangeText={setText}
             placeholder="Nhập lời nhắn..."
           />
-          <TouchButton
-            size="lg"
-            fullWidth
-            loading={sending}
-            disabled={!hubId || !text.trim()}
-            icon={<Send size={18} color={colors.onAccent} />}
-            onPress={() => void sendSpeak("tts", false)}
-          >
-            Phát
-          </TouchButton>
+          <View style={{ alignItems: "flex-end" }}>
+            <TouchButton
+              size="sm"
+              loading={sending}
+              disabled={!hubId || !text.trim()}
+              icon={<Send size={15} color={colors.onAccent} />}
+              onPress={() => void sendSpeak("tts", false)}
+            >
+              Phát
+            </TouchButton>
+          </View>
         </View>
       ) : (
         <QuickSpeakVoiceTab

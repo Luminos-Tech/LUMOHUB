@@ -76,7 +76,7 @@ export function EldersRosterCard({
                         <Watch aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
                         <span>
                           {band
-                            ? `${band.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay"}${
+                            ? `${band.wear_mode === "chest_pendant" ? "Đeo cổ" : "Đeo tay"}${
                                 band.battery_pct !== null ? ` · ${band.battery_pct}%` : ""
                               }`
                             : "Chưa gán LUMO Band"}

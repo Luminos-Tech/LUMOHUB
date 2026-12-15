@@ -3,13 +3,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Mic, Volume2 } from "lucide-react";
 import clsx from "clsx";
-import type { VoiceRead, VoiceSlotMeta } from "@lumohub/family-shared";
+import { isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatDurationSec } from "@/lib/format";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface VoiceSlotCardProps {
-  slot: VoiceSlotMeta;
+  slot?: VoiceSlotMeta;
+  title?: string;
+  hint?: string;
   voice: VoiceRead | undefined;
   hubId: number | null;
   isOffline: boolean;
@@ -20,11 +22,24 @@ const WAVE_BARS = [42, 72, 54, 92, 68, 46, 86, 62, 48, 78, 56, 40] as const;
 
 export function VoiceSlotCard({
   slot,
+  title,
+  hint,
   voice,
   hubId,
   isOffline,
   onOpenSheet,
 }: VoiceSlotCardProps) {
+  const displayLabel = title || slot?.label || voice?.title || "Lời nhắn";
+  const displayHint = hint || slot?.hint || "";
+  const isCustom = Boolean(voice && isCustomVoiceSlot(voice.slot_key));
+  const statusText = !voice
+    ? ""
+    : isCustom
+      ? "Sẵn sàng phát Hub"
+      : voice.synced_to_hub_at
+        ? "Đã đồng bộ"
+        : "Chờ đồng bộ";
+  const isReady = Boolean(voice && (isCustom || voice.synced_to_hub_at));
   const [busy, setBusy] = useState(false);
   const [played, setPlayed] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
@@ -69,7 +84,7 @@ export function VoiceSlotCard({
           onClick={onOpenSheet}
           className="min-w-0 flex-1 text-left space-y-1 hover:opacity-85 transition-opacity"
         >
-          <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{slot.label}</p>
+          <p className="text-sm sm:text-[15px] font-bold text-ink truncate">{displayLabel}</p>
           {voice ? (
             <div className="flex items-center gap-2.5 pt-0.5 min-w-0">
               <div className="flex items-center gap-0.5 h-3.5 w-16 sm:w-20 shrink-0" aria-hidden="true">
@@ -90,16 +105,14 @@ export function VoiceSlotCard({
                   aria-hidden="true"
                   className={clsx(
                     "h-1.5 w-1.5 rounded-full shrink-0",
-                    voice.synced_to_hub_at ? "bg-safe-ink" : "bg-warn-ink"
+                    isReady ? "bg-safe-ink" : "bg-warn-ink"
                   )}
                 />
-                <span className="truncate">
-                  {voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ"}
-                </span>
+                <span className="truncate">{statusText}</span>
               </span>
             </div>
           ) : (
-            <p className="text-xs text-ink-secondary truncate">{slot.hint}</p>
+            <p className="text-xs text-ink-secondary truncate">{displayHint}</p>
           )}
         </button>
 
@@ -110,7 +123,7 @@ export function VoiceSlotCard({
                 type="button"
                 disabled={busy || !hubId || isOffline}
                 onClick={() => void handleQuickPlay(false)}
-                aria-label={`Phát ${slot.label} về Hub`}
+                aria-label={`Phát ${displayLabel} về Hub`}
                 title="Phát về Hub"
                 className={clsx(
                   "lumo-pressable h-10 w-10 rounded-full text-on-accent flex items-center justify-center disabled:opacity-45 shrink-0 transition-colors",
@@ -129,7 +142,7 @@ export function VoiceSlotCard({
                 type="button"
                 disabled={isOffline}
                 onClick={onOpenSheet}
-                aria-label={`Thu lại hoặc nghe ${slot.label}`}
+                aria-label={`Thu lại hoặc nghe ${displayLabel}`}
                 title="Thu lại / Nghe"
                 className="lumo-pressable h-10 w-10 rounded-full bg-bg-muted text-ink-secondary hover:text-ink flex items-center justify-center disabled:opacity-45 shrink-0"
               >
@@ -141,7 +154,7 @@ export function VoiceSlotCard({
               type="button"
               disabled={isOffline}
               onClick={onOpenSheet}
-              aria-label={`Thu lời nhắn ${slot.label}`}
+              aria-label={`Thu lời nhắn ${displayLabel}`}
               title="Thu lời nhắn"
               className="lumo-pressable h-10 w-10 rounded-full bg-danger text-on-accent flex items-center justify-center hover:opacity-90 disabled:opacity-45 shrink-0"
             >

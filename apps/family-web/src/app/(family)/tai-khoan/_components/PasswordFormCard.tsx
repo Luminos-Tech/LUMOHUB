@@ -45,8 +45,8 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
   };
 
   const body = (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-2.5">
+    <form onSubmit={(e) => void handleSubmit(e)} className="divide-y divide-border">
+      <div className="pb-3.5 space-y-2.5">
         <div>
           <label htmlFor="pw-current" className="block text-xs font-semibold text-ink-secondary mb-1">
             Mật khẩu hiện tại
@@ -58,7 +58,7 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+            className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
           />
         </div>
 
@@ -76,7 +76,7 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
               placeholder="Từ 8 ký tự"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
             />
           </div>
           <div>
@@ -91,13 +91,13 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
             />
           </div>
         </div>
       </div>
 
-      <label className="rounded-2xl bg-bg-muted/55 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-ink">
+      <label className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-ink">
         <span>Đăng xuất thiết bị khác</span>
         <input
           type="checkbox"
@@ -108,13 +108,15 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
       </label>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="py-2.5">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
 
-      <div>
-        <TouchButton type="submit" variant={embedded ? "primary" : "secondary"} fullWidth={embedded} loading={busy}>
+      <div className="pt-3.5 flex justify-end">
+        <TouchButton size="sm" type="submit" variant={embedded ? "primary" : "secondary"} loading={busy}>
           Lưu
         </TouchButton>
       </div>

@@ -154,7 +154,7 @@ export function ManualPairFallbackCard({
                   }}
                 >
                   <AppText variant="caption" numberOfLines={1} color={active ? colors.accentInk : colors.textSecondary}>
-                    {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
+                    {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
                   </AppText>
                 </Pressable>
               );

@@ -28,8 +28,8 @@ export function VoiceStudioHero({
   const callLabel = callableElder ? `Gọi ${callableElder.display_name}` : "Gọi Ba Mẹ";
   const summaryText =
     count > 0
-      ? `${count}/4 bản thu · Tổng ${formatDurationSec(totalMs)}`
-      : "0/4 bản thu · Tối đa 30 giây";
+      ? `${count} bản thu · Tổng ${formatDurationSec(totalMs)}`
+      : "Chưa có bản thu · Tối đa 30 giây";
 
   return (
     <SurfaceCard heroDark ambientTone={heroTone} style={{ padding: 14 }}>

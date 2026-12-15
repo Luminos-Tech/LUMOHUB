@@ -10,7 +10,7 @@ from .household import Base
 class VoiceMessage(Base):
     __tablename__ = "voice_messages"
     __table_args__ = (
-        CheckConstraint("slot_key IN ('greeting', 'health', 'checkin', 'medicine')"),
+        CheckConstraint("slot_key IN ('greeting', 'health', 'checkin', 'medicine') OR slot_key LIKE 'custom_%'"),
         CheckConstraint("audio_codec IN ('pcm_24k', 'pcm_16k')"),
         CheckConstraint("duration_ms BETWEEN 500 AND 30000"),
         UniqueConstraint("household_id", "slot_key"),
@@ -44,6 +44,8 @@ class CareSchedule(Base):
     title: Mapped[str] = mapped_column(String(150))
     time_of_day: Mapped[str] = mapped_column(CHAR(5))
     days_mask: Mapped[int] = mapped_column(SmallInteger, server_default=text("127"))
+    scheduled_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    completed_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     voice_message_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("voice_messages.id", ondelete="SET NULL"))
     tts_text: Mapped[str | None] = mapped_column(String(300))
     is_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("TRUE"))

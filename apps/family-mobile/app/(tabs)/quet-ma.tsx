@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -13,7 +13,6 @@ import {
 } from "@lumohub/family-shared";
 import { BleProvisionModal } from "@/components/ble/BleProvisionModal";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
-import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -28,6 +27,7 @@ import { QrScannerInlineCard } from "@/features/quet-ma/QrScannerInlineCard";
 import { ScannedPairConfirmCard, type ScannedQrTarget } from "@/features/quet-ma/ScannedPairConfirmCard";
 import { useQuetMaPairing } from "@/features/quet-ma/useQuetMaPairing";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
@@ -138,11 +138,16 @@ export default function QuetMaScreen() {
 
   const hub = overview?.hub ?? null;
   const cameraActive = screenFocused && !bleVisible && mobileMode === "camera" && !scanned;
+  const { refreshing, onRefresh } = usePullRefresh();
 
   const content = (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}>
-      <OfflineDegradedBanner />
-
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.accentInk} />
+      }
+    >
       {loadingBootstrap ? (
         <SkeletonList rows={3} />
       ) : errorMessage && households.length === 0 ? (

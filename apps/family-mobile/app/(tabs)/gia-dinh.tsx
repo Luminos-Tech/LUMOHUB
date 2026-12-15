@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { UserPlus, Users } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
-import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -21,6 +20,7 @@ import { InviteShareSheetContent } from "@/features/thiet-bi/InviteShareSheetCon
 import { MobilePushCard } from "@/features/thiet-bi/MobilePushCard";
 import { QuietHoursSheetContent } from "@/features/thiet-bi/QuietHoursSheetContent";
 import { SettingsMenuGroup } from "@/features/thiet-bi/SettingsMenuGroup";
+import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { useFamilyStore } from "@/store/family-store";
 
 type FamilySheet = "elders" | "quiet" | "invite" | null;
@@ -40,7 +40,7 @@ export default function GiaDinhScreen() {
   const refreshElders = useFamilyStore((s) => s.refreshElders);
   const refreshIncidents = useFamilyStore((s) => s.refreshIncidents);
 
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = usePullRefresh();
   const [activeSheet, setActiveSheet] = useState<FamilySheet>(null);
   const [eldersBusy, setEldersBusy] = useState(false);
   const [eldersError, setEldersError] = useState<string | null>(null);
@@ -49,12 +49,7 @@ export default function GiaDinhScreen() {
   const tz = overview?.household.timezone ?? currentHh?.timezone ?? "Asia/Ho_Chi_Minh";
 
   const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await Promise.all([refreshOverview(), refreshElders(), refreshIncidents()]);
-    } finally {
-      setRefreshing(false);
-    }
+    await Promise.all([refreshOverview(), refreshElders(), refreshIncidents()]);
   };
 
   const sheetTitle =
@@ -71,11 +66,9 @@ export default function GiaDinhScreen() {
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.accentInk} />
         }
       >
-        <OfflineDegradedBanner />
-
         {loadingBootstrap ? (
           <SkeletonList rows={3} />
         ) : errorMessage && households.length === 0 ? (

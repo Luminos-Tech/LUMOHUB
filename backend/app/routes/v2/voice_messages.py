@@ -23,9 +23,11 @@ from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_member_
 from app.schemas.v2.care import VoiceRead
 from app.services.v2 import voice_crypto
 from app.services.v2.voice_media import (
+    MAX_CUSTOM_VOICES,
     VALID_SLOTS,
     device_pcm,
     device_voice_metadata,
+    is_valid_slot_key,
     needs_device_conversion,
     new_voice_path,
     stream_response_for_message,
@@ -110,11 +112,25 @@ async def _transcode_guarded(raw: bytes, audio_codec: str) -> bytes:
 
 async def _upsert_voice_slot(*, household_id: int, slot_key: str, title: str, audio: UploadFile, audio_codec: str, user: User, db: Session) -> VoiceMessage:
     require_member_or_403(db, household_id, user.id)
-    if slot_key not in VALID_SLOTS:
-        raise V2ApiError(422, "INVALID_VOICE_SLOT", "Ô lời nhắn phải là greeting, health, checkin hoặc medicine.")
+    if slot_key == "custom":
+        slot_key = f"custom_{uuid4().hex[:8]}"
+    if not is_valid_slot_key(slot_key):
+        raise V2ApiError(422, "INVALID_VOICE_SLOT", "Ô lời nhắn không hợp lệ.")
     clean_title = title.strip()
     if not clean_title or len(clean_title) > 100:
         raise V2ApiError(422, "VALIDATION_ERROR", "Tiêu đề lời nhắn không hợp lệ.")
+    if slot_key not in VALID_SLOTS:
+        custom_ids = list(
+            db.scalars(
+                select(VoiceMessage.id).where(
+                    VoiceMessage.household_id == household_id,
+                    VoiceMessage.slot_key.like("custom_%"),
+                    VoiceMessage.slot_key != slot_key,
+                )
+            )
+        )
+        if len(custom_ids) >= MAX_CUSTOM_VOICES:
+            raise V2ApiError(422, "VOICE_LIMIT_REACHED", f"Tối đa {MAX_CUSTOM_VOICES} lời nhắn thêm cho mỗi gia đình.")
     if not voice_upload_limiter.allow(f"voice:{user.id}:{household_id}", 10, 600.0):
         raise V2ApiError(429, "RATE_LIMITED", "Bạn đang tải lên lời nhắn quá nhanh, vui lòng đợi ít phút.")
     raw = await audio.read(MAX_UPLOAD_BYTES + 1)

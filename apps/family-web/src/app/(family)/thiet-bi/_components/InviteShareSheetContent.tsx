@@ -76,50 +76,43 @@ export function InviteShareSheetContent({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
-        <div>
-          <h3 className="text-sm font-bold text-ink">Mã mời gia đình</h3>
-          <p className="text-xs text-ink-secondary">Hiệu lực 15 phút.</p>
+    <div className="divide-y divide-border">
+      <div className="pb-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-ink">Mã mời gia đình</h3>
+            <p className="text-xs text-ink-secondary">Hiệu lực 15 phút.</p>
+          </div>
+          <TouchButton size="sm" variant="primary" loading={busy} onClick={() => void handleCreateInvite()}>
+            <QrCode aria-hidden="true" className="h-4 w-4" />
+            <span>Tạo mã</span>
+          </TouchButton>
         </div>
 
-        <TouchButton variant="primary" fullWidth loading={busy} onClick={() => void handleCreateInvite()}>
-          <QrCode aria-hidden="true" className="h-4 w-4" />
-          <span>Tạo mã mời</span>
-        </TouchButton>
-
         {inviteCode ? (
-          <div className="rounded-xl bg-surface border border-border p-3.5 flex flex-wrap items-center gap-4">
+          <div className="rounded-subcard border border-border p-3.5 flex flex-wrap items-center gap-4">
             {inviteQr ? (
               <Image
                 alt="Mã QR mời gia đình"
                 src={inviteQr}
-                width={148}
-                height={148}
+                width={136}
+                height={136}
                 unoptimized
-                className="rounded-xl bg-surface p-1.5 border border-border"
+                className="rounded-subcard bg-surface p-1 border border-border"
               />
             ) : null}
             <div className="space-y-2">
               <p className="text-2xl font-bold text-accent-ink tracking-widest tabular-nums">{inviteCode}</p>
-              <TouchButton
-                variant="secondary"
-                size="sm"
-                onClick={handleCopyCode}
-              >
-                {copied ? (
-                  <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
-                ) : (
-                  <Copy aria-hidden="true" className="h-4 w-4" />
-                )}
-                <span>{copied ? "Đã chép" : "Sao chép mã"}</span>
+              <TouchButton variant="secondary" size="sm" onClick={handleCopyCode}>
+                {copied ? <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+                <span>{copied ? "Đã chép" : "Sao chép"}</span>
               </TouchButton>
             </div>
           </div>
         ) : null}
       </div>
 
-      <form onSubmit={(e) => void handleJoin(e)} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-2.5">
+      <form onSubmit={(e) => void handleJoin(e)} className="pt-3.5 space-y-2.5">
         <p className="text-sm font-bold text-ink">Tham gia nhà khác</p>
         <div className="flex flex-wrap gap-2">
           <label htmlFor="sheet-join-invite" className="sr-only">Nhập mã mời 6 số</label>
@@ -131,9 +124,9 @@ export function InviteShareSheetContent({
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, ""))}
             placeholder="Mã 6 chữ số (VD: 123456)"
-            className="flex-1 min-w-[160px] min-h-[42px] rounded-xl border border-border bg-surface px-3.5 text-sm tabular-nums text-ink"
+            className="flex-1 min-w-[160px] min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
           />
-          <TouchButton type="submit" variant="secondary" disabled={busy}>
+          <TouchButton size="sm" type="submit" variant="secondary" disabled={busy}>
             <UserPlus aria-hidden="true" className="h-4 w-4" />
             <span>Tham gia</span>
           </TouchButton>
@@ -141,9 +134,11 @@ export function InviteShareSheetContent({
       </form>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="pt-3">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
     </div>
   );

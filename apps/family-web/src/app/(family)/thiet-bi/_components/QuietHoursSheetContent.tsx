@@ -70,8 +70,8 @@ export function QuietHoursSheetContent({
   };
 
   return (
-    <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
+    <form onSubmit={(e) => void handleSave(e)} className="divide-y divide-border">
+      <div className="pb-3.5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-ink">Giờ yên tĩnh</p>
@@ -100,7 +100,7 @@ export function QuietHoursSheetContent({
           </button>
         </div>
 
-        <div className={clsx("grid grid-cols-2 gap-2.5 pt-2.5 border-t border-border/70 transition-opacity", !quietEnabled && "opacity-50 pointer-events-none")}>
+        <div className={clsx("grid grid-cols-2 gap-2.5 transition-opacity", !quietEnabled && "opacity-50 pointer-events-none")}>
           <div>
             <label htmlFor="sheet-qh-start" className="block text-[11px] font-semibold text-ink-secondary mb-1">Bắt đầu</label>
             <input
@@ -109,7 +109,7 @@ export function QuietHoursSheetContent({
               disabled={!quietEnabled}
               value={quietStart}
               onChange={(e) => setQuietStart(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold tabular-nums text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold tabular-nums text-ink"
             />
           </div>
           <div>
@@ -120,13 +120,13 @@ export function QuietHoursSheetContent({
               disabled={!quietEnabled}
               value={quietEnd}
               onChange={(e) => setQuietEnd(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold tabular-nums text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold tabular-nums text-ink"
             />
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-bg-muted/55 px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="py-3.5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <label htmlFor="sheet-silence-h" className="block text-sm font-bold text-ink">Ngưỡng im lặng</label>
           <p className="text-xs text-ink-secondary">Báo khi không tương tác (4 - 24 giờ)</p>
@@ -139,13 +139,13 @@ export function QuietHoursSheetContent({
             max={24}
             value={silenceHours}
             onChange={(e) => setSilenceHours(Number(e.target.value))}
-            className="w-16 min-h-[38px] rounded-xl border border-border bg-surface px-2 text-center text-sm font-bold tabular-nums text-ink"
+            className="w-16 min-h-[38px] rounded-subcard border border-border bg-surface px-2 text-center text-sm font-bold tabular-nums text-ink"
           />
           <span className="text-xs font-semibold text-ink-secondary">giờ</span>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-2.5">
+      <div className="py-3.5 space-y-2.5">
         <div>
           <label htmlFor="sheet-hh-address" className="block text-xs font-semibold text-ink-secondary mb-1">
             Địa chỉ nhà
@@ -157,7 +157,7 @@ export function QuietHoursSheetContent({
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Số nhà, đường, phường/xã..."
-            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+            className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
           />
         </div>
 
@@ -170,7 +170,7 @@ export function QuietHoursSheetContent({
               value={neighborName}
               onChange={(e) => setNeighborName(e.target.value)}
               placeholder="Ví dụ: Cô Tư"
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
             />
           </div>
           <div>
@@ -181,19 +181,23 @@ export function QuietHoursSheetContent({
               value={neighborPhone}
               onChange={(e) => setNeighborPhone(e.target.value)}
               placeholder="090..."
-              className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
             />
           </div>
         </div>
       </div>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="py-2.5">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
 
-      <TouchButton type="submit" fullWidth loading={busy}>Lưu</TouchButton>
+      <div className="pt-3.5 flex justify-end">
+        <TouchButton size="sm" type="submit" loading={busy}>Lưu</TouchButton>
+      </div>
     </form>
   );
 }

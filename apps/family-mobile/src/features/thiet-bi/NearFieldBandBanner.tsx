@@ -24,8 +24,8 @@ interface NearFieldBandBannerProps {
 }
 
 const WEAR_MODES: readonly { value: WearMode; label: string }[] = [
-  { value: "wrist_band", label: "Đeo cổ tay" },
-  { value: "chest_pendant", label: "Band đeo cổ" },
+  { value: "wrist_band", label: "Đeo tay" },
+  { value: "chest_pendant", label: "Đeo cổ" },
 ];
 
 export function NearFieldBandBanner({

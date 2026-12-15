@@ -14,7 +14,12 @@ from app.models.v2 import LumoHub, VoiceMessage
 from app.routes.v2._deps import V2ApiError
 from app.services.v2 import voice_crypto
 
-VALID_SLOTS = {"greeting", "health", "checkin", "medicine"}
+VALID_SLOTS = voice_crypto.PRESET_SLOTS
+MAX_CUSTOM_VOICES = 12
+
+
+def is_valid_slot_key(slot_key: str) -> bool:
+    return voice_crypto.is_valid_voice_slot(slot_key)
 
 
 def storage_root() -> Path:
@@ -24,7 +29,7 @@ def storage_root() -> Path:
 
 
 def new_voice_path(household_id: int, slot_key: str, *, filename: str | None = None) -> Path:
-    if slot_key not in VALID_SLOTS:
+    if not is_valid_slot_key(slot_key):
         raise V2ApiError(422, "INVALID_VOICE_SLOT", "Ô lời nhắn không hợp lệ.")
     root = storage_root()
     leaf = filename or f"{slot_key}_{uuid4().hex[:12]}.enc"
@@ -118,3 +123,16 @@ def stream_wav(pcm: bytes, codec: str) -> StreamingResponse:
 
 def stream_response_for_message(msg: VoiceMessage) -> StreamingResponse:
     return stream_wav(decrypt_message_pcm(msg), msg.audio_codec)
+
+
+def pcm_24k_for_stream(msg: VoiceMessage, normalizer: Callable[[bytes, str], bytes] | None = None) -> bytes:
+    """Decrypt a saved voice message as mono 24 kHz PCM16 for on-demand Hub streaming."""
+    pcm = decrypt_message_pcm(msg)
+    if msg.audio_codec == "pcm_24k":
+        return pcm
+    if normalizer is None:
+        from app.routes.v2.voice_messages import _normalize_upload_to_pcm
+
+        normalizer = _normalize_upload_to_pcm
+    source_rate = voice_crypto.PROFILES[msg.audio_codec][0]
+    return normalizer(voice_crypto.wav_header(len(pcm), source_rate) + pcm, "pcm_24k")

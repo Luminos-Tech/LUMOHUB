@@ -77,10 +77,9 @@ export function PasswordCard({ embedded = false, onSaved }: { embedded?: boolean
 
       <View
         style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingTop: 10,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
@@ -106,9 +105,11 @@ export function PasswordCard({ embedded = false, onSaved }: { embedded?: boolean
         </View>
       ) : null}
 
-      <TouchButton variant={embedded ? "primary" : "secondary"} fullWidth loading={busy} onPress={() => void handleSubmit()}>
-        Lưu
-      </TouchButton>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, alignItems: "flex-end" }}>
+        <TouchButton size="sm" variant={embedded ? "primary" : "secondary"} loading={busy} onPress={() => void handleSubmit()}>
+          Lưu
+        </TouchButton>
+      </View>
     </View>
   );
 

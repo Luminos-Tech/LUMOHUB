@@ -1,15 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { Check, ChevronRight, Mic, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
-import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonHero } from "@/components/ui/Skeleton";
-import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { type BinhAnDeviceSheet, DeviceControlModals } from "@/features/binh-an/DeviceControlModals";
 import { DevicesCompanionPanel } from "@/features/binh-an/DevicesCompanionPanel";
@@ -18,11 +14,11 @@ import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
 export default function BinhAnScreen() {
-  const router = useRouter();
   const { colors } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
@@ -38,53 +34,29 @@ export default function BinhAnScreen() {
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
+  const refreshSchedules = useFamilyStore((s) => s.refreshSchedules);
 
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = usePullRefresh();
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<BinhAnDeviceSheet>(null);
-  const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
-  const [sentVoiceId, setSentVoiceId] = useState<number | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
-  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
-  }, []);
-
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await bootstrap();
-    } finally {
-      setRefreshing(false);
-    }
-  }, [bootstrap]);
 
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
 
-  const handleQuickVoicePlay = async (voiceId: number) => {
-    if (!overview?.hub) return;
-    setQuickBusyId(voiceId);
-    setVoiceError(null);
-    try {
-      await apiClient.speakNow(overview.hub.id, {
-        mode: "voice_slot",
-        text: null,
-        voice_message_id: voiceId,
-        override_quiet_hours: false,
-      });
-      setSentVoiceId(voiceId);
-      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
-      sentTimerRef.current = setTimeout(() => setSentVoiceId(null), 2000);
-    } catch (err) {
-      setVoiceError(err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.");
-    } finally {
-      setQuickBusyId(null);
-    }
-  };
+  const handleToggleScheduleComplete = useCallback(
+    async (item: ScheduleRead, targetCompletedDate: string | null) => {
+      setBannerError(null);
+      try {
+        await apiClient.patchSchedule(item.id, { completed_date: targetCompletedDate });
+        await refreshSchedules();
+      } catch (err) {
+        setBannerError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
+      }
+    },
+    [refreshSchedules]
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
@@ -96,11 +68,9 @@ export default function BinhAnScreen() {
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.accentInk} />
         }
       >
-        <OfflineDegradedBanner />
-
         {loadingBootstrap || (loadingOverview && !overview) ? (
           <SkeletonHero />
         ) : errorMessage && !overview && households.length === 0 ? (
@@ -145,75 +115,11 @@ export default function BinhAnScreen() {
               onManageBands={() => setDeviceSheet("band")}
             />
 
-            <TodayScheduleGlanceCard schedules={schedules} />
-
-            <SurfaceCard style={{ padding: 15, gap: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 0 }}>
-                  <Mic size={16} color={colors.warmInk} />
-                  <AppText variant="h2" numberOfLines={1}>Lời nhắn</AppText>
-                  <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
-                    {voices.length}/4
-                  </AppText>
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Quản lý lời nhắn"
-                  hitSlop={8}
-                  onPress={() => router.push("/(tabs)/loi-nhan")}
-                  style={{ width: 34, height: 34, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-                >
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </Pressable>
-              </View>
-
-              {voices.length === 0 ? (
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Chưa có bản thu nào.
-                </AppText>
-              ) : null}
-
-              {voices.length > 0 && overview.hub ? (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                  {voices.map((v) => (
-                    <Pressable
-                      key={v.id}
-                      accessibilityRole="button"
-                      disabled={quickBusyId !== null}
-                      onPress={() => void handleQuickVoicePlay(v.id)}
-                      style={{
-                        minHeight: 38,
-                        maxWidth: "100%",
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 6,
-                        borderRadius: LUMO_RADIUS.pill,
-                        backgroundColor: colors.warmSoft,
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        opacity: quickBusyId !== null && quickBusyId !== v.id ? 0.55 : 1,
-                      }}
-                    >
-                      {sentVoiceId === v.id ? (
-                        <Check size={14} color={colors.safeInk} />
-                      ) : (
-                        <Volume2 size={14} color={colors.warmInk} />
-                      )}
-                      <AppText variant="caption" numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", color: colors.warmInk, flexShrink: 1 }}>
-                        {quickBusyId === v.id ? "Đang gửi..." : v.title}
-                      </AppText>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-
-              {voiceError ? (
-                <AppText variant="caption" color={colors.dangerInk}>
-                  {voiceError}
-                </AppText>
-              ) : null}
-            </SurfaceCard>
+            <TodayScheduleGlanceCard
+              schedules={schedules}
+              timezone={overview.household.timezone}
+              onToggleComplete={handleToggleScheduleComplete}
+            />
           </View>
         )}
       </ScrollView>

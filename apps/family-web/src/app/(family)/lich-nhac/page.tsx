@@ -1,21 +1,22 @@
 "use client";
 
-import { selectNextSchedule, type ScheduleRead } from "@lumohub/family-shared";
-import { useNowTick } from "@/lib/use-now-tick";
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import clsx from "clsx";
-import { CalendarClock, CalendarDays, List } from "lucide-react";
+import { CalendarClock } from "lucide-react";
+import {
+  formatLocalDateIso,
+  selectNextSchedule,
+  type ScheduleRead,
+} from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { useNowTick } from "@/lib/use-now-tick";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NextScheduleHero } from "@/app/(family)/lich-nhac/_components/NextScheduleHero";
-import { getCalendarWeekInZone } from "@/app/(family)/lich-nhac/_components/schedule-calendar-utils";
-import { ScheduleCalendarGrid } from "@/app/(family)/lich-nhac/_components/ScheduleCalendarGrid";
-import { ScheduleDayStrip } from "@/app/(family)/lich-nhac/_components/ScheduleDayStrip";
-import { ScheduleTimelineSection } from "@/app/(family)/lich-nhac/_components/ScheduleTimelineSection";
+import { ScheduleMonthCalendar } from "@/app/(family)/lich-nhac/_components/ScheduleMonthCalendar";
+import { DayChecklistCard } from "@/app/(family)/lich-nhac/_components/DayChecklistCard";
 import { ScheduleFormModal } from "@/app/(family)/lich-nhac/_components/ScheduleFormModal";
 
 export default function LichNhacPage() {
@@ -30,18 +31,24 @@ export default function LichNhacPage() {
   const refreshSchedules = useFamilyStore((s) => s.refreshSchedules);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
-  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
+  const nowMs = useNowTick();
+  const timezone = households.find((h) => h.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
+  const todayIso = useMemo(() => formatLocalDateIso(nowMs, timezone), [nowMs, timezone]);
+
+  const [selectedDateIso, setSelectedDateIso] = useState<string>(() => todayIso);
+  const [monthYear, setMonthYear] = useState<{ year: number; month: number }>(() => {
+    const [yy = 2026, mm = 1] = todayIso.split("-").map(Number);
+    return { year: yy, month: mm };
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleRead | null>(null);
-  const [quickDefaults, setQuickDefaults] = useState<{ timeOfDay: string; daysMask: number } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [selectedBit, setSelectedBit] = useState<number | null>(null);
 
-  const nowMs = useNowTick();
-  const timezone = households.find((household) => household.id === activeHouseholdId)?.timezone ?? "Asia/Ho_Chi_Minh";
-  const nextSchedule = useMemo(() => selectNextSchedule(schedules, timezone, nowMs), [schedules, timezone, nowMs]);
-  const { todayBit, monthLabel } = useMemo(() => getCalendarWeekInZone(timezone, nowMs), [timezone, nowMs]);
+  const nextSchedule = useMemo(
+    () => selectNextSchedule(schedules, timezone, nowMs),
+    [schedules, timezone, nowMs]
+  );
 
   if (loadingBootstrap) return <SkeletonList rows={3} />;
   if (errorMessage && households.length === 0) {
@@ -62,7 +69,20 @@ export default function LichNhacPage() {
     );
   }
 
-  const handleToggle = async (item: ScheduleRead) => {
+  const handleToggleComplete = async (item: ScheduleRead, targetDate: string | null) => {
+    setBusyId(item.id);
+    setActionError(null);
+    try {
+      await apiClient.patchSchedule(item.id, { completed_date: targetDate });
+      await refreshSchedules();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleEnable = async (item: ScheduleRead) => {
     setBusyId(item.id);
     setActionError(null);
     try {
@@ -77,19 +97,9 @@ export default function LichNhacPage() {
 
   const voiceTitleById = new Map(voices.map((v) => [v.id, v.title]));
   const enabledCount = schedules.filter((s) => s.is_enabled).length;
-  const activeDayBit = selectedBit ?? todayBit;
 
-  const sortedItems = (
-    selectedBit === null
-      ? schedules
-      : schedules.filter((s) => (s.days_mask & selectedBit) !== 0)
-  )
-    .slice()
-    .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
-
-  const openCreateModal = (defaults?: { timeOfDay: string; daysMask: number }) => {
+  const openCreateModal = () => {
     setEditing(null);
-    setQuickDefaults(defaults ?? null);
     setModalOpen(true);
   };
 
@@ -100,50 +110,8 @@ export default function LichNhacPage() {
         enabledCount={enabledCount}
         totalCount={schedules.length}
         voiceTitle={nextSchedule?.voice_message_id ? voiceTitleById.get(nextSchedule.voice_message_id) ?? null : null}
-        onAdd={() => openCreateModal()}
+        onAdd={openCreateModal}
       />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-ink">{monthLabel}</h2>
-          <button
-            type="button"
-            onClick={() => setSelectedBit(todayBit)}
-            className="lumo-pressable min-h-[32px] rounded-full border border-border bg-surface px-3 text-xs font-semibold text-ink-secondary hover:text-ink"
-          >
-            Hôm nay
-          </button>
-        </div>
-
-        <div role="tablist" aria-label="Kiểu xem lịch nhắc" className="inline-flex rounded-full bg-bg-muted p-0.5 gap-0.5">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "calendar"}
-            onClick={() => setViewMode("calendar")}
-            className={clsx(
-              "min-h-[32px] inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
-              viewMode === "calendar" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
-            )}
-          >
-            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Lịch</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "list"}
-            onClick={() => setViewMode("list")}
-            className={clsx(
-              "min-h-[32px] inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
-              viewMode === "list" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
-            )}
-          >
-            <List aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Danh sách</span>
-          </button>
-        </div>
-      </div>
 
       {actionError ? (
         <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
@@ -151,83 +119,43 @@ export default function LichNhacPage() {
         </p>
       ) : null}
 
-      {viewMode === "calendar" ? (
-        <div className="space-y-3">
-          <div className="md:hidden">
-            <ScheduleDayStrip
-              schedules={schedules}
-              timezone={timezone}
-              selectedBit={activeDayBit}
-              onSelectBit={(bit) => setSelectedBit(bit ?? todayBit)}
-            />
-          </div>
-
-          <ScheduleCalendarGrid
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 lg:col-span-5">
+          <ScheduleMonthCalendar
+            monthYear={monthYear}
+            selectedDateIso={selectedDateIso}
+            todayIso={todayIso}
             schedules={schedules}
-            timezone={timezone}
-            activeDayBit={activeDayBit}
-            nowMs={nowMs}
+            onChangeMonth={setMonthYear}
+            onSelectDate={setSelectedDateIso}
+          />
+        </div>
+
+        <div className="min-w-0 lg:col-span-7">
+          <DayChecklistCard
+            selectedDateIso={selectedDateIso}
+            todayIso={todayIso}
+            schedules={schedules}
             voiceTitleById={voiceTitleById}
-            onSelectDayBit={(bit) => setSelectedBit(bit)}
-            onQuickAdd={(timeOfDay, bit) => openCreateModal({ timeOfDay, daysMask: bit })}
+            busyId={busyId}
+            onAdd={openCreateModal}
             onEdit={(item) => {
-              setQuickDefaults(null);
               setEditing(item);
               setModalOpen(true);
             }}
+            onToggleComplete={handleToggleComplete}
+            onToggleEnable={handleToggleEnable}
           />
-          <p className="text-xs text-ink-muted text-center">
-            Chạm vào khung giờ trống để thêm lịch nhanh, hoặc chạm vào thẻ lịch để chỉnh sửa.
-          </p>
         </div>
-      ) : (
-        <div className="space-y-3">
-          <ScheduleDayStrip
-            schedules={schedules}
-            timezone={timezone}
-            selectedBit={selectedBit}
-            onSelectBit={setSelectedBit}
-          />
-
-          {schedules.length === 0 ? (
-            <EmptyStateCard
-              icon={<CalendarClock className="h-6 w-6" />}
-              title="Chưa có lịch nhắc"
-              description="Tạo lịch uống thuốc hoặc chào sáng để Hub tự phát đúng giờ."
-              ctaLabel="Thêm"
-              onAction={() => openCreateModal()}
-            />
-          ) : sortedItems.length === 0 ? (
-            <EmptyStateCard
-              icon={<CalendarClock className="h-6 w-6" />}
-              title="Không có lịch trong ngày này"
-              description="Chọn ngày khác hoặc hiện tất cả."
-              ctaLabel="Hiện tất cả"
-              onAction={() => setSelectedBit(null)}
-            />
-          ) : (
-            <ScheduleTimelineSection
-              items={sortedItems}
-              voiceTitleById={voiceTitleById}
-              busyId={busyId}
-              onEdit={(item) => {
-                setQuickDefaults(null);
-                setEditing(item);
-                setModalOpen(true);
-              }}
-              onToggle={(item) => void handleToggle(item)}
-            />
-          )}
-        </div>
-      )}
+      </div>
 
       <ScheduleFormModal
         open={modalOpen}
         householdId={activeHouseholdId}
+        timezone={timezone}
         voices={voices}
         editingSchedule={editing}
-        initialTime={quickDefaults?.timeOfDay}
-        initialDaysMask={quickDefaults?.daysMask}
+        initialDateIso={selectedDateIso}
         onClose={() => setModalOpen(false)}
         onSaved={refreshSchedules}
         onVoicesChanged={refreshVoices}

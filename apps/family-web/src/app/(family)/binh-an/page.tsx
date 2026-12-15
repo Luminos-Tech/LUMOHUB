@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Mic, Volume2 } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import type { ScheduleRead } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { IconActionButton } from "@/components/ui/SettingsList";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { NoHouseholdCard } from "@/app/(family)/binh-an/_components/NoHouseholdCard";
 import { HeroStatusCard } from "@/app/(family)/binh-an/_components/HeroStatusCard";
@@ -33,18 +32,11 @@ export default function BinhAnPage() {
   const refreshOverview = useFamilyStore((s) => s.refreshOverview);
   const refreshElders = useFamilyStore((s) => s.refreshElders);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
+  const refreshSchedules = useFamilyStore((s) => s.refreshSchedules);
 
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<DeviceSheetType>(null);
-  const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
-  const [sentVoiceId, setSentVoiceId] = useState<number | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
-  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
-  }, []);
 
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
@@ -55,26 +47,18 @@ export default function BinhAnPage() {
     [overview?.bands]
   );
 
-  const handleQuickVoicePlay = async (voiceId: number) => {
-    if (!overview?.hub) return;
-    setQuickBusyId(voiceId);
-    setVoiceError(null);
-    try {
-      await apiClient.speakNow(overview.hub.id, {
-        mode: "voice_slot",
-        text: null,
-        voice_message_id: voiceId,
-        override_quiet_hours: false,
-      });
-      setSentVoiceId(voiceId);
-      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
-      sentTimerRef.current = setTimeout(() => setSentVoiceId(null), 2000);
-    } catch (err) {
-      setVoiceError(err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.");
-    } finally {
-      setQuickBusyId(null);
-    }
-  };
+  const handleToggleScheduleComplete = useCallback(
+    async (item: ScheduleRead, targetCompletedDate: string | null) => {
+      setBannerError(null);
+      try {
+        await apiClient.patchSchedule(item.id, { completed_date: targetCompletedDate });
+        await refreshSchedules();
+      } catch (err) {
+        setBannerError(err instanceof ApiError ? err.message : "Chưa cập nhật được lịch nhắc.");
+      }
+    },
+    [refreshSchedules]
+  );
 
   if (loadingBootstrap || (loadingOverview && !overview)) {
     return <SkeletonHero />;
@@ -139,52 +123,12 @@ export default function BinhAnPage() {
           />
         </div>
 
-        <div className="min-w-0 lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-          <TodayScheduleGlanceCard schedules={schedules} />
-
-          <section className="lumo-group p-4 sm:p-5 space-y-3 h-full">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Mic aria-hidden="true" className="h-4 w-4 text-warm-ink shrink-0" />
-                <h2 className="text-[15px] sm:text-base font-bold text-ink whitespace-nowrap">Lời nhắn</h2>
-                <span className="text-xs font-semibold text-ink-muted tabular-nums">{voices.length}/4</span>
-              </div>
-              <IconActionButton href="/loi-nhan" label="Quản lý lời nhắn">
-                <ChevronRight aria-hidden="true" className="h-4 w-4" />
-              </IconActionButton>
-            </div>
-
-            {voices.length > 0 && overview.hub ? (
-              <div className="flex flex-wrap gap-2">
-                {voices.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    disabled={quickBusyId !== null}
-                    onClick={() => void handleQuickVoicePlay(v.id)}
-                    className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-warm-soft/75 px-3 py-1 text-xs font-semibold text-warm-ink hover:bg-warm-soft disabled:opacity-60"
-                  >
-                    {sentVoiceId === v.id ? (
-                      <Check aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
-                    ) : (
-                      <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink shrink-0" />
-                    )}
-                    <span className="truncate max-w-[140px]">{v.title}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs sm:text-sm text-ink-secondary">
-                {voices.length > 0 ? "Ghép Hub để phát nhanh." : "Chưa có bản thu nào."}
-              </p>
-            )}
-
-            {voiceError ? (
-              <p role="alert" className="text-xs font-semibold text-danger-ink">
-                {voiceError}
-              </p>
-            ) : null}
-          </section>
+        <div className="min-w-0 lg:col-start-1 lg:col-span-7">
+          <TodayScheduleGlanceCard
+            schedules={schedules}
+            timezone={overview.household.timezone}
+            onToggleComplete={handleToggleScheduleComplete}
+          />
         </div>
       </div>
 

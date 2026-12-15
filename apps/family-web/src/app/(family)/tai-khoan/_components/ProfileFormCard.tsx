@@ -47,8 +47,8 @@ export function ProfileFormCard({ embedded = false, onSaved }: { embedded?: bool
   };
 
   const formNode = (
-    <form onSubmit={(e) => void handleSave(e)} className={embedded ? "space-y-3" : "space-y-3 pt-2 border-t border-border"}>
-      <div className="rounded-2xl bg-bg-muted/55 p-3.5 grid gap-3 sm:grid-cols-2">
+    <form onSubmit={(e) => void handleSave(e)} className={embedded ? "space-y-3.5" : "space-y-3.5 pt-2 border-t border-border"}>
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="profile-fullname" className="block text-xs font-semibold text-ink-secondary mb-1">
             Họ và tên
@@ -60,7 +60,7 @@ export function ProfileFormCard({ embedded = false, onSaved }: { embedded?: bool
             maxLength={120}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+            className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
           />
         </div>
         <div>
@@ -74,21 +74,23 @@ export function ProfileFormCard({ embedded = false, onSaved }: { embedded?: bool
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="VD: 0901234567"
-            className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
+            className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
           />
         </div>
       </div>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+        <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
           {errorMsg}
         </p>
       ) : null}
 
-      <TouchButton type="submit" fullWidth={embedded} loading={busy}>
-        <Save aria-hidden="true" className="h-4 w-4" />
-        <span>Lưu</span>
-      </TouchButton>
+      <div className="pt-3 border-t border-border flex justify-end">
+        <TouchButton size="sm" type="submit" loading={busy}>
+          <Save aria-hidden="true" className="h-4 w-4" />
+          <span>Lưu</span>
+        </TouchButton>
+      </div>
     </form>
   );
 

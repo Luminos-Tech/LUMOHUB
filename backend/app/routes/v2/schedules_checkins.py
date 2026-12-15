@@ -1,7 +1,7 @@
 """Care schedules, Hub HTTP check-ins, and Web Push VAPID subscriptions."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, status
 from pydantic import Field, ValidationError, field_validator
@@ -30,6 +30,8 @@ class SchedulePatch(Contract):
     title: str | None = Field(None, min_length=1, max_length=150)
     time_of_day: str | None = Field(None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     days_mask: int | None = Field(None, ge=1, le=127)
+    scheduled_date: date | None = None
+    completed_date: date | None = None
     voice_message_id: int | None = Field(None, gt=0)
     tts_text: str | None = Field(None, max_length=300)
     is_enabled: bool | None = None

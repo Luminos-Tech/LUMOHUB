@@ -16,6 +16,7 @@ from app.routes.v2._hub_helpers import build_telemetry_snapshot, is_quiet_hours_
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 from app.services.tts_service import SAMPLE_RATE_HZ, synthesize_pcm
 from app.services.v2.push_payloads import IncidentAlert
+from app.services.v2.voice_media import VALID_SLOTS, pcm_24k_for_stream
 from app.services.v2.web_push import notify_incident_channels
 from app.services.v2.tts_jobs import hub_tts_scope
 from app.services.v2.ws_manager_v2 import v2_tts_jobs, ws_manager_v2
@@ -28,6 +29,7 @@ class DueReminder:
     claimed_at: datetime | None
     volume: int
     slot_key: str | None
+    voice_message_id: int | None
     tts_text: str | None
 
 
@@ -44,15 +46,24 @@ def collect_due_reminders(now: datetime) -> list[DueReminder]:
         )
         for schedule, household, hub in rows:
             local_now = now.astimezone(ZoneInfo(household.timezone))
-            if schedule.time_of_day != local_now.strftime("%H:%M") or not schedule.days_mask & (1 << local_now.weekday()):
+            local_date = local_now.date()
+            if schedule.completed_date == local_date:
+                continue
+            if schedule.time_of_day != local_now.strftime("%H:%M"):
+                continue
+            if schedule.scheduled_date is not None:
+                if schedule.scheduled_date != local_date:
+                    continue
+            elif not schedule.days_mask & (1 << local_now.weekday()):
                 continue
             if is_quiet_hours_active(household, now):
                 continue
             voice = db.get(VoiceMessage, schedule.voice_message_id) if schedule.voice_message_id else None
             slot = voice.slot_key if voice and voice.household_id == household.id else None
+            vid = voice.id if slot is not None else None
             tts_text = schedule.tts_text or schedule.title
             if claim_schedule_minute(db, household.id, schedule.id, now) is not None:
-                reminders.append(DueReminder(hub.id, household.id, hub.claimed_at, hub.speaker_volume, slot, tts_text))
+                reminders.append(DueReminder(hub.id, household.id, hub.claimed_at, hub.speaker_volume, slot, vid, tts_text))
     return reminders
 
 
@@ -62,12 +73,24 @@ def _still_assigned(reminder: DueReminder) -> bool:
         return hub is not None and hub.household_id == reminder.household_id and hub.claimed_at == reminder.claimed_at
 
 
+def _load_custom_voice_pcm(household_id: int, voice_message_id: int) -> bytes | None:
+    with SessionLocal() as db:
+        msg = db.get(VoiceMessage, voice_message_id)
+        if msg is None or msg.household_id != household_id:
+            return None
+        return pcm_24k_for_stream(msg)
+
+
 async def dispatch_care_schedules() -> None:
     for reminder in await asyncio.to_thread(collect_due_reminders, datetime.now(timezone.utc)):
-        if reminder.slot_key is not None:
+        if reminder.slot_key is not None and reminder.slot_key in VALID_SLOTS:
             payload = {"type": "play_voice_slot", "slot_key": reminder.slot_key, "volume": reminder.volume}
         else:
-            pcm = await asyncio.to_thread(synthesize_pcm, reminder.tts_text, "Kore")
+            pcm = None
+            if reminder.voice_message_id is not None:
+                pcm = await asyncio.to_thread(_load_custom_voice_pcm, reminder.household_id, reminder.voice_message_id)
+            if pcm is None:
+                pcm = await asyncio.to_thread(synthesize_pcm, reminder.tts_text, "Kore")
             job_id = v2_tts_jobs.put(hub_tts_scope(reminder.hub_id, reminder.claimed_at), pcm)
             if not job_id:
                 continue

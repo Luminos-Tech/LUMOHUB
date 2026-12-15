@@ -143,20 +143,21 @@ export function BandManagerCard({
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
           <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
-          {bands.map((b) => (
+          {bands.map((b, idx) => (
             <View
               key={b.id}
               style={{
-                borderRadius: 16,
-                backgroundColor: colors.surfaceElevated,
-                padding: 12,
+                paddingTop: idx > 0 ? 12 : 0,
+                paddingBottom: 12,
+                borderTopWidth: idx > 0 ? 1 : 0,
+                borderTopColor: colors.border,
                 gap: 10,
               }}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <DeviceAvatarBadge
                   source={b.wear_mode === "chest_pendant" ? require("../../../assets/images/band-pendant.webp") : require("../../../assets/images/band-wrist.webp")}
-                  accessibilityLabel={b.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay"}
+                  accessibilityLabel={b.wear_mode === "chest_pendant" ? "Đeo cổ" : "Đeo tay"}
                   status={b.is_ble_connected ? "online" : "offline"}
                   dimmed={!b.is_ble_connected}
                   size={44}
@@ -164,7 +165,7 @@ export function BandManagerCard({
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <AppText variant="label" numberOfLines={1}>{b.elder_name || "Chưa gán"}</AppText>
                   <AppText variant="caption" color={colors.textSecondary}>
-                    {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}% · ${b.is_ble_connected ? "Kết nối" : "Chưa kết nối"}`}
+                    {`Band ${b.slot_index} · Pin ${b.battery_pct ?? "--"}% · ${b.is_ble_connected ? "Đang kết nối" : "Chưa kết nối"}`}
                   </AppText>
                 </View>
                 <Pressable
@@ -172,66 +173,65 @@ export function BandManagerCard({
                   accessibilityLabel={`Gỡ Band ${b.slot_index}`}
                   disabled={busy}
                   onPress={() => Alert.alert("Gỡ Band?", `Gỡ Band ${b.slot_index} khỏi Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
-                  style={{ minWidth: 38, minHeight: 38, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
+                  style={{ width: 36, height: 36, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
                 >
                   <Trash2 size={17} color={colors.dangerInk} />
                 </Pressable>
               </View>
 
-              <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: LUMO_RADIUS.pill, padding: 3, gap: 4 }}>
-                {(["wrist_band", "chest_pendant"] as const).map((wm) => {
-                  const selected = b.wear_mode === wm;
-                  return (
-                    <Pressable
-                      key={wm}
-                      accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => !selected && void handlePatchBand(b.id, { wear_mode: wm })}
-                      style={{ flex: 1, minHeight: 36, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}
-                    >
-                      <AppText variant="caption" color={selected ? colors.onAccent : colors.textSecondary}>
-                        {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {elders.length > 0 ? (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                  <AppText variant="caption" color={colors.textMuted}>Người đeo:</AppText>
-                  {elders.map((el) => {
-                    const assigned = b.elder_profile_id === el.id;
-                    const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <View style={{ flexDirection: "row", backgroundColor: colors.bgMuted, borderWidth: 1, borderColor: colors.border, borderRadius: LUMO_RADIUS.pill, padding: 2, gap: 2 }}>
+                  {(["wrist_band", "chest_pendant"] as const).map((wm) => {
+                    const selected = b.wear_mode === wm;
                     return (
                       <Pressable
-                        key={el.id}
+                        key={wm}
                         accessibilityRole="button"
-                        disabled={busy || takenByOther}
-                        onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })}
-                        style={{
-                          flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34,
-                          borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 11,
-                          borderWidth: assigned ? 0 : 1,
-                          borderColor: colors.border,
-                          backgroundColor: assigned ? colors.accentSoft : colors.surface,
-                          opacity: takenByOther ? 0.45 : 1,
-                        }}
+                        disabled={busy}
+                        onPress={() => !selected && void handlePatchBand(b.id, { wear_mode: wm })}
+                        style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.surface : "transparent", alignItems: "center", justifyContent: "center" }}
                       >
-                        {assigned ? <Check size={13} color={colors.accentInk} /> : null}
-                        <AppText variant="caption" color={assigned ? colors.accentInk : colors.textSecondary}>{el.display_name}</AppText>
+                        <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
+                          {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
+                        </AppText>
                       </Pressable>
                     );
                   })}
                 </View>
-              ) : null}
+
+                {elders.length > 0 ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                    {elders.map((el) => {
+                      const assigned = b.elder_profile_id === el.id;
+                      const takenByOther = bands.some((o) => o.id !== b.id && o.elder_profile_id === el.id);
+                      return (
+                        <Pressable
+                          key={el.id}
+                          accessibilityRole="button"
+                          disabled={busy || takenByOther}
+                          onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })}
+                          style={{
+                            flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32,
+                            borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 10,
+                            backgroundColor: assigned ? colors.accentSoft : colors.bgMuted,
+                            opacity: takenByOther ? 0.45 : 1,
+                          }}
+                        >
+                          {assigned ? <Check size={13} color={colors.accentInk} /> : null}
+                          <AppText variant="caption" color={assigned ? colors.accentInk : colors.textSecondary}>{el.display_name}</AppText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
             </View>
           ))}
 
           {bands.length < 2 ? (
             bands.length === 1 && !showPairForm ? (
-              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-                <TouchButton variant="secondary" fullWidth icon={<Plus size={16} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, alignItems: "flex-end" }}>
+                <TouchButton size="sm" variant="secondary" icon={<Plus size={15} color={colors.accentInk} />} onPress={() => setShowPairForm(true)}>
                   Ghép Band 2
                 </TouchButton>
               </View>
@@ -264,9 +264,11 @@ export function BandManagerCard({
                 </View>
                 <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
                   <AppTextInput flex={1} value={macInput} onChangeText={setMacInput} autoCapitalize="characters" placeholder="Mã trên Band" />
-                  <TouchButton variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={18} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
+                  <TouchButton size="sm" variant="secondary" accessibilityLabel="Quét QR Band" icon={<QrCode size={16} color={colors.accentInk} />} onPress={onOpenBandScanner}>Quét QR</TouchButton>
                 </View>
-                <TouchButton fullWidth loading={busy} onPress={() => void handlePairBand()}>{`Ghép Band ${slotIndex}`}</TouchButton>
+                <View style={{ alignItems: "flex-end" }}>
+                  <TouchButton size="sm" loading={busy} onPress={() => void handlePairBand()}>{`Ghép Band ${slotIndex}`}</TouchButton>
+                </View>
               </View>
             )
           ) : null}

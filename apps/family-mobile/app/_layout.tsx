@@ -26,7 +26,7 @@ import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
 import { MobileFamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/store/family-store";
-import { registerMobileSocketStop, useMobileSessionStore } from "@/store/mobile-session-store";
+import { registerMobileSocketReconnect, registerMobileSocketStop, useMobileSessionStore } from "@/store/mobile-session-store";
 
 import { getApiConfigError } from "@/lib/env";
 
@@ -155,9 +155,14 @@ function RootNavigator() {
       onStateChange: (wsState) => familyStore.getState().setWsState(wsState),
       onAuthFailure: () => { void handleUnauthorized(); },
     });
-    const unregister = registerMobileSocketStop(() => wsClient.stop());
+    const unregisterStop = registerMobileSocketStop(() => wsClient.stop());
+    const unregisterReconnect = registerMobileSocketReconnect(() => wsClient.reconnectNow());
     wsClient.start();
-    return () => { unregister(); wsClient.stop(); };
+    return () => {
+      unregisterStop();
+      unregisterReconnect();
+      wsClient.stop();
+    };
   }, [authStatus, configError, handleUnauthorized, wsGeneration]);
 
   if (!themeReady || (!fontsLoaded && !fontError) || authStatus === "hydrating") {

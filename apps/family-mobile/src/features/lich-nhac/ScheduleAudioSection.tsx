@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Mic, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type ScheduleType, type VoiceRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { useLumoTheme } from "@/context/ThemeContext";
@@ -11,7 +11,6 @@ import {
 } from "@/features/lich-nhac/ScheduleVoiceRecorder";
 
 interface ScheduleAudioSectionProps {
-  scheduleType: ScheduleType;
   audioSource: "tts" | "voice";
   setAudioSource: (source: "tts" | "voice") => void;
   ttsText: string;
@@ -25,7 +24,6 @@ interface ScheduleAudioSectionProps {
 }
 
 export function ScheduleAudioSection({
-  scheduleType,
   audioSource,
   setAudioSource,
   ttsText,
@@ -106,7 +104,6 @@ export function ScheduleAudioSection({
           />
         ) : (
           <ScheduleVoiceRecorder
-            scheduleType={scheduleType}
             voices={voices}
             voiceMessageId={voiceMessageId}
             draft={voiceDraft}

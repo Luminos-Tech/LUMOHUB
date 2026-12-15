@@ -1,9 +1,12 @@
-from datetime import datetime
-from typing import Literal
-from pydantic import Field, model_validator
+from datetime import date, datetime
+from typing import Annotated, Literal
+from pydantic import Field, StringConstraints, model_validator
 from . import Contract
 
-VoiceSlot = Literal["greeting", "health", "checkin", "medicine"]
+VoiceSlot = Annotated[
+    str,
+    StringConstraints(pattern=r"^(greeting|health|checkin|medicine|custom_[a-z0-9]{4,12})$"),
+]
 AudioCodec = Literal["pcm_16k", "pcm_24k"]
 
 class VoiceUpload(Contract):
@@ -27,10 +30,12 @@ class ScheduleCreate(Contract):
     title: str = Field(min_length=1, max_length=150)
     time_of_day: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     days_mask: int = Field(127, ge=1, le=127)
+    scheduled_date: date | None = None
     voice_message_id: int | None = Field(None, gt=0)
     tts_text: str | None = Field(None, max_length=300)
     is_enabled: bool = True
 
 class ScheduleRead(ScheduleCreate):
     id: int
+    completed_date: date | None = None
     last_triggered_at: datetime | None

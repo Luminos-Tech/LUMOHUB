@@ -138,7 +138,7 @@ export function ScannedPairConfirmCard({
             {(["wrist_band", "chest_pendant"] as const).map((wm) => (
               <Pressable key={wm} accessibilityRole="button" onPress={() => setWearMode(wm)} style={[pill(wearMode === wm, colors), { flex: 1 }]}>
                 <AppText variant="caption" numberOfLines={1} color={wearMode === wm ? colors.accentInk : colors.textSecondary}>
-                  {wm === "wrist_band" ? "Band đeo tay" : "Band đeo cổ"}
+                  {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
                 </AppText>
               </Pressable>
             ))}

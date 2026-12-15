@@ -23,7 +23,7 @@ export function FloatingBottomNav({ tabs, pathname }: FloatingBottomNavProps) {
       aria-label="Thanh điều hướng 5 mục gia đình"
       className="md:hidden fixed bottom-3 inset-x-3 z-30 mx-auto max-w-md mb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-[62px] items-center rounded-full bg-nav-dock px-2 border border-hero-track backdrop-blur-xl shadow-xl">
+      <div className="grid grid-cols-5 h-[62px] items-center rounded-full bg-nav-dock px-2 border border-hero-track shadow-xl">
         {tabs.map((tab) => {
           const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
@@ -32,6 +32,7 @@ export function FloatingBottomNav({ tabs, pathname }: FloatingBottomNavProps) {
               <Link
                 key={tab.href}
                 href={tab.href}
+                prefetch
                 aria-label="Quét mã ghép nối thiết bị"
                 className="lumo-pressable min-h-[44px] flex flex-col items-center justify-center"
               >
@@ -52,6 +53,7 @@ export function FloatingBottomNav({ tabs, pathname }: FloatingBottomNavProps) {
             <Link
               key={tab.href}
               href={tab.href}
+              prefetch
               className={clsx(
                 "lumo-pressable min-h-[46px] rounded-full flex flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-semibold leading-tight transition-colors",
                 active ? "bg-nav-dock-active text-nav-dock-fg" : "text-nav-dock-muted hover:text-nav-dock-fg"

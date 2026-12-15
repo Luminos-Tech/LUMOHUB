@@ -111,11 +111,11 @@ export function EldersSheetContent({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-border">
       {elders.length > 0 ? (
-        <ul className="divide-y divide-border rounded-2xl bg-bg-muted/55 px-3.5">
+        <ul className="divide-y divide-border pb-3.5">
           {elders.map((el) => (
-            <li key={el.id} className="py-3 space-y-2.5 text-sm">
+            <li key={el.id} className="py-3 first:pt-0 last:pb-0 space-y-2.5 text-sm">
               {editingId === el.id ? (
                 <div className="space-y-2.5">
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -124,7 +124,7 @@ export function EldersSheetContent({
                       aria-label="Sửa tên ba mẹ"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+                      className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
                     />
                     <input
                       type="tel"
@@ -132,14 +132,14 @@ export function EldersSheetContent({
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="SĐT (090...)"
-                      className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
+                      className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </div>
                   <select
                     aria-label="Mức độ vận động"
                     value={editMobility}
                     onChange={(e) => setEditMobility(e.target.value as MobilityGroup)}
-                    className="w-full min-h-[40px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
+                    className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
                   >
                     {MOBILITY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -175,7 +175,7 @@ export function EldersSheetContent({
                         aria-label={`Sửa hồ sơ ${el.display_name}`}
                         disabled={busy}
                         onClick={() => startEdit(el)}
-                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-btn text-accent-ink hover:bg-bg-muted"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-full text-accent-ink hover:bg-bg-muted"
                       >
                         <Pencil aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -184,7 +184,7 @@ export function EldersSheetContent({
                         aria-label={`Xóa hồ sơ ${el.display_name}`}
                         disabled={busy}
                         onClick={() => setConfirmId(el.id)}
-                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-btn text-danger-ink hover:bg-danger-soft"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-full text-danger-ink hover:bg-danger-soft"
                       >
                         <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -196,12 +196,12 @@ export function EldersSheetContent({
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl bg-bg-muted/55 p-3.5 text-sm text-ink-secondary">
+        <p className="pb-3.5 text-sm text-ink-secondary">
           Chưa có hồ sơ ba mẹ nào trong ngôi nhà này.
         </p>
       )}
 
-      <form onSubmit={(e) => void handleAddElder(e)} className="rounded-2xl bg-bg-muted/55 p-3.5 space-y-3">
+      <form onSubmit={(e) => void handleAddElder(e)} className="pt-3.5 space-y-3">
         <p className="text-sm font-bold text-ink">Thêm Ba / Mẹ</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <div>
@@ -213,7 +213,7 @@ export function EldersSheetContent({
               value={elderName}
               onChange={(e) => setElderName(e.target.value)}
               placeholder="Tên gọi (VD: Ba, Mẹ)"
-              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm text-ink"
             />
           </div>
           <div>
@@ -224,35 +224,35 @@ export function EldersSheetContent({
               value={elderPhone}
               onChange={(e) => setElderPhone(e.target.value)}
               placeholder="SĐT (VD: 0901234567)"
-              className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm tabular-nums text-ink"
+              className="w-full min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm tabular-nums text-ink"
             />
           </div>
         </div>
-        <div>
-          <label htmlFor="sheet-elder-mobility" className="block text-xs font-semibold text-ink-secondary mb-1">
-            Vận động
-          </label>
+        <div className="flex items-center gap-2">
           <select
             id="sheet-elder-mobility"
+            aria-label="Vận động"
             value={mobility}
             onChange={(e) => setMobility(e.target.value as MobilityGroup)}
-            className="w-full min-h-[42px] rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-ink"
+            className="flex-1 min-w-0 min-h-[40px] rounded-subcard border border-border bg-surface px-3 text-sm font-semibold text-ink"
           >
             {MOBILITY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
+          <TouchButton size="sm" type="submit" loading={busy}>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            <span>Thêm</span>
+          </TouchButton>
         </div>
-        <TouchButton type="submit" fullWidth loading={busy}>
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Thêm</span>
-        </TouchButton>
       </form>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
-          {errorMsg}
-        </p>
+        <div className="pt-3">
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        </div>
       ) : null}
     </div>
   );

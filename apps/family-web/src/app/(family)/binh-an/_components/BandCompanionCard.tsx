@@ -36,7 +36,7 @@ export function BandCompanionCard({
       ? "/images/products/band-pendant.webp"
       : "/images/products/band-wrist.webp";
   const wearLabel =
-    band.wear_mode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
+    band.wear_mode === "chest_pendant" ? "Đeo cổ" : "Đeo tay";
 
   const hasAlert =
     band.safety_status === "battery_low" ||

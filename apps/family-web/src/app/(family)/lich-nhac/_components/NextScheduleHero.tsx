@@ -4,7 +4,7 @@ import React from "react";
 import clsx from "clsx";
 import { CalendarClock, Clock, Mic, Plus, Volume2 } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
-import { formatDaysMaskVi } from "@/lib/format";
+import { formatDaysMaskVi, formatShortDate } from "@/lib/format";
 import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -75,7 +75,11 @@ export function NextScheduleHero({
                     <Clock aria-hidden="true" className="h-3 w-3" />
                     <span>{countdownLabelVi(nextSchedule.time_of_day)}</span>
                   </span>
-                  <span>{formatDaysMaskVi(nextSchedule.days_mask)}</span>
+                  <span>
+                    {nextSchedule.scheduled_date
+                      ? `Ngày ${formatShortDate(nextSchedule.scheduled_date)}`
+                      : formatDaysMaskVi(nextSchedule.days_mask)}
+                  </span>
                   <span className="inline-flex items-center gap-1">
                     {nextSchedule.voice_message_id ? (
                       <Mic aria-hidden="true" className="h-3.5 w-3.5 text-hero-safe" />

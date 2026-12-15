@@ -119,35 +119,36 @@ export class FamilyWsClient {
     this.unsubscribeNetwork = null;
   }
 
+  reconnectNow(): void {
+    if (this.closedByUser || !this.isNetworkOnline()) {
+      if (!this.isNetworkOnline()) this.options.onStateChange("offline");
+      return;
+    }
+    this.retryAttempt = 0;
+    this.clearTimers();
+    this.cleanupSocket();
+    void this.connect();
+  }
+
   private clearTimers(): void {
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    if (this.authTimer) {
-      clearTimeout(this.authTimer);
-      this.authTimer = null;
-    }
-    if (this.pingTimer) {
-      clearInterval(this.pingTimer);
-      this.pingTimer = null;
-    }
+    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+    if (this.authTimer) { clearTimeout(this.authTimer); this.authTimer = null; }
+    if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
   }
 
   private cleanupSocket(): void {
     this.clearTimers();
-    if (this.socket) {
-      try {
-        this.socket.onopen = null;
-        this.socket.onmessage = null;
-        this.socket.onclose = null;
-        this.socket.onerror = null;
-        this.socket.close();
-      } catch {
-        // Ignore close errors
-      }
-      this.socket = null;
+    if (!this.socket) return;
+    try {
+      this.socket.onopen = null;
+      this.socket.onmessage = null;
+      this.socket.onclose = null;
+      this.socket.onerror = null;
+      this.socket.close();
+    } catch {
+      // Ignore close errors
     }
+    this.socket = null;
   }
 
   private scheduleReconnect(): void {

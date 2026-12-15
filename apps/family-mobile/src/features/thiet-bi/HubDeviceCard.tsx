@@ -120,12 +120,10 @@ export function HubDeviceCard({
   const offlineLabel = hub && !hubOnline ? formatOfflineElapsedVi(hub.last_heartbeat_at) : null;
 
   const content = (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 0 }}>
       <View
         style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          padding: 12,
+          paddingBottom: 12,
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
@@ -137,7 +135,7 @@ export function HubDeviceCard({
           status={!hub ? "offline" : hubOnline ? "online" : "offline"}
           offlineLabel={offlineLabel}
           dimmed={!hub || !hubOnline}
-          size={48}
+          size={46}
         />
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           {!embedded ? <AppText variant="h2">LUMO Hub</AppText> : null}
@@ -171,14 +169,8 @@ export function HubDeviceCard({
       </View>
 
       {hub ? (
-        <View style={{ gap: 10 }}>
-          <View
-            style={{
-              borderRadius: 16,
-              backgroundColor: colors.surfaceElevated,
-              paddingHorizontal: 14,
-            }}
-          >
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+          <View>
             <HubStepperRow
               icon={<Volume2 size={16} color={colors.accentInk} />}
               label="Âm lượng"
@@ -210,38 +202,38 @@ export function HubDeviceCard({
             />
           </View>
 
-          <TouchButton fullWidth loading={busy} onPress={() => void handleSaveSettings()}>
-            Lưu
-          </TouchButton>
-
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchButton
-              variant="secondary"
-              style={{ flex: 1 }}
-              disabled={busy || !hubOnline}
-              icon={selfTestSent ? <Check size={16} color={colors.safeInk} /> : <Volume2 size={16} color={colors.accentInk} />}
-              onPress={() => void handleSelfTest()}
-            >
-              {selfTestSent ? "Đã gửi" : "Thử Hub"}
-            </TouchButton>
-            <TouchButton variant="secondary" style={{ flex: 1 }} icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => onOpenBleProvision(hub.serial_code)}>
-              Wi-Fi BLE
-            </TouchButton>
-          </View>
-
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 }}>
             {!confirmUnclaim ? (
-              <TouchButton fullWidth variant="ghost" disabled={busy} onPress={() => setConfirmUnclaim(true)}>
-                <AppText variant="label" color={colors.dangerInk}>Gỡ Hub</AppText>
-              </TouchButton>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <TouchButton size="sm" variant="ghost" disabled={busy} onPress={() => setConfirmUnclaim(true)}>
+                  <AppText variant="caption" color={colors.dangerInk} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>Gỡ Hub</AppText>
+                </TouchButton>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <TouchButton size="sm" variant="secondary" icon={<Bluetooth size={15} color={colors.accentInk} />} onPress={() => onOpenBleProvision(hub.serial_code)}>
+                    Wi-Fi BLE
+                  </TouchButton>
+                  <TouchButton
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy || !hubOnline}
+                    icon={selfTestSent ? <Check size={15} color={colors.safeInk} /> : <Volume2 size={15} color={colors.accentInk} />}
+                    onPress={() => void handleSelfTest()}
+                  >
+                    {selfTestSent ? "Đã gửi" : "Thử Hub"}
+                  </TouchButton>
+                  <TouchButton size="sm" loading={busy} onPress={() => void handleSaveSettings()}>
+                    Lưu
+                  </TouchButton>
+                </View>
+              </View>
             ) : (
               <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10, gap: 8 }}>
-                <AppText variant="label" color={colors.dangerInk}>Gỡ Hub?</AppText>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <TouchButton variant="secondary" size="sm" style={{ flex: 1 }} disabled={busy} onPress={() => setConfirmUnclaim(false)}>
+                <AppText variant="label" color={colors.dangerInk}>Gỡ Hub khỏi nhà này?</AppText>
+                <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+                  <TouchButton variant="secondary" size="sm" disabled={busy} onPress={() => setConfirmUnclaim(false)}>
                     Hủy
                   </TouchButton>
-                  <TouchButton variant="danger" size="sm" style={{ flex: 1 }} loading={busy} onPress={() => void handleUnclaim()}>
+                  <TouchButton variant="danger" size="sm" loading={busy} onPress={() => void handleUnclaim()}>
                     Gỡ
                   </TouchButton>
                 </View>
@@ -250,19 +242,21 @@ export function HubDeviceCard({
           </View>
         </View>
       ) : (
-        <HubClaimSection
-          householdId={householdId}
-          initialSerial={scannedSerial}
-          initialPin={scannedPin}
-          onClaimed={onChanged}
-          onOpenScanner={onOpenHubScanner}
-          onOpenBleProvision={onOpenBleProvision}
-          onError={setErrorMsg}
-        />
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
+          <HubClaimSection
+            householdId={householdId}
+            initialSerial={scannedSerial}
+            initialPin={scannedPin}
+            onClaimed={onChanged}
+            onOpenScanner={onOpenHubScanner}
+            onOpenBleProvision={onOpenBleProvision}
+            onError={setErrorMsg}
+          />
+        </View>
       )}
 
       {errorMsg ? (
-        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10, marginTop: 10 }}>
           <AppText variant="caption" color={colors.dangerInk}>
             {errorMsg}
           </AppText>

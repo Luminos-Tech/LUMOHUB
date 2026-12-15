@@ -29,10 +29,20 @@ interface MobileSessionState {
 }
 
 let activeSocketStop: (() => void) | null = null;
+let activeSocketReconnect: (() => void) | null = null;
 
 export function registerMobileSocketStop(stop: () => void): () => void {
   activeSocketStop = stop;
   return () => { if (activeSocketStop === stop) activeSocketStop = null; };
+}
+
+export function registerMobileSocketReconnect(reconnect: () => void): () => void {
+  activeSocketReconnect = reconnect;
+  return () => { if (activeSocketReconnect === reconnect) activeSocketReconnect = null; };
+}
+
+export function reconnectMobileSocket(): void {
+  activeSocketReconnect?.();
 }
 
 export const useMobileSessionStore = create<MobileSessionState>((set, get) => ({

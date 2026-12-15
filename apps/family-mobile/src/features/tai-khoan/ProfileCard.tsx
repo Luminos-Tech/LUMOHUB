@@ -75,14 +75,16 @@ export function ProfileCard({ embedded = false, onSaved }: { embedded?: boolean;
         </View>
       ) : null}
 
-      <TouchButton
-        fullWidth
-        loading={busy}
-        icon={<Save size={16} color={colors.onAccent} />}
-        onPress={() => void handleSave()}
-      >
-        Lưu
-      </TouchButton>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, alignItems: "flex-end" }}>
+        <TouchButton
+          size="sm"
+          loading={busy}
+          icon={<Save size={15} color={colors.onAccent} />}
+          onPress={() => void handleSave()}
+        >
+          Lưu
+        </TouchButton>
+      </View>
     </View>
   );
 

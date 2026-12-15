@@ -25,8 +25,8 @@ export function VoiceStudioHero({
   const callLabel = callableElder ? `Gọi ${callableElder.display_name}` : "Gọi Ba Mẹ";
   const summaryText =
     count > 0
-      ? `${count}/4 bản thu · Tổng ${formatDurationSec(totalMs)}`
-      : "0/4 bản thu · Tối đa 30 giây";
+      ? `${count} bản thu · Tổng ${formatDurationSec(totalMs)}`
+      : "Chưa có bản thu · Tối đa 30 giây";
 
   const callBtnCls =
     "lumo-pressable min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-hero-tray border lumo-hero-divider px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-hero-text hover:opacity-90 whitespace-nowrap shrink-0";

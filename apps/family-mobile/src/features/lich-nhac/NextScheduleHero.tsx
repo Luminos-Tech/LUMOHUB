@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatDaysMaskVi } from "@/lib/format";
+import { formatDaysMaskVi, formatShortDate } from "@/lib/format";
 import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface NextScheduleHeroProps {
@@ -92,7 +92,9 @@ export function NextScheduleHero({
                 </AppText>
               </View>
               <AppText variant="caption" color={colors.heroTextSecondary}>
-                {formatDaysMaskVi(nextSchedule.days_mask)}
+                {nextSchedule.scheduled_date
+                  ? `Ngày ${formatShortDate(nextSchedule.scheduled_date)}`
+                  : formatDaysMaskVi(nextSchedule.days_mask)}
               </AppText>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}>
                 {nextSchedule.voice_message_id ? (

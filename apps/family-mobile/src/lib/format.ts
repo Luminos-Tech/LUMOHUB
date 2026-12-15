@@ -84,7 +84,7 @@ export function describeActivityTrendVi(activityMinutesToday: number, stepsToday
 }
 
 export function wearModeLabelVi(wearMode: "wrist_band" | "chest_pendant"): string {
-  return wearMode === "chest_pendant" ? "Band đeo cổ" : "Band đeo tay";
+  return wearMode === "chest_pendant" ? "Đeo cổ" : "Đeo tay";
 }
 
 export function formatBandRssiVi(rssiDbm: number | null | undefined): string {

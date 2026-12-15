@@ -123,7 +123,6 @@ export function ScheduleCategoryAudioFields({
             />
           ) : (
             <ScheduleVoicePicker
-              scheduleType={scheduleType}
               voices={voices}
               voiceId={voiceId}
               draft={voiceDraft}

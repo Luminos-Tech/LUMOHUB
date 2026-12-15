@@ -7,6 +7,7 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import struct
 from dataclasses import dataclass
 from typing import Iterator
@@ -15,6 +16,12 @@ from app.core.config import settings
 
 PROFILES = {"pcm_16k": (16000, 15), "pcm_24k": (24000, 30)}
 MAX_CIPHERTEXT_BYTES = 24000 * 2 * 30 + 16
+PRESET_SLOTS = frozenset({"greeting", "health", "checkin", "medicine"})
+CUSTOM_SLOT_RE = re.compile(r"^custom_[a-z0-9]{4,12}$")
+
+
+def is_valid_voice_slot(slot_key: str) -> bool:
+    return slot_key in PRESET_SLOTS or bool(CUSTOM_SLOT_RE.fullmatch(slot_key))
 
 
 @dataclass(frozen=True)
@@ -36,7 +43,7 @@ def validate_pcm(pcm: bytes, audio_codec: str) -> int:
 
 
 def _aad(household_id: int, slot_key: str, audio_codec: str) -> bytes:
-    if household_id <= 0 or slot_key not in {"greeting", "health", "checkin", "medicine"}:
+    if household_id <= 0 or not is_valid_voice_slot(slot_key):
         raise ValueError("Invalid voice owner/slot")
     if audio_codec not in PROFILES:
         raise ValueError("Unsupported PCM codec")

@@ -69,15 +69,8 @@ export function QuietHoursSheetContent({
   };
 
   return (
-    <View style={{ gap: 12 }}>
-      <View
-        style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          padding: 12,
-          gap: 10,
-        }}
-      >
+    <View style={{ gap: 0 }}>
+      <View style={{ paddingBottom: 12, gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="label">Giờ yên tĩnh</AppText>
@@ -97,9 +90,6 @@ export function QuietHoursSheetContent({
           style={{
             flexDirection: "row",
             gap: 10,
-            paddingTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
             opacity: quietEnabled ? 1 : 0.45,
           }}
         >
@@ -130,10 +120,9 @@ export function QuietHoursSheetContent({
 
       <View
         style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingVertical: 12,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
@@ -162,9 +151,9 @@ export function QuietHoursSheetContent({
 
       <View
         style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          padding: 12,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingVertical: 12,
           gap: 10,
         }}
       >
@@ -203,16 +192,18 @@ export function QuietHoursSheetContent({
       </View>
 
       {errorMsg ? (
-        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10, marginBottom: 10 }}>
           <AppText variant="caption" color={colors.dangerInk}>
             {errorMsg}
           </AppText>
         </View>
       ) : null}
 
-      <TouchButton size="lg" fullWidth loading={busy} onPress={() => void handleSave()}>
-        Lưu
-      </TouchButton>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, alignItems: "flex-end" }}>
+        <TouchButton size="sm" loading={busy} onPress={() => void handleSave()}>
+          Lưu
+        </TouchButton>
+      </View>
     </View>
   );
 }

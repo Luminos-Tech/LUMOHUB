@@ -1,31 +1,31 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import clsx from "clsx";
-import { Clock, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   ScheduleCreateSchema,
   SchedulePatchSchema,
-  WEEKDAY_BITS,
+  formatLocalDateIso,
+  weekdayBitForDateIso,
   type ScheduleRead,
   type ScheduleType,
   type VoiceRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
-import { formatDaysMaskVi } from "@/lib/format";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { ScheduleCategoryAudioFields } from "@/app/(family)/lich-nhac/_components/ScheduleCategoryAudioFields";
+import { ScheduleDateTimeField } from "@/app/(family)/lich-nhac/_components/ScheduleDateTimeField";
 import type { ScheduleVoiceDraft } from "@/app/(family)/lich-nhac/_components/ScheduleVoicePicker";
 
 interface ScheduleFormModalProps {
   open: boolean;
   householdId: number;
+  timezone: string;
   voices: VoiceRead[];
   editingSchedule?: ScheduleRead | null;
-  initialTime?: string;
-  initialDaysMask?: number;
+  initialDateIso?: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onVoicesChanged: () => Promise<void>;
@@ -34,17 +34,21 @@ interface ScheduleFormModalProps {
 export function ScheduleFormModal({
   open,
   householdId,
+  timezone,
   voices,
   editingSchedule = null,
-  initialTime,
-  initialDaysMask,
+  initialDateIso,
   onClose,
   onSaved,
   onVoicesChanged,
 }: ScheduleFormModalProps) {
+  const fallbackDate = initialDateIso || formatLocalDateIso(new Date(), timezone);
+
   const [scheduleType, setScheduleType] = useState<ScheduleType>("medicine");
   const [title, setTitle] = useState("Nhắc ba mẹ uống thuốc");
   const [titleTouched, setTitleTouched] = useState(false);
+  const [mode, setMode] = useState<"date" | "repeat">("date");
+  const [scheduledDate, setScheduledDate] = useState(fallbackDate);
   const [timeOfDay, setTimeOfDay] = useState("08:00");
   const [daysMask, setDaysMask] = useState(127);
   const [audioSource, setAudioSource] = useState<"tts" | "voice">("tts");
@@ -69,6 +73,8 @@ export function ScheduleFormModal({
       setTitleTouched(true);
       setTimeOfDay(editingSchedule.time_of_day);
       setDaysMask(editingSchedule.days_mask || 127);
+      setMode(editingSchedule.scheduled_date ? "date" : "repeat");
+      setScheduledDate(editingSchedule.scheduled_date ?? fallbackDate);
       if (editingSchedule.voice_message_id) {
         setAudioSource("voice");
         setVoiceId(editingSchedule.voice_message_id);
@@ -82,15 +88,17 @@ export function ScheduleFormModal({
       setScheduleType("medicine");
       setTitle("Nhắc ba mẹ uống thuốc");
       setTitleTouched(false);
-      setTimeOfDay(initialTime ?? "08:00");
-      setDaysMask(initialDaysMask ?? 127);
+      setMode("date");
+      setScheduledDate(fallbackDate);
+      setTimeOfDay("08:00");
+      setDaysMask(127);
       setAudioSource("tts");
       setVoiceId("");
       setTtsText("Ba mẹ nhớ uống thuốc đúng giờ nhé!");
     }
-  }, [open, editingSchedule, initialTime, initialDaysMask]);
+  }, [open, editingSchedule, fallbackDate]);
 
-  const toggleDay = (bit: number) => {
+  const toggleDayBit = (bit: number) => {
     const next = daysMask ^ bit;
     if (next > 0) setDaysMask(next);
   };
@@ -98,7 +106,10 @@ export function ScheduleFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-
+    if (mode === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) {
+      setErrorMsg("Vui lòng chọn ngày nhắc hợp lệ.");
+      return;
+    }
     let chosenVoiceId: number | null = audioSource === "voice" && typeof voiceId === "number" ? voiceId : null;
     if (audioSource === "voice" && !voiceDraft && chosenVoiceId === null) {
       setErrorMsg("Bấm nút micro để ghi âm hoặc chọn bản thu có sẵn.");
@@ -106,6 +117,8 @@ export function ScheduleFormModal({
     }
 
     const chosenTts = audioSource === "tts" ? ttsText.trim() || null : null;
+    const effectiveDate = mode === "date" ? scheduledDate : null;
+    const effectiveMask = mode === "date" ? weekdayBitForDateIso(scheduledDate) : daysMask;
 
     setSubmitting(true);
     try {
@@ -126,7 +139,8 @@ export function ScheduleFormModal({
         const parsedPatch = SchedulePatchSchema.safeParse({
           title,
           time_of_day: timeOfDay,
-          days_mask: daysMask,
+          days_mask: effectiveMask,
+          scheduled_date: effectiveDate,
           voice_message_id: chosenVoiceId,
           tts_text: chosenTts,
           is_enabled: editingSchedule.is_enabled,
@@ -142,7 +156,8 @@ export function ScheduleFormModal({
           schedule_type: scheduleType,
           title,
           time_of_day: timeOfDay,
-          days_mask: daysMask,
+          days_mask: effectiveMask,
+          scheduled_date: effectiveDate,
           voice_message_id: chosenVoiceId,
           tts_text: chosenTts,
           is_enabled: true,
@@ -197,43 +212,16 @@ export function ScheduleFormModal({
         />
 
         <div className="divide-y divide-border">
-          <div className="py-3 flex items-start gap-3">
-            <Clock aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0 mt-2.5" />
-            <div className="flex-1 min-w-0 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <input
-                  id="sch-time"
-                  type="time"
-                  required
-                  aria-label="Giờ phát"
-                  value={timeOfDay}
-                  onChange={(e) => setTimeOfDay(e.target.value)}
-                  className="min-h-[38px] rounded-btn border border-border bg-surface px-3 text-base font-bold tabular-nums text-ink"
-                />
-                <span className="text-xs font-semibold text-ink-secondary">{formatDaysMaskVi(daysMask)}</span>
-              </div>
-
-              <div className="flex items-center justify-between gap-1">
-                {WEEKDAY_BITS.map((d) => {
-                  const selected = (daysMask & d.bit) !== 0;
-                  return (
-                    <button
-                      key={d.label}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleDay(d.bit)}
-                      className={clsx(
-                        "lumo-pressable h-9 w-9 rounded-full text-xs font-bold transition-colors",
-                        selected ? "bg-accent text-on-accent" : "bg-bg-muted text-ink-muted hover:text-ink"
-                      )}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <ScheduleDateTimeField
+            mode={mode}
+            onChangeMode={setMode}
+            scheduledDate={scheduledDate}
+            onChangeScheduledDate={setScheduledDate}
+            timeOfDay={timeOfDay}
+            onChangeTimeOfDay={setTimeOfDay}
+            daysMask={daysMask}
+            onToggleDayBit={toggleDayBit}
+          />
 
           <ScheduleCategoryAudioFields
             scheduleType={scheduleType}
@@ -275,7 +263,7 @@ export function ScheduleFormModal({
             )
           ) : <span />}
 
-          <TouchButton type="submit" size="md" loading={submitting}>Lưu</TouchButton>
+          <TouchButton type="submit" size="sm" loading={submitting}>Lưu</TouchButton>
         </div>
       </form>
     </SettingsSheet>

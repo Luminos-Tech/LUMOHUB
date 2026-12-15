@@ -1,10 +1,21 @@
 import { z } from "zod";
 
-export const VoiceSlotSchema = z.enum(["greeting", "health", "checkin", "medicine"]);
+export const PresetVoiceSlotSchema = z.enum(["greeting", "health", "checkin", "medicine"]);
+export const VoiceSlotSchema = z
+  .string()
+  .regex(
+    /^(greeting|health|checkin|medicine|custom_[a-z0-9]{4,12})$/,
+    "Ô lời nhắn không hợp lệ."
+  );
+export const VoiceUploadSlotSchema = z.union([VoiceSlotSchema, z.literal("custom")]);
 export const AudioCodecSchema = z.enum(["pcm_16k", "pcm_24k"]);
 
+export function isCustomVoiceSlot(slotKey: string): boolean {
+  return slotKey.startsWith("custom_");
+}
+
 export interface VoiceSlotMeta {
-  slot_key: z.infer<typeof VoiceSlotSchema>;
+  slot_key: z.infer<typeof PresetVoiceSlotSchema>;
   order: string;
   label: string;
   defaultTitle: string;
@@ -122,11 +133,14 @@ export const WEEKDAY_BITS = [
   { label: "CN", bit: 64 },
 ] as const;
 
+const DATE_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 export const ScheduleCreateSchema = z.object({
   schedule_type: ScheduleTypeSchema,
   title: z.string().trim().min(1, "Vui lòng nhập tên lịch nhắc.").max(150),
   time_of_day: z.string().regex(HH_MM_REGEX, "Giờ nhắc phải đúng định dạng HH:MM."),
   days_mask: z.number().int().min(1).max(127).default(127),
+  scheduled_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   voice_message_id: z.number().int().positive().nullable().optional(),
   tts_text: z.string().max(300).nullable().optional(),
   is_enabled: z.boolean().default(true),
@@ -136,6 +150,8 @@ export const SchedulePatchSchema = z.object({
   title: z.string().trim().min(1).max(150).optional(),
   time_of_day: z.string().regex(HH_MM_REGEX).optional(),
   days_mask: z.number().int().min(1).max(127).optional(),
+  scheduled_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
+  completed_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   voice_message_id: z.number().int().positive().nullable().optional(),
   tts_text: z.string().max(300).nullable().optional(),
   is_enabled: z.boolean().optional(),
@@ -143,6 +159,7 @@ export const SchedulePatchSchema = z.object({
 
 export const ScheduleReadSchema = ScheduleCreateSchema.extend({
   id: z.number().int().positive(),
+  completed_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   last_triggered_at: z.string().nullable(),
 });
 
@@ -183,7 +200,9 @@ export const MobileTokenReadSchema = z.object({
   status: z.literal("registered").default("registered"),
 });
 
+export type PresetVoiceSlot = z.infer<typeof PresetVoiceSlotSchema>;
 export type VoiceSlot = z.infer<typeof VoiceSlotSchema>;
+export type VoiceUploadSlot = z.infer<typeof VoiceUploadSlotSchema>;
 export type AudioCodec = z.infer<typeof AudioCodecSchema>;
 export type VoiceRead = z.infer<typeof VoiceReadSchema>;
 export type QuickVoiceSummary = z.infer<typeof QuickVoiceSummarySchema>;

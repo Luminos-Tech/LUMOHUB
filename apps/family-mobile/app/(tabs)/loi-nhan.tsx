@@ -1,23 +1,31 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Mic } from "lucide-react-native";
-import { VOICE_SLOTS_ORDERED, type VoiceSlotMeta } from "@lumohub/family-shared";
+import {
+  VOICE_SLOTS_ORDERED,
+  isCustomVoiceSlot,
+  type VoiceSlotMeta,
+} from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
-import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
+import { AppText } from "@/components/ui/AppText";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { CustomVoiceListCard } from "@/features/loi-nhan/CustomVoiceListCard";
 import { CustomVoiceSheetModal } from "@/features/loi-nhan/CustomVoiceSheetModal";
 import { VoiceSlotCard } from "@/features/loi-nhan/VoiceSlotCard";
 import { VoiceSlotSheetModal } from "@/features/loi-nhan/VoiceSlotSheetModal";
 import { VoiceStudioHero } from "@/features/loi-nhan/VoiceStudioHero";
-import { type CustomVoiceMemo, listCustomVoiceMemos } from "@/lib/custom-voice-store";
+import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { useFamilyStore } from "@/store/family-store";
+
+type ActiveSheetTarget =
+  | { kind: "preset"; slot: VoiceSlotMeta }
+  | { kind: "custom"; voiceId: number }
+  | null;
 
 export default function LoiNhanScreen() {
   const router = useRouter();
@@ -33,35 +41,20 @@ export default function LoiNhanScreen() {
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
-  const [refreshing, setRefreshing] = useState(false);
-  const [activeSlot, setActiveSlot] = useState<VoiceSlotMeta | null>(null);
+  const { refreshing, onRefresh } = usePullRefresh();
+  const [sheetTarget, setSheetTarget] = useState<ActiveSheetTarget>(null);
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
-  const [customMemos, setCustomMemos] = useState<CustomVoiceMemo[]>([]);
-
-  const reloadCustomMemos = useCallback(async () => {
-    if (activeHouseholdId === null) {
-      setCustomMemos([]);
-      return;
-    }
-    const items = await listCustomVoiceMemos(activeHouseholdId);
-    setCustomMemos(items);
-  }, [activeHouseholdId]);
-
-  useEffect(() => {
-    void reloadCustomMemos();
-  }, [reloadCustomMemos]);
 
   const hub = overview?.hub ?? null;
   const codec = hub?.capabilities?.includes("audio_16k") ? "pcm_16k" : "pcm_24k";
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await refreshVoices();
-    } finally {
-      setRefreshing(false);
-    }
-  };
+  const customVoices = voices.filter((v) => isCustomVoiceSlot(v.slot_key));
+  const activeSlot = sheetTarget?.kind === "preset" ? sheetTarget.slot : null;
+  const activeVoice =
+    sheetTarget?.kind === "preset"
+      ? voices.find((v) => v.slot_key === sheetTarget.slot.slot_key)
+      : sheetTarget?.kind === "custom"
+        ? voices.find((v) => v.id === sheetTarget.voiceId)
+        : undefined;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "transparent" }}>
@@ -70,11 +63,9 @@ export default function LoiNhanScreen() {
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 98, gap: 12 }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} tintColor={colors.accentInk} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.accentInk} />
         }
       >
-        <OfflineDegradedBanner />
-
         {loadingBootstrap ? (
           <SkeletonList rows={4} />
         ) : errorMessage && households.length === 0 ? (
@@ -95,29 +86,39 @@ export default function LoiNhanScreen() {
             />
 
             <SurfaceCard style={{ padding: 0, overflow: "hidden" }}>
-              {VOICE_SLOTS_ORDERED.map((slot, idx) => {
-                const existing = voices.find((v) => v.slot_key === slot.slot_key);
-                return (
+              {VOICE_SLOTS_ORDERED.map((slot, idx) => (
+                <VoiceSlotCard
+                  key={slot.slot_key}
+                  slot={slot}
+                  voice={voices.find((v) => v.slot_key === slot.slot_key)}
+                  hubId={hub?.id ?? null}
+                  isOffline={!isOnlineBrowser}
+                  showDivider={idx > 0}
+                  onOpenSheet={() => setSheetTarget({ kind: "preset", slot })}
+                />
+              ))}
+            </SurfaceCard>
+
+            {customVoices.length > 0 ? (
+              <SurfaceCard style={{ padding: 0, overflow: "hidden" }}>
+                <View style={{ paddingHorizontal: 15, paddingVertical: 10 }}>
+                  <AppText variant="caption" color={colors.textMuted} style={{ textTransform: "uppercase" }}>
+                    Lời nhắn thêm ({customVoices.length})
+                  </AppText>
+                </View>
+                {customVoices.map((voice) => (
                   <VoiceSlotCard
-                    key={slot.slot_key}
-                    slot={slot}
-                    voice={existing}
+                    key={voice.id}
+                    title={voice.title}
+                    voice={voice}
                     hubId={hub?.id ?? null}
                     isOffline={!isOnlineBrowser}
-                    showDivider={idx > 0}
-                    onOpenSheet={() => setActiveSlot(slot)}
+                    showDivider
+                    onOpenSheet={() => setSheetTarget({ kind: "custom", voiceId: voice.id })}
                   />
-                );
-              })}
-            </SurfaceCard>
-            <CustomVoiceListCard
-              memos={customMemos}
-              householdId={activeHouseholdId}
-              codec={codec}
-              isOffline={!isOnlineBrowser}
-              onLocalChanged={reloadCustomMemos}
-              onHubSynced={refreshVoices}
-            />
+                ))}
+              </SurfaceCard>
+            ) : null}
 
             <View style={{ alignItems: "center", paddingTop: 6 }}>
               <Pressable
@@ -143,17 +144,15 @@ export default function LoiNhanScreen() {
       {activeHouseholdId !== null ? (
         <>
           <VoiceSlotSheetModal
-            visible={activeSlot !== null}
+            visible={sheetTarget !== null}
             slot={activeSlot}
-            voice={activeSlot ? voices.find((v) => v.slot_key === activeSlot.slot_key) : undefined}
+            voice={activeVoice}
             householdId={activeHouseholdId}
             hubId={hub?.id ?? null}
             codec={codec}
             isOffline={!isOnlineBrowser}
-            onClose={() => setActiveSlot(null)}
-            onChanged={async () => {
-              await refreshVoices();
-            }}
+            onClose={() => setSheetTarget(null)}
+            onChanged={refreshVoices}
           />
           <CustomVoiceSheetModal
             visible={customSheetOpen}
@@ -161,14 +160,10 @@ export default function LoiNhanScreen() {
             codec={codec}
             isOffline={!isOnlineBrowser}
             onClose={() => setCustomSheetOpen(false)}
-            onLocalSaved={reloadCustomMemos}
-            onHubSynced={async () => {
-              await refreshVoices();
-            }}
+            onSaved={refreshVoices}
           />
         </>
       ) : null}
     </SafeAreaView>
   );
 }
-

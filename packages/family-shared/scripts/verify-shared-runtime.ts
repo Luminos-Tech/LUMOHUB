@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import {
   BACKOFF_STEPS_MS,
   FamilyWsClient,
+  VoiceSlotSchema,
   computeReconnectDelayMs,
   createCookieTokenAdapter,
   createFamilyApiClient,
   createFamilyStore,
   createMemoryTokenAdapter,
+  isCustomVoiceSlot,
+  scheduleAppliesOnDate,
+  selectNextSchedule,
   type WebSocketLike,
   type WsConnectionState,
 } from "../src/index.ts";
@@ -170,7 +174,29 @@ async function testWsFirstFrameAndBackoff(): Promise<void> {
   sock.onmessage?.({ data: JSON.stringify({ type: "ping" }) });
   assert.deepEqual(JSON.parse(sent[1] ?? "{}"), { type: "pong" });
   assert.equal(states.includes("connected"), true);
+  wsClient.reconnectNow();
+  await new Promise((r) => setTimeout(r, 10));
   wsClient.stop();
+
+  assert.equal(VoiceSlotSchema.safeParse("custom_ab12cd34").success, true);
+  assert.equal(isCustomVoiceSlot("custom_ab12cd34"), true);
+  assert.equal(isCustomVoiceSlot("greeting"), false);
+  const oneOff = {
+    id: 1,
+    schedule_type: "medicine" as const,
+    title: "Khám định kỳ",
+    time_of_day: "09:00",
+    days_mask: 127,
+    scheduled_date: "2026-12-20",
+    completed_date: null,
+    voice_message_id: null,
+    tts_text: null,
+    is_enabled: true,
+    last_triggered_at: null,
+  };
+  assert.equal(scheduleAppliesOnDate(oneOff, "2026-12-20"), true);
+  assert.equal(scheduleAppliesOnDate(oneOff, "2026-12-19"), false);
+  assert.equal(selectNextSchedule([oneOff], "Asia/Ho_Chi_Minh", Date.parse("2026-12-15T10:00:00+07:00"))?.id, 1);
 }
 
 async function testSharedStoreEvents(): Promise<void> {

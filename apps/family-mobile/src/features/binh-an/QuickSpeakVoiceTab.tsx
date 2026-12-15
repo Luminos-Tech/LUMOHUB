@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Mic, Pause, Play, RotateCcw, Send, Square, Volume2 } from "lucide-react-native";
 import {
   LUMO_RADIUS,
-  VOICE_SLOTS_ORDERED,
   type QuickVoiceSummary,
   type VoiceRead,
-  type VoiceSlot,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -41,19 +39,8 @@ export function QuickSpeakVoiceTab({
   onSendVoiceId,
 }: QuickSpeakVoiceTabProps) {
   const { colors } = useLumoTheme();
-  const usedSlots = useMemo(() => new Set(voices.map((v) => v.slot_key)), [voices]);
-  const defaultSlot = useMemo(
-    () => VOICE_SLOTS_ORDERED.find((s) => !usedSlots.has(s.slot_key))?.slot_key ?? "health",
-    [usedSlots]
-  );
-
-  const [slotKey, setSlotKey] = useState<VoiceSlot>(defaultSlot);
   const [draft, setDraft] = useState<RecordedVoiceDraft | null>(null);
   const player = useMobileAudioPlayer();
-
-  useEffect(() => {
-    setSlotKey(defaultSlot);
-  }, [defaultSlot]);
 
   useEffect(() => {
     if (player.didJustFinish) void player.seekTo(0);
@@ -83,10 +70,8 @@ export function QuickSpeakVoiceTab({
     if (!draft || !hubId || !householdId) return;
     onBusyChange(true);
     try {
-      const uploadFile = buildMobileVoiceUploadFile(draft.uri, slotKey);
-      const slotMeta = VOICE_SLOTS_ORDERED.find((s) => s.slot_key === slotKey);
-      const title = slotMeta ? `${slotMeta.order}. ${slotMeta.label}` : "Lời nhắn nhanh";
-      const uploaded = await apiClient.uploadVoice(householdId, slotKey, title, uploadFile, "pcm_24k");
+      const uploadFile = buildMobileVoiceUploadFile(draft.uri, "custom");
+      const uploaded = await apiClient.uploadVoice(householdId, "custom", "Lời nhắn nhanh", uploadFile, "pcm_24k");
       clearDraft();
       await onVoicesChanged();
       await onSendVoiceId(uploaded.id);
@@ -101,14 +86,7 @@ export function QuickSpeakVoiceTab({
 
   return (
     <View style={{ gap: 12 }}>
-      <View
-        style={{
-          borderRadius: 16,
-          backgroundColor: colors.surfaceElevated,
-          padding: 12,
-          gap: 10,
-        }}
-      >
+      <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Pressable
             accessibilityRole="button"
@@ -165,7 +143,7 @@ export function QuickSpeakVoiceTab({
               style={{
                 minHeight: 34,
                 borderRadius: LUMO_RADIUS.pill,
-                backgroundColor: colors.surface,
+                backgroundColor: colors.bgMuted,
                 paddingHorizontal: 10,
                 flexDirection: "row",
                 alignItems: "center",
@@ -181,56 +159,27 @@ export function QuickSpeakVoiceTab({
         </View>
 
         {draft ? (
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 8 }}>
-            <AppText variant="caption" color={colors.textMuted}>
-              Ô lời nhắn trên Hub:
-            </AppText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {VOICE_SLOTS_ORDERED.map((slot) => {
-                const active = slotKey === slot.slot_key;
-                const occupied = usedSlots.has(slot.slot_key);
-                return (
-                  <Pressable
-                    key={slot.slot_key}
-                    accessibilityRole="button"
-                    onPress={() => setSlotKey(slot.slot_key)}
-                    style={{
-                      minHeight: 30,
-                      borderRadius: LUMO_RADIUS.pill,
-                      backgroundColor: active ? colors.accent : colors.surface,
-                      paddingHorizontal: 10,
-                      justifyContent: "center",
-                    }}
-                  >
-                    <AppText variant="caption" color={active ? colors.onAccent : colors.textSecondary}>
-                      {`${slot.order}. ${slot.label}${occupied ? " *" : ""}`}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <TouchButton variant="secondary" disabled={busy} icon={<RotateCcw size={15} color={colors.text} />} onPress={clearDraft}>
-                Thu lại
-              </TouchButton>
-              <TouchButton style={{ flex: 1 }} loading={busy} disabled={!hubId} icon={<Send size={15} color={colors.onAccent} />} onPress={() => void handleUploadAndSend()}>
-                Phát ngay
-              </TouchButton>
-            </View>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <TouchButton size="sm" variant="secondary" disabled={busy} icon={<RotateCcw size={15} color={colors.text} />} onPress={clearDraft}>
+              Thu lại
+            </TouchButton>
+            <TouchButton size="sm" loading={busy} disabled={!hubId} icon={<Send size={15} color={colors.onAccent} />} onPress={() => void handleUploadAndSend()}>
+              Phát ngay
+            </TouchButton>
           </View>
         ) : null}
       </View>
 
       {savedItems.length > 0 ? (
-        <View style={{ gap: 8 }}>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 8 }}>
           <AppText variant="caption" color={colors.textMuted}>Bản thu đã lưu</AppText>
           {savedItems.map((v) => (
             <TouchButton
               key={v.id}
+              size="sm"
               variant="secondary"
-              fullWidth
               disabled={busy || !hubId}
-              icon={<Volume2 size={17} color={colors.accentInk} />}
+              icon={<Volume2 size={16} color={colors.accentInk} />}
               onPress={() => void onSendVoiceId(v.id)}
             >
               {v.title}

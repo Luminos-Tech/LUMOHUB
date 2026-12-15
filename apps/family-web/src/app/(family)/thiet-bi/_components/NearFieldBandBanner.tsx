@@ -111,8 +111,8 @@ export function NearFieldBandBanner({
           onChange={(e) => setWearMode(e.target.value as WearMode)}
           className="min-h-[44px] rounded-btn border border-border bg-surface px-3 text-sm font-semibold text-ink"
         >
-          <option value="wrist_band">Band đeo tay</option>
-          <option value="chest_pendant">Band đeo cổ</option>
+          <option value="wrist_band">Đeo tay</option>
+          <option value="chest_pendant">Đeo cổ</option>
         </select>
 
         <TouchButton variant="primary" loading={busy} onClick={() => void handleOneTapPair()}>

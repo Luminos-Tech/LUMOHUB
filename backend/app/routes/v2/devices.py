@@ -24,6 +24,7 @@ from app.services.tts_service import SAMPLE_RATE_HZ, pcm_to_wav_bytes, synthesiz
 from app.services.v2.ai_clients import run_voice_llm_pipeline
 from app.services.v2.ai_memory import ai_memory
 from app.services.v2.push_payloads import IncidentAlert
+from app.services.v2.voice_media import VALID_SLOTS, pcm_24k_for_stream
 from app.services.v2.web_push import notify_incident_channels
 from app.services.v2.tts_jobs import hub_tts_scope
 from app.services.v2.ws_manager_v2 import v2_tts_jobs, ws_manager_v2
@@ -133,8 +134,17 @@ async def speak_now(hub_id: int, body: SpeakNow, user: User = Depends(get_curren
         msg = db.get(VoiceMessage, body.voice_message_id)
         if msg is None or msg.household_id != hub.household_id:
             raise V2ApiError(404, "VOICE_NOT_FOUND", "Không tìm thấy lời nhắn gia đình.")
-        sent = await ws_manager_v2.send_to_hub(hub.id, {"type": "play_voice_slot", "slot_key": msg.slot_key, "volume": hub.speaker_volume})
-        return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key}
+        if msg.slot_key in VALID_SLOTS:
+            sent = await ws_manager_v2.send_to_hub(hub.id, {"type": "play_voice_slot", "slot_key": msg.slot_key, "volume": hub.speaker_volume})
+            return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key}
+        pcm_bytes = await asyncio.to_thread(pcm_24k_for_stream, msg)
+        scope = hub_tts_scope(hub.id, hub.claimed_at)
+        job_id = v2_tts_jobs.put(scope, pcm_bytes)
+        if not job_id:
+            raise V2ApiError(503, "TTS_UNAVAILABLE", "Chưa thể phát bản thu này. Vui lòng thử lại.")
+        payload = {"type": "speak", "job_id": job_id, "audio_path": f"/api/v2/device/tts/{job_id}", "sample_rate": SAMPLE_RATE_HZ, "volume": hub.speaker_volume}
+        sent = await ws_manager_v2.send_to_hub(hub.id, payload)
+        return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key, "job_id": job_id}
     household_id = hub.household_id
     if not speak_now_limiter.allow(f"household:{household_id}", HOUSEHOLD_TTS_MAX_PER_MIN, 60.0):
         raise V2ApiError(429, "RATE_LIMITED", "Nhà mình vừa gửi nhiều lời nhắn. Vui lòng thử lại sau.")

@@ -3,13 +3,14 @@ import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
+  Battery,
   Cpu,
   MessageSquareHeart,
   QrCode,
   Settings,
-  Watch,
   Wifi,
   WifiOff,
+  Zap,
 } from "lucide-react-native";
 import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
@@ -96,6 +97,23 @@ export function DevicesCompanionPanel({
                   {hub.last_heartbeat_at ? ` · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}` : ""}
                 </AppText>
               </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                {hub.is_charging_ac ? (
+                  <>
+                    <Zap size={13} color={colors.safeInk} />
+                    <AppText variant="caption" color={colors.safeInk} style={{ fontFamily: "BeVietnamPro_600SemiBold" }}>
+                      {`Cắm điện${hub.battery_pct !== null ? ` · ${hub.battery_pct}%` : ""}`}
+                    </AppText>
+                  </>
+                ) : (
+                  <>
+                    <Battery size={13} color={colors.textSecondary} />
+                    <AppText variant="caption" color={colors.textSecondary}>
+                      {hub.battery_pct !== null ? `Pin ${hub.battery_pct}%` : "Dùng pin"}
+                    </AppText>
+                  </>
+                )}
+              </View>
             </View>
             <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
               <Pressable
@@ -156,10 +174,10 @@ export function DevicesCompanionPanel({
       {hub ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Watch size={14} color={colors.accentInk} />
-              <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
-                LUMO BAND · {bands.length}/2
+            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 }}>
+              <AppText variant="label" numberOfLines={1}>LUMO Band</AppText>
+              <AppText variant="caption" color={colors.textMuted} style={{ fontVariant: ["tabular-nums"] }}>
+                {`${bands.length}/2`}
               </AppText>
             </View>
             <Pressable
