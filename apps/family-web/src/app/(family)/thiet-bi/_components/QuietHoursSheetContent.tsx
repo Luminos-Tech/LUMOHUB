@@ -28,7 +28,7 @@ export function QuietHoursSheetContent({
   const [neighborName, setNeighborName] = useState(currentHh?.neighbor_name ?? "");
   const [neighborPhone, setNeighborPhone] = useState(currentHh?.neighbor_phone ?? "");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!currentHh) return;
@@ -43,7 +43,7 @@ export function QuietHoursSheetContent({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = HouseholdPatchSchema.safeParse({
       quiet_hours_enabled: quietEnabled,
       quiet_start_time: quietStart,
@@ -54,7 +54,7 @@ export function QuietHoursSheetContent({
       neighbor_phone: neighborPhone.trim() || null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: "Giờ yên tĩnh hoặc ngưỡng im lặng chưa đúng định dạng." });
+      setErrorMsg("Giờ yên tĩnh hoặc ngưỡng im lặng chưa đúng định dạng.");
       return;
     }
     setBusy(true);
@@ -62,9 +62,8 @@ export function QuietHoursSheetContent({
       await apiClient.patchHousehold(householdId, parsed.data);
       await bootstrap();
       if (onSaved) await onSaved();
-      setFeedback({ type: "ok", msg: "Đã lưu quy tắc ngôi nhà, địa chỉ và liên hệ hỗ trợ." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này.");
     } finally {
       setBusy(false);
     }
@@ -188,9 +187,9 @@ export function QuietHoursSheetContent({
         </div>
       </div>
 
-      {feedback ? (
-        <p role="status" className={clsx("rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold", feedback.type === "ok" ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink")}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
 

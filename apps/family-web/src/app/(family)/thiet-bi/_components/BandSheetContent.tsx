@@ -68,7 +68,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
   const [showPairForm, setShowPairForm] = useState(bands.length === 0);
   const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setSlotIndex((cur) => (occupiedSlots.includes(cur) ? (occupiedSlots.includes(1) && !occupiedSlots.includes(2) ? 2 : 1) : cur));
@@ -84,11 +84,11 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
 
   const handlePairBand = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const cleanMac = parseBandQrPayload(macInput) ?? macInput.trim().toUpperCase();
     const parsed = BandPairRequestSchema.safeParse({ slot_index: slotIndex, ble_mac: cleanMac, wear_mode: wearMode });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa đúng." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa đúng.");
       return;
     }
     setBusy(true);
@@ -97,9 +97,8 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       setMacInput("");
       setShowPairForm(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã ghép Band ${slotIndex} vào LUMO Hub.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép LUMO Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể ghép LUMO Band.");
     } finally {
       setBusy(false);
     }
@@ -107,13 +106,12 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
 
   const handlePatchBand = async (bandId: number, patch: { wear_mode?: WearMode; elder_profile_id?: number | null }) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.patchBand(bandId, patch);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập LUMO Band." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được LUMO Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa cập nhật được LUMO Band.");
     } finally {
       setBusy(false);
     }
@@ -121,14 +119,13 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
 
   const handleRemoveBand = async (bandId: number) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.deleteBand(bandId);
       setConfirmRemoveId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ LUMO Band khỏi Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band.");
     } finally {
       setBusy(false);
     }
@@ -143,7 +140,7 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
         </div>
       ) : null}
 
-      <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
+      <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
 
       {bands.length > 0 ? (
         <div className="space-y-3">
@@ -286,9 +283,9 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
         )
       ) : null}
 
-      {feedback ? (
-        <p role="status" className={clsx("rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold", feedback.type === "ok" ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink")}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </div>

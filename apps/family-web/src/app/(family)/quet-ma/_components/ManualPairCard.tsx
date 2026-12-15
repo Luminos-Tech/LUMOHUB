@@ -18,7 +18,7 @@ interface ManualPairCardProps {
   busy: boolean;
   onHubClaimed: () => Promise<void>;
   onPairBand: (rawMac: string) => Promise<boolean>;
-  onFeedback: (fb: { type: "ok" | "err"; msg: string } | null) => void;
+  onError: (msg: string | null) => void;
 }
 
 export function ManualPairCard({
@@ -31,7 +31,7 @@ export function ManualPairCard({
   busy,
   onHubClaimed,
   onPairBand,
-  onFeedback,
+  onError,
 }: ManualPairCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [manualTab, setManualTab] = useState<"hub" | "band">("hub");
@@ -86,7 +86,7 @@ export function ManualPairCard({
           </div>
 
           {manualTab === "hub" ? (
-            <HubClaimForm householdId={householdId} onClaimed={onHubClaimed} onFeedback={onFeedback} />
+            <HubClaimForm householdId={householdId} onClaimed={onHubClaimed} onError={onError} />
           ) : (
             <form
               onSubmit={(e) => {

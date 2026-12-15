@@ -11,7 +11,7 @@ import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 
-export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
+export function ProfileCard({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const { colors } = useLumoTheme();
   const user = useFamilyStore((s) => s.user);
   const setUser = useFamilyStore((s) => s.setUser);
@@ -19,7 +19,7 @@ export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
   const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setFullName(user?.full_name ?? "");
@@ -27,22 +27,22 @@ export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
   }, [user?.full_name, user?.phone]);
 
   const handleSave = async () => {
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = ProfileUpdateSchema.safeParse({
       full_name: fullName,
       phone: phone.trim() || null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin hồ sơ chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin hồ sơ chưa hợp lệ.");
       return;
     }
     setBusy(true);
     try {
       const updated = await apiClient.updateProfile(parsed.data);
       setUser(updated);
-      setFeedback({ type: "ok", msg: "Đã cập nhật hồ sơ cá nhân." });
+      onSaved?.();
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -67,16 +67,10 @@ export function ProfileCard({ embedded = false }: { embedded?: boolean }) {
         placeholder="VD: 0901234567"
       />
 
-      {feedback ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-            padding: 10,
-          }}
-        >
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

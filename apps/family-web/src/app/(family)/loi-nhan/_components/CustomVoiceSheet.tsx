@@ -42,7 +42,7 @@ export function CustomVoiceSheet({
   const [targetSlot, setTargetSlot] = useState<"local" | VoiceSlot>("local");
   const [draft, setDraft] = useState<{ blob: Blob; previewUrl: string; durationMs: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const draftUrlRef = useRef<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
@@ -67,7 +67,7 @@ export function CustomVoiceSheet({
       const previewUrl = URL.createObjectURL(rawBlob);
       draftUrlRef.current = previewUrl;
       setDraft({ blob: rawBlob, previewUrl, durationMs: fallbackMs });
-      setFeedback(null);
+      setErrorMsg(null);
       const probe = new Audio(previewUrl);
       probe.onloadedmetadata = () => {
         if (Number.isFinite(probe.duration) && probe.duration > 0) {
@@ -78,7 +78,7 @@ export function CustomVoiceSheet({
     },
     onError: (msg) => {
       startedAtRef.current = null;
-      setFeedback({ type: "err", msg });
+      setErrorMsg(msg);
     },
   });
 
@@ -87,14 +87,14 @@ export function CustomVoiceSheet({
     clearDraft();
     setTitle("Lời nhắn thêm");
     setTargetSlot("local");
-    setFeedback(null);
+    setErrorMsg(null);
     onClose();
   };
 
   const handleSave = async () => {
     if (!draft) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const cleanTitle = title.trim() || "Lời nhắn thêm";
       if (targetSlot === "local") {
@@ -109,7 +109,7 @@ export function CustomVoiceSheet({
         await onLocalSaved();
       } else {
         if (isOffline) {
-          setFeedback({ type: "err", msg: "Cần kết nối mạng để gửi lên Hub." });
+          setErrorMsg("Cần kết nối mạng để gửi lên Hub.");
           setBusy(false);
           return;
         }
@@ -119,10 +119,7 @@ export function CustomVoiceSheet({
       }
       handleClose();
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa lưu được bản thu.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được bản thu.");
     } finally {
       setBusy(false);
     }
@@ -150,7 +147,7 @@ export function CustomVoiceSheet({
               if (recorder.recording) {
                 recorder.stop();
               } else {
-                setFeedback(null);
+                setErrorMsg(null);
                 startedAtRef.current = Date.now();
                 void recorder.start();
               }
@@ -218,9 +215,9 @@ export function CustomVoiceSheet({
           </p>
         )}
 
-        {feedback ? (
-          <p role="status" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs font-semibold text-danger-ink">
-            {feedback.msg}
+        {errorMsg ? (
+          <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs font-semibold text-danger-ink">
+            {errorMsg}
           </p>
         ) : null}
       </div>

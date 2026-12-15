@@ -14,7 +14,7 @@ interface AdminHubModalsProps {
   unclaimTarget: AdminHubRead | null;
   otaTarget: AdminHubRead | null;
   onClose: () => void;
-  onSuccess: (message: string) => Promise<void>;
+  onSuccess: () => Promise<void>;
 }
 
 export function AdminHubModals({
@@ -46,10 +46,8 @@ export function AdminHubModals({
     setBusy(true);
     setErrorMsg(null);
     try {
-      const res = await apiClient.forceUnclaimHub(unclaimTarget.id);
-      await onSuccess(
-        `Đã ngắt ghép nối cưỡng bức Hub ${unclaimTarget.serial_code} khỏi hộ #${res.previous_household_id}.`
-      );
+      await apiClient.forceUnclaimHub(unclaimTarget.id);
+      await onSuccess();
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa thực hiện được lệnh unclaim.");
@@ -73,11 +71,11 @@ export function AdminHubModals({
     }
     setBusy(true);
     try {
-      const res = await apiClient.dispatchHubOta(otaTarget.id, parsed.data);
+      await apiClient.dispatchHubOta(otaTarget.id, parsed.data);
       setUrl("https://");
       setVersion("");
       setSha256("");
-      await onSuccess(`Đã gửi lệnh OTA v${res.version} tới Hub ${otaTarget.serial_code}.`);
+      await onSuccess();
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Không thể phát lệnh OTA.");

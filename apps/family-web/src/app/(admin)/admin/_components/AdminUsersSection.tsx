@@ -29,7 +29,7 @@ export function AdminUsersSection({
   onUpdated,
 }: AdminUsersSectionProps) {
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handlePatch = async (
     user: AdminUserRead,
@@ -38,16 +38,12 @@ export function AdminUsersSection({
     const parsed = AdminUserPatchSchema.safeParse(patch);
     if (!parsed.success) return;
     setBusyId(user.id);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.patchAdminUser(user.id, parsed.data);
       await onUpdated();
-      setFeedback({ type: "ok", msg: `Đã cập nhật tài khoản ${user.email}.` });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa cập nhật được tài khoản.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa cập nhật được tài khoản.");
     } finally {
       setBusyId(null);
     }
@@ -87,12 +83,9 @@ export function AdminUsersSection({
         </form>
       </div>
 
-      {feedback ? (
-        <p
-          role="status"
-          className={feedback.type === "ok" ? "text-sm font-semibold text-safe" : "text-sm font-semibold text-danger"}
-        >
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {errorMsg}
         </p>
       ) : null}
 

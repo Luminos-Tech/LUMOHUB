@@ -82,7 +82,7 @@ export default function QuetMaScreen() {
     await Promise.all([refreshOverview(), refreshElders()]);
   }, [refreshElders, refreshOverview]);
 
-  const { busy, bleSerial, feedback, setFeedback, claimHubPayload, handlePairBand } = useQuetMaPairing({
+  const { busy, bleSerial, errorMsg, setErrorMsg, claimHubPayload, handlePairBand } = useQuetMaPairing({
     activeHouseholdId,
     hubId: overview?.hub?.id ?? null,
     slotIndex,
@@ -99,7 +99,7 @@ export default function QuetMaScreen() {
   const handleQrRaw = useCallback(
     (raw: string) => {
       if (scanned || scannedLockRef.current) return;
-      setFeedback(null);
+      setErrorMsg(null);
       setScanError(null);
       const invite = parseInviteQrPayload(raw);
       if (invite) {
@@ -133,7 +133,7 @@ export default function QuetMaScreen() {
       }
       setScanError("Mã QR chưa khớp thiết bị LUMO Hub hoặc LUMO Band.");
     },
-    [bootstrap, occupiedSlots, router, scanned, setFeedback]
+    [bootstrap, occupiedSlots, router, scanned, setErrorMsg]
   );
 
   const hub = overview?.hub ?? null;
@@ -160,17 +160,18 @@ export default function QuetMaScreen() {
           <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
 
           {hub ? (
-            <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />
+            <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onError={setErrorMsg} />
           ) : null}
 
-          {feedback ? (
-            <SurfaceCard style={{ backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, borderColor: feedback.type === "ok" ? colors.safe : colors.danger, gap: 8 }}>
-              <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
-              {feedback.type === "ok" && bleSerial ? (
-                <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
-                  {`Cài đặt Wi-Fi cho Hub (${bleSerial})`}
-                </TouchButton>
-              ) : null}
+          {bleSerial ? (
+            <TouchButton variant="secondary" icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => setBleVisible(true)}>
+              {`Cài đặt Wi-Fi cho Hub (${bleSerial})`}
+            </TouchButton>
+          ) : null}
+
+          {errorMsg ? (
+            <SurfaceCard style={{ backgroundColor: colors.dangerSoft, borderColor: colors.danger }}>
+              <AppText variant="label" color={colors.dangerInk}>{errorMsg}</AppText>
             </SurfaceCard>
           ) : null}
 

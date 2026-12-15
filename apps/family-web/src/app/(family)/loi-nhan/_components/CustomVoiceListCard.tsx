@@ -29,7 +29,7 @@ export function CustomVoiceListCard({
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [assignId, setAssignId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -70,15 +70,14 @@ export function CustomVoiceListCard({
 
   const handleAssignToSlot = async (memo: CustomVoiceMemo, slotKey: VoiceSlot, slotLabel: string) => {
     setBusyId(memo.id);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const wavBlob = await convertBlobToPcmWav(memo.blob, targetRate);
       await apiClient.uploadVoice(householdId, slotKey, memo.title || slotLabel, wavBlob, codec);
       setAssignId(null);
       await onHubSynced();
-      setFeedback({ type: "ok", msg: `Đã gắn vào ${slotLabel}.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa gắn được lên Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa gắn được lên Hub.");
     } finally {
       setBusyId(null);
     }
@@ -172,9 +171,9 @@ export function CustomVoiceListCard({
         })}
       </div>
 
-      {feedback ? (
-        <p role="status" className={clsx("px-4 sm:px-5 pb-3 text-xs font-semibold", feedback.type === "ok" ? "text-safe-ink" : "text-danger-ink")}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="px-4 sm:px-5 pb-3 text-xs font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </section>

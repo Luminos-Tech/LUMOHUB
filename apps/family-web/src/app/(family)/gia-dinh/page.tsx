@@ -105,9 +105,21 @@ export default function GiaDinhPage() {
         {activeSheet === "elders" ? (
           <EldersSheetContent householdId={activeHouseholdId} elders={elders} onChanged={refreshAll} />
         ) : activeSheet === "quiet" ? (
-          <QuietHoursSheetContent householdId={activeHouseholdId} onSaved={refreshOverview} />
+          <QuietHoursSheetContent
+            householdId={activeHouseholdId}
+            onSaved={async () => {
+              await refreshOverview();
+              setActiveSheet(null);
+            }}
+          />
         ) : activeSheet === "invite" ? (
-          <InviteShareSheetContent householdId={activeHouseholdId} onChanged={bootstrap} />
+          <InviteShareSheetContent
+            householdId={activeHouseholdId}
+            onChanged={async () => {
+              await bootstrap();
+              setActiveSheet(null);
+            }}
+          />
         ) : null}
       </SettingsSheet>
     </div>

@@ -32,7 +32,7 @@ export function CustomVoiceListCard({
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [assignId, setAssignId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { isNativeAvailable, playing, didJustFinish, pause, play, replace, seekTo, setPlaybackMode } = useMobileAudioPlayer();
 
@@ -54,7 +54,7 @@ export function CustomVoiceListCard({
       return;
     }
     if (!isNativeAvailable) {
-      setFeedback({ type: "err", msg: EXPO_AUDIO_UNAVAILABLE_MSG });
+      setErrorMsg(EXPO_AUDIO_UNAVAILABLE_MSG);
       return;
     }
     await setPlaybackMode();
@@ -66,15 +66,14 @@ export function CustomVoiceListCard({
 
   const handleAssign = async (memo: CustomVoiceMemo, slotKey: VoiceSlot, label: string) => {
     setBusyId(memo.id);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const uploadFile = buildMobileVoiceUploadFile(memo.uri, slotKey);
       await apiClient.uploadVoice(householdId, slotKey, memo.title || label, uploadFile, codec);
       setAssignId(null);
       await onHubSynced();
-      setFeedback({ type: "ok", msg: `Đã gắn vào ${label}.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa gắn được lên Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa gắn được lên Hub.");
     } finally {
       setBusyId(null);
     }
@@ -215,10 +214,10 @@ export function CustomVoiceListCard({
         );
       })}
 
-      {feedback ? (
+      {errorMsg ? (
         <View style={{ paddingHorizontal: 15, paddingBottom: 10 }}>
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+          <AppText variant="caption" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

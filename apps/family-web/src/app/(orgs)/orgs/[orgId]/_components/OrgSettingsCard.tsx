@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Save } from "lucide-react";
 import {
   OrganizationPatchSchema,
   type OrgType,
@@ -14,16 +14,22 @@ import { ORG_TYPE_LABELS } from "@/app/(orgs)/orgs/_components/org-labels";
 interface OrgSettingsCardProps {
   org: OrganizationRead;
   onChanged: () => Promise<void>;
-  onFeedback: (fb: { type: "ok" | "err"; msg: string }) => void;
+  onError: (msg: string | null) => void;
 }
 
-export function OrgSettingsCard({ org, onChanged, onFeedback }: OrgSettingsCardProps) {
+export function OrgSettingsCard({ org, onChanged, onError }: OrgSettingsCardProps) {
   const [orgName, setOrgName] = useState(org.name);
   const [orgType, setOrgType] = useState<OrgType>(org.org_type);
   const [phone, setPhone] = useState(org.contact_phone ?? "");
   const [address, setAddress] = useState(org.address ?? "");
   const [iosCritical, setIosCritical] = useState(org.ios_critical_alerts_enabled);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+  }, []);
 
   useEffect(() => {
     setOrgName(org.name);
@@ -35,6 +41,7 @@ export function OrgSettingsCard({ org, onChanged, onFeedback }: OrgSettingsCardP
 
   const handleSaveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
+    onError(null);
     const parsed = OrganizationPatchSchema.safeParse({
       name: orgName,
       org_type: orgType,
@@ -43,16 +50,18 @@ export function OrgSettingsCard({ org, onChanged, onFeedback }: OrgSettingsCardP
       ios_critical_alerts_enabled: iosCritical,
     });
     if (!parsed.success) {
-      onFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông số tổ chức chưa hợp lệ." });
+      onError(parsed.error.issues[0]?.message ?? "Thông số tổ chức chưa hợp lệ.");
       return;
     }
     setBusy(true);
     try {
       await apiClient.patchOrg(org.id, parsed.data);
       await onChanged();
-      onFeedback({ type: "ok", msg: "Đã lưu thông tin tổ chức." });
+      setSaved(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể lưu thay đổi." });
+      onError(err instanceof ApiError ? err.message : "Chưa thể lưu thay đổi.");
     } finally {
       setBusy(false);
     }
@@ -128,8 +137,12 @@ export function OrgSettingsCard({ org, onChanged, onFeedback }: OrgSettingsCardP
       </label>
       <div className="flex justify-end">
         <TouchButton type="submit" loading={busy}>
-          <Save aria-hidden="true" className="h-4 w-4" />
-          <span>Lưu cấu hình</span>
+          {saved ? (
+            <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
+          ) : (
+            <Save aria-hidden="true" className="h-4 w-4" />
+          )}
+          <span>{saved ? "Đã lưu" : "Lưu cấu hình"}</span>
         </TouchButton>
       </div>
     </form>

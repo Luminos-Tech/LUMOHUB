@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
-import { ChevronRight, Mic, Volume2 } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronRight, Mic, Volume2 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
@@ -37,8 +37,14 @@ export default function BinhAnPage() {
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<DeviceSheetType>(null);
   const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
-  const [voiceFeedback, setVoiceFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
-  const [bannerFeedback, setBannerFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [sentVoiceId, setSentVoiceId] = useState<number | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+  }, []);
 
   const refreshHardware = useCallback(async () => {
     await Promise.all([refreshOverview(), refreshElders()]);
@@ -52,7 +58,7 @@ export default function BinhAnPage() {
   const handleQuickVoicePlay = async (voiceId: number) => {
     if (!overview?.hub) return;
     setQuickBusyId(voiceId);
-    setVoiceFeedback(null);
+    setVoiceError(null);
     try {
       await apiClient.speakNow(overview.hub.id, {
         mode: "voice_slot",
@@ -60,12 +66,11 @@ export default function BinhAnPage() {
         voice_message_id: voiceId,
         override_quiet_hours: false,
       });
-      setVoiceFeedback({ type: "ok", msg: "Đã gửi lời nhắn gia đình tới LUMO Hub." });
+      setSentVoiceId(voiceId);
+      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+      sentTimerRef.current = setTimeout(() => setSentVoiceId(null), 2000);
     } catch (err) {
-      setVoiceFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.",
-      });
+      setVoiceError(err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.");
     } finally {
       setQuickBusyId(null);
     }
@@ -106,20 +111,13 @@ export default function BinhAnPage() {
           hubId={overview.hub.id}
           occupiedSlots={occupiedSlots}
           onPaired={refreshHardware}
-          onFeedback={setBannerFeedback}
+          onError={setBannerError}
         />
       ) : null}
 
-      {bannerFeedback ? (
-        <p
-          role="status"
-          className={
-            bannerFeedback.type === "ok"
-              ? "text-sm font-semibold text-safe-ink"
-              : "text-sm font-semibold text-danger-ink"
-          }
-        >
-          {bannerFeedback.msg}
+      {bannerError ? (
+        <p role="alert" className="text-sm font-semibold text-danger-ink">
+          {bannerError}
         </p>
       ) : null}
 
@@ -166,7 +164,11 @@ export default function BinhAnPage() {
                     onClick={() => void handleQuickVoicePlay(v.id)}
                     className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-warm-soft/75 px-3 py-1 text-xs font-semibold text-warm-ink hover:bg-warm-soft disabled:opacity-60"
                   >
-                    <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink shrink-0" />
+                    {sentVoiceId === v.id ? (
+                      <Check aria-hidden="true" className="h-3.5 w-3.5 text-safe-ink shrink-0" />
+                    ) : (
+                      <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-warm-ink shrink-0" />
+                    )}
                     <span className="truncate max-w-[140px]">{v.title}</span>
                   </button>
                 ))}
@@ -177,9 +179,9 @@ export default function BinhAnPage() {
               </p>
             )}
 
-            {voiceFeedback ? (
-              <p role="status" className={voiceFeedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>
-                {voiceFeedback.msg}
+            {voiceError ? (
+              <p role="alert" className="text-xs font-semibold text-danger-ink">
+                {voiceError}
               </p>
             ) : null}
           </section>
@@ -208,6 +210,7 @@ export default function BinhAnPage() {
             hub={overview.hub}
             embedded
             onChanged={refreshOverview}
+            onSaved={() => setDeviceSheet(null)}
           />
         ) : deviceSheet === "band" ? (
           <BandSheetContent

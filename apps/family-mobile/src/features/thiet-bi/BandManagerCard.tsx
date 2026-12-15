@@ -44,7 +44,7 @@ export function BandManagerCard({
   const [wearMode, setWearMode] = useState<WearMode>("wrist_band");
   const [showPairForm, setShowPairForm] = useState(() => bands.length === 0 || Boolean(scannedMac));
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (scannedMac) {
@@ -60,11 +60,11 @@ export function BandManagerCard({
 
   const handlePairBand = async () => {
     if (!hubId) return;
-    setFeedback(null);
+    setErrorMsg(null);
     const cleanMac = parseBandQrPayload(macInput) ?? macInput.trim().toUpperCase();
     const parsed = BandPairRequestSchema.safeParse({ slot_index: slotIndex, ble_mac: cleanMac, wear_mode: wearMode });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã ghép nối Band chưa đúng." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Mã ghép nối Band chưa đúng.");
       return;
     }
     setBusy(true);
@@ -73,9 +73,8 @@ export function BandManagerCard({
       setMacInput("");
       setShowPairForm(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã ghép Band ${slotIndex} thành công.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể ghép Band.");
     } finally {
       setBusy(false);
     }
@@ -83,13 +82,12 @@ export function BandManagerCard({
 
   const handlePatchBand = async (bandId: number, patch: { wear_mode?: WearMode; elder_profile_id?: number | null }) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.patchBand(bandId, patch);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật thiết lập Band." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa cập nhật được Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa cập nhật được Band.");
     } finally {
       setBusy(false);
     }
@@ -97,13 +95,12 @@ export function BandManagerCard({
 
   const handleRemoveBand = async (bandId: number) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.deleteBand(bandId);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ Band khỏi Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band.");
     } finally {
       setBusy(false);
     }
@@ -139,13 +136,13 @@ export function BandManagerCard({
       ) : null}
 
       {showElders ? (
-        <EldersSection householdId={householdId} elders={elders} busy={busy} setBusy={setBusy} onChanged={onChanged} onFeedback={setFeedback} />
+        <EldersSection householdId={householdId} elders={elders} busy={busy} setBusy={setBusy} onChanged={onChanged} onError={setErrorMsg} />
       ) : null}
 
       {hubId ? (
         <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
-          <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onFeedback={setFeedback} />
+          <NearFieldBandBanner hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
           {bands.map((b) => (
             <View
               key={b.id}
@@ -281,9 +278,9 @@ export function BandManagerCard({
         </View>
       ) : null}
 
-      {feedback ? (
-        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 10 }}>
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>{errorMsg}</AppText>
         </View>
       ) : null}
     </View>

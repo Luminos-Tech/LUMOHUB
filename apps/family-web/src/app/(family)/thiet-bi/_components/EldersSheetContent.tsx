@@ -37,18 +37,18 @@ export function EldersSheetContent({
 
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleAddElder = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = ElderCreateSchema.safeParse({
       display_name: elderName,
       phone: elderPhone.trim() || null,
       mobility_group: mobility,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin ba mẹ chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin ba mẹ chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -58,9 +58,8 @@ export function EldersSheetContent({
       setElderPhone("");
       setMobility("independent");
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã thêm hồ sơ ba mẹ." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới thêm được hồ sơ." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới thêm được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -75,14 +74,14 @@ export function EldersSheetContent({
   };
 
   const handleSaveEdit = async (elderId: number) => {
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = ElderPatchSchema.safeParse({
       display_name: editName.trim(),
       phone: editPhone.trim() || null,
       mobility_group: editMobility,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -90,9 +89,8 @@ export function EldersSheetContent({
       await apiClient.patchElder(elderId, parsed.data);
       setEditingId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã cập nhật hồ sơ ba mẹ." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới sửa được hồ sơ." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới sửa được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -100,14 +98,13 @@ export function EldersSheetContent({
 
   const handleDelete = async (elderId: number) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.deleteElder(elderId);
       setConfirmId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã xóa hồ sơ." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới xóa được hồ sơ." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới xóa được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -252,9 +249,9 @@ export function EldersSheetContent({
         </TouchButton>
       </form>
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </div>

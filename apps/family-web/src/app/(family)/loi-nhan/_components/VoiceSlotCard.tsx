@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Loader2, Mic, Volume2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Loader2, Mic, Volume2 } from "lucide-react";
 import clsx from "clsx";
 import type { VoiceRead, VoiceSlotMeta } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -26,13 +26,19 @@ export function VoiceSlotCard({
   onOpenSheet,
 }: VoiceSlotCardProps) {
   const [busy, setBusy] = useState(false);
+  const [played, setPlayed] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (playTimerRef.current) clearTimeout(playTimerRef.current);
+  }, []);
 
   const handleQuickPlay = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode: "voice_slot",
@@ -41,12 +47,14 @@ export function VoiceSlotCard({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lên LUMO Hub." });
+      setPlayed(true);
+      if (playTimerRef.current) clearTimeout(playTimerRef.current);
+      playTimerRef.current = setTimeout(() => setPlayed(false), 2000);
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể phát lên LUMO Hub." });
+        setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể phát lên LUMO Hub.");
       }
     } finally {
       setBusy(false);
@@ -104,10 +112,15 @@ export function VoiceSlotCard({
                 onClick={() => void handleQuickPlay(false)}
                 aria-label={`Phát ${slot.label} về Hub`}
                 title="Phát về Hub"
-                className="lumo-pressable h-10 w-10 rounded-full bg-accent text-on-accent flex items-center justify-center hover:bg-accent-hover disabled:opacity-45 shrink-0"
+                className={clsx(
+                  "lumo-pressable h-10 w-10 rounded-full text-on-accent flex items-center justify-center disabled:opacity-45 shrink-0 transition-colors",
+                  played ? "bg-safe" : "bg-accent hover:bg-accent-hover"
+                )}
               >
                 {busy ? (
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                ) : played ? (
+                  <Check aria-hidden="true" className="h-4 w-4" />
                 ) : (
                   <Volume2 aria-hidden="true" className="h-4 w-4" />
                 )}
@@ -148,9 +161,9 @@ export function VoiceSlotCard({
         </div>
       ) : null}
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-xs font-semibold text-safe-ink" : "text-xs font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="text-xs font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </div>

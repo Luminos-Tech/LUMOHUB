@@ -44,7 +44,7 @@ export default function QuetMaPage() {
   const [wearMode, setWearMode] = useState<WearMode>("wrist_band");
   const [elderId, setElderId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const bands = useMemo(() => overview?.bands ?? [], [overview?.bands]);
   const slotKey = bands.map((b) => b.slot_index).sort().join(",");
@@ -60,7 +60,7 @@ export default function QuetMaPage() {
 
   const handleDetected = useCallback(
     (raw: string) => {
-      setFeedback(null);
+      setErrorMsg(null);
       setScanError(null);
       const invite = parseInviteQrPayload(raw);
       if (invite) {
@@ -89,15 +89,14 @@ export default function QuetMaPage() {
   const handleConfirmHub = async () => {
     if (!activeHouseholdId || scanned?.kind !== "hub") return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const payload = HubClaimRequestSchema.parse({ household_id: activeHouseholdId, serial_code: scanned.serial_code, claim_pin: scanned.claim_pin });
       await apiClient.claimHub(payload);
       await refreshHardware();
       setScanned(null);
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub ${scanned.serial_code} vào ngôi nhà.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa ghép được Hub.");
     } finally {
       setBusy(false);
     }
@@ -106,7 +105,7 @@ export default function QuetMaPage() {
   const handlePairBand = async (rawMac: string): Promise<boolean> => {
     const hubId = overview?.hub?.id ?? null;
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Hãy ghép nối LUMO Hub trước khi thêm LUMO Band." });
+      setErrorMsg("Hãy ghép nối LUMO Hub trước khi thêm LUMO Band.");
       return false;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
@@ -117,20 +116,19 @@ export default function QuetMaPage() {
       elder_profile_id: elderId ? Number(elderId) : null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Mã LUMO Band chưa hợp lệ.");
       return false;
     }
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.pairBand(hubId, parsed.data);
       await refreshHardware();
       setScanned(null);
       setElderId("");
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí Band ${slotIndex}.` });
       return true;
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể ghép LUMO Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể ghép LUMO Band.");
       return false;
     } finally {
       setBusy(false);
@@ -162,12 +160,12 @@ export default function QuetMaPage() {
       <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
 
       {hub ? (
-        <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onFeedback={setFeedback} />
+        <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onError={setErrorMsg} />
       ) : null}
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "text-sm font-semibold text-safe-ink" : "text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
 
@@ -271,7 +269,7 @@ export default function QuetMaPage() {
             busy={busy}
             onHubClaimed={refreshHardware}
             onPairBand={handlePairBand}
-            onFeedback={setFeedback}
+            onError={setErrorMsg}
           />
         </div>
       </div>

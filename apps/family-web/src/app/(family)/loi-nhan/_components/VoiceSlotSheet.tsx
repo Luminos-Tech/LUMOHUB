@@ -42,11 +42,13 @@ export function VoiceSlotSheet({
   const [draft, setDraft] = useState<{ blob: Blob; previewUrl: string } | null>(null);
   const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [playedOnHub, setPlayedOnHub] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const draftUrlRef = useRef<string | null>(null);
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearDraft = () => {
     if (draftUrlRef.current) {
@@ -58,10 +60,12 @@ export function VoiceSlotSheet({
 
   useEffect(() => () => {
     if (draftUrlRef.current) URL.revokeObjectURL(draftUrlRef.current);
+    if (playTimerRef.current) clearTimeout(playTimerRef.current);
   }, []);
 
   useEffect(() => {
     setSelectedScriptIdx(0);
+    setPlayedOnHub(false);
   }, [slot?.slot_key]);
 
   const stageDraftBlob = async (rawBlob: Blob): Promise<void> => {
@@ -69,13 +73,13 @@ export function VoiceSlotSheet({
     const previewUrl = URL.createObjectURL(rawBlob);
     draftUrlRef.current = previewUrl;
     setDraft({ blob: rawBlob, previewUrl });
-    setFeedback({ type: "ok", msg: "Đã thu xong. Hãy nghe thử rồi bấm Lưu & Đồng bộ lên Hub." });
+    setErrorMsg(null);
   };
 
   const recorder = useVoiceRecorder({
     maxSeconds,
     onRecorded: stageDraftBlob,
-    onError: (msg) => setFeedback({ type: "err", msg }),
+    onError: (msg) => setErrorMsg(msg),
   });
 
   if (!slot) return null;
@@ -85,15 +89,14 @@ export function VoiceSlotSheet({
   const handleSaveDraft = async () => {
     if (!draft) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const wavBlob = await convertBlobToPcmWav(draft.blob, targetRate);
       await apiClient.uploadVoice(householdId, slot.slot_key, slot.label, wavBlob, codec);
       clearDraft();
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu và đồng bộ lời nhắn lên LUMO Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể lưu bản thu." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể lưu bản thu.");
     } finally {
       setBusy(false);
     }
@@ -102,7 +105,7 @@ export function VoiceSlotSheet({
   const handlePlayOnHub = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode: "voice_slot",
@@ -111,12 +114,14 @@ export function VoiceSlotSheet({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn lên LUMO Hub." });
+      setPlayedOnHub(true);
+      if (playTimerRef.current) clearTimeout(playTimerRef.current);
+      playTimerRef.current = setTimeout(() => setPlayedOnHub(false), 2000);
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể phát thử lên Hub." });
+        setErrorMsg(err instanceof ApiError ? err.message : "Không thể phát thử lên Hub.");
       }
     } finally {
       setBusy(false);
@@ -126,14 +131,13 @@ export function VoiceSlotSheet({
   const handleDelete = async () => {
     if (!voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.deleteVoice(voice.id);
       setDeleteConfirm(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã xóa bản thu ở mục này." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn.");
     } finally {
       setBusy(false);
     }
@@ -148,7 +152,8 @@ export function VoiceSlotSheet({
         clearDraft();
         setQuietConfirm(false);
         setDeleteConfirm(false);
-        setFeedback(null);
+        setErrorMsg(null);
+        setPlayedOnHub(false);
         onClose();
       }}
     >
@@ -172,7 +177,7 @@ export function VoiceSlotSheet({
           if (recorder.recording) {
             recorder.stop();
           } else {
-            setFeedback(null);
+            setErrorMsg(null);
             void recorder.start();
           }
         }}
@@ -223,8 +228,12 @@ export function VoiceSlotSheet({
 
         {voice ? (
           <TouchButton variant="primary" disabled={busy || !hubId || isOffline} onClick={() => void handlePlayOnHub(false)}>
-            <Volume2 aria-hidden="true" className="h-4 w-4" />
-            <span>Phát Hub</span>
+            {playedOnHub ? (
+              <Check aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Volume2 aria-hidden="true" className="h-4 w-4" />
+            )}
+            <span>{playedOnHub ? "Đã phát" : "Phát Hub"}</span>
           </TouchButton>
         ) : null}
       </div>
@@ -258,9 +267,9 @@ export function VoiceSlotSheet({
         </div>
       ) : null}
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </SettingsSheet>

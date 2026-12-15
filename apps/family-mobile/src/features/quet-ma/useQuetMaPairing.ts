@@ -30,7 +30,7 @@ export function useQuetMaPairing({
 }: UseQuetMaPairingOptions) {
   const [busy, setBusy] = useState(false);
   const [bleSerial, setBleSerial] = useState("");
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const claimHubPayload = async (serial: string, pin: string): Promise<boolean> => {
     if (!activeHouseholdId) return false;
@@ -40,20 +40,19 @@ export function useQuetMaPairing({
       claim_pin: pin,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Serial hoặc mã PIN 8 ký tự chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Serial hoặc mã PIN 8 ký tự chưa hợp lệ.");
       return false;
     }
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.claimHub(parsed.data);
       await refreshHardware();
       setBleSerial(parsed.data.serial_code);
       onResetScan();
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Hub (${parsed.data.serial_code}). Bạn có thể cài Wi-Fi nếu cần.` });
       return true;
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa ghép được LUMO Hub.");
       return false;
     } finally {
       setBusy(false);
@@ -62,7 +61,7 @@ export function useQuetMaPairing({
 
   const handlePairBand = async (rawMac: string): Promise<boolean> => {
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Cần ghép LUMO Hub trước khi thêm Band." });
+      setErrorMsg("Cần ghép LUMO Hub trước khi thêm Band.");
       return false;
     }
     const cleanMac = parseBandQrPayload(rawMac) ?? rawMac.trim().toUpperCase();
@@ -73,21 +72,20 @@ export function useQuetMaPairing({
       elder_profile_id: elderId,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mã Band chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Mã Band chưa hợp lệ.");
       return false;
     }
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.pairBand(hubId, parsed.data);
       await refreshHardware();
       setBleSerial("");
       onResetScan();
       onBandPaired();
-      setFeedback({ type: "ok", msg: `Đã ghép LUMO Band vào vị trí ${slotIndex}.` });
       return true;
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa ghép được Band." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa ghép được Band.");
       return false;
     } finally {
       setBusy(false);
@@ -97,8 +95,8 @@ export function useQuetMaPairing({
   return {
     busy,
     bleSerial,
-    feedback,
-    setFeedback,
+    errorMsg,
+    setErrorMsg,
     claimHubPayload,
     handlePairBand,
   };

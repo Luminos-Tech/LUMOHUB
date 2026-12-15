@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { Copy, QrCode, UserPlus } from "lucide-react";
+import { Check, Copy, QrCode, UserPlus } from "lucide-react";
 import { JoinInviteRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -21,11 +21,25 @@ export function InviteShareSheetContent({
   const [inviteQr, setInviteQr] = useState<string>("");
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
+
+  const handleCopyCode = () => {
+    if (!inviteCode) return;
+    void navigator.clipboard?.writeText(inviteCode);
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+  };
 
   const handleCreateInvite = async () => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const res = await apiClient.createInvite(householdId);
       setInviteCode(res.invite_code);
@@ -35,7 +49,7 @@ export function InviteShareSheetContent({
       });
       setInviteQr(image);
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời.");
     } finally {
       setBusy(false);
     }
@@ -45,18 +59,17 @@ export function InviteShareSheetContent({
     e.preventDefault();
     const parsed = JoinInviteRequestSchema.safeParse({ invite_code: joinCode });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: "Mã mời gồm đúng 6 chữ số." });
+      setErrorMsg("Mã mời gồm đúng 6 chữ số.");
       return;
     }
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.joinHousehold(parsed.data);
       setJoinCode("");
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã tham gia ngôi nhà mới." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn.");
     } finally {
       setBusy(false);
     }
@@ -92,10 +105,14 @@ export function InviteShareSheetContent({
               <TouchButton
                 variant="secondary"
                 size="sm"
-                onClick={() => void navigator.clipboard?.writeText(inviteCode)}
+                onClick={handleCopyCode}
               >
-                <Copy aria-hidden="true" className="h-4 w-4" />
-                <span>Sao chép mã</span>
+                {copied ? (
+                  <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
+                ) : (
+                  <Copy aria-hidden="true" className="h-4 w-4" />
+                )}
+                <span>{copied ? "Đã chép" : "Sao chép mã"}</span>
               </TouchButton>
             </div>
           </div>
@@ -123,9 +140,9 @@ export function InviteShareSheetContent({
         </div>
       </form>
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </div>

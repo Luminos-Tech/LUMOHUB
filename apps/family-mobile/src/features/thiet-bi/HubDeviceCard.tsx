@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { Battery, Bluetooth, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react-native";
+import { Battery, Bluetooth, Check, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react-native";
 import { type HubOverview, HubSettingsPatchSchema, isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
@@ -20,6 +20,7 @@ interface HubDeviceCardProps {
   scannedPin?: string;
   embedded?: boolean;
   onChanged: () => Promise<void>;
+  onSaved?: () => void;
   onOpenHubScanner: () => void;
   onOpenBleProvision: (serialCode?: string) => void;
 }
@@ -32,6 +33,7 @@ export function HubDeviceCard({
   scannedPin,
   embedded = false,
   onChanged,
+  onSaved,
   onOpenHubScanner,
   onOpenBleProvision,
 }: HubDeviceCardProps) {
@@ -41,7 +43,13 @@ export function HubDeviceCard({
   const [graceSec, setGraceSec] = useState(hub?.grace_period_sec ?? 20);
   const [confirmUnclaim, setConfirmUnclaim] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [selfTestSent, setSelfTestSent] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const selfTestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (selfTestTimerRef.current) clearTimeout(selfTestTimerRef.current);
+  }, []);
 
   const hubId = hub?.id;
   const hubVol = hub?.speaker_volume;
@@ -66,13 +74,13 @@ export function HubDeviceCard({
     });
     if (!parsed.success) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu." });
+      onSaved?.();
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được.");
     } finally {
       setBusy(false);
     }
@@ -81,12 +89,14 @@ export function HubDeviceCard({
   const handleSelfTest = async () => {
     if (!hub) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh thử Hub." });
+      setSelfTestSent(true);
+      if (selfTestTimerRef.current) clearTimeout(selfTestTimerRef.current);
+      selfTestTimerRef.current = setTimeout(() => setSelfTestSent(false), 2000);
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub ngoại tuyến." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Hub ngoại tuyến.");
     } finally {
       setBusy(false);
     }
@@ -95,14 +105,13 @@ export function HubDeviceCard({
   const handleUnclaim = async () => {
     if (!hub) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.unclaimHub(hub.id);
       setConfirmUnclaim(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub.");
     } finally {
       setBusy(false);
     }
@@ -206,8 +215,14 @@ export function HubDeviceCard({
           </TouchButton>
 
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchButton variant="secondary" style={{ flex: 1 }} disabled={busy || !hubOnline} icon={<Volume2 size={16} color={colors.accentInk} />} onPress={() => void handleSelfTest()}>
-              Thử Hub
+            <TouchButton
+              variant="secondary"
+              style={{ flex: 1 }}
+              disabled={busy || !hubOnline}
+              icon={selfTestSent ? <Check size={16} color={colors.safeInk} /> : <Volume2 size={16} color={colors.accentInk} />}
+              onPress={() => void handleSelfTest()}
+            >
+              {selfTestSent ? "Đã gửi" : "Thử Hub"}
             </TouchButton>
             <TouchButton variant="secondary" style={{ flex: 1 }} icon={<Bluetooth size={16} color={colors.accentInk} />} onPress={() => onOpenBleProvision(hub.serial_code)}>
               Wi-Fi BLE
@@ -242,14 +257,14 @@ export function HubDeviceCard({
           onClaimed={onChanged}
           onOpenScanner={onOpenHubScanner}
           onOpenBleProvision={onOpenBleProvision}
-          onFeedback={setFeedback}
+          onError={setErrorMsg}
         />
       )}
 
-      {feedback ? (
-        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 10 }}>
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

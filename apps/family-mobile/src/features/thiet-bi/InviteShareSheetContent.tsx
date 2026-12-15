@@ -23,32 +23,29 @@ export function InviteShareSheetContent({
   const [joinCode, setJoinCode] = useState("");
   const [relationshipLabel, setRelationshipLabel] = useState("");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCreateInvite = async () => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const res = await apiClient.createInvite(householdId);
       setInviteCode(res.invite_code);
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới tạo được mã mời.");
     } finally {
       setBusy(false);
     }
   };
 
   const handleJoin = async () => {
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = JoinInviteRequestSchema.safeParse({
       invite_code: joinCode,
       relationship_label: relationshipLabel.trim() || null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: "Mã mời gồm đúng 6 chữ số." });
+      setErrorMsg("Mã mời gồm đúng 6 chữ số.");
       return;
     }
     setBusy(true);
@@ -57,12 +54,8 @@ export function InviteShareSheetContent({
       setJoinCode("");
       setRelationshipLabel("");
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã tham gia ngôi nhà mới." });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn.");
     } finally {
       setBusy(false);
     }
@@ -152,16 +145,10 @@ export function InviteShareSheetContent({
         </TouchButton>
       </View>
 
-      {feedback ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-            padding: 10,
-          }}
-        >
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

@@ -60,18 +60,18 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
   const [attachId, setAttachId] = useState("");
   const [confirmDetachId, setConfirmDetachId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = OrgHouseholdCreateSchema.safeParse({
       name: roomName,
       timezone: "Asia/Ho_Chi_Minh",
       ios_critical_alerts_enabled: iosCritical,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Tên phòng chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Tên phòng chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -81,9 +81,8 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
       setIosCritical(false);
       setShowCreate(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã tạo phòng chăm sóc mới." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa tạo được phòng." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa tạo được phòng.");
     } finally {
       setBusy(false);
     }
@@ -91,10 +90,10 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
 
   const handleAttachRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = OrgHouseholdAttachSchema.safeParse({ household_id: Number(attachId) });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: "Vui lòng nhập ID hộ gia đình hợp lệ." });
+      setErrorMsg("Vui lòng nhập ID hộ gia đình hợp lệ.");
       return;
     }
     setBusy(true);
@@ -102,9 +101,8 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
       await apiClient.attachOrgHousehold(orgId, parsed.data);
       setAttachId("");
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã gắn phòng #${parsed.data.household_id} vào tổ chức.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể gắn phòng." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể gắn phòng.");
     } finally {
       setBusy(false);
     }
@@ -112,14 +110,13 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
 
   const handleDetachRoom = async (householdId: number) => {
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.detachOrgHousehold(orgId, householdId);
       setConfirmDetachId(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã gỡ phòng #${householdId} khỏi tổ chức.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể gỡ phòng." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể gỡ phòng.");
     } finally {
       setBusy(false);
     }
@@ -193,14 +190,9 @@ export function OrgRoomsPanel({ orgId, myRole, rooms, onChanged }: OrgRoomsPanel
         </div>
       ) : null}
 
-      {feedback ? (
-        <p
-          role="status"
-          className={`rounded-subcard px-4 py-3 text-sm font-semibold ${
-            feedback.type === "err" ? "bg-danger-soft text-danger" : "bg-safe-soft text-safe"
-          }`}
-        >
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          {errorMsg}
         </p>
       ) : null}
 

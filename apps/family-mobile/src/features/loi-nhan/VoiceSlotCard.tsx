@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { Mic, Volume2 } from "lucide-react-native";
+import { Check, Mic, Volume2 } from "lucide-react-native";
 import { LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -29,13 +29,19 @@ export function VoiceSlotCard({
 }: VoiceSlotCardProps) {
   const { colors } = useLumoTheme();
   const [busy, setBusy] = useState(false);
+  const [played, setPlayed] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (playTimerRef.current) clearTimeout(playTimerRef.current);
+  }, []);
 
   const handleQuickPlay = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode: "voice_slot",
@@ -44,12 +50,14 @@ export function VoiceSlotCard({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát về Hub." });
+      setPlayed(true);
+      if (playTimerRef.current) clearTimeout(playTimerRef.current);
+      playTimerRef.current = setTimeout(() => setPlayed(false), 2000);
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm(true);
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa phát được về Hub." });
+        setErrorMsg(err instanceof ApiError ? err.message : "Chưa phát được về Hub.");
       }
     } finally {
       setBusy(false);
@@ -125,7 +133,7 @@ export function VoiceSlotCard({
                   width: 40,
                   height: 40,
                   borderRadius: 20,
-                  backgroundColor: colors.accent,
+                  backgroundColor: played ? colors.safe : colors.accent,
                   alignItems: "center",
                   justifyContent: "center",
                   opacity: busy || !hubId || isOffline ? 0.45 : 1,
@@ -133,6 +141,8 @@ export function VoiceSlotCard({
               >
                 {busy ? (
                   <ActivityIndicator size="small" color={colors.onAccent} />
+                ) : played ? (
+                  <Check size={18} color={colors.onAccent} />
                 ) : (
                   <Volume2 size={18} color={colors.onAccent} />
                 )}
@@ -200,9 +210,9 @@ export function VoiceSlotCard({
         </View>
       ) : null}
 
-      {feedback ? (
-        <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-          {feedback.msg}
+      {errorMsg ? (
+        <AppText variant="caption" color={colors.dangerInk}>
+          {errorMsg}
         </AppText>
       ) : null}
     </View>

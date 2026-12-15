@@ -6,19 +6,19 @@ import { PasswordChangeRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { TouchButton } from "@/components/ui/TouchButton";
 
-export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
+export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [revokeOthers, setRevokeOthers] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     if (newPassword !== confirmPassword) {
-      setFeedback({ type: "err", msg: "Mật khẩu xác nhận chưa trùng khớp." });
+      setErrorMsg("Mật khẩu xác nhận chưa trùng khớp.");
       return;
     }
     const parsed = PasswordChangeRequestSchema.safeParse({
@@ -27,27 +27,18 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
       revoke_other_sessions: revokeOthers,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Mật khẩu mới chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Mật khẩu mới chưa hợp lệ.");
       return;
     }
     setBusy(true);
     try {
-      const res = await apiClient.changePassword(parsed.data);
+      await apiClient.changePassword(parsed.data);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setFeedback({
-        type: "ok",
-        msg:
-          res.revoked_sessions > 0
-            ? `Đã đổi mật khẩu và đăng xuất ${res.revoked_sessions} phiên trên thiết bị khác.`
-            : "Đã cập nhật mật khẩu thành công.",
-      });
+      onSaved?.();
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể đổi mật khẩu lúc này.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể đổi mật khẩu lúc này.");
     } finally {
       setBusy(false);
     }
@@ -116,9 +107,9 @@ export function PasswordFormCard({ embedded = false }: { embedded?: boolean }) {
         />
       </label>
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
 

@@ -27,14 +27,14 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
   const [code, setCode] = useState<string | null>(null);
   const [newRole, setNewRole] = useState<OrgRole>("care_staff");
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = OrgInviteRequestSchema.safeParse({ email: identifier, role: newRole });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin nhân sự chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin nhân sự chưa hợp lệ.");
       return;
     }
     setBusyKey("add");
@@ -42,9 +42,8 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
       const invite = await apiClient.createOrgInvite(org.id, parsed.data);
       setCode(invite.invite_code);
       setIdentifier("");
-      setFeedback({ type: "ok", msg: "Đã tạo mã mời. Gửi mã cho người có email trên lời mời." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa thể thêm nhân sự." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể thêm nhân sự.");
     } finally {
       setBusyKey(null);
     }
@@ -52,13 +51,12 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
 
   const handleRoleUpdate = async (m: OrgMemberRead, role: OrgRole) => {
     setBusyKey(`role-${m.user_id}`);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.upsertOrgMember(org.id, { user_id: m.user_id, role });
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã đổi quyền của ${m.full_name} thành ${ROLE_LABELS[role]}.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể đổi quyền nhân sự." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể đổi quyền nhân sự.");
     } finally {
       setBusyKey(null);
     }
@@ -66,13 +64,12 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
 
   const handleRemove = async (m: OrgMemberRead) => {
     setBusyKey(`del-${m.user_id}`);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.removeOrgMember(org.id, m.user_id);
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã gỡ ${m.full_name} khỏi tổ chức.` });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể gỡ nhân sự này." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể gỡ nhân sự này.");
     } finally {
       setBusyKey(null);
     }
@@ -80,14 +77,9 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
 
   return (
     <section className="space-y-4">
-      {feedback ? (
-        <p
-          role="status"
-          className={`rounded-subcard px-4 py-3 text-sm font-semibold ${
-            feedback.type === "err" ? "bg-danger-soft text-danger" : "bg-safe-soft text-safe"
-          }`}
-        >
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          {errorMsg}
         </p>
       ) : null}
 
@@ -187,7 +179,7 @@ export function OrgMembersPanel({ org, members, onChanged }: OrgMembersPanelProp
       </div>
 
       {isOrgAdmin ? (
-        <OrgSettingsCard org={org} onChanged={onChanged} onFeedback={setFeedback} />
+        <OrgSettingsCard org={org} onChanged={onChanged} onError={setErrorMsg} />
       ) : null}
     </section>
   );

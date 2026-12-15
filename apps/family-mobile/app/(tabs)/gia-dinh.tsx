@@ -43,7 +43,7 @@ export default function GiaDinhScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeSheet, setActiveSheet] = useState<FamilySheet>(null);
   const [eldersBusy, setEldersBusy] = useState(false);
-  const [eldersFeedback, setEldersFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [eldersError, setEldersError] = useState<string | null>(null);
 
   const currentHh = households.find((h) => h.id === activeHouseholdId) ?? null;
   const tz = overview?.household.timezone ?? currentHh?.timezone ?? "Asia/Ho_Chi_Minh";
@@ -102,7 +102,7 @@ export default function GiaDinhScreen() {
               elders={elders}
               bands={overview?.bands ?? []}
               onManageElders={() => {
-                setEldersFeedback(null);
+                setEldersError(null);
                 setActiveSheet("elders");
               }}
             />
@@ -145,21 +145,12 @@ export default function GiaDinhScreen() {
               busy={eldersBusy}
               setBusy={setEldersBusy}
               onChanged={handleRefresh}
-              onFeedback={setEldersFeedback}
+              onError={setEldersError}
             />
-            {eldersFeedback ? (
-              <View
-                style={{
-                  borderRadius: LUMO_RADIUS.subcard,
-                  backgroundColor: eldersFeedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-                  padding: 10,
-                }}
-              >
-                <AppText
-                  variant="caption"
-                  color={eldersFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}
-                >
-                  {eldersFeedback.msg}
+            {eldersError ? (
+              <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+                <AppText variant="caption" color={colors.dangerInk}>
+                  {eldersError}
                 </AppText>
               </View>
             ) : null}
@@ -167,11 +158,23 @@ export default function GiaDinhScreen() {
         ) : null}
 
         {activeHouseholdId !== null && activeSheet === "quiet" ? (
-          <QuietHoursSheetContent householdId={activeHouseholdId} onChanged={bootstrap} />
+          <QuietHoursSheetContent
+            householdId={activeHouseholdId}
+            onChanged={async () => {
+              await bootstrap();
+              setActiveSheet(null);
+            }}
+          />
         ) : null}
 
         {activeHouseholdId !== null && activeSheet === "invite" ? (
-          <InviteShareSheetContent householdId={activeHouseholdId} onChanged={bootstrap} />
+          <InviteShareSheetContent
+            householdId={activeHouseholdId}
+            onChanged={async () => {
+              await bootstrap();
+              setActiveSheet(null);
+            }}
+          />
         ) : null}
       </SettingsSheetModal>
     </SafeAreaView>

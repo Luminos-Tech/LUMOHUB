@@ -51,20 +51,16 @@ export function OrgIncidentsPanel({
   const canAct = myRole === "org_admin" || myRole === "care_staff";
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleClaim = async (iid: number) => {
     setBusyId(iid);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.claimCheckOrgIncident(orgId, iid);
       await onChanged();
-      setFeedback({ type: "ok", msg: `Đã nhận kiểm tra sự cố #${iid}.` });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể tiếp nhận sự cố này.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể tiếp nhận sự cố này.");
     } finally {
       setBusyId(null);
     }
@@ -72,7 +68,7 @@ export function OrgIncidentsPanel({
 
   const handleResolve = async (iid: number, status: "resolved" | "false_alarm") => {
     setBusyId(iid);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const note = notes[iid]?.trim() || null;
       await apiClient.resolveOrgIncident(orgId, iid, {
@@ -80,15 +76,8 @@ export function OrgIncidentsPanel({
         resolution_note: note,
       });
       await onChanged();
-      setFeedback({
-        type: "ok",
-        msg: status === "resolved" ? `Đã đóng sự cố #${iid} là đã xử lý.` : `Đã đánh dấu báo nhầm sự cố #${iid}.`,
-      });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể đóng sự cố lúc này.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể đóng sự cố lúc này.");
     } finally {
       setBusyId(null);
     }
@@ -122,14 +111,9 @@ export function OrgIncidentsPanel({
         </p>
       ) : null}
 
-      {feedback ? (
-        <p
-          role="status"
-          className={`rounded-subcard px-4 py-3 text-sm font-semibold ${
-            feedback.type === "err" ? "bg-danger-soft text-danger" : "bg-safe-soft text-safe"
-          }`}
-        >
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-subcard bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          {errorMsg}
         </p>
       ) : null}
 

@@ -12,14 +12,14 @@ interface NearFieldBandBannerProps {
   hubId: number;
   occupiedSlots: number[];
   onPaired: () => Promise<void>;
-  onFeedback: (feedback: { type: "ok" | "err"; msg: string }) => void;
+  onError: (msg: string | null) => void;
 }
 
 export function NearFieldBandBanner({
   hubId,
   occupiedSlots,
   onPaired,
-  onFeedback,
+  onError,
 }: NearFieldBandBannerProps) {
   const discovery = useFamilyStore((s) => s.recentBandDiscovery);
   const clearDiscovery = useFamilyStore((s) => s.clearBandDiscovery);
@@ -40,16 +40,14 @@ export function NearFieldBandBanner({
   if (!discovery || discovery.hub_id !== hubId) return null;
 
   const handleOneTapPair = async () => {
+    onError(null);
     const parsed = BandPairRequestSchema.safeParse({
       slot_index: slotIndex,
       ble_mac: discovery.ble_mac.trim().toUpperCase(),
       wear_mode: wearMode,
     });
     if (!parsed.success) {
-      onFeedback({
-        type: "err",
-        msg: parsed.error.issues[0]?.message ?? "Thông tin LUMO Band phát hiện chưa hợp lệ.",
-      });
+      onError(parsed.error.issues[0]?.message ?? "Thông tin LUMO Band phát hiện chưa hợp lệ.");
       return;
     }
 
@@ -58,15 +56,8 @@ export function NearFieldBandBanner({
       await apiClient.pairBand(hubId, parsed.data);
       clearDiscovery();
       await onPaired();
-      onFeedback({
-        type: "ok",
-        msg: `Đã ghép nhanh ${discovery.device_name || "LUMO Band"} vào vị trí Band ${slotIndex}.`,
-      });
     } catch (err) {
-      onFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa ghép được LUMO Band ở gần.",
-      });
+      onError(err instanceof ApiError ? err.message : "Chưa ghép được LUMO Band ở gần.");
     } finally {
       setBusy(false);
     }

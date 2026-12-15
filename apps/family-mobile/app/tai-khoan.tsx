@@ -228,9 +228,9 @@ export default function TaiKhoanScreen() {
         onClose={() => setActiveSheet(null)}
       >
         {activeSheet === "profile" ? (
-          <ProfileCard embedded />
+          <ProfileCard embedded onSaved={() => setActiveSheet(null)} />
         ) : activeSheet === "password" ? (
-          <PasswordCard embedded />
+          <PasswordCard embedded onSaved={() => setActiveSheet(null)} />
         ) : activeSheet === "sessions" ? (
           <SessionsCard embedded onCountChange={setSessionCount} />
         ) : null}

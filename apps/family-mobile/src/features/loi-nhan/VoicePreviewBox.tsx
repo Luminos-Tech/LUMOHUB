@@ -16,6 +16,7 @@ interface VoicePreviewBoxProps {
   playing: boolean;
   loadingPreview: boolean;
   busy: boolean;
+  playedOnHub?: boolean;
   isOffline: boolean;
   onTogglePreview: () => void;
   onUploadDraft: () => void;
@@ -30,6 +31,7 @@ export function VoicePreviewBox({
   playing,
   loadingPreview,
   busy,
+  playedOnHub = false,
   isOffline,
   onTogglePreview,
   onUploadDraft,
@@ -109,10 +111,10 @@ export function VoicePreviewBox({
           size="sm"
           style={{ flex: 1 }}
           disabled={busy || !hubId || isOffline}
-          icon={<Volume2 size={15} color={colors.onAccent} />}
+          icon={playedOnHub ? <Check size={15} color={colors.onAccent} /> : <Volume2 size={15} color={colors.onAccent} />}
           onPress={onPlayOnHub}
         >
-          Phát Hub
+          {playedOnHub ? "Đã phát" : "Phát Hub"}
         </TouchButton>
       </View>
     </SurfaceCard>

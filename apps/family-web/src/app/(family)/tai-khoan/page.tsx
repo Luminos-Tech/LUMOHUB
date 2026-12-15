@@ -165,9 +165,9 @@ export default function TaiKhoanPage() {
         onClose={() => setActiveSheet(null)}
       >
         {activeSheet === "profile" ? (
-          <ProfileFormCard embedded />
+          <ProfileFormCard embedded onSaved={() => setActiveSheet(null)} />
         ) : activeSheet === "password" ? (
-          <PasswordFormCard embedded />
+          <PasswordFormCard embedded onSaved={() => setActiveSheet(null)} />
         ) : activeSheet === "sessions" ? (
           <SessionsCard embedded onCountChange={setSessionCount} />
         ) : null}

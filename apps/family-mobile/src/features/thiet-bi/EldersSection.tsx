@@ -16,7 +16,7 @@ interface EldersSectionProps {
   setBusy: (b: boolean) => void;
   hideTopBorder?: boolean;
   onChanged: () => Promise<void>;
-  onFeedback: (fb: { type: "ok" | "err"; msg: string } | null) => void;
+  onError: (msg: string | null) => void;
 }
 
 type MobilityGroup = "independent" | "rehab" | "assisted";
@@ -34,7 +34,7 @@ export function EldersSection({
   setBusy,
   hideTopBorder = false,
   onChanged,
-  onFeedback,
+  onError,
 }: EldersSectionProps) {
   const { colors } = useLumoTheme();
   const [elderName, setElderName] = useState("");
@@ -47,14 +47,14 @@ export function EldersSection({
   const [editMobility, setEditMobility] = useState<MobilityGroup>("independent");
 
   const handleAddElder = async () => {
-    onFeedback(null);
+    onError(null);
     const parsed = ElderCreateSchema.safeParse({
       display_name: elderName,
       phone: elderPhone.trim() || null,
       mobility_group: mobility,
     });
     if (!parsed.success) {
-      onFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ." });
+      onError(parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -64,23 +64,22 @@ export function EldersSection({
       setElderPhone("");
       setMobility("independent");
       await onChanged();
-      onFeedback({ type: "ok", msg: "Đã thêm hồ sơ ba mẹ." });
     } catch (err) {
-      onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới thêm được hồ sơ." });
+      onError(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới thêm được hồ sơ.");
     } finally {
       setBusy(false);
     }
   };
 
   const handleSaveEdit = async (elderId: number) => {
-    onFeedback(null);
+    onError(null);
     const parsed = ElderPatchSchema.safeParse({
       display_name: editName.trim(),
       phone: editPhone.trim() || null,
       mobility_group: editMobility,
     });
     if (!parsed.success) {
-      onFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ." });
+      onError(parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -88,9 +87,8 @@ export function EldersSection({
       await apiClient.patchElder(elderId, parsed.data);
       setEditingId(null);
       await onChanged();
-      onFeedback({ type: "ok", msg: "Đã cập nhật hồ sơ ba mẹ." });
     } catch (err) {
-      onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới sửa được hồ sơ." });
+      onError(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới sửa được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -192,12 +190,12 @@ export function EldersSection({
                       text: "Xóa",
                       style: "destructive",
                       onPress: () => {
-                        onFeedback(null);
+                        onError(null);
                         setBusy(true);
                         void apiClient
                           .deleteElder(el.id)
                           .then(onChanged)
-                          .catch((err) => onFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này." }))
+                          .catch((err) => onError(err instanceof ApiError ? err.message : "Chưa xóa được hồ sơ này."))
                           .finally(() => setBusy(false));
                       },
                     },

@@ -35,25 +35,25 @@ export function QuickSpeakModal({
   const [text, setText] = useState("Ba mẹ ơi, nhớ uống nước ấm và nghỉ ngơi nhé!");
   const [sending, setSending] = useState(false);
   const [quietPending, setQuietPending] = useState<{ mode: "tts" | "voice_slot"; voiceId?: number } | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
-    setFeedback(null);
+    setErrorMsg(null);
     setQuietPending(null);
   }, [visible]);
 
   const sendSpeak = async (mode: "tts" | "voice_slot", overrideQuietHours: boolean, voiceId?: number) => {
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Bạn cần ghép nối LUMO Hub trước khi gửi lời hỏi thăm." });
+      setErrorMsg("Bạn cần ghép nối LUMO Hub trước khi gửi lời hỏi thăm.");
       return;
     }
     if (mode === "tts" && !text.trim()) {
-      setFeedback({ type: "err", msg: "Vui lòng nhập lời nhắn ngắn muốn gửi về Hub." });
+      setErrorMsg("Vui lòng nhập lời nhắn ngắn muốn gửi về Hub.");
       return;
     }
     setSending(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode,
@@ -62,12 +62,13 @@ export function QuickSpeakModal({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietPending(null);
-      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm tới LUMO Hub." });
+      if (mode === "tts") setText("");
+      onClose();
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietPending({ mode, voiceId });
       } else {
-        setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa gửi được lời hỏi thăm." });
+        setErrorMsg(err instanceof ApiError ? err.message : "Chưa gửi được lời hỏi thăm.");
       }
     } finally {
       setSending(false);
@@ -94,7 +95,7 @@ export function QuickSpeakModal({
           accessibilityState={{ selected: tab === "tts" }}
           onPress={() => {
             setTab("tts");
-            setFeedback(null);
+            setErrorMsg(null);
           }}
           style={{
             flex: 1,
@@ -118,7 +119,7 @@ export function QuickSpeakModal({
           accessibilityState={{ selected: tab === "voice" }}
           onPress={() => {
             setTab("voice");
-            setFeedback(null);
+            setErrorMsg(null);
           }}
           style={{
             flex: 1,
@@ -167,7 +168,7 @@ export function QuickSpeakModal({
           quickVoices={quickVoices}
           busy={sending}
           onBusyChange={setSending}
-          onError={(msg) => setFeedback({ type: "err", msg })}
+          onError={(msg) => setErrorMsg(msg)}
           onVoicesChanged={onVoicesChanged}
           onSendVoiceId={(id) => sendSpeak("voice_slot", false, id)}
         />
@@ -193,16 +194,10 @@ export function QuickSpeakModal({
         </SurfaceCard>
       ) : null}
 
-      {feedback ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-            padding: 12,
-          }}
-        >
-          <AppText variant="label" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 12 }}>
+          <AppText variant="label" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

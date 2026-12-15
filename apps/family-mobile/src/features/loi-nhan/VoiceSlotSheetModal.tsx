@@ -47,14 +47,17 @@ export function VoiceSlotSheetModal({
   const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [playedOnHub, setPlayedOnHub] = useState(false);
   const [quietConfirm, setQuietConfirm] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const dismissedRef = useRef(false);
   const previewRequestRef = useRef(0);
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftUri = draft?.uri;
 
   useEffect(() => () => {
     if (draftUri) void discardLocalVoiceFile(draftUri);
+    if (playTimerRef.current) clearTimeout(playTimerRef.current);
   }, [draftUri]);
 
   const {
@@ -82,10 +85,10 @@ export function VoiceSlotSheetModal({
       setDraft(nextDraft);
       setPreviewUri(nextDraft.uri);
       replaceAudio({ uri: nextDraft.uri });
-      setFeedback({ type: "ok", msg: "Đã thu âm xong. Hãy nghe thử rồi bấm Lưu & Đồng bộ." });
+      setErrorMsg(null);
     },
     onError: (msg) => {
-      if (!dismissedRef.current) setFeedback({ type: "err", msg });
+      if (!dismissedRef.current) setErrorMsg(msg);
     },
   });
 
@@ -97,8 +100,9 @@ export function VoiceSlotSheetModal({
     setPreviewUri(null);
     setLoadingPreview(false);
     setSelectedScriptIdx(0);
+    setPlayedOnHub(false);
     setQuietConfirm(false);
-    setFeedback(null);
+    setErrorMsg(null);
   }, [visible, slot?.slot_key, pauseAudio]);
 
   const handleCloseSheet = () => {
@@ -112,16 +116,15 @@ export function VoiceSlotSheetModal({
   const handleUploadDraft = async () => {
     if (!draft || !slot) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       const uploadFile = buildMobileVoiceUploadFile(draft.uri, slot.slot_key);
       await apiClient.uploadVoice(householdId, slot.slot_key, slot.label, uploadFile, codec);
       setDraft(null);
       setPreviewUri(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu và đồng bộ lời nhắn lên LUMO Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa tải lên được bản ghi âm." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa tải lên được bản ghi âm.");
     } finally {
       setBusy(false);
     }
@@ -133,12 +136,12 @@ export function VoiceSlotSheetModal({
       return;
     }
     if (!isNativeAvailable) {
-      setFeedback({ type: "err", msg: EXPO_AUDIO_UNAVAILABLE_MSG });
+      setErrorMsg(EXPO_AUDIO_UNAVAILABLE_MSG);
       return;
     }
     const request = ++previewRequestRef.current;
     const isCurrent = () => request === previewRequestRef.current && !dismissedRef.current;
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await setPlaybackMode();
       if (!isCurrent()) return;
@@ -160,7 +163,7 @@ export function VoiceSlotSheetModal({
       await seekAudio(0);
       if (isCurrent()) playAudio();
     } catch (err) {
-      if (isCurrent()) setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa phát được bản ghi nghe thử." });
+      if (isCurrent()) setErrorMsg(err instanceof ApiError ? err.message : "Chưa phát được bản ghi nghe thử.");
     } finally {
       if (isCurrent()) setLoadingPreview(false);
     }
@@ -169,7 +172,7 @@ export function VoiceSlotSheetModal({
   const handlePlayOnHub = async (overrideQuietHours: boolean) => {
     if (!hubId || !voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode: "voice_slot",
@@ -178,10 +181,12 @@ export function VoiceSlotSheetModal({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(false);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh phát lời nhắn ra LUMO Hub." });
+      setPlayedOnHub(true);
+      if (playTimerRef.current) clearTimeout(playTimerRef.current);
+      playTimerRef.current = setTimeout(() => setPlayedOnHub(false), 2000);
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") setQuietConfirm(true);
-      else setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể phát thử xuống Hub." });
+      else setErrorMsg(err instanceof ApiError ? err.message : "Không thể phát thử xuống Hub.");
     } finally {
       setBusy(false);
     }
@@ -190,15 +195,14 @@ export function VoiceSlotSheetModal({
   const handleDelete = async () => {
     if (!voice) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       pauseAudio();
       await apiClient.deleteVoice(voice.id);
       setPreviewUri(null);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã xóa bản thu ở mục này." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn.");
     } finally {
       setBusy(false);
     }
@@ -208,24 +212,14 @@ export function VoiceSlotSheetModal({
   const syncLabel = !voice ? "Chưa thu" : voice.synced_to_hub_at ? "Đã đồng bộ" : "Chờ đồng bộ";
   const scripts = slot && slot.samplePhrases.length > 0 ? slot.samplePhrases : slot ? [slot.samplePhrase] : [];
   return (
-    <SettingsSheetModal
-      visible={visible && slot !== null}
-      title={slot ? `${slot.order}. ${slot.label}` : "Lời nhắn"}
-      onClose={handleCloseSheet}
-    >
+    <SettingsSheetModal visible={visible && slot !== null} title={slot ? `${slot.order}. ${slot.label}` : "Lời nhắn"} onClose={handleCloseSheet}>
       {slot ? (
         <>
           <SurfaceCard style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <AppText variant="label" color={colors.textSecondary} style={{ flexShrink: 1 }}>
-              Đồng bộ Hub
-            </AppText>
+            <AppText variant="label" color={colors.textSecondary} style={{ flexShrink: 1 }}>Đồng bộ Hub</AppText>
             <StatusBadge tone={syncTone} label={syncLabel} />
           </SurfaceCard>
-          <VoiceSampleScriptCard
-            scripts={scripts}
-            selectedIdx={selectedScriptIdx}
-            onSelect={setSelectedScriptIdx}
-          />
+          <VoiceSampleScriptCard scripts={scripts} selectedIdx={selectedScriptIdx} onSelect={setSelectedScriptIdx} />
 
           <VoicePreviewBox
             draft={draft}
@@ -234,6 +228,7 @@ export function VoiceSlotSheetModal({
             playing={playing}
             loadingPreview={loadingPreview}
             busy={busy}
+            playedOnHub={playedOnHub}
             isOffline={isOffline}
             onTogglePreview={() => void handleTogglePreview()}
             onUploadDraft={() => void handleUploadDraft()}
@@ -247,7 +242,7 @@ export function VoiceSlotSheetModal({
                 disabled={busy || isOffline}
                 style={{ flex: 1 }}
                 icon={<Mic size={16} color={colors.onAccent} />}
-                onPress={() => { setFeedback(null); pauseAudio(); void recorder.startRecording(); }}
+                onPress={() => { setErrorMsg(null); pauseAudio(); void recorder.startRecording(); }}
               >
                 {voice || draft ? "Thu âm lại" : "Bấm để thu âm"}
               </TouchButton>
@@ -280,16 +275,14 @@ export function VoiceSlotSheetModal({
           </View>
 
           {recorder.permissionDenied ? (
-            <TouchButton variant="secondary" onPress={() => void Linking.openSettings()}>
-              Mở Cài đặt quyền Micro
-            </TouchButton>
+            <TouchButton variant="secondary" onPress={() => void Linking.openSettings()}>Mở Cài đặt quyền Micro</TouchButton>
           ) : null}
 
           {quietConfirm ? <VoiceQuietHoursConfirmation onPlay={() => void handlePlayOnHub(true)} onCancel={() => setQuietConfirm(false)} /> : null}
 
-          {feedback ? (
-            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft, padding: 12 }}>
-              <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>{feedback.msg}</AppText>
+          {errorMsg ? (
+            <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 12 }}>
+              <AppText variant="caption" color={colors.dangerInk}>{errorMsg}</AppText>
             </View>
           ) : null}
         </>

@@ -37,11 +37,11 @@ export function QuickSpeakSheet({
     mode: "tts" | "voice_slot";
     voiceId?: number;
   } | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setFeedback(null);
+    setErrorMsg(null);
     setQuietConfirm(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -56,11 +56,11 @@ export function QuickSpeakSheet({
     voiceId?: number
   ) => {
     if (!hubId) {
-      setFeedback({ type: "err", msg: "Bạn cần ghép nối LUMO Hub trước khi gửi lời hỏi thăm." });
+      setErrorMsg("Bạn cần ghép nối LUMO Hub trước khi gửi lời hỏi thăm.");
       return;
     }
     setSubmitting(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.speakNow(hubId, {
         mode,
@@ -69,15 +69,13 @@ export function QuickSpeakSheet({
         override_quiet_hours: overrideQuietHours,
       });
       setQuietConfirm(null);
-      setFeedback({ type: "ok", msg: "Đã gửi lời hỏi thăm tới LUMO Hub." });
+      if (mode === "tts") setText("");
+      onClose();
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
         setQuietConfirm({ mode, voiceId });
       } else {
-        setFeedback({
-          type: "err",
-          msg: err instanceof ApiError ? err.message : "Chưa gửi được lời hỏi thăm.",
-        });
+        setErrorMsg(err instanceof ApiError ? err.message : "Chưa gửi được lời hỏi thăm.");
       }
     } finally {
       setSubmitting(false);
@@ -130,7 +128,7 @@ export function QuickSpeakSheet({
                     aria-selected={tab === "tts"}
                     onClick={() => {
                       setTab("tts");
-                      setFeedback(null);
+                      setErrorMsg(null);
                     }}
                     className={clsx(
                       "min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors",
@@ -146,7 +144,7 @@ export function QuickSpeakSheet({
                     aria-selected={tab === "voice"}
                     onClick={() => {
                       setTab("voice");
-                      setFeedback(null);
+                      setErrorMsg(null);
                     }}
                     className={clsx(
                       "min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors",
@@ -189,7 +187,7 @@ export function QuickSpeakSheet({
                     quickVoices={quickVoices}
                     busy={submitting}
                     onBusyChange={setSubmitting}
-                    onError={(msg) => setFeedback({ type: "err", msg })}
+                    onError={(msg) => setErrorMsg(msg)}
                     onVoicesChanged={onVoicesChanged}
                     onSendVoiceId={(id) => sendPayload("voice_slot", false, id)}
                   />
@@ -216,16 +214,9 @@ export function QuickSpeakSheet({
                   </div>
                 ) : null}
 
-                {feedback ? (
-                  <p
-                    role="status"
-                    className={
-                      feedback.type === "ok"
-                        ? "rounded-xl bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe-ink"
-                        : "rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"
-                    }
-                  >
-                    {feedback.msg}
+                {errorMsg ? (
+                  <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink">
+                    {errorMsg}
                   </p>
                 ) : null}
               </div>

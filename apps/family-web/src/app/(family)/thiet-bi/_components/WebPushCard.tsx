@@ -26,7 +26,7 @@ export function WebPushCard() {
   const [subscribedEndpoint, setSubscribedEndpoint] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const inspectState = useCallback(async () => {
     setLoading(true);
@@ -52,10 +52,9 @@ export function WebPushCard() {
       const existing = await reg.pushManager.getSubscription();
       setSubscribedEndpoint(existing ? existing.endpoint : null);
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa kiểm tra được trạng thái thông báo trình duyệt.",
-      });
+      setErrorMsg(
+        err instanceof ApiError ? err.message : "Chưa kiểm tra được trạng thái thông báo trình duyệt."
+      );
     } finally {
       setLoading(false);
     }
@@ -68,7 +67,7 @@ export function WebPushCard() {
   const handleToggle = async () => {
     if (!supported || !vapidEnabled || !vapidKey || permission === "denied") return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       if (subscribedEndpoint) {
         const reg =
@@ -79,14 +78,13 @@ export function WebPushCard() {
         if (endpoint) await apiClient.unregisterWebPushSubscription({ endpoint });
         if (sub) await sub.unsubscribe();
         setSubscribedEndpoint(null);
-        setFeedback({ type: "ok", msg: "Đã tắt thông báo khẩn cấp trên thiết bị này." });
         return;
       }
 
       const nextPermission = await Notification.requestPermission();
       setPermission(nextPermission);
       if (nextPermission !== "granted") {
-        setFeedback({ type: "err", msg: "Trình duyệt chưa cấp quyền thông báo. Vui lòng bật trong Cài đặt trang web." });
+        setErrorMsg("Trình duyệt chưa cấp quyền thông báo. Vui lòng bật trong Cài đặt trang web.");
         return;
       }
 
@@ -103,14 +101,13 @@ export function WebPushCard() {
       const p256dh = json.keys?.p256dh ?? "";
       const auth = json.keys?.auth ?? "";
       if (!sub.endpoint || !p256dh || !auth) {
-        setFeedback({ type: "err", msg: "Trình duyệt chưa trả đủ thông tin đăng ký nhận thông báo." });
+        setErrorMsg("Trình duyệt chưa trả đủ thông tin đăng ký nhận thông báo.");
         return;
       }
       await apiClient.registerWebPushSubscription({ endpoint: sub.endpoint, keys: { p256dh, auth } });
       setSubscribedEndpoint(sub.endpoint);
-      setFeedback({ type: "ok", msg: "Đã bật thông báo khẩn cấp & nhắc nhở trên thiết bị này." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Không thể cập nhật thông báo lúc này." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Không thể cập nhật thông báo lúc này.");
     } finally {
       setBusy(false);
     }
@@ -171,9 +168,9 @@ export function WebPushCard() {
         </div>
       ) : null}
 
-      {feedback ? (
-        <p role="status" className={`rounded-subcard px-3.5 py-2 text-xs font-semibold ${feedback.type === "err" ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"}`}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-subcard bg-danger-soft px-3.5 py-2 text-xs font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </section>

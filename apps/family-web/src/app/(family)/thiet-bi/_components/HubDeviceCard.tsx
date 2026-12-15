@@ -1,8 +1,8 @@
 "use client";
 
 import { useNowTick } from "@/lib/use-now-tick";
-import React, { useEffect, useState } from "react";
-import { Battery, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Battery, Check, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react";
 import {
   type HubOverview,
   HubSettingsPatchSchema,
@@ -20,6 +20,7 @@ interface HubDeviceCardProps {
   hub: HubOverview | null;
   embedded?: boolean;
   onChanged: () => Promise<void>;
+  onSaved?: () => void;
 }
 
 const pctVar = (pct: number): React.CSSProperties =>
@@ -31,13 +32,20 @@ export function HubDeviceCard({
   hub,
   embedded = false,
   onChanged,
+  onSaved,
 }: HubDeviceCardProps) {
   const [volume, setVolume] = useState(hub?.speaker_volume ?? 80);
   const [brightness, setBrightness] = useState(hub?.led_brightness ?? 70);
   const [graceSec, setGraceSec] = useState(hub?.grace_period_sec ?? 20);
   const [confirmUnclaim, setConfirmUnclaim] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [selfTestSent, setSelfTestSent] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const selfTestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (selfTestTimerRef.current) clearTimeout(selfTestTimerRef.current);
+  }, []);
 
   const hubId = hub?.id;
   const hubVol = hub?.speaker_volume;
@@ -63,13 +71,13 @@ export function HubDeviceCard({
     });
     if (!parsed.success) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu." });
+      onSaved?.();
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được.");
     } finally {
       setBusy(false);
     }
@@ -78,12 +86,14 @@ export function HubDeviceCard({
   const handleSelfTest = async () => {
     if (!hub) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.selfTestHub(hub.id);
-      setFeedback({ type: "ok", msg: "Đã gửi lệnh thử Hub." });
+      setSelfTestSent(true);
+      if (selfTestTimerRef.current) clearTimeout(selfTestTimerRef.current);
+      selfTestTimerRef.current = setTimeout(() => setSelfTestSent(false), 2000);
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Hub ngoại tuyến." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Hub ngoại tuyến.");
     } finally {
       setBusy(false);
     }
@@ -92,14 +102,13 @@ export function HubDeviceCard({
   const handleUnclaim = async () => {
     if (!hub) return;
     setBusy(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await apiClient.unclaimHub(hub.id);
       setConfirmUnclaim(false);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã gỡ Hub." });
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub.");
     } finally {
       setBusy(false);
     }
@@ -184,8 +193,12 @@ export function HubDeviceCard({
 
           <div className="flex items-center gap-2">
             <TouchButton variant="secondary" disabled={busy || !hubOnline} onClick={() => void handleSelfTest()}>
-              <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
-              <span>Thử Hub</span>
+              {selfTestSent ? (
+                <Check aria-hidden="true" className="h-4 w-4 text-safe-ink" />
+              ) : (
+                <Volume2 aria-hidden="true" className="h-4 w-4 text-accent-ink" />
+              )}
+              <span>{selfTestSent ? "Đã gửi" : "Thử Hub"}</span>
             </TouchButton>
             <TouchButton className="flex-1" loading={busy} onClick={() => void handleSaveSettings()}>
               Lưu
@@ -211,19 +224,12 @@ export function HubDeviceCard({
           </div>
         </>
       ) : (
-        <HubClaimForm householdId={householdId} onClaimed={onChanged} onFeedback={setFeedback} />
+        <HubClaimForm householdId={householdId} onClaimed={onChanged} onError={setErrorMsg} />
       )}
 
-      {feedback ? (
-        <p
-          role="status"
-          className={
-            feedback.type === "ok"
-              ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink"
-              : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"
-          }
-        >
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
     </div>

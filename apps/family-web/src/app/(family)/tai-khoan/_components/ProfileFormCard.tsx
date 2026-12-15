@@ -9,14 +9,14 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
-export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
+export function ProfileFormCard({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const user = useFamilyStore((s) => s.user);
   const setUser = useFamilyStore((s) => s.setUser);
 
   const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setFullName(user?.full_name ?? "");
@@ -25,22 +25,22 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = ProfileUpdateSchema.safeParse({
       full_name: fullName,
       phone: phone.trim() || null,
     });
     if (!parsed.success) {
-      setFeedback({ type: "err", msg: parsed.error.issues[0]?.message ?? "Thông tin hồ sơ chưa hợp lệ." });
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Thông tin hồ sơ chưa hợp lệ.");
       return;
     }
     setBusy(true);
     try {
       const updated = await apiClient.updateProfile(parsed.data);
       setUser(updated);
-      setFeedback({ type: "ok", msg: "Đã cập nhật hồ sơ cá nhân." });
+      onSaved?.();
     } catch (err) {
-      setFeedback({ type: "err", msg: err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ." });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ.");
     } finally {
       setBusy(false);
     }
@@ -79,9 +79,9 @@ export function ProfileFormCard({ embedded = false }: { embedded?: boolean }) {
         </div>
       </div>
 
-      {feedback ? (
-        <p role="status" className={feedback.type === "ok" ? "rounded-xl bg-safe-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-safe-ink" : "rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink"}>
-          {feedback.msg}
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-xs sm:text-sm font-semibold text-danger-ink">
+          {errorMsg}
         </p>
       ) : null}
 

@@ -14,7 +14,7 @@ interface HubClaimSectionProps {
   onClaimed: () => Promise<void>;
   onOpenScanner: () => void;
   onOpenBleProvision: (serialCode?: string) => void;
-  onFeedback: (fb: { type: "ok" | "err"; msg: string } | null) => void;
+  onError: (msg: string | null) => void;
 }
 
 export function HubClaimSection({
@@ -24,7 +24,7 @@ export function HubClaimSection({
   onClaimed,
   onOpenScanner,
   onOpenBleProvision,
-  onFeedback,
+  onError,
 }: HubClaimSectionProps) {
   const { colors } = useLumoTheme();
   const [qrInput, setQrInput] = useState("");
@@ -50,17 +50,14 @@ export function HubClaimSection({
   };
 
   const handleSubmit = async () => {
-    onFeedback(null);
+    onError(null);
     const parsed = HubClaimRequestSchema.safeParse({
       household_id: householdId,
       serial_code: serialCode,
       claim_pin: claimPin.toUpperCase(),
     });
     if (!parsed.success) {
-      onFeedback({
-        type: "err",
-        msg: parsed.error.issues[0]?.message ?? "Vui lòng kiểm tra mã thiết bị và mã PIN 8 ký tự.",
-      });
+      onError(parsed.error.issues[0]?.message ?? "Vui lòng kiểm tra mã thiết bị và mã PIN 8 ký tự.");
       return;
     }
     setBusy(true);
@@ -70,12 +67,8 @@ export function HubClaimSection({
       setSerialCode("");
       setClaimPin("");
       await onClaimed();
-      onFeedback({ type: "ok", msg: "Đã ghép nối LUMO Hub vào ngôi nhà." });
     } catch (err) {
-      onFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa ghép nối được LUMO Hub.",
-      });
+      onError(err instanceof ApiError ? err.message : "Chưa ghép nối được LUMO Hub.");
     } finally {
       setBusy(false);
     }

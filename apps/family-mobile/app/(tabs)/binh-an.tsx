@@ -1,8 +1,8 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { ChevronRight, Mic, Volume2 } from "lucide-react-native";
+import { Check, ChevronRight, Mic, Volume2 } from "lucide-react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { OfflineDegradedBanner } from "@/components/layout/OfflineDegradedBanner";
@@ -43,8 +43,14 @@ export default function BinhAnScreen() {
   const [speakOpen, setSpeakOpen] = useState(false);
   const [deviceSheet, setDeviceSheet] = useState<BinhAnDeviceSheet>(null);
   const [quickBusyId, setQuickBusyId] = useState<number | null>(null);
-  const [voiceFeedback, setVoiceFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
-  const [bannerFeedback, setBannerFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [sentVoiceId, setSentVoiceId] = useState<number | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+  }, []);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -62,7 +68,7 @@ export default function BinhAnScreen() {
   const handleQuickVoicePlay = async (voiceId: number) => {
     if (!overview?.hub) return;
     setQuickBusyId(voiceId);
-    setVoiceFeedback(null);
+    setVoiceError(null);
     try {
       await apiClient.speakNow(overview.hub.id, {
         mode: "voice_slot",
@@ -70,12 +76,11 @@ export default function BinhAnScreen() {
         voice_message_id: voiceId,
         override_quiet_hours: false,
       });
-      setVoiceFeedback({ type: "ok", msg: "Đã gửi lời nhắn gia đình tới LUMO Hub." });
+      setSentVoiceId(voiceId);
+      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+      sentTimerRef.current = setTimeout(() => setSentVoiceId(null), 2000);
     } catch (err) {
-      setVoiceFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.",
-      });
+      setVoiceError(err instanceof ApiError ? err.message : "Chưa thể phát lời nhắn lúc này.");
     } finally {
       setQuickBusyId(null);
     }
@@ -115,20 +120,14 @@ export default function BinhAnScreen() {
                 hubId={overview.hub.id}
                 occupiedSlots={overview.bands.map((b) => b.slot_index)}
                 onPaired={refreshHardware}
-                onFeedback={setBannerFeedback}
+                onError={setBannerError}
               />
             ) : null}
 
-            {bannerFeedback ? (
-              <View
-                style={{
-                  borderRadius: LUMO_RADIUS.subcard,
-                  backgroundColor: bannerFeedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-                  padding: 10,
-                }}
-              >
-                <AppText variant="caption" color={bannerFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-                  {bannerFeedback.msg}
+            {bannerError ? (
+              <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+                <AppText variant="caption" color={colors.dangerInk}>
+                  {bannerError}
                 </AppText>
               </View>
             ) : null}
@@ -196,7 +195,11 @@ export default function BinhAnScreen() {
                         opacity: quickBusyId !== null && quickBusyId !== v.id ? 0.55 : 1,
                       }}
                     >
-                      <Volume2 size={14} color={colors.warmInk} />
+                      {sentVoiceId === v.id ? (
+                        <Check size={14} color={colors.safeInk} />
+                      ) : (
+                        <Volume2 size={14} color={colors.warmInk} />
+                      )}
                       <AppText variant="caption" numberOfLines={1} style={{ fontFamily: "BeVietnamPro_600SemiBold", color: colors.warmInk, flexShrink: 1 }}>
                         {quickBusyId === v.id ? "Đang gửi..." : v.title}
                       </AppText>
@@ -205,9 +208,9 @@ export default function BinhAnScreen() {
                 </View>
               ) : null}
 
-              {voiceFeedback ? (
-                <AppText variant="caption" color={voiceFeedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-                  {voiceFeedback.msg}
+              {voiceError ? (
+                <AppText variant="caption" color={colors.dangerInk}>
+                  {voiceError}
                 </AppText>
               ) : null}
             </SurfaceCard>

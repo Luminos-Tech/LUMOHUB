@@ -29,7 +29,7 @@ export function QuietHoursSheetContent({
   const [neighborName, setNeighborName] = useState(currentHh?.neighbor_name ?? "");
   const [neighborPhone, setNeighborPhone] = useState(currentHh?.neighbor_phone ?? "");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!currentHh) return;
@@ -43,7 +43,7 @@ export function QuietHoursSheetContent({
   }, [currentHh]);
 
   const handleSave = async () => {
-    setFeedback(null);
+    setErrorMsg(null);
     const parsed = HouseholdPatchSchema.safeParse({
       quiet_hours_enabled: quietEnabled,
       quiet_start_time: quietStart.trim(),
@@ -54,22 +54,15 @@ export function QuietHoursSheetContent({
       neighbor_phone: neighborPhone.trim() || null,
     });
     if (!parsed.success) {
-      setFeedback({
-        type: "err",
-        msg: "Giờ yên tĩnh (HH:MM) hoặc ngưỡng im lặng (4–24 giờ) chưa đúng định dạng.",
-      });
+      setErrorMsg("Giờ yên tĩnh (HH:MM) hoặc ngưỡng im lặng (4-24 giờ) chưa đúng định dạng.");
       return;
     }
     setBusy(true);
     try {
       await apiClient.patchHousehold(householdId, parsed.data);
       await onChanged();
-      setFeedback({ type: "ok", msg: "Đã lưu quy tắc nhà, địa chỉ và liên hệ hỗ trợ." });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này.",
-      });
+      setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới chỉnh được mục này.");
     } finally {
       setBusy(false);
     }
@@ -209,16 +202,10 @@ export function QuietHoursSheetContent({
         </View>
       </View>
 
-      {feedback ? (
-        <View
-          style={{
-            borderRadius: LUMO_RADIUS.subcard,
-            backgroundColor: feedback.type === "ok" ? colors.safeSoft : colors.dangerSoft,
-            padding: 10,
-          }}
-        >
-          <AppText variant="caption" color={feedback.type === "ok" ? colors.safeInk : colors.dangerInk}>
-            {feedback.msg}
+      {errorMsg ? (
+        <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>
+          <AppText variant="caption" color={colors.dangerInk}>
+            {errorMsg}
           </AppText>
         </View>
       ) : null}

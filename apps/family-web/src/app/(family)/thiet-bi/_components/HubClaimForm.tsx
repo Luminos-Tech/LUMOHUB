@@ -9,13 +9,13 @@ import { TouchButton } from "@/components/ui/TouchButton";
 interface HubClaimFormProps {
   householdId: number;
   onClaimed: () => Promise<void>;
-  onFeedback: (msg: { type: "ok" | "err"; msg: string } | null) => void;
+  onError: (msg: string | null) => void;
 }
 
 export function HubClaimForm({
   householdId,
   onClaimed,
-  onFeedback,
+  onError,
 }: HubClaimFormProps) {
   const [qrInput, setQrInput] = useState("");
   const [serialCode, setSerialCode] = useState("");
@@ -33,17 +33,14 @@ export function HubClaimForm({
 
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
-    onFeedback(null);
+    onError(null);
     const parsed = HubClaimRequestSchema.safeParse({
       household_id: householdId,
       serial_code: serialCode,
       claim_pin: claimPin.toUpperCase(),
     });
     if (!parsed.success) {
-      onFeedback({
-        type: "err",
-        msg: parsed.error.issues[0]?.message ?? "Mã thiết bị chưa hợp lệ.",
-      });
+      onError(parsed.error.issues[0]?.message ?? "Mã thiết bị chưa hợp lệ.");
       return;
     }
     setBusy(true);
@@ -53,12 +50,8 @@ export function HubClaimForm({
       setSerialCode("");
       setClaimPin("");
       await onClaimed();
-      onFeedback({ type: "ok", msg: "Đã ghép nối LUMO Hub vào ngôi nhà." });
     } catch (err) {
-      onFeedback({
-        type: "err",
-        msg: err instanceof ApiError ? err.message : "Không thể ghép nối Hub.",
-      });
+      onError(err instanceof ApiError ? err.message : "Không thể ghép nối Hub.");
     } finally {
       setBusy(false);
     }

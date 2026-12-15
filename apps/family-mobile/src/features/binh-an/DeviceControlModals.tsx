@@ -66,6 +66,7 @@ export function DeviceControlModals({
             scannedSerial={scannedHub?.serial_code}
             scannedPin={scannedHub?.claim_pin}
             onChanged={onChanged}
+            onSaved={() => setActiveSheet(null)}
             onOpenHubScanner={() => {
               setReturnSheet("hub");
               setActiveSheet(null);

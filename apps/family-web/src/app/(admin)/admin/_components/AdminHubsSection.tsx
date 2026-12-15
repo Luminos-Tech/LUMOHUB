@@ -17,7 +17,6 @@ interface AdminHubsSectionProps {
 export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
   const [unclaimTarget, setUnclaimTarget] = useState<AdminHubRead | null>(null);
   const [otaTarget, setOtaTarget] = useState<AdminHubRead | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
 
   const nowMs = useNowTick();
   return (
@@ -28,12 +27,6 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
           Chỉ hiển thị thông số kỹ thuật thiết bị (firmware, sóng RSSI, MAC Band); không đọc nội dung lời nhắn riêng tư.
         </p>
       </div>
-
-      {feedback ? (
-        <p role="status" className="rounded-subcard bg-safe-soft px-3.5 py-2.5 text-sm font-semibold text-safe">
-          {feedback}
-        </p>
-      ) : null}
 
       {hubs.length === 0 ? (
         <p className="text-sm text-ink-muted py-3">Chưa có LUMO Hub nào trong hệ thống.</p>
@@ -73,10 +66,7 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
                     <TouchButton
                       variant="secondary"
                       disabled={!online}
-                      onClick={() => {
-                        setFeedback(null);
-                        setOtaTarget(hub);
-                      }}
+                      onClick={() => setOtaTarget(hub)}
                     >
                       <UploadCloud aria-hidden="true" className="h-4 w-4 text-accent" />
                       <span>Phát lệnh OTA</span>
@@ -84,10 +74,7 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
                     <TouchButton
                       variant="secondary"
                       disabled={hub.household_id === null}
-                      onClick={() => {
-                        setFeedback(null);
-                        setUnclaimTarget(hub);
-                      }}
+                      onClick={() => setUnclaimTarget(hub)}
                     >
                       <Unlink aria-hidden="true" className="h-4 w-4 text-danger" />
                       <span className="text-danger">Unclaim cưỡng bức</span>
@@ -125,8 +112,7 @@ export function AdminHubsSection({ hubs, onChanged }: AdminHubsSectionProps) {
           setUnclaimTarget(null);
           setOtaTarget(null);
         }}
-        onSuccess={async (msg) => {
-          setFeedback(msg);
+        onSuccess={async () => {
           await onChanged();
         }}
       />
