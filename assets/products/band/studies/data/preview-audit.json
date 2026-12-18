@@ -1,0 +1,90 @@
+[
+  {
+    "id": "F01_hoa-sen-trang-nga",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 60,
+    "core_absent": true
+  },
+  {
+    "id": "F02_hoa-huong-duong-vang-pastel",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 114,
+    "core_absent": true
+  },
+  {
+    "id": "F03_hoa-dong-tien-san-ho-pastel",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 170,
+    "core_absent": true
+  },
+  {
+    "id": "F04_hoa-mau-don-hong-phan",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 103,
+    "core_absent": true
+  },
+  {
+    "id": "F05_hoa-oai-huong-tim-nhat",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 143,
+    "core_absent": true
+  },
+  {
+    "id": "F06_hoa-tulip-vang-bo",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 21,
+    "core_absent": true
+  },
+  {
+    "id": "F07_hoa-cam-tu-cau-xanh-troi",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 117,
+    "core_absent": true
+  },
+  {
+    "id": "F08_hoa-cuc-vang-kem",
+    "projected_bounds": [
+      0.1979612410068512,
+      0.10571746528148651,
+      0.8020387887954712,
+      0.8945819735527039
+    ],
+    "objects": 148,
+    "core_absent": true
+  }
+]

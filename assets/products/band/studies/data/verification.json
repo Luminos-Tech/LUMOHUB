@@ -1,0 +1,369 @@
+{
+  "status": "passed",
+  "individual_images": 18,
+  "comparison_boards": 3,
+  "images": [
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/bang-so-sanh-day-co.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "8e006141e24380392cbb55b81de228b6f037d185d26424c106f3e64affed1f21",
+      "width": 1900,
+      "height": 880,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/bang-so-sanh-day-tay.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "76cb716bf4d7f213ca9ffa815bdce486b8717377b0f8af87794bb6bdd1846d56",
+      "width": 1940,
+      "height": 1390,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/bang-so-sanh-mat-hoa.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "296655aefa24443354c8db3eab5c13f48ee97cb21252c864e0089cd54a0e7d3a",
+      "width": 2420,
+      "height": 1210,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-cam-tu-cau-xanh-troi.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "80d594164bdda1bcd13581835c752ff307ef9743f5d01bbf5b2134574b019f5d",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-cuc-vang-kem.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "916093b32625e9549cb4d3743548adca7a434de12f0fa9c61fdedc6f643cce1d",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-dong-tien-san-ho-pastel.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "e5d15b9cc0ea7fb3689da6b4f3ded1f1c25fc06f0f6dd955f6c77e408ccb75bd",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-huong-duong-vang-pastel.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "fec54b65bdfed93a9be8008d7accc9a4ef9d26ea48a041ccf345168f075647bd",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-mau-don-hong-phan.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "b2e42444c71c81bd1a110e166919f490bf742bc6f6f9f1e6b6af9657d66e9551",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-oai-huong-tim-nhat.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "91cb52664def6ff4287937befb0095b24cb9787c7075f1e1b5aca34f9beea2d5",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-sen-trang-nga.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "29debe00e61d76fa71185721b0b84c99238467d57d52bdb7544ba7173c717d07",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-tulip-vang-bo.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "3fce33f9f3529d6ae5c7b8671e64a32a5506198a58434a32b3392bf54fe3bba4",
+      "width": 1400,
+      "height": 1165,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/neck/day-co-day-det-satin-khoa-truot-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "239d16a13764634c2bf08ba7748026983257b4069ca809a85217959ed73ff361",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/neck/day-co-hat-da-mau-ngoc-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "12a15ec91a624d5ea148abec49429f4d4b0ec167a08c2e75ac1295efa4843e7e",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/neck/day-co-ngoc-trai-pha-xich-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "0810a826b422fd5dc20301172cfff70c85e815db57084c1ce7ff62c9a2556510",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/neck/day-co-xich-thep-toi-gian-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2312c7e520f63111252db6a3fecdb7cf77c07ddee2ee5b6a90435b386ade9b9f",
+      "width": 1600,
+      "height": 2270,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-chuoi-ngoc-trai-khoa-cang-cua-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "c442b8e605d340bb854a8014d3996a13b208b417b214d38184c5d49d6fe42c85",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-da-khoa-kim-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "0cb53754bc8df2533eca3003caaed349918e81ce5a5199e069e1ca70f2ccf14d",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-luoi-thep-khoa-nam-cham-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "1ee788adfce062b6f414e092a291524f15e1c9d4f0d1ba88e0b4d2cd0d4109b8",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-mat-xich-thep-khoa-gap-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "7f4e736abad1d37d97efa75b67261b972780746b83658590420f9532cb267138",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-silicone-khoa-chot-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "29094171d77d2b3ff8b9e6fc44b2e6962ab2e47093d9b90ac72e58da728edca0",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    },
+    {
+      "previous_path": null,
+      "path": "assets/products/band/studies/renders/wrist/day-tay-vai-det-khoa-dan-op-trong.png",
+      "version": "v2",
+      "products": [
+        "band"
+      ],
+      "kind": "source-image",
+      "sha256": "2c8f4380848cba485fe4e4e5708f6ecbb1b6f5dd2c474a69af62dac727194506",
+      "width": 1400,
+      "height": 1365,
+      "web_export": null,
+      "web_sha256": null,
+      "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
+      "approval_status": "design_review"
+    }
+  ],
+  "canonical_blend_preserved": true,
+  "old_catalog_rows_and_hashes_preserved": 82,
+  "web_images_preserved": 47,
+  "hub_stl_preserved": 16,
+  "catalog_entries": 103,
+  "source_image_count": 90,
+  "python_modules_parsed": [
+    "audit_studies.py",
+    "botanical.py",
+    "build_studies.py",
+    "compose_studies.py",
+    "jewelry.py",
+    "neck_options.py",
+    "render_studies.py",
+    "wrist_options.py"
+  ],
+  "local_doc_links_checked": 160,
+  "unicode_NFC": true,
+  "content_check": "exit 0; 0 forbidden content errors; 4 pre-existing warnings outside this task",
+  "scope": "Visual/scene/file verification only; physical fit, material grades and closure loads untested",
+  "visual_review": [
+    "faces board",
+    "wrist board including revised textile and pearls",
+    "neck board"
+  ],
+  "study_blend_sha256": "83dff177a9ce647e004b9cad56d809b387f07b46fd6357ebc0b181db356ebae5"
+}

@@ -4,11 +4,10 @@
 
 `.mcp.json` enables only the low-context core servers:
 
-- **Serena**: semantic navigation, references, refactoring, and project-aware code memory.
 - **Context7**: current official documentation for libraries and frameworks.
 - **Fetch**: reading web/API documentation.
 
-The native Codex filesystem, shell, and Git capabilities remain preferred for local files and Git operations. Do not enable duplicate MCP tools for routine work.
+The native agent filesystem, shell, and Git capabilities remain preferred for local files and Git operations. Do not enable duplicate MCP tools for routine work.
 
 ## On-demand servers
 

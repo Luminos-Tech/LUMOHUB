@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "variants": [
+    {
+      "id": "F01_hoa-sen-trang-nga",
+      "object_count": 60,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F02_hoa-huong-duong-vang-pastel",
+      "object_count": 114,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F03_hoa-dong-tien-san-ho-pastel",
+      "object_count": 170,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F04_hoa-mau-don-hong-phan",
+      "object_count": 103,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F05_hoa-oai-huong-tim-nhat",
+      "object_count": 143,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F06_hoa-tulip-vang-bo",
+      "object_count": 21,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F07_hoa-cam-tu-cau-xanh-troi",
+      "object_count": 117,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "F08_hoa-cuc-vang-kem",
+      "object_count": 148,
+      "frame_bounds": [
+        0.10615378618240356,
+        0.1971016526222229,
+        0.8938462138175964,
+        0.8033175468444824
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W01_silicone-khoa-chot-op-trong",
+      "object_count": 4,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.11151942610740662,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W02_vai-det-khoa-dan-op-trong",
+      "object_count": 104,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.13452547788619995,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W03_chuoi-ngoc-trai-khoa-cang-cua-op-trong",
+      "object_count": 55,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.19070258736610413,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W04_da-khoa-kim-op-trong",
+      "object_count": 150,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.13705766201019287,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W05_luoi-thep-khoa-nam-cham-op-trong",
+      "object_count": 167,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.13467516005039215,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "W06_mat-xich-thep-khoa-gap-op-trong",
+      "object_count": 122,
+      "frame_bounds": [
+        0.16716793179512024,
+        0.2285231053829193,
+        0.8328319787979126,
+        0.8999895453453064
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "N01_xich-thep-toi-gian-op-trong",
+      "object_count": 139,
+      "frame_bounds": [
+        0.31671610474586487,
+        0.09649079293012619,
+        0.6859363317489624,
+        0.9529429078102112
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "N02_ngoc-trai-pha-xich-op-trong",
+      "object_count": 141,
+      "frame_bounds": [
+        0.3158266246318817,
+        0.04652076214551926,
+        0.6860196590423584,
+        0.9529429078102112
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "N03_hat-da-mau-ngoc-op-trong",
+      "object_count": 147,
+      "frame_bounds": [
+        0.31568992137908936,
+        0.07689410448074341,
+        0.6878181099891663,
+        0.9529429078102112
+      ],
+      "scope_pass": true
+    },
+    {
+      "id": "N04_day-det-satin-khoa-truot-op-trong",
+      "object_count": 31,
+      "frame_bounds": [
+        0.31863799691200256,
+        0.12237188220024109,
+        0.6836241483688354,
+        0.9226518273353577
+      ],
+      "scope_pass": true
+    }
+  ],
+  "embedded_sources": {
+    "audit_studies.py": true,
+    "botanical.py": true,
+    "build_studies.py": true,
+    "compose_studies.py": true,
+    "jewelry.py": true,
+    "neck_options.py": true,
+    "render_studies.py": true,
+    "render_web_straps.py": true,
+    "wrist_options.py": true
+  },
+  "scope": "visual options only; no measured fit, load or material certification"
+}

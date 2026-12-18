@@ -1,6 +1,6 @@
 {
   "snapshot_date": "2026-12-12",
-  "internal_version_policy": "LUMO Hub uses canonical non-versioned paths (assets/models/lumohub.blend, assets/products/hub/); legacy v1 dark-cylinder, archived CAD scripts, and obsolete renders/web were removed. LUMO Band remains separately under assets/products/v2/band/.",
+  "internal_version_policy": "LUMO Hub uses canonical non-versioned paths (assets/models/lumohub.blend, assets/products/hub/); legacy v1 dark-cylinder, archived CAD scripts, and obsolete renders/web were removed. LUMO Band remains separately under assets/products/band/.",
   "public_hub_name": "Lumo Hub",
   "public_hub_generation": 1,
   "current_cad": "assets/models/lumohub.blend",
@@ -9,13 +9,13 @@
   "assets": [
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/01-dual-wear.png",
+      "path": "assets/products/band/renders/01-dual-wear.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "ac4f5a21ef680846e54944c72733d04420924130e52a7b2d2e43fc76309443b0",
+      "sha256": "738c42970c926a418661892bec0f2253e30e53040bec3e6b6d870217d1d01eb0",
       "width": 2200,
       "height": 1510,
       "web_export": null,
@@ -25,13 +25,13 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/02-carrier-change.png",
+      "path": "assets/products/band/renders/02-carrier-change.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "89eabff8e51e344880b6eb11a8b5b580dc389370209e37c51460a722bff8a63a",
+      "sha256": "0a158be7d62db8c0542531f795c40f7f1927a19f26513dba0e2123bea6bfc275",
       "width": 1800,
       "height": 1590,
       "web_export": null,
@@ -41,13 +41,13 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/03-core-exploded.png",
+      "path": "assets/products/band/renders/03-core-exploded.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "5dad33689159d96dbd19826b247a56a4137baadac90417c699bb162ae25c2d77",
+      "sha256": "0c2775b9573433dc561f6a36e7a07c78be82268fc7669d27acc0200aa846114d",
       "width": 1600,
       "height": 2340,
       "web_export": null,
@@ -57,13 +57,13 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/04-necklace-full.png",
+      "path": "assets/products/band/renders/04-necklace-full.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "24cc57b23c7c855d6f2eb8e95645d2a8f795540e593a9998a76e2be0eb49badc",
+      "sha256": "9ad9a3afbacbc0a10dfb04991904aef82c979287541713ff964060aaee809536",
       "width": 1500,
       "height": 2040,
       "web_export": null,
@@ -73,7 +73,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/05-wrist-closure.png",
+      "path": "assets/products/band/renders/05-wrist-closure.png",
       "version": "v2",
       "products": [
         "band"
@@ -89,13 +89,13 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/renders/06-battery-service.png",
+      "path": "assets/products/band/renders/06-battery-service.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "6a43bee75076656190cc9882bc4b806ed26251e817721d4e6df39aaf558498ab",
+      "sha256": "d55044e9121e318f0a9268054ac27aef0862633467f4e669c809013b6dbb61ea",
       "width": 1800,
       "height": 1590,
       "web_export": null,
@@ -105,7 +105,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-day-co.png",
+      "path": "assets/products/band/studies/renders/bang-so-sanh-day-co.png",
       "version": "v2",
       "products": [
         "band"
@@ -121,7 +121,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-day-tay.png",
+      "path": "assets/products/band/studies/renders/bang-so-sanh-day-tay.png",
       "version": "v2",
       "products": [
         "band"
@@ -137,15 +137,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/bang-so-sanh-mat-hoa.png",
+      "path": "assets/products/band/studies/renders/bang-so-sanh-mat-hoa.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "2d526ecf435ab74edc63aabb19d12e2fded14663660ed6b32ca5be5e5a3e977c",
-      "width": 1900,
-      "height": 1590,
+      "sha256": "296655aefa24443354c8db3eab5c13f48ee97cb21252c864e0089cd54a0e7d3a",
+      "width": 2420,
+      "height": 1210,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -153,15 +153,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-cam-tu-cau-xanh-troi.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-cam-tu-cau-xanh-troi.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "15e43fac97c329062d8ea5396f5f0d31da2d40f7b041c23650b2853e5aeb8151",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "80d594164bdda1bcd13581835c752ff307ef9743f5d01bbf5b2134574b019f5d",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -169,15 +169,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-cuc-vang-kem.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-cuc-vang-kem.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "2a8c08a814b55d4d6162c47cebc8a181e1cdc3d74e2f95676490c262eb360026",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "916093b32625e9549cb4d3743548adca7a434de12f0fa9c61fdedc6f643cce1d",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -185,15 +185,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-dong-tien-san-ho-pastel.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-dong-tien-san-ho-pastel.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "f6b869708982eec4972e74ecf4120dddb3e03178e44c611c79e9f26272908d3d",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "e5d15b9cc0ea7fb3689da6b4f3ded1f1c25fc06f0f6dd955f6c77e408ccb75bd",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -201,15 +201,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-huong-duong-vang-pastel.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-huong-duong-vang-pastel.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "24fa43d7f39f62c88b1523c0e9448e2911ee3ba5d1a780ccd11911551379903e",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "fec54b65bdfed93a9be8008d7accc9a4ef9d26ea48a041ccf345168f075647bd",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -217,15 +217,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-mau-don-hong-phan.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-mau-don-hong-phan.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "fa3b523fdda5fff2fefac18cb3ed6a0b6722e178061b42849e8fe061cc523c01",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "b2e42444c71c81bd1a110e166919f490bf742bc6f6f9f1e6b6af9657d66e9551",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -233,15 +233,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-oai-huong-tim-nhat.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-oai-huong-tim-nhat.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "2ecdfedb56ec6d09b28a66bb974ef1606ad47f770b6e3d034dac1b74021e5a4b",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "91cb52664def6ff4287937befb0095b24cb9787c7075f1e1b5aca34f9beea2d5",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -249,15 +249,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-sen-trang-nga.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-sen-trang-nga.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "63713afb2d6f20a952370ab9ff70dcdd9db721bcdaab3dec6a8c5abcca3bdadf",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "29debe00e61d76fa71185721b0b84c99238467d57d52bdb7544ba7173c717d07",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -265,15 +265,15 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/faces/mat-band-hoa-tulip-vang-bo.png",
+      "path": "assets/products/band/studies/renders/faces/mat-band-hoa-tulip-vang-bo.png",
       "version": "v2",
       "products": [
         "band"
       ],
       "kind": "source-image",
-      "sha256": "342a01c3be9644f655b1d63e943093293b16fbe5d1999c0f5f1b845e4aa63a65",
-      "width": 1000,
-      "height": 1565,
+      "sha256": "3fce33f9f3529d6ae5c7b8671e64a32a5506198a58434a32b3392bf54fe3bba4",
+      "width": 1400,
+      "height": 1165,
       "web_export": null,
       "web_sha256": null,
       "origin": "Blender Cycles; isolated Band face or empty accessory study; boards composed from same renders",
@@ -281,7 +281,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/neck/day-co-day-det-satin-khoa-truot-op-trong.png",
+      "path": "assets/products/band/studies/renders/neck/day-co-day-det-satin-khoa-truot-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -297,7 +297,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/neck/day-co-hat-da-mau-ngoc-op-trong.png",
+      "path": "assets/products/band/studies/renders/neck/day-co-hat-da-mau-ngoc-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -313,7 +313,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/neck/day-co-ngoc-trai-pha-xich-op-trong.png",
+      "path": "assets/products/band/studies/renders/neck/day-co-ngoc-trai-pha-xich-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -329,7 +329,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/neck/day-co-xich-thep-toi-gian-op-trong.png",
+      "path": "assets/products/band/studies/renders/neck/day-co-xich-thep-toi-gian-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -345,7 +345,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-chuoi-ngoc-trai-khoa-cang-cua-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-chuoi-ngoc-trai-khoa-cang-cua-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -361,7 +361,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-da-khoa-kim-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-da-khoa-kim-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -377,7 +377,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-luoi-thep-khoa-nam-cham-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-luoi-thep-khoa-nam-cham-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -393,7 +393,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-mat-xich-thep-khoa-gap-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-mat-xich-thep-khoa-gap-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -409,7 +409,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-silicone-khoa-chot-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-silicone-khoa-chot-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -425,7 +425,7 @@
     },
     {
       "previous_path": null,
-      "path": "assets/products/v2/band/studies/renders/wrist/day-tay-vai-det-khoa-dan-op-trong.png",
+      "path": "assets/products/band/studies/renders/wrist/day-tay-vai-det-khoa-dan-op-trong.png",
       "version": "v2",
       "products": [
         "band"
@@ -584,7 +584,7 @@
       "approval_status": "cad_verified_r6"
     }
   ],
-  "current_band_cad": "assets/products/v2/band/models/lumoband-v2.blend",
-  "band_v2_spec": "assets/products/v2/band/bandspec.md",
-  "band_v2_studies": "assets/products/v2/band/studies/README.md"
+  "current_band_cad": "assets/products/band/models/lumoband-v2.blend",
+  "band_v2_spec": "assets/products/band/bandspec.md",
+  "band_v2_studies": "assets/products/band/studies/README.md"
 }

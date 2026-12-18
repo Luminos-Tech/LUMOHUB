@@ -68,7 +68,7 @@ firmware/
   lumo-hub/                      ESP32-S3 Hub ESP-IDF firmware (Zero-UI, TinyML, HMAC/OTA)
   lumo-band/                     ESP32-C3 + MPU6050 BLE wearable (+ nRF52840 scaffold)
 ml_pipeline/                     5-class IMU TinyML dataset, training, C99 export & HF tools
-docs/                            Pilot runbook, MCP setup, and archived legacy v1 notes
+docs/                            Architecture guides, pilot runbook, and MCP setup
 scripts/                         Pilot preflight, backup/restore, OTA signing & Hub sim
 docker-compose.yml               Local development stack (PostgreSQL, Redis, FastAPI, Web)
 docker-compose.prod.yml          Hardened pilot/prod compose (read-only rootfs, least privilege)

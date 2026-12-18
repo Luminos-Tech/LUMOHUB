@@ -1,0 +1,211 @@
+{
+  "status": "CAD and render concept verified (DFM seals/seats/O-ring hardened); physical prototype not tested",
+  "unit": "mm",
+  "one_design": true,
+  "primary_collection_object_counts": {
+    "01_Mat_Band": 43,
+    "02_Day_Deo_Tay": 47,
+    "03_Day_Deo_Co": 179
+  },
+  "linked_core_objects_each_mode": 43,
+  "core_shell_envelope_mm": [
+    52.0,
+    28.6,
+    13.45
+  ],
+  "main_meshes": {
+    "B01_Rigid_Core_Frame": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2129.872,
+      "dimensions_mm": [
+        52.0,
+        28.6,
+        8.8
+      ]
+    },
+    "B02_Rear_Service_Cover": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 704.109,
+      "dimensions_mm": [
+        50.133,
+        27.308,
+        3.3
+      ]
+    },
+    "B03_Sealed_Front_Cover": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1658.946,
+      "dimensions_mm": [
+        50.427,
+        27.511,
+        3.4
+      ]
+    },
+    "B04_Small_Fixed_Status_Point": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2.625,
+      "dimensions_mm": [
+        2.28,
+        1.16,
+        2.858
+      ]
+    },
+    "B24_Coin_Turn_Battery_Hatch": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1156.11,
+      "dimensions_mm": [
+        26.7,
+        26.7,
+        3.25
+      ]
+    },
+    "B25_Battery_Hatch_Gasket": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 59.56,
+      "dimensions_mm": [
+        25.36,
+        25.36,
+        1.0
+      ]
+    },
+    "B07_Clear_Wrist_Wrap_Case": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 4132.169,
+      "dimensions_mm": [
+        66.0,
+        32.659,
+        10.7
+      ]
+    },
+    "B08_Clear_Neck_Wrap_Case": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 3783.732,
+      "dimensions_mm": [
+        71.0,
+        32.659,
+        10.7
+      ]
+    },
+    "Custom_PCB_43x23_6x0_8": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 685.928,
+      "dimensions_mm": [
+        43.0,
+        23.6,
+        0.8
+      ]
+    },
+    "CR2450_24_5x5": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2355.494,
+      "dimensions_mm": [
+        24.5,
+        24.5,
+        5.0
+      ]
+    },
+    "B09_Long_Silicone_Strap_13_Holes": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2744.699,
+      "dimensions_mm": [
+        63.552,
+        18.0,
+        43.707
+      ]
+    },
+    "B10_Short_Silicone_Strap_Tail_Slot": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1925.193,
+      "dimensions_mm": [
+        39.009,
+        20.106,
+        41.257
+      ]
+    }
+  },
+  "strap_through_holes": 13,
+  "strap_centerline_lengths_mm": {
+    "long": 98.69,
+    "short": 66.3
+  },
+  "closed_strap_intersection_mm3": 0.0,
+  "core_rigid_intersections_mm3": [],
+  "m16_screw_seat_wall_mm": [
+    1.15,
+    1.15,
+    1.15,
+    1.15,
+    1.15,
+    1.15,
+    1.15,
+    1.15
+  ],
+  "battery_oring_section_mm": 1.0,
+  "exploded_projected_bounds": [
+    [
+      0.21964018046855927,
+      0.4769717752933502,
+      0.12699976563453674,
+      0.19928887486457825
+    ],
+    [
+      0.14377644658088684,
+      0.5937235355377197,
+      0.2571225166320801,
+      0.3377082943916321
+    ],
+    [
+      0.23024185001850128,
+      0.4663701057434082,
+      0.3982471227645874,
+      0.4768848717212677
+    ],
+    [
+      0.1352502703666687,
+      0.6022496819496155,
+      0.517200231552124,
+      0.6340358853340149
+    ],
+    [
+      0.17570018768310547,
+      0.5617997646331787,
+      0.6812633275985718,
+      0.7382961511611938
+    ],
+    [
+      0.13794541358947754,
+      0.5995545387268066,
+      0.811058521270752,
+      0.8926799297332764
+    ]
+  ],
+  "front_control": "Nonluminous printed lily with separate small status point; no button or switch",
+  "front_cover_connected_components": 1,
+  "wrist_closure": "Molded silicone pass-through slot, PA stud and tucked inner tail",
+  "battery_access": {
+    "cell_diameter_mm": 24.5,
+    "passage_diameter_mm": 25.2,
+    "nominal_diametral_clearance_mm": 0.7,
+    "cap_flange_diameter_mm": 26.7,
+    "flange_radial_gap_mm": 0.1,
+    "bayonet_lugs": 2,
+    "lug_thickness_mm": 1.05,
+    "proposed_turn_deg": 30,
+    "physical_cycle_and_retention_tested": false
+  },
+  "cell_axial_extraction_intersection_mm3": {
+    "B01_Rigid_Core_Frame": 0.0,
+    "B02_Rear_Service_Cover": 0.0
+  },
+  "cell_to_pcb_envelope_gap_mm": 0.8,
+  "BLE_to_LED_envelope_axis_gaps_mm": [
+    3.0
+  ],
+  "not_verified": [
+    "Tolerance stack and mold shrinkage",
+    "Electrical connections and routed PCB",
+    "Strap lengths and wrist fit range",
+    "Carrier retention and jewelry breakaway force",
+    "Materials, mass, power, RF, ingress protection and fall detection"
+  ]
+}

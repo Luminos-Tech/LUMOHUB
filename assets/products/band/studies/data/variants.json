@@ -1,0 +1,164 @@
+[
+  {
+    "id": "F01_hoa-sen-trang-nga",
+    "family": "faces",
+    "file": "mat-band-hoa-sen-trang-nga",
+    "label": "Hoa sen",
+    "color": "#F9F8F4",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 60
+  },
+  {
+    "id": "F02_hoa-huong-duong-vang-pastel",
+    "family": "faces",
+    "file": "mat-band-hoa-huong-duong-vang-pastel",
+    "label": "Hoa hướng dương",
+    "color": "#FCE89C",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 114
+  },
+  {
+    "id": "F03_hoa-dong-tien-san-ho-pastel",
+    "family": "faces",
+    "file": "mat-band-hoa-dong-tien-san-ho-pastel",
+    "label": "Hoa đồng tiền",
+    "color": "#F8B6A8",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 170
+  },
+  {
+    "id": "F04_hoa-mau-don-hong-phan",
+    "family": "faces",
+    "file": "mat-band-hoa-mau-don-hong-phan",
+    "label": "Hoa mẫu đơn",
+    "color": "#F5C6D6",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 103
+  },
+  {
+    "id": "F05_hoa-oai-huong-tim-nhat",
+    "family": "faces",
+    "file": "mat-band-hoa-oai-huong-tim-nhat",
+    "label": "Hoa oải hương",
+    "color": "#DCD3EC",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 143
+  },
+  {
+    "id": "F06_hoa-tulip-vang-bo",
+    "family": "faces",
+    "file": "mat-band-hoa-tulip-vang-bo",
+    "label": "Hoa tulip",
+    "color": "#FDF1B8",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 21
+  },
+  {
+    "id": "F07_hoa-cam-tu-cau-xanh-troi",
+    "family": "faces",
+    "file": "mat-band-hoa-cam-tu-cau-xanh-troi",
+    "label": "Hoa cẩm tú cầu",
+    "color": "#CFE2F3",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 117
+  },
+  {
+    "id": "F08_hoa-cuc-vang-kem",
+    "family": "faces",
+    "file": "mat-band-hoa-cuc-vang-kem",
+    "label": "Hoa cúc",
+    "color": "#FAF0BE",
+    "description": "Nắp trước in họa tiết; không phát sáng",
+    "objects": 148
+  },
+  {
+    "id": "W01_silicone-khoa-chot-op-trong",
+    "family": "wrist",
+    "file": "day-tay-silicone-khoa-chot-op-trong",
+    "label": "Silicone · khóa chốt",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 4
+  },
+  {
+    "id": "W02_vai-det-khoa-dan-op-trong",
+    "family": "wrist",
+    "file": "day-tay-vai-det-khoa-dan-op-trong",
+    "label": "Vải dệt · khóa dán",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 104
+  },
+  {
+    "id": "W03_chuoi-ngoc-trai-khoa-cang-cua-op-trong",
+    "family": "wrist",
+    "file": "day-tay-chuoi-ngoc-trai-khoa-cang-cua-op-trong",
+    "label": "Chuỗi ngọc trai · khóa càng cua",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 55
+  },
+  {
+    "id": "W04_da-khoa-kim-op-trong",
+    "family": "wrist",
+    "file": "day-tay-da-khoa-kim-op-trong",
+    "label": "Da · khóa kim",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 150
+  },
+  {
+    "id": "W05_luoi-thep-khoa-nam-cham-op-trong",
+    "family": "wrist",
+    "file": "day-tay-luoi-thep-khoa-nam-cham-op-trong",
+    "label": "Lưới thép · khóa nam châm",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 167
+  },
+  {
+    "id": "W06_mat-xich-thep-khoa-gap-op-trong",
+    "family": "wrist",
+    "file": "day-tay-mat-xich-thep-khoa-gap-op-trong",
+    "label": "Mắt xích thép · khóa gập",
+    "color": null,
+    "description": "Chỉ dây tay và ốp rỗng; chưa chốt cấp vật liệu",
+    "objects": 122
+  },
+  {
+    "id": "N01_xich-thep-toi-gian-op-trong",
+    "family": "neck",
+    "file": "day-co-xich-thep-toi-gian-op-trong",
+    "label": "Xích thép · tối giản",
+    "color": null,
+    "description": "Chỉ dây cổ và ốp rỗng; khóa/ngắt lực chưa thử",
+    "objects": 139
+  },
+  {
+    "id": "N02_ngoc-trai-pha-xich-op-trong",
+    "family": "neck",
+    "file": "day-co-ngoc-trai-pha-xich-op-trong",
+    "label": "Ngọc trai · pha xích bạc",
+    "color": null,
+    "description": "Chỉ dây cổ và ốp rỗng; khóa/ngắt lực chưa thử",
+    "objects": 141
+  },
+  {
+    "id": "N03_hat-da-mau-ngoc-op-trong",
+    "family": "neck",
+    "file": "day-co-hat-da-mau-ngoc-op-trong",
+    "label": "Hạt màu ngọc · khoen champagne",
+    "color": null,
+    "description": "Chỉ dây cổ và ốp rỗng; khóa/ngắt lực chưa thử",
+    "objects": 147
+  },
+  {
+    "id": "N04_day-det-satin-khoa-truot-op-trong",
+    "family": "neck",
+    "file": "day-co-day-det-satin-khoa-truot-op-trong",
+    "label": "Dây satin · khóa trượt",
+    "color": null,
+    "description": "Chỉ dây cổ và ốp rỗng; khóa/ngắt lực chưa thử",
+    "objects": 31
+  }
+]

@@ -1,0 +1,122 @@
+{
+  "unit": "mm",
+  "one_design": true,
+  "parts": {
+    "B01_Rigid_Core_Frame": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2129.872,
+      "dimensions_mm": [
+        52.0,
+        28.6,
+        8.8
+      ]
+    },
+    "B02_Rear_Service_Cover": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 704.109,
+      "dimensions_mm": [
+        50.133,
+        27.308,
+        3.3
+      ]
+    },
+    "B03_Sealed_Front_Cover": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1658.946,
+      "dimensions_mm": [
+        50.427,
+        27.511,
+        3.4
+      ]
+    },
+    "B04_Small_Fixed_Status_Point": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2.625,
+      "dimensions_mm": [
+        2.28,
+        1.16,
+        2.858
+      ]
+    },
+    "B24_Coin_Turn_Battery_Hatch": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1156.11,
+      "dimensions_mm": [
+        26.7,
+        26.7,
+        3.25
+      ]
+    },
+    "B25_Battery_Hatch_Gasket": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 59.56,
+      "dimensions_mm": [
+        25.36,
+        25.36,
+        1.0
+      ]
+    },
+    "B07_Clear_Wrist_Wrap_Case": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 4132.169,
+      "dimensions_mm": [
+        66.0,
+        32.659,
+        10.7
+      ]
+    },
+    "B08_Clear_Neck_Wrap_Case": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 3783.732,
+      "dimensions_mm": [
+        71.0,
+        32.659,
+        10.7
+      ]
+    },
+    "Custom_PCB_43x23_6x0_8": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 685.928,
+      "dimensions_mm": [
+        43.0,
+        23.6,
+        0.8
+      ]
+    },
+    "CR2450_24_5x5": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2355.494,
+      "dimensions_mm": [
+        24.5,
+        24.5,
+        5.0
+      ]
+    },
+    "B09_Long_Silicone_Strap_13_Holes": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 2744.699,
+      "dimensions_mm": [
+        63.552,
+        18.0,
+        43.707
+      ]
+    },
+    "B10_Short_Silicone_Strap_Tail_Slot": {
+      "non_manifold_edges": 0,
+      "volume_mm3": 1925.193,
+      "dimensions_mm": [
+        39.009,
+        20.106,
+        41.257
+      ]
+    }
+  },
+  "core_target_mm": [
+    52,
+    28.6,
+    13.5
+  ],
+  "not_validated": [
+    "Physical fit, elastic retention force, electronics layout, RF, power, IP67, mass below20g, fall detection"
+  ]
+}
