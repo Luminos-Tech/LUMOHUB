@@ -1,10 +1,1 @@
-from app.crud.user import *
-from app.crud.event import *
-from app.crud.reminder import *
-from app.crud.notification import *
-from app.crud.log import *
-from app.crud.session import *
-from app.crud.device import *
-from app.crud.event_button import *
-from app.crud.push_subscription import *
-from app.crud.check_noti import *
+"""Legacy v1 CRUD package (keep submodules explicitly imported, avoid eager star-imports)."""

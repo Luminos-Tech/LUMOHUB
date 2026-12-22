@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.db.session import Base
 from app.models import user, event, reminder, notification, system_log, user_session, admin_action, device, event_button, push_subscription, check_noti  # noqa
+from app.models import v2 as v2_models  # noqa: F401
 
 config = context.config
 
