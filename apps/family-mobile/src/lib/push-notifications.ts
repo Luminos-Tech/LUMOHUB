@@ -42,7 +42,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function configureCriticalNotificationChannel(): Promise<void> {
+async function configureCriticalNotificationChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(LUMO_CRITICAL_CHANNEL_ID, {
     name: "Cảnh báo khẩn cấp LUMO",

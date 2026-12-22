@@ -10,7 +10,7 @@ import {
   type ScheduleVoiceDraft,
 } from "@/app/(family)/lich-nhac/_components/ScheduleVoicePicker";
 
-export const SCHEDULE_TYPE_OPTIONS: readonly {
+const SCHEDULE_TYPE_OPTIONS: readonly {
   value: ScheduleType;
   label: string;
   dotCls: string;

@@ -1,7 +1,7 @@
 import type { TokenPair, TokenStorageAdapter } from "@lumohub/family-shared";
 
-export const SECURE_KEY_ACCESS = "lumo_v2_access_token";
-export const SECURE_KEY_REFRESH = "lumo_v2_refresh_token";
+const SECURE_KEY_ACCESS = "lumo_v2_access_token";
+const SECURE_KEY_REFRESH = "lumo_v2_refresh_token";
 export const SECURE_KEY_PUSH_TOKEN = "lumo_v2_push_token";
 
 export interface SecureKeyValueStore {

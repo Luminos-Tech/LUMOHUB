@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { useLumoTheme } from "@/context/ThemeContext";
 
-export function SkeletonCard({ lines = 3 }: { lines?: number }) {
+function SkeletonCard({ lines = 3 }: { lines?: number }) {
   const { colors } = useLumoTheme();
 
   return (

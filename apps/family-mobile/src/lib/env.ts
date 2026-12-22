@@ -11,7 +11,7 @@ function isReleaseBundle(): boolean {
   return typeof __DEV__ !== "undefined" && __DEV__ === false;
 }
 
-export function sanitizeServiceOrigin(rawOrigin: string | undefined, fallback: string): string {
+function sanitizeServiceOrigin(rawOrigin: string | undefined, fallback: string): string {
   const trimmed = (rawOrigin ?? "").trim().replace(/\/+$/, "");
   if (isReleaseBundle()) {
     if (!trimmed) {
@@ -42,7 +42,7 @@ export function sanitizeServiceOrigin(rawOrigin: string | undefined, fallback: s
   }
 }
 
-export function getApiOrigin(envOverride?: Record<string, string | undefined>): string {
+function getApiOrigin(envOverride?: Record<string, string | undefined>): string {
   const raw = envOverride
     ? envOverride["EXPO_PUBLIC_API_URL"]
     : process.env.EXPO_PUBLIC_API_URL;

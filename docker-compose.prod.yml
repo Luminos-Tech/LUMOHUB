@@ -108,7 +108,6 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY is required}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:ops@luminostech.pro.vn}
       VOICE_STORAGE_DIR: /data/voices
-      LUMO_LOG_PATH: /tmp/system.log
       TTS_CACHE_DIR: /tmp/tts_cache
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

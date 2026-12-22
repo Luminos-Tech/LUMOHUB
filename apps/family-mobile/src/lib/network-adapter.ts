@@ -7,7 +7,7 @@ function evaluateConnected(state: NetInfoState): boolean {
   return true;
 }
 
-export function createMobileNetworkAdapter(): NetworkStateAdapter {
+function createMobileNetworkAdapter(): NetworkStateAdapter {
   let online = true;
   const listeners = new Set<(next: boolean) => void>();
   let netInfoUnsub: (() => void) | null = null;
