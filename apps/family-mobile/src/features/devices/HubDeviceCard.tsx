@@ -7,7 +7,7 @@ import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { HubClaimSection } from "@/features/devices/HubClaimSection";
+import { HubClaimForm } from "@/features/devices/HubClaimForm";
 import { HubStepperRow } from "@/features/devices/HubStepperRow";
 import { ApiError, apiClient } from "@/lib/api-client";
 
@@ -242,7 +242,7 @@ export function HubDeviceCard({
         </View>
       ) : (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-          <HubClaimSection
+          <HubClaimForm
             householdId={householdId}
             initialSerial={scannedSerial}
             initialPin={scannedPin}

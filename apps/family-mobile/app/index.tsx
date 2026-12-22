@@ -1,6 +1,6 @@
 import React from "react";
 import { Redirect } from "expo-router";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 export default function IndexRedirect() {
   const authStatus = useMobileSessionStore((s) => s.authStatus);

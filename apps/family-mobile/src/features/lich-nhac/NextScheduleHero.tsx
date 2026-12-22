@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 
 interface NextScheduleHeroProps {
   nextSchedule: ScheduleRead | null;

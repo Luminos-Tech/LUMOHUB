@@ -15,9 +15,9 @@ import { PasswordCard } from "@/features/tai-khoan/PasswordCard";
 import { ProfileCard } from "@/features/tai-khoan/ProfileCard";
 import { SessionsCard } from "@/features/tai-khoan/SessionsCard";
 import { SettingsMenuGroup } from "@/components/ui/SettingsMenuGroup";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
-import { useFamilyStore } from "@/store/family-store";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
+import { useFamilyStore } from "@/stores/family-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 type AccountSheet = "profile" | "password" | "sessions" | null;
 

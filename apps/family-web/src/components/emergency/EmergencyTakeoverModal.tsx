@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, Copy, MapPin, PhoneCall, ShieldAlert } from "lucide-react";
 import { ActiveIncidentOverview, Resolution } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";

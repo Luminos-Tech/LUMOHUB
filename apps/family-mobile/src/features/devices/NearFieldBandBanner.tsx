@@ -14,7 +14,7 @@ import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 interface NearFieldBandBannerProps {
   hubId: number;

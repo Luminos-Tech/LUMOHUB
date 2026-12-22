@@ -6,7 +6,7 @@ import { AppTextInput } from "@/components/ui/AppTextInput";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 interface QuietHoursSheetContentProps {
   householdId: number;

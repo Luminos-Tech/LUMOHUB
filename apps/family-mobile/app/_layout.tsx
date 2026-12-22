@@ -25,8 +25,8 @@ import { setUnauthorizedHandler } from "@/lib/api-client";
 import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
 import { MobileFamilyWsClient } from "@/lib/ws-client";
-import { familyStore, useFamilyStore } from "@/store/family-store";
-import { registerMobileSocketReconnect, registerMobileSocketStop, useMobileSessionStore } from "@/store/mobile-session-store";
+import { familyStore, useFamilyStore } from "@/stores/family-store";
+import { registerMobileSocketReconnect, registerMobileSocketStop, useMobileSessionStore } from "@/stores/mobile-session-store";
 
 import { getApiConfigError } from "@/lib/env";
 

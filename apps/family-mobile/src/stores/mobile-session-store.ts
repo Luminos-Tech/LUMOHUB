@@ -12,7 +12,7 @@ import {
   secureStoreTokenAdapter,
 } from "@/lib/secure-storage";
 import { clearVoicePreviewCache } from "@/lib/voice-audio";
-import { familyStore } from "@/store/family-store";
+import { familyStore } from "@/stores/family-store";
 
 export type AuthSessionStatus = "hydrating" | "authenticated" | "unauthenticated";
 

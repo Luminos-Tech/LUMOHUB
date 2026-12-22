@@ -15,7 +15,7 @@
 
 - **Phân tách mạng (`internal_net` vs `edge_net`):**
   - `postgres` (`postgres:16-alpine`) và `redis` (`redis:7-alpine`, bật `--requirepass`) nằm **duy nhất** trong `internal_net` (`internal: true`), không mở bất kỳ cổng nào ra host.
-  - `backend` (FastAPI `UVICORN_WORKERS >= 2`) và `family-web` (Next.js 14 BFF) chỉ lắng nghe trên loopback `127.0.0.1:8000` và `127.0.0.1:3000`.
+  - `backend` (FastAPI `UVICORN_WORKERS >= 2`) và `family-web` (Next.js 15 BFF) chỉ lắng nghe trên loopback `127.0.0.1:8000` và `127.0.0.1:3000`.
 - **Reverse Proxy TLS 1.3 / WSS (Nginx/Caddy trên máy chủ):**
   - Chấm dứt HTTPS (`TLS 1.2/1.3`) và `WSS` công khai, chuyển tiếp `/` -> `http://127.0.0.1:3000` và `/ws/` + `/api/v2/` (cho thiết bị & app mobile) -> `http://127.0.0.1:8000`.
   - Truyền header `Host`, `X-Forwarded-Proto: https`, `X-Forwarded-Host` tin cậy (`TRUST_PROXY="true"` trong `family-web`).

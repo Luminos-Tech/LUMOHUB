@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { ProfileUpdateSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";

@@ -1,5 +1,5 @@
 import { Redirect, Stack } from "expo-router";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 export default function AuthLayout() {
   const authStatus = useMobileSessionStore((state) => state.authStatus);

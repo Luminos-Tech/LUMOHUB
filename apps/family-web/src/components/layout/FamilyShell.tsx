@@ -8,7 +8,7 @@ import clsx from "clsx";
 import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
 import { setUnauthorizedHandler } from "@/lib/api-client";
 import { FamilyWsClient } from "@/lib/ws-client";
-import { familyStore, useFamilyStore } from "@/store/family-store";
+import { familyStore, useFamilyStore } from "@/stores/family-store";
 import { FloatingBottomNav } from "@/components/layout/FloatingBottomNav";
 import { PullToRefresh } from "@/components/layout/PullToRefresh";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";

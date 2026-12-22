@@ -21,7 +21,7 @@ import { MobilePushCard } from "@/features/gia-dinh/MobilePushCard";
 import { QuietHoursSheetContent } from "@/features/gia-dinh/QuietHoursSheetContent";
 import { SettingsMenuGroup } from "@/components/ui/SettingsMenuGroup";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 type FamilySheet = "elders" | "quiet" | "invite" | null;
 

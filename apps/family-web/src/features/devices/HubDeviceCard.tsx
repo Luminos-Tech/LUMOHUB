@@ -1,6 +1,6 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
+import { useNowTick } from "@/hooks/useNowTick";
 import React, { useEffect, useRef, useState } from "react";
 import { Battery, Check, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react";
 import {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { SessionItem, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {

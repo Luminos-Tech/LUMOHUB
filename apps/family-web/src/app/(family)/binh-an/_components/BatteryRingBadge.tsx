@@ -4,7 +4,7 @@ import React from "react";
 import clsx from "clsx";
 import { Zap } from "lucide-react";
 
-interface BatteryRingGaugeProps {
+interface BatteryRingBadgeProps {
   pct: number | null;
   charging?: boolean;
   size?: number;
@@ -14,12 +14,12 @@ interface BatteryRingGaugeProps {
 const RADIUS = 18;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export function BatteryRingGauge({
+export function BatteryRingBadge({
   pct,
   charging = false,
   size = 48,
   label,
-}: BatteryRingGaugeProps) {
+}: BatteryRingBadgeProps) {
   const clamped = pct !== null ? Math.max(0, Math.min(100, pct)) : null;
   const dashOffset =
     clamped !== null ? CIRCUMFERENCE * (1 - clamped / 100) : CIRCUMFERENCE;

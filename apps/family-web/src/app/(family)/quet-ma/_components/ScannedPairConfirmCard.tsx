@@ -12,7 +12,7 @@ export type ScannedPayload =
   | { kind: "hub"; serial_code: string; claim_pin: string; raw: string }
   | { kind: "band"; ble_mac: string; raw: string };
 
-interface ScannedConfirmCardProps {
+interface ScannedPairConfirmCardProps {
   scanned: ScannedPayload;
   hasHub: boolean;
   elders: ElderRead[];
@@ -29,7 +29,7 @@ interface ScannedConfirmCardProps {
   onConfirmBand: (mac: string) => void;
 }
 
-export function ScannedConfirmCard({
+export function ScannedPairConfirmCard({
   scanned,
   hasHub,
   elders,
@@ -44,7 +44,7 @@ export function ScannedConfirmCard({
   onRescan,
   onConfirmHub,
   onConfirmBand,
-}: ScannedConfirmCardProps) {
+}: ScannedPairConfirmCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}

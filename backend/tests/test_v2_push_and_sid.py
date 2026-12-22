@@ -82,7 +82,7 @@ def api_client(pg_engine, tmp_path):
         patch.object(settings, "SECRET_KEY", "phase-2.1-test-jwt-secret-32-bytes"),
         patch.object(settings, "ALGORITHM", "HS256"),
         patch.object(settings, "FCM_PROJECT_ID", "lumo-test-proj"),
-        patch.object(settings, "APNS_BUNDLE_ID", "vn.luminostech.lumofamily"),
+        patch.object(settings, "APNS_BUNDLE_ID", "vn.pro.luminostech.family"),
         patch.object(ws_v2, "SessionLocal", TestSession),
     ):
         with TestClient(main_app) as client:

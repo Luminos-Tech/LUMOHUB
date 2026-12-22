@@ -121,7 +121,7 @@ class MobilePushService:
                 return None
             host = "https://api.sandbox.push.apple.com" if settings.APNS_USE_SANDBOX else "https://api.push.apple.com"
             url = f"{host}/3/device/{target.push_token}"
-            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.luminostech.lumofamily", settings.APNS_AUTH_TOKEN or "mock-apns-token")
+            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.pro.luminostech.family", settings.APNS_AUTH_TOKEN or "mock-apns-token")
             status_code, body = await send_fn(url, headers, build_apns_payload(alert))
             if 200 <= status_code < 300:
                 return PushDeliveryResult(target.token_id, "apns", True)
@@ -266,7 +266,7 @@ class MobilePushService:
                 return None
             host = "https://api.sandbox.push.apple.com" if settings.APNS_USE_SANDBOX else "https://api.push.apple.com"
             url = f"{host}/3/device/{target.push_token}"
-            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.luminostech.lumofamily", settings.APNS_AUTH_TOKEN or "mock-apns-token")
+            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.pro.luminostech.family", settings.APNS_AUTH_TOKEN or "mock-apns-token")
             headers["apns-priority"] = "5"
             apns_payload = {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, **data}
             status_code, resp_body = await send_fn(url, headers, apns_payload)

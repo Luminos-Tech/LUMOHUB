@@ -6,7 +6,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { triggerCriticalLocalTestAlert } from "@/lib/push-notifications";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 export function MobilePushCard() {
   const { colors } = useLumoTheme();

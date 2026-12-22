@@ -9,7 +9,7 @@ import {
   type VoiceRead,
   type VoiceSlotMeta,
 } from "@lumohub/family-shared";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";

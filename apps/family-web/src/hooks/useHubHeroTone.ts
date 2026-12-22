@@ -1,7 +1,7 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
-import { useFamilyStore } from "@/store/family-store";
+import { useNowTick } from "@/hooks/useNowTick";
+import { useFamilyStore } from "@/stores/family-store";
 import { resolveHubHeroTone, type HubHeroTone } from "@lumohub/family-shared";
 
 export type { HubHeroTone };

@@ -17,7 +17,7 @@ import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { useNowTick } from "@/lib/use-now-tick";
+import { useNowTick } from "@/hooks/useNowTick";
 
 interface TodayScheduleGlanceCardProps {
   schedules: ScheduleRead[];

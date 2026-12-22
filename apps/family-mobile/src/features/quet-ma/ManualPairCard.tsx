@@ -7,7 +7,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 
-interface ManualPairFallbackCardProps {
+interface ManualPairCardProps {
   hasHub: boolean;
   slotIndex: 1 | 2;
   setSlotIndex: (slot: 1 | 2) => void;
@@ -18,7 +18,7 @@ interface ManualPairFallbackCardProps {
   onSubmitBand: (rawMac: string) => Promise<boolean>;
 }
 
-export function ManualPairFallbackCard({
+export function ManualPairCard({
   hasHub,
   slotIndex,
   setSlotIndex,
@@ -27,7 +27,7 @@ export function ManualPairFallbackCard({
   busy,
   onSubmitHub,
   onSubmitBand,
-}: ManualPairFallbackCardProps) {
+}: ManualPairCardProps) {
   const { colors } = useLumoTheme();
   const [manualTab, setManualTab] = useState<"hub" | "band">("hub");
   const [serial, setSerial] = useState("");

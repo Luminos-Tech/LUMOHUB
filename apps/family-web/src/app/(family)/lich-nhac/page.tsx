@@ -10,8 +10,8 @@ import {
   type ScheduleRead,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useNowTick } from "@/lib/use-now-tick";
-import { useFamilyStore } from "@/store/family-store";
+import { useNowTick } from "@/hooks/useNowTick";
+import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useNowTick } from "@/lib/use-now-tick";
+import { useNowTick } from "@/hooks/useNowTick";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";

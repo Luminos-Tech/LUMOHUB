@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { BluetoothSearching, Link2, X } from "lucide-react";
 import { BandPairRequestSchema, type WearMode } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 

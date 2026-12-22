@@ -15,7 +15,7 @@ import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
 import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 export default function BinhAnScreen() {
   const { colors } = useLumoTheme();

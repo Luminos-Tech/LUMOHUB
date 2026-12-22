@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 export default function NotFound() {
   const { colors } = useLumoTheme();

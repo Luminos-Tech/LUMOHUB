@@ -20,7 +20,7 @@ import { VoiceSlotCard } from "@/features/loi-nhan/VoiceSlotCard";
 import { VoiceSlotSheetModal } from "@/features/loi-nhan/VoiceSlotSheetModal";
 import { VoiceStudioHero } from "@/features/loi-nhan/VoiceStudioHero";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 type ActiveSheetTarget =
   | { kind: "preset"; slot: VoiceSlotMeta }

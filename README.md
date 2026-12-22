@@ -10,7 +10,7 @@ Implemented in this repository:
 
 - FastAPI v2.1 API (`backend/app/routes/v2/`) with PostgreSQL 16 (`lumo_app` / `lumo_migrator` dual-role RBAC), Redis 7 multi-worker state/pub-sub, Alembic migrations, JWT session-bound authentication (`sid`), encrypted voice storage (AES-256-GCM + HKDF), HMAC-SHA256 Hub authentication, FCM/APNs/Expo/Web Push, and admin/B2B operations.
 - Monorepo client apps sharing `@lumohub/family-shared` (`packages/family-shared/`):
-  - `apps/family-web/`: Next.js 15 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/thiet-bi`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived under Git tag `archive/legacy-v1`.
+  - `apps/family-web/`: Next.js 15 App Router family dashboard (`/binh-an`, `/loi-nhan`, `/lich-nhac`, `/quet-ma`, `/tai-khoan`, `/orgs`, `/admin`) with strict HttpOnly SameSite=Strict BFF proxy (`/api/v2/[...path]`). Legacy v1 `frontend-web/` is archived under Git tag `archive/legacy-v1`.
   - `apps/family-mobile/`: Expo React Native companion app with `expo-secure-store` tokens, BLE Sec1 provisioning, push notifications, and offline voice caching.
 - ESP-IDF firmware for both prototypes (Zero-UI — OLED module permanently removed since `v0.5.1`):
   - `firmware/lumo-hub/`: ESP32-S3 Hub (`2.1.0-phase3.1`) with Wi-Fi + BLE Sec1 Curve25519/PoP provisioning + Captive Portal fallback, I2S mic/audio streaming, GPIO42 physical button gestures, LittleFS + atomic WAV SHA-256 voice sync, signed HTTPS OTA, NimBLE Central 2-band whitelist bonding (`0x02` telemetry + `0x03` 10 Hz IMU stream), optional 4G LTE PPPoS failover scaffolding, and compile-time selectable on-device IMU TinyML (`LumoEventMLP` default; switchable to `Compact RF-25`, `LumoBurst1DCNN`, or ensemble).
@@ -114,7 +114,7 @@ Production (`V2_STRICT_SECRETS=true`) exposes `/api/v2/*` and `/ws/{family,lumo}
 
 | Area | Primary Routes |
 | --- | --- |
-| Auth & Account | `POST /api/v2/auth/{register,login,refresh,logout}`, `GET /api/v2/auth/me`, `/api/v2/account/*` |
+| Auth & Account | `POST /api/v2/auth/{register,login,refresh,logout}`, `GET / PATCH /api/v2/auth/me`, `POST /api/v2/auth/change-password`, `/api/v2/auth/sessions*` |
 | Households | `GET/POST /api/v2/households`, `POST /api/v2/households/join`, `GET/PATCH /api/v2/households/{id}` |
 | Family Care | `/api/v2/incidents`, `/api/v2/households/*/schedules`, `/api/v2/schedules/*`, `/api/v2/households/*/voice-messages` |
 | Hub Devices (HMAC) | `/api/v2/{time,checkins}`, `/api/v2/lumo/{telemetry,audio}`, `/api/v2/device/{tts/{job_id},voice-messages*}` |
@@ -125,7 +125,7 @@ Health check: `GET /health` returns `{"status":"ok","service":"LumoHub API"}`.
 
 ## Technology
 
-Backend: Python, FastAPI 0.111, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Redis 7, Alembic, Pydantic 2, JWT (`HS256`), Argon2id (with legacy bcrypt fallback), cryptography (AES-GCM/HKDF/Ed25519), APScheduler, Google GenAI, Groq, HTTPX (HTTP/2 APNs), and pywebpush.
+Backend: Python, FastAPI 0.165, Uvicorn, SQLAlchemy 2, PostgreSQL 16, Redis 7, Alembic, Pydantic 2, JWT (`HS256`), Argon2id (with legacy bcrypt fallback), cryptography (AES-GCM/HKDF/Ed25519), APScheduler, Google GenAI, Groq, HTTPX (HTTP/2 APNs), and pywebpush.
 
 Frontend & Mobile: pnpm workspaces, Turbo, TypeScript, Next.js 15 (`apps/family-web`), Expo React Native (`apps/family-mobile`), `expo-secure-store`, Tailwind CSS, Zustand, Zod, and Lucide.
 

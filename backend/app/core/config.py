@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     APP_ENV: str = ""
-    APP_VERSION: str = "2.1.4"
+    APP_VERSION: str = "2.3.1"
     DEVICE_LOGS_ENABLED: bool = True
 
     GEMINI_API_KEY: str = ""
@@ -125,7 +125,7 @@ class Settings(BaseSettings):
     FCM_PROJECT_ID: str = ""
     FCM_ACCESS_TOKEN: str = ""
     FCM_API_URL: str = ""
-    APNS_BUNDLE_ID: str = "vn.luminostech.lumofamily"
+    APNS_BUNDLE_ID: str = "vn.pro.luminostech.family"
     APNS_AUTH_TOKEN: str = ""
     APNS_USE_SANDBOX: bool = True
     APNS_CRITICAL_ALERTS_ENABLED: bool = False

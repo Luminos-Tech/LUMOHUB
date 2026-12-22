@@ -5,7 +5,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Phone } from "lucide-react";
 import { sanitizeTelHref, type ElderRead, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface VoiceStudioHeroProps {

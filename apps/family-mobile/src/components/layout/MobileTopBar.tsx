@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 function initialsFromName(name: string | null | undefined): string {
   const parts = (name || "")

@@ -1,5 +1,5 @@
 import { Redirect } from "expo-router";
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 import React from "react";
 import { Platform, View } from "react-native";
 import { Tabs } from "expo-router";

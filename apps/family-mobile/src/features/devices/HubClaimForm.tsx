@@ -7,7 +7,7 @@ import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
-interface HubClaimSectionProps {
+interface HubClaimFormProps {
   householdId: number;
   initialSerial?: string;
   initialPin?: string;
@@ -17,7 +17,7 @@ interface HubClaimSectionProps {
   onError: (msg: string | null) => void;
 }
 
-export function HubClaimSection({
+export function HubClaimForm({
   householdId,
   initialSerial = "",
   initialPin = "",
@@ -25,7 +25,7 @@ export function HubClaimSection({
   onOpenScanner,
   onOpenBleProvision,
   onError,
-}: HubClaimSectionProps) {
+}: HubClaimFormProps) {
   const { colors } = useLumoTheme();
   const [qrInput, setQrInput] = useState("");
   const [serialCode, setSerialCode] = useState(initialSerial);

@@ -20,7 +20,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { ManualPairFallbackCard } from "@/features/quet-ma/ManualPairFallbackCard";
+import { ManualPairCard } from "@/features/quet-ma/ManualPairCard";
 import { PairingStatusBanner } from "@/features/quet-ma/PairingStatusBanner";
 import { QrLocationGuideCard } from "@/features/quet-ma/QrLocationGuideCard";
 import { QrScannerInlineCard } from "@/features/quet-ma/QrScannerInlineCard";
@@ -29,7 +29,7 @@ import { useQuetMaPairing } from "@/features/quet-ma/useQuetMaPairing";
 import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 export default function QuetMaScreen() {
   const router = useRouter();
@@ -246,7 +246,7 @@ export default function QuetMaScreen() {
               onBarcodeScanned={handleQrRaw}
             />
           ) : (
-            <ManualPairFallbackCard
+            <ManualPairCard
               hasHub={Boolean(hub)}
               slotIndex={slotIndex}
               setSlotIndex={setSlotIndex}

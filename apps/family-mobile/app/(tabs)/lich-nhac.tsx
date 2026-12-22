@@ -22,8 +22,8 @@ import { ScheduleFormModal, type ScheduleInitialDraft } from "@/features/lich-nh
 import { ScheduleMonthCalendar } from "@/features/lich-nhac/ScheduleMonthCalendar";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { useNowTick } from "@/lib/use-now-tick";
-import { useFamilyStore } from "@/store/family-store";
+import { useNowTick } from "@/hooks/useNowTick";
+import { useFamilyStore } from "@/stores/family-store";
 
 export default function LichNhacScreen() {
   const router = useRouter();

@@ -8,7 +8,7 @@ import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
-import { useMobileSessionStore } from "@/store/mobile-session-store";
+import { useMobileSessionStore } from "@/stores/mobile-session-store";
 
 function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
   const clean = ipPrefix?.trim();

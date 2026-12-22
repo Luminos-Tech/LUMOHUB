@@ -9,7 +9,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 
 export function ProfileCard({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const { colors } = useLumoTheme();

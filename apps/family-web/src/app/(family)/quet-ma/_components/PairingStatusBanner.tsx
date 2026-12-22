@@ -3,7 +3,7 @@
 import React from "react";
 import clsx from "clsx";
 import { CheckCircle2, Cpu, QrCode, Users, Watch } from "lucide-react";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 
 interface PairingStatusBannerProps {

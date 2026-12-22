@@ -5,7 +5,7 @@ import { Settings } from "lucide-react";
 import type { BandOverview } from "@lumohub/family-shared";
 import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { IconActionButton } from "@/components/ui/SettingsList";
-import { BatteryRingGauge } from "@/app/(family)/binh-an/_components/BatteryRingGauge";
+import { BatteryRingBadge } from "@/app/(family)/binh-an/_components/BatteryRingBadge";
 import { formatOfflineElapsedVi } from "@lumohub/family-shared";
 
 interface BandCompanionCardProps {
@@ -91,7 +91,7 @@ export function BandCompanionCard({
             <Settings aria-hidden="true" className="h-4 w-4" />
           </IconActionButton>
         ) : null}
-        <BatteryRingGauge
+        <BatteryRingBadge
           pct={band.battery_pct}
           size={38}
           label={`Mức pin LUMO Band ${band.elder_name}`}

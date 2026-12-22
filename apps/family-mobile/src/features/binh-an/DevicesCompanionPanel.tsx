@@ -1,4 +1,4 @@
-import { useNowTick } from "@/lib/use-now-tick";
+import { useNowTick } from "@/hooks/useNowTick";
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";

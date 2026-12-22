@@ -1,4 +1,4 @@
-import { useNowTick } from "@/lib/use-now-tick";
+import { useNowTick } from "@/hooks/useNowTick";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";

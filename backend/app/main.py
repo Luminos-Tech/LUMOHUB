@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="LumoHub API",
-    description="Backend for LumoHub calendar & event management system",
+    description="LUMO Hub backend API (v2 family & elder safety companion + legacy v1 endpoints)",
     version=settings.APP_VERSION,
     lifespan=lifespan,
 )

@@ -14,7 +14,7 @@ import {
   type WearMode,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useFamilyStore } from "@/store/family-store";
+import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -22,7 +22,7 @@ import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { PairingStatusBanner } from "@/app/(family)/quet-ma/_components/PairingStatusBanner";
 import { ManualPairCard } from "@/app/(family)/quet-ma/_components/ManualPairCard";
 import { QrCameraScanner } from "@/app/(family)/quet-ma/_components/QrCameraScanner";
-import { ScannedConfirmCard, type ScannedPayload } from "@/app/(family)/quet-ma/_components/ScannedConfirmCard";
+import { ScannedPairConfirmCard, type ScannedPayload } from "@/app/(family)/quet-ma/_components/ScannedPairConfirmCard";
 
 export default function QuetMaPage() {
   const router = useRouter();
@@ -193,7 +193,7 @@ export default function QuetMaPage() {
         <div className={clsx("min-w-0 space-y-4 lg:col-span-7", !scanned && mobileMode === "manual" && "hidden lg:block")}>
           <section className="lumo-group p-4 sm:p-5 space-y-3.5 min-w-0">
             {scanned ? (
-              <ScannedConfirmCard
+              <ScannedPairConfirmCard
                 scanned={scanned}
                 hasHub={Boolean(hub)}
                 elders={elders}

@@ -7,7 +7,7 @@ import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { formatTimeHHMM } from "@lumohub/family-shared";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 
 interface FamilyHeroSummaryProps {
   householdName: string;

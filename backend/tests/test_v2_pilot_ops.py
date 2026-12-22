@@ -261,8 +261,8 @@ def test_pilot_preflight_and_production_invariants():
         "LUMO_APP_PASSWORD": "RuntimeAppDbPass_7733",
         "VAPID_PUBLIC_KEY": "BPubVapidKey1234567890",
         "VAPID_PRIVATE_KEY": "PrivVapidKey1234567890",
-        "CORS_ORIGINS": "https://family.luminostech.pro.vn",
-        "ALLOWED_ORIGINS": "https://family.luminostech.pro.vn",
+        "CORS_ORIGINS": "https://app.luminostech.pro.vn",
+        "ALLOWED_ORIGINS": "https://app.luminostech.pro.vn",
         "NEXT_PUBLIC_WS_URL": "wss://ws.luminostech.pro.vn",
         "UVICORN_WORKERS": "2",
     }

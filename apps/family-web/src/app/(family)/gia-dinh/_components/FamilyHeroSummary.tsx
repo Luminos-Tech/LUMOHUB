@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Activity, QrCode, Users, Watch } from "lucide-react";
 import type { HubOverview } from "@lumohub/family-shared";
 import { formatTimeHHMM } from "@lumohub/family-shared";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { TouchButton } from "@/components/ui/TouchButton";
 

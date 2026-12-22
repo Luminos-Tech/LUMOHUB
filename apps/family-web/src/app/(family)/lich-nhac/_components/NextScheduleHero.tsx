@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { CalendarClock, Clock, Mic, Plus, Volume2 } from "lucide-react";
 import type { ScheduleRead } from "@lumohub/family-shared";
 import { formatDaysMaskVi, formatShortDate } from "@lumohub/family-shared";
-import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
+import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
