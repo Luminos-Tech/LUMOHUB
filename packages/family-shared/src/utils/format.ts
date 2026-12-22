@@ -1,4 +1,18 @@
-import { WEEKDAY_BITS } from "@lumohub/family-shared";
+import { WEEKDAY_BITS } from "../schemas/care.ts";
+
+export type MobilityGroup = "independent" | "rehab" | "assisted";
+
+export const MOBILITY_OPTIONS: readonly { value: MobilityGroup; label: string }[] = [
+  { value: "independent", label: "Tự đi lại vững" },
+  { value: "rehab", label: "Đang phục hồi vận động" },
+  { value: "assisted", label: "Cần hỗ trợ đi lại" },
+];
+
+export const MOBILITY_SHORT_OPTIONS: readonly { value: MobilityGroup; label: string }[] = [
+  { value: "independent", label: "Đi lại vững" },
+  { value: "rehab", label: "Đang phục hồi" },
+  { value: "assisted", label: "Cần hỗ trợ" },
+];
 
 export function formatTimeHHMM(
   iso: string | null | undefined,
@@ -118,7 +132,7 @@ export function formatDaysMaskVi(mask: number): string {
   return active.length > 0 ? active.join(", ") : "Hằng ngày";
 }
 
-export function mobilityGroupLabelVi(group: "independent" | "rehab" | "assisted"): string {
+export function mobilityGroupLabelVi(group: MobilityGroup): string {
   switch (group) {
     case "rehab":
       return "Đang phục hồi vận động";

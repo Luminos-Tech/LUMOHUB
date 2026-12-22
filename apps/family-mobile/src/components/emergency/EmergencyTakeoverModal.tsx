@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, Share, View } from "
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { AlertTriangle, CheckCircle2, MapPin, Share2, ShieldAlert } from "lucide-react-native";
-import { type ActiveIncidentOverview, LUMO_RADIUS, type Resolution } from "@lumohub/family-shared";
+import { type ActiveIncidentOverview, LUMO_RADIUS, type Resolution, formatTimeHHMM, incidentLabelVi } from "@lumohub/family-shared";
 import { EmergencyCallButtons } from "@/components/emergency/EmergencyCallButtons";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
@@ -12,7 +12,6 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatTimeHHMM, incidentLabelVi } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
 export function EmergencyTakeoverModal() {

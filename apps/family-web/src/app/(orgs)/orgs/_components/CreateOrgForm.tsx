@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { OrganizationCreateSchema, type OrgType } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { ORG_TYPE_LABELS } from "@/app/(orgs)/orgs/_components/org-labels";
+import { ORG_TYPE_LABELS } from "@/lib/org-labels";
 
 interface CreateOrgFormProps {
   onClose: () => void;

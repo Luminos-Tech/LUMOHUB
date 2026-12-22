@@ -10,9 +10,9 @@ import { HeroStatusCard } from "@/app/(family)/binh-an/_components/HeroStatusCar
 import { DevicesCompanionPanel } from "@/app/(family)/binh-an/_components/DevicesCompanionPanel";
 import { TodayScheduleGlanceCard } from "@/app/(family)/binh-an/_components/TodayScheduleGlanceCard";
 import { QuickSpeakSheet } from "@/app/(family)/binh-an/_components/QuickSpeakSheet";
-import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
-import { HubDeviceCard } from "@/app/(family)/thiet-bi/_components/HubDeviceCard";
-import { BandSheetContent } from "@/app/(family)/thiet-bi/_components/BandSheetContent";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
+import { HubDeviceCard } from "@/features/devices/HubDeviceCard";
+import { BandSheetContent } from "@/features/devices/BandSheetContent";
 
 type DeviceSheetType = "hub" | "band" | null;
 

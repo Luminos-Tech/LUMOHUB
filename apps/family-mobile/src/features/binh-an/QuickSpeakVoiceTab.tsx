@@ -5,14 +5,14 @@ import {
   LUMO_RADIUS,
   type QuickVoiceSummary,
   type VoiceRead,
+  formatDurationSec,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { type RecordedVoiceDraft, useMobileVoiceRecorder } from "@/features/loi-nhan/useMobileVoiceRecorder";
+import { type RecordedVoiceDraft, useMobileVoiceRecorder } from "@/hooks/useMobileVoiceRecorder";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useMobileAudioPlayer } from "@/lib/expo-audio-runtime";
-import { formatDurationSec } from "@/lib/format";
 import { buildMobileVoiceUploadFile, discardLocalVoiceFile } from "@/lib/voice-audio";
 
 interface QuickSpeakVoiceTabProps {

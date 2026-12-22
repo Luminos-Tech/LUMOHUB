@@ -14,8 +14,7 @@ import {
   WifiOff,
   Zap,
 } from "lucide-react";
-import { isHubHeartbeatStale, type OverviewResponse } from "@lumohub/family-shared";
-import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
+import { isHubHeartbeatStale, type OverviewResponse, formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@lumohub/family-shared";
 import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { IconActionButton } from "@/components/ui/SettingsList";
 import { TouchButton } from "@/components/ui/TouchButton";

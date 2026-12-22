@@ -26,7 +26,7 @@ import { QrLocationGuideCard } from "@/features/quet-ma/QrLocationGuideCard";
 import { QrScannerInlineCard } from "@/features/quet-ma/QrScannerInlineCard";
 import { ScannedPairConfirmCard, type ScannedQrTarget } from "@/features/quet-ma/ScannedPairConfirmCard";
 import { useQuetMaPairing } from "@/features/quet-ma/useQuetMaPairing";
-import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/store/family-store";

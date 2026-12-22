@@ -7,9 +7,10 @@ import {
   createFamilyApiClient,
   createFamilyStore,
   type TokenStorageAdapter,
+  formatBandRssiVi,
+  resolveSuggestedBandSlot,
 } from "@lumohub/family-shared";
 import { createDefaultBleProvisioningAdapter } from "../src/lib/ble-provisioning.ts";
-import { formatBandRssiVi, resolveSuggestedBandSlot } from "../src/lib/format.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {

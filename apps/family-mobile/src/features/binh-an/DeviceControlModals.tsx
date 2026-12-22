@@ -3,8 +3,8 @@ import { type BandOverview, type ElderRead, type HubOverview } from "@lumohub/fa
 import { BleProvisionModal } from "@/components/ble/BleProvisionModal";
 import { type QrScanMode, QrScannerModal } from "@/components/scanner/QrScannerModal";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
-import { BandManagerCard } from "@/features/thiet-bi/BandManagerCard";
-import { HubDeviceCard } from "@/features/thiet-bi/HubDeviceCard";
+import { BandManagerCard } from "@/features/devices/BandManagerCard";
+import { HubDeviceCard } from "@/features/devices/HubDeviceCard";
 
 export type BinhAnDeviceSheet = "hub" | "band" | null;
 
@@ -83,13 +83,11 @@ export function DeviceControlModals({
 
         {householdId !== null && activeSheet === "band" ? (
           <BandManagerCard
-            householdId={householdId}
             hubId={hub?.id ?? null}
             bands={bands}
             elders={elders}
             embedded
             scannedMac={scannedBandMac}
-            showElders={false}
             onChanged={onChanged}
             onOpenBandScanner={() => {
               setReturnSheet("band");

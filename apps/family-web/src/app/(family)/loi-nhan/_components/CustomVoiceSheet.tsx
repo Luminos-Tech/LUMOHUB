@@ -6,10 +6,10 @@ import { Check, Mic, RotateCcw, Square } from "lucide-react";
 import type { AudioCodec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
-import { formatDurationSec } from "@/lib/format";
+import { formatDurationSec } from "@lumohub/family-shared";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 
 interface CustomVoiceSheetProps {
   open: boolean;

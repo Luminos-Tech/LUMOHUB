@@ -11,6 +11,10 @@ import {
   parseBandQrPayload,
   parseHubQrPayload,
   type WebSocketLike,
+  describeActivityTrendVi,
+  formatDurationSec,
+  incidentLabelVi,
+  wearModeLabelVi,
 } from "@lumohub/family-shared";
 import { getApiV2BaseUrl, getWsBaseUrl } from "../src/lib/env.ts";
 import {
@@ -28,12 +32,6 @@ import {
   BleSec1ProvisionInputSchema,
   createDefaultBleProvisioningAdapter,
 } from "../src/lib/ble-provisioning.ts";
-import {
-  describeActivityTrendVi,
-  formatDurationSec,
-  incidentLabelVi,
-  wearModeLabelVi,
-} from "../src/lib/format.ts";
 
 const require = createRequire(import.meta.url);
 const tailwindConfig = require("../tailwind.config.js") as {

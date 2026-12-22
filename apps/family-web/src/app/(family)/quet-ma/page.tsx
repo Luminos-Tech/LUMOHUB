@@ -18,7 +18,7 @@ import { useFamilyStore } from "@/store/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
-import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { PairingStatusBanner } from "@/app/(family)/quet-ma/_components/PairingStatusBanner";
 import { ManualPairCard } from "@/app/(family)/quet-ma/_components/ManualPairCard";
 import { QrCameraScanner } from "@/app/(family)/quet-ma/_components/QrCameraScanner";

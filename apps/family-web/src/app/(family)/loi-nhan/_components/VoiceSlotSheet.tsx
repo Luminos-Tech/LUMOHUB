@@ -2,16 +2,15 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, Trash2, Upload, Volume2 } from "lucide-react";
-import { isCustomVoiceSlot, type AudioCodec, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { isCustomVoiceSlot, type AudioCodec, type VoiceRead, type VoiceSlotMeta, formatDurationSec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
-import { formatDurationSec } from "@/lib/format";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { VoiceRecorderPanel } from "@/app/(family)/loi-nhan/_components/VoiceRecorderPanel";
 import { SavedVoicePlayer } from "./SavedVoicePlayer";
-import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 
 interface VoiceSlotSheetProps {
   open: boolean;

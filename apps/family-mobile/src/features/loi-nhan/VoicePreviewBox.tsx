@@ -5,8 +5,8 @@ import type { VoiceRead } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import type { RecordedVoiceDraft } from "@/features/loi-nhan/useMobileVoiceRecorder";
-import { formatDurationSec } from "@/lib/format";
+import type { RecordedVoiceDraft } from "@/hooks/useMobileVoiceRecorder";
+import { formatDurationSec } from "@lumohub/family-shared";
 
 interface VoicePreviewBoxProps {
   draft: RecordedVoiceDraft | null;

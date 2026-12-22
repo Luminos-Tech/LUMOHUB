@@ -6,6 +6,7 @@ import {
   LUMO_RADIUS,
   LUMO_TOUCH_TARGETS,
   type WearMode,
+  resolveSuggestedBandSlot,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -13,7 +14,6 @@ import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { resolveSuggestedBandSlot } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 
 interface NearFieldBandBannerProps {

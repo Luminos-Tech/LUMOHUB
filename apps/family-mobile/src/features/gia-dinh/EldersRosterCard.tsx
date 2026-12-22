@@ -2,13 +2,12 @@ import { dialPhoneSafe } from "@/lib/dial-phone";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Cake, Phone, Settings, Watch } from "lucide-react-native";
-import { formatBirthDateVi, type BandOverview, type ElderRead, LUMO_RADIUS } from "@lumohub/family-shared";
+import { formatBirthDateVi, type BandOverview, type ElderRead, LUMO_RADIUS, mobilityGroupLabelVi, wearModeLabelVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { mobilityGroupLabelVi, wearModeLabelVi } from "@/lib/format";
 
 interface EldersRosterCardProps {
   elders: ElderRead[];

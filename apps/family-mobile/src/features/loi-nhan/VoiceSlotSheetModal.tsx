@@ -2,18 +2,17 @@ import { VoiceQuietHoursConfirmation } from "./VoiceQuietHoursConfirmation";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Linking, View } from "react-native";
 import { Mic, Square, Trash2 } from "lucide-react-native";
-import { isCustomVoiceSlot, type AudioCodec, LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { isCustomVoiceSlot, type AudioCodec, LUMO_RADIUS, type VoiceRead, type VoiceSlotMeta, formatDurationSec } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { type RecordedVoiceDraft, useMobileVoiceRecorder } from "@/features/loi-nhan/useMobileVoiceRecorder";
+import { type RecordedVoiceDraft, useMobileVoiceRecorder } from "@/hooks/useMobileVoiceRecorder";
 import { VoicePreviewBox } from "@/features/loi-nhan/VoicePreviewBox";
 import { VoiceSampleScriptCard } from "@/features/loi-nhan/VoiceSampleScriptCard";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { EXPO_AUDIO_UNAVAILABLE_MSG, useMobileAudioPlayer } from "@/lib/expo-audio-runtime";
-import { formatDurationSec } from "@/lib/format";
 import { buildMobileVoiceUploadFile, discardLocalVoiceFile, downloadProtectedVoicePreview } from "@/lib/voice-audio";
 
 interface VoiceSlotSheetModalProps {

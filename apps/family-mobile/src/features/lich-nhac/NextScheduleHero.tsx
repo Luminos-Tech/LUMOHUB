@@ -1,14 +1,13 @@
 import React from "react";
 import { View } from "react-native";
 import { CalendarClock, Clock, Mic, Plus, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, type ScheduleRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type ScheduleRead, formatDaysMaskVi, formatShortDate } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatDaysMaskVi, formatShortDate } from "@/lib/format";
 import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface NextScheduleHeroProps {

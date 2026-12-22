@@ -17,7 +17,7 @@ import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfileFormCard } from "@/app/(family)/tai-khoan/_components/ProfileFormCard";
 import { PasswordFormCard } from "@/app/(family)/tai-khoan/_components/PasswordFormCard";
-import { SessionsCard } from "@/app/(family)/thiet-bi/_components/SessionsCard";
+import { SessionsCard } from "@/app/(family)/tai-khoan/_components/SessionsCard";
 
 type AccountSheet = "profile" | "password" | "sessions" | null;
 

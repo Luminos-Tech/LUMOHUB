@@ -3,9 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Mic, Volume2 } from "lucide-react";
 import clsx from "clsx";
-import { isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta, formatDurationSec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { formatDurationSec } from "@/lib/format";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface VoiceSlotCardProps {

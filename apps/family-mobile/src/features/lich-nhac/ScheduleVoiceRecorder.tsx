@@ -1,12 +1,11 @@
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Check, Mic, Pause, Play, RotateCcw, Square } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead, type VoiceUploadSlot } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type VoiceRead, type VoiceUploadSlot, formatDurationSec } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { useMobileVoiceRecorder } from "@/features/loi-nhan/useMobileVoiceRecorder";
+import { useMobileVoiceRecorder } from "@/hooks/useMobileVoiceRecorder";
 import { useMobileAudioPlayer } from "@/lib/expo-audio-runtime";
-import { formatDurationSec } from "@/lib/format";
 import { discardLocalVoiceFile } from "@/lib/voice-audio";
 
 export interface MobileScheduleVoiceDraft {

@@ -1,15 +1,7 @@
 "use client";
 
 import React from "react";
-import { formatLocalDateIso } from "@lumohub/family-shared";
-
-export type MobilityGroup = "independent" | "rehab" | "assisted";
-
-export const MOBILITY_OPTIONS: readonly { value: MobilityGroup; label: string }[] = [
-  { value: "independent", label: "Tự đi lại vững" },
-  { value: "rehab", label: "Đang phục hồi vận động" },
-  { value: "assisted", label: "Cần hỗ trợ đi lại" },
-];
+import { formatLocalDateIso, MOBILITY_OPTIONS, type MobilityGroup } from "@lumohub/family-shared";
 
 interface ElderFormFieldsProps {
   idPrefix: string;

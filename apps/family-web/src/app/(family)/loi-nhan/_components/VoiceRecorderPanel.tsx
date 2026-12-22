@@ -3,7 +3,7 @@
 import React from "react";
 import { Mic, Square } from "lucide-react";
 import clsx from "clsx";
-import { formatDurationSec } from "@/lib/format";
+import { formatDurationSec } from "@lumohub/family-shared";
 
 const RING_R = 36;
 const RING_C = 2 * Math.PI * RING_R;

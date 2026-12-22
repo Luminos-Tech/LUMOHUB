@@ -1,7 +1,7 @@
 import React from "react";
 import { ShieldCheck } from "lucide-react";
 import type { AdminAuditLogRead } from "@lumohub/family-shared";
-import { formatShortDate, formatTimeHHMM } from "@/lib/format";
+import { formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
 
 export function AdminAuditLogsCard({ logs }: { logs: AdminAuditLogRead[] }) {
   return (

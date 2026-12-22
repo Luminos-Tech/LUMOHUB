@@ -1,9 +1,8 @@
 "use client";
 
-import { formatBirthDateVi, sanitizeTelHref, type BandOverview, type ElderRead } from "@lumohub/family-shared";
+import { formatBirthDateVi, sanitizeTelHref, type BandOverview, type ElderRead, mobilityGroupLabelVi } from "@lumohub/family-shared";
 import React from "react";
 import { Cake, Phone, Plus, Settings, Users, Watch } from "lucide-react";
-import { mobilityGroupLabelVi } from "@/lib/format";
 import { IconActionButton } from "@/components/ui/SettingsList";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 

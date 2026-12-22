@@ -3,9 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
-import { SessionItem } from "@lumohub/family-shared";
+import { SessionItem, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { formatShortDate, formatTimeHHMM } from "@/lib/format";
 import { useFamilyStore } from "@/store/family-store";
 import { TouchButton } from "@/components/ui/TouchButton";
 

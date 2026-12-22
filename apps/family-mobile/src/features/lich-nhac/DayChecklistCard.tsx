@@ -10,12 +10,13 @@ import {
   scheduleAppliesOnDate,
   type ElderRead,
   type ScheduleRead,
+  formatDaysMaskVi,
+  formatShortDate,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatDaysMaskVi, formatShortDate } from "@/lib/format";
 
 interface DayChecklistCardProps {
   selectedDateIso: string;

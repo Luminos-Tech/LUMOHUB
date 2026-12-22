@@ -13,7 +13,7 @@ import { HeroStatusCard } from "@/features/binh-an/HeroStatusCard";
 import { NoHouseholdCard } from "@/features/binh-an/NoHouseholdCard";
 import { QuickSpeakModal } from "@/features/binh-an/QuickSpeakModal";
 import { TodayScheduleGlanceCard } from "@/features/binh-an/TodayScheduleGlanceCard";
-import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { useFamilyStore } from "@/store/family-store";
 

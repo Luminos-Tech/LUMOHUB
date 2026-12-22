@@ -6,12 +6,13 @@ import {
   ElderCreateSchema,
   ElderPatchSchema,
   formatBirthDateVi,
+  mobilityGroupLabelVi,
   type ElderRead,
+  type MobilityGroup,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { mobilityGroupLabelVi } from "@/lib/format";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { ElderFormFields, type MobilityGroup } from "@/app/(family)/thiet-bi/_components/ElderFormFields";
+import { ElderFormFields } from "@/app/(family)/gia-dinh/_components/ElderFormFields";
 
 interface EldersSheetContentProps {
   householdId: number;

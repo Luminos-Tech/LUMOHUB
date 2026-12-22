@@ -1,12 +1,11 @@
 import React from "react";
 import { View } from "react-native";
 import { ShieldCheck } from "lucide-react-native";
-import { type IncidentRead } from "@lumohub/family-shared";
+import { type IncidentRead, formatShortDate, formatTimeHHMM, incidentLabelVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatShortDate, formatTimeHHMM, incidentLabelVi } from "@/lib/format";
 
 interface SafetyIncidentTimelineCardProps {
   incidents: IncidentRead[];

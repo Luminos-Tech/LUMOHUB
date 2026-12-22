@@ -7,9 +7,9 @@ import {
   OrgHouseholdCreateSchema,
   type OrgRole,
   type OrgRoomSummary,
+  formatTimeHHMM,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { formatTimeHHMM } from "@/lib/format";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";

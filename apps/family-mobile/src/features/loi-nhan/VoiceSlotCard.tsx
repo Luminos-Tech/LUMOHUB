@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Check, Mic, Volume2 } from "lucide-react-native";
-import { LUMO_RADIUS, isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta } from "@lumohub/family-shared";
+import { LUMO_RADIUS, isCustomVoiceSlot, type VoiceRead, type VoiceSlotMeta, formatDurationSec } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatDurationSec } from "@/lib/format";
 
 interface VoiceSlotCardProps {
   slot?: VoiceSlotMeta;

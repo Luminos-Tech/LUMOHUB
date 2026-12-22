@@ -1,16 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Battery, Bluetooth, Check, Mic, MicOff, Sun, Timer, Volume2, Wifi, WifiOff, Zap } from "lucide-react-native";
-import { type HubOverview, HubSettingsPatchSchema, isHubHeartbeatStale, LUMO_RADIUS } from "@lumohub/family-shared";
+import { type HubOverview, HubSettingsPatchSchema, isHubHeartbeatStale, LUMO_RADIUS, formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { HubClaimSection } from "@/features/thiet-bi/HubClaimSection";
-import { HubStepperRow } from "@/features/thiet-bi/HubStepperRow";
+import { HubClaimSection } from "@/features/devices/HubClaimSection";
+import { HubStepperRow } from "@/features/devices/HubStepperRow";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface HubDeviceCardProps {
   householdId: number;

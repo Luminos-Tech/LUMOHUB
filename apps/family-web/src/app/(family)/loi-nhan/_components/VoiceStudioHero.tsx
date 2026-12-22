@@ -4,8 +4,7 @@ import React from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { Phone } from "lucide-react";
-import { sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
-import { formatDurationSec } from "@/lib/format";
+import { sanitizeTelHref, type ElderRead, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
 import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 

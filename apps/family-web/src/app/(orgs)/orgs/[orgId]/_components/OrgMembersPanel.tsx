@@ -7,13 +7,13 @@ import {
   type OrgMemberRead,
   type OrgRole,
   type OrganizationRead,
+  formatShortDate,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { formatShortDate } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { OrgSettingsCard } from "@/app/(orgs)/orgs/[orgId]/_components/OrgSettingsCard";
-import { ROLE_LABELS } from "@/app/(orgs)/orgs/_components/org-labels";
+import { ROLE_LABELS } from "@/lib/org-labels";
 
 interface OrgMembersPanelProps {
   org: OrganizationRead;

@@ -2,8 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Image, Pressable, View, type ViewStyle } from "react-native";
 import { Check, Plus, QrCode, Trash2 } from "lucide-react-native";
 import {
-  type BandOverview, BandPairRequestSchema, type ElderRead, type LumoColorPalette,
-  LUMO_RADIUS, LUMO_TOUCH_TARGETS, parseBandQrPayload, type WearMode,
+  type BandOverview,
+  BandPairRequestSchema,
+  type ElderRead,
+  type LumoColorPalette,
+  LUMO_RADIUS,
+  LUMO_TOUCH_TARGETS,
+  parseBandQrPayload,
+  type WearMode,
+  resolveSuggestedBandSlot,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
@@ -11,10 +18,8 @@ import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { EldersSection } from "@/features/thiet-bi/EldersSection";
-import { NearFieldBandBanner } from "@/features/thiet-bi/NearFieldBandBanner";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { resolveSuggestedBandSlot } from "@/lib/format";
 
 const pillStyle = (selected: boolean, radius: number, colors: LumoColorPalette, flex?: number, disabled?: boolean): ViewStyle => ({
   flex, minHeight: LUMO_TOUCH_TARGETS.min, borderRadius: radius, borderWidth: 1,
@@ -23,19 +28,17 @@ const pillStyle = (selected: boolean, radius: number, colors: LumoColorPalette, 
 });
 
 interface BandManagerCardProps {
-  householdId: number;
   hubId: number | null;
   bands: BandOverview[];
   elders: ElderRead[];
   scannedMac?: string;
-  showElders?: boolean;
   embedded?: boolean;
   onChanged: () => Promise<void>;
   onOpenBandScanner: () => void;
 }
 
 export function BandManagerCard({
-  householdId, hubId, bands, elders, scannedMac, showElders = true, embedded = false, onChanged, onOpenBandScanner,
+  hubId, bands, elders, scannedMac, embedded = false, onChanged, onOpenBandScanner,
 }: BandManagerCardProps) {
   const { colors } = useLumoTheme();
   const occupiedSlots = useMemo(() => bands.map((b) => b.slot_index), [bands]);
@@ -106,7 +109,7 @@ export function BandManagerCard({
     }
   };
 
-  const showTopHeader = !embedded || showElders;
+  const showTopHeader = !embedded;
 
   const content = (
     <View style={{ gap: 12 }}>
@@ -135,12 +138,8 @@ export function BandManagerCard({
         </View>
       ) : null}
 
-      {showElders ? (
-        <EldersSection householdId={householdId} elders={elders} busy={busy} setBusy={setBusy} onChanged={onChanged} onError={setErrorMsg} />
-      ) : null}
-
       {hubId ? (
-        <View style={{ borderTopWidth: showElders ? 1 : 0, borderTopColor: colors.border, paddingTop: showElders ? 12 : 0, gap: 10 }}>
+        <View style={{ gap: 10 }}>
           {showTopHeader ? <AppText variant="label">LUMO Band đã ghép nối</AppText> : null}
           <NearFieldBandBanner embedded hubId={hubId} occupiedSlots={occupiedSlots} onPaired={onChanged} onError={setErrorMsg} />
           {bands.map((b, idx) => (
@@ -273,12 +272,12 @@ export function BandManagerCard({
             )
           ) : null}
         </View>
-      ) : !showElders ? (
+      ) : (
         <View style={{ gap: 6, paddingVertical: 4 }}>
           <AppText variant="label">Chưa có LUMO Hub</AppText>
           <AppText variant="caption">Hãy ghép nối LUMO Hub trước.</AppText>
         </View>
-      ) : null}
+      )}
 
       {errorMsg ? (
         <View style={{ borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.dangerSoft, padding: 10 }}>

@@ -7,12 +7,14 @@ import {
   type HubOverview,
   HubSettingsPatchSchema,
   isHubHeartbeatStale,
+  formatOfflineElapsedVi,
+  formatTimeHHMM,
+  wifiSignalLabelVi,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { HubClaimForm } from "@/app/(family)/thiet-bi/_components/HubClaimForm";
+import { HubClaimForm } from "@/features/devices/HubClaimForm";
 
 interface HubDeviceCardProps {
   householdId: number;

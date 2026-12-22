@@ -3,12 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
-import { QuickVoiceSummary, type VoiceRead } from "@lumohub/family-shared";
+import { QuickVoiceSummary, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
-import { formatDurationSec } from "@/lib/format";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 
 interface QuickSpeakVoiceTabProps {
   householdId: number;

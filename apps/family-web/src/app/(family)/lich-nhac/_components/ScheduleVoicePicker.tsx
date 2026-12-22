@@ -4,8 +4,8 @@ import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { Check, Mic, RotateCcw, Square } from "lucide-react";
 import type { VoiceRead, VoiceUploadSlot } from "@lumohub/family-shared";
-import { formatDurationSec } from "@/lib/format";
-import { useVoiceRecorder } from "@/app/(family)/loi-nhan/_components/useVoiceRecorder";
+import { formatDurationSec } from "@lumohub/family-shared";
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 
 export interface ScheduleVoiceDraft {
   blob: Blob;

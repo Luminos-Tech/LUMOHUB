@@ -1,13 +1,12 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { CalendarDays, Check } from "lucide-react-native";
-import { LUMO_RADIUS, type WeekDot } from "@lumohub/family-shared";
+import { LUMO_RADIUS, type WeekDot, formatShortDate, getShortWeekdayVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatShortDate, getShortWeekdayVi } from "@/lib/format";
 
 interface WeekCheckinStripProps {
   weekDots: WeekDot[];

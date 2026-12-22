@@ -7,6 +7,9 @@ import {
   formatBirthDateVi,
   type ElderRead,
   LUMO_RADIUS,
+  MOBILITY_SHORT_OPTIONS,
+  type MobilityGroup,
+  mobilityGroupLabelVi,
 } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
@@ -17,9 +20,8 @@ import {
   type BirthDateParts,
   ElderBirthDateInputs,
   splitBirthDateParts,
-} from "@/features/thiet-bi/ElderBirthDateInputs";
+} from "@/features/gia-dinh/ElderBirthDateInputs";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { mobilityGroupLabelVi } from "@/lib/format";
 
 interface EldersSectionProps {
   householdId: number;
@@ -30,14 +32,6 @@ interface EldersSectionProps {
   onChanged: () => Promise<void>;
   onError: (msg: string | null) => void;
 }
-
-type MobilityGroup = "independent" | "rehab" | "assisted";
-
-const MOBILITY_OPTIONS: { value: MobilityGroup; label: string }[] = [
-  { value: "independent", label: "Đi lại vững" },
-  { value: "rehab", label: "Đang phục hồi" },
-  { value: "assisted", label: "Cần hỗ trợ" },
-];
 
 export function EldersSection({
   householdId,
@@ -123,7 +117,7 @@ export function EldersSection({
 
   const renderMobilityPills = (value: MobilityGroup, onSelect: (v: MobilityGroup) => void) => (
     <View style={{ flexDirection: "row", gap: 6 }}>
-      {MOBILITY_OPTIONS.map((opt) => {
+      {MOBILITY_SHORT_OPTIONS.map((opt) => {
         const sel = value === opt.value;
         return (
           <Pressable

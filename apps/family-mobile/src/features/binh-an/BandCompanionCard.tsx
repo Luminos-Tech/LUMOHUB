@@ -1,12 +1,11 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Settings } from "lucide-react-native";
-import { type BandOverview, LUMO_RADIUS } from "@lumohub/family-shared";
+import { type BandOverview, LUMO_RADIUS, formatOfflineElapsedVi, wearModeLabelVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BatteryRingBadge } from "@/features/binh-an/BatteryRingBadge";
-import { formatOfflineElapsedVi, wearModeLabelVi } from "@/lib/format";
 
 interface BandCompanionCardProps {
   band: BandOverview;

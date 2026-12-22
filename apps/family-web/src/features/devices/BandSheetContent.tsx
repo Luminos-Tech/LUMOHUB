@@ -12,7 +12,7 @@ import {
   type WearMode,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { NearFieldBandBanner } from "@/app/(family)/thiet-bi/_components/NearFieldBandBanner";
+import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 

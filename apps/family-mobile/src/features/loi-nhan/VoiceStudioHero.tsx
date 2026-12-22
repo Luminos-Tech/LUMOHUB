@@ -2,12 +2,11 @@ import React from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Phone } from "lucide-react-native";
-import { LUMO_RADIUS, sanitizeTelHref, type ElderRead, type VoiceRead } from "@lumohub/family-shared";
+import { LUMO_RADIUS, sanitizeTelHref, type ElderRead, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { formatDurationSec } from "@/lib/format";
 import { useHubHeroTone } from "@/lib/use-hub-hero-tone";
 
 interface VoiceStudioHeroProps {

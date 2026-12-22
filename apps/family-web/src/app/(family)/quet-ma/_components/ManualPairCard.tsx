@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import type { WearMode } from "@lumohub/family-shared";
 import { TouchButton } from "@/components/ui/TouchButton";
-import { HubClaimForm } from "@/app/(family)/thiet-bi/_components/HubClaimForm";
+import { HubClaimForm } from "@/features/devices/HubClaimForm";
 
 interface ManualPairCardProps {
   householdId: number;

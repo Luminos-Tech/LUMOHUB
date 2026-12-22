@@ -2,7 +2,7 @@ import { useNowTick } from "@/lib/use-now-tick";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse, formatTimeHHMM } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
@@ -10,7 +10,6 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
-import { formatTimeHHMM } from "@/lib/format";
 
 interface HeroStatusCardProps {
   overview: OverviewResponse;

@@ -12,14 +12,13 @@ import {
   WifiOff,
   Zap,
 } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
+import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse, formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { DeviceAvatarBadge, type DevicePresenceStatus } from "@/components/ui/DeviceAvatarBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { BandCompanionCard } from "@/features/binh-an/BandCompanionCard";
-import { formatOfflineElapsedVi, formatTimeHHMM, wifiSignalLabelVi } from "@/lib/format";
 
 interface DevicesCompanionPanelProps {
   overview: OverviewResponse;

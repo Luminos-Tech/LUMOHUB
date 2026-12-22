@@ -15,11 +15,11 @@ import { EldersRosterCard } from "@/features/gia-dinh/EldersRosterCard";
 import { EmergencyContactsCard } from "@/features/gia-dinh/EmergencyContactsCard";
 import { FamilyHeroSummary } from "@/features/gia-dinh/FamilyHeroSummary";
 import { SafetyIncidentTimelineCard } from "@/features/gia-dinh/SafetyIncidentTimelineCard";
-import { EldersSection } from "@/features/thiet-bi/EldersSection";
-import { InviteShareSheetContent } from "@/features/thiet-bi/InviteShareSheetContent";
-import { MobilePushCard } from "@/features/thiet-bi/MobilePushCard";
-import { QuietHoursSheetContent } from "@/features/thiet-bi/QuietHoursSheetContent";
-import { SettingsMenuGroup } from "@/features/thiet-bi/SettingsMenuGroup";
+import { EldersSection } from "@/features/gia-dinh/EldersSection";
+import { InviteShareSheetContent } from "@/features/gia-dinh/InviteShareSheetContent";
+import { MobilePushCard } from "@/features/gia-dinh/MobilePushCard";
+import { QuietHoursSheetContent } from "@/features/gia-dinh/QuietHoursSheetContent";
+import { SettingsMenuGroup } from "@/components/ui/SettingsMenuGroup";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { useFamilyStore } from "@/store/family-store";
 

@@ -13,7 +13,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { CreateOrgForm } from "@/app/(orgs)/orgs/_components/CreateOrgForm";
-import { ORG_TYPE_LABELS, ROLE_LABELS } from "@/app/(orgs)/orgs/_components/org-labels";
+import { ORG_TYPE_LABELS, ROLE_LABELS } from "@/lib/org-labels";
 
 export default function OrgsListPage() {
   const router = useRouter();

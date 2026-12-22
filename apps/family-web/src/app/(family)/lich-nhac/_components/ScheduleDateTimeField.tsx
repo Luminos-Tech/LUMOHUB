@@ -3,8 +3,7 @@
 import React from "react";
 import clsx from "clsx";
 import { CalendarDays, Clock } from "lucide-react";
-import { WEEKDAY_BITS } from "@lumohub/family-shared";
-import { formatDaysMaskVi } from "@/lib/format";
+import { WEEKDAY_BITS, formatDaysMaskVi } from "@lumohub/family-shared";
 
 interface ScheduleDateTimeFieldProps {
   mode: "date" | "repeat";

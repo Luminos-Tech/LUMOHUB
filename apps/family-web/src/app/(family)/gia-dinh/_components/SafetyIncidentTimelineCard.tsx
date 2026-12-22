@@ -3,8 +3,7 @@
 import React from "react";
 import { ShieldCheck } from "lucide-react";
 import clsx from "clsx";
-import { type IncidentRead } from "@lumohub/family-shared";
-import { formatShortDate, formatTimeHHMM, incidentLabelVi } from "@/lib/format";
+import { type IncidentRead, formatShortDate, formatTimeHHMM, incidentLabelVi } from "@lumohub/family-shared";
 import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
 
 interface SafetyIncidentTimelineCardProps {
