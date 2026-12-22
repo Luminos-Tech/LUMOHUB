@@ -138,6 +138,9 @@ class Settings(BaseSettings):
     REDIS_URL: str = ""
     REDIS_KEY_PREFIX: str = "lumo:v2"
     UVICORN_WORKERS: int = 1
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 15
+    DB_POOL_RECYCLE_SECONDS: int = 1800
     SCHEDULER_LOCK_TTL_SECONDS: int = 90
 
     # ── Audit remediation ──

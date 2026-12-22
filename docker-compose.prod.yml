@@ -75,7 +75,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 768m
+    mem_limit: 1024m
     pids_limit: 256
     logging:
       driver: json-file
@@ -83,7 +83,7 @@ services:
         max-size: "10m"
         max-file: "5"
     tmpfs:
-      - /tmp:size=64m,noexec,nosuid
+      - /tmp:size=128m,noexec,nosuid
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,6 +98,8 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
       REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-lumo:v2}
       UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-15}
       APNS_CRITICAL_ALERTS_ENABLED: ${APNS_CRITICAL_ALERTS_ENABLED:-false}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       ALGORITHM: HS256
@@ -146,7 +148,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 512m
+    mem_limit: 768m
     pids_limit: 256
     logging:
       driver: json-file
