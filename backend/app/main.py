@@ -38,6 +38,9 @@ app = FastAPI(
     description="LUMO Hub backend API (v2 family & elder safety companion + legacy v1 endpoints)",
     version=settings.APP_VERSION,
     lifespan=lifespan,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 app.add_middleware(

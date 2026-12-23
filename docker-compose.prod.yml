@@ -4,6 +4,17 @@ services:
     container_name: lumohub_db_prod
     restart: unless-stopped
     init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 512m
     pids_limit: 256
     logging:
@@ -11,6 +22,9 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+    tmpfs:
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,uid=70,gid=70,mode=0755,size=16m
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
