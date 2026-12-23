@@ -4,12 +4,15 @@ v2 schema is owned by Alembic via MIGRATOR_DATABASE_URL. The runtime role has DM
 only, so create_all() is unavailable by default; only an explicit non-strict dev
 opt-in (DEV_CREATE_ALL=true) still creates legacy v1 tables.
 """
+from time import sleep
 from urllib.parse import urlparse
+
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import settings
 
 
-def init_db() -> None:
+def init_db(*, max_attempts: int = 15, delay_seconds: float = 1.5) -> None:
     if settings.v2_strict:
         settings.validate_v2_secrets()
         from app.core.db_roles import verify_runtime_role
@@ -17,8 +20,15 @@ def init_db() -> None:
 
         if engine.dialect.name == "postgresql":
             role = urlparse(settings.DATABASE_URL).username or "lumo_app"
-            with engine.connect() as conn:
-                verify_runtime_role(conn, role)
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    with engine.connect() as conn:
+                        verify_runtime_role(conn, role)
+                    break
+                except OperationalError:
+                    if attempt >= max_attempts:
+                        raise
+                    sleep(delay_seconds)
     if settings.DEV_CREATE_ALL and not settings.v2_strict:
         from app.db.session import Base, engine
         from app.models import user, event, reminder, notification, system_log, user_session, admin_action, device, event_button, push_subscription  # noqa: F401
