@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import { resolveHubAudioCodec } from "@lumohub/family-shared";
 import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonHero } from "@/components/ui/Skeleton";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -121,6 +122,7 @@ export default function BinhAnPage() {
         open={speakOpen}
         householdId={householdId}
         hubId={overview.hub?.id ?? null}
+        codec={resolveHubAudioCodec(overview.hub?.capabilities)}
         voices={voices}
         quickVoices={overview.quick_voices}
         onVoicesChanged={refreshVoices}

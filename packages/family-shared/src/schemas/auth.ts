@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasValidPhoneDigits, PHONE_PATTERN } from "../utils/phone.ts";
 
 export const ErrorDetailSchema = z.object({
   code: z.string().min(1),
@@ -66,7 +67,16 @@ export const ProfileUpdateSchema = z.object({
     .trim()
     .min(1, "Vui lòng nhập họ và tên.")
     .max(120, "Họ và tên tối đa 120 ký tự."),
-  phone: z.string().trim().max(20, "Số điện thoại tối đa 20 ký tự.").nullable().optional(),
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Số điện thoại tối đa 20 ký tự.")
+    .refine(
+      (v) => v === "" || (PHONE_PATTERN.test(v) && hasValidPhoneDigits(v)),
+      "Số điện thoại phải gồm 6-15 chữ số."
+    )
+    .nullable()
+    .optional(),
 });
 
 export const PasswordChangeRequestSchema = z.object({

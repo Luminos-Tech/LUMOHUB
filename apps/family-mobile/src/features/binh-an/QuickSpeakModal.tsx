@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Mic, Send, Type } from "lucide-react-native";
-import { LUMO_RADIUS, type QuickVoiceSummary, type VoiceRead } from "@lumohub/family-shared";
+import {
+  AudioCodec,
+  LUMO_RADIUS,
+  type QuickVoiceSummary,
+  type VoiceRead,
+} from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { SettingsSheetModal } from "@/components/ui/SettingsSheetModal";
@@ -14,6 +19,7 @@ interface QuickSpeakModalProps {
   visible: boolean;
   householdId: number;
   hubId: number | null;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   quickVoices?: QuickVoiceSummary[];
   onVoicesChanged: () => Promise<void>;
@@ -24,6 +30,7 @@ export function QuickSpeakModal({
   visible,
   householdId,
   hubId,
+  codec = "pcm_24k",
   voices,
   quickVoices,
   onVoicesChanged,
@@ -98,7 +105,7 @@ export function QuickSpeakModal({
           }}
           style={{
             flex: 1,
-            minHeight: 36,
+            minHeight: 44,
             borderRadius: LUMO_RADIUS.pill,
             backgroundColor: tab === "tts" ? colors.surface : "transparent",
             flexDirection: "row",
@@ -122,7 +129,7 @@ export function QuickSpeakModal({
           }}
           style={{
             flex: 1,
-            minHeight: 36,
+            minHeight: 44,
             borderRadius: LUMO_RADIUS.pill,
             backgroundColor: tab === "voice" ? colors.surface : "transparent",
             flexDirection: "row",
@@ -164,6 +171,7 @@ export function QuickSpeakModal({
         <QuickSpeakVoiceTab
           householdId={householdId}
           hubId={hubId}
+          codec={codec}
           voices={voices}
           quickVoices={quickVoices}
           busy={sending}

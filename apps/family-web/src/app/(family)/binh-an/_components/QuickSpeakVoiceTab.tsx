@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
-import { QuickVoiceSummary, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
+import { QuickVoiceSummary, type AudioCodec, type VoiceRead, formatDurationSec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -12,6 +12,7 @@ import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 interface QuickSpeakVoiceTabProps {
   householdId: number;
   hubId: number | null;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   quickVoices: QuickVoiceSummary[];
   busy: boolean;
@@ -24,6 +25,7 @@ interface QuickSpeakVoiceTabProps {
 export function QuickSpeakVoiceTab({
   householdId,
   hubId,
+  codec = "pcm_24k",
   voices,
   quickVoices,
   busy,
@@ -32,6 +34,8 @@ export function QuickSpeakVoiceTab({
   onVoicesChanged,
   onSendVoiceId,
 }: QuickSpeakVoiceTabProps) {
+  const maxSeconds = codec === "pcm_16k" ? 15 : 30;
+  const targetRate = codec === "pcm_16k" ? 16000 : 24000;
   const [draft, setDraft] = useState<{ blob: Blob; previewUrl: string } | null>(null);
   const draftUrlRef = useRef<string | null>(null);
 
@@ -48,7 +52,7 @@ export function QuickSpeakVoiceTab({
   }, []);
 
   const recorder = useVoiceRecorder({
-    maxSeconds: 30,
+    maxSeconds,
     onRecorded: async (blob) => {
       if (draftUrlRef.current) URL.revokeObjectURL(draftUrlRef.current);
       const previewUrl = URL.createObjectURL(blob);
@@ -62,13 +66,13 @@ export function QuickSpeakVoiceTab({
     if (!draft || !hubId || !householdId) return;
     onBusyChange(true);
     try {
-      const wavBlob = await convertBlobToPcmWav(draft.blob, 24000);
+      const wavBlob = await convertBlobToPcmWav(draft.blob, targetRate);
       const uploaded = await apiClient.uploadVoice(
         householdId,
         "custom",
         "Lời nhắn nhanh",
         wavBlob,
-        "pcm_24k"
+        codec
       );
       clearDraft();
       await onVoicesChanged();
@@ -115,13 +119,13 @@ export function QuickSpeakVoiceTab({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-ink">
               {recorder.recording
-                ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / 00:30`
+                ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / ${formatDurationSec(maxSeconds * 1000)}`
                 : draft
                   ? "Đã thu xong"
                   : "Ghi âm nói qua Hub"}
             </p>
             <p className="text-xs text-ink-muted">
-              {recorder.recording ? "Chạm để dừng" : "Chạm nút đỏ để thu trực tiếp (tối đa 30s)"}
+              {recorder.recording ? "Chạm để dừng" : `Chạm nút đỏ để thu trực tiếp (tối đa ${maxSeconds}s)`}
             </p>
           </div>
         </div>
@@ -153,7 +157,7 @@ export function QuickSpeakVoiceTab({
                 type="button"
                 disabled={busy}
                 onClick={() => void onSendVoiceId(v.id)}
-                className="lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft hover:text-accent-ink transition-colors"
+                className="lumo-pressable min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-ink hover:bg-accent-soft hover:text-accent-ink transition-colors"
               >
                 <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-accent-ink shrink-0" />
                 <span className="truncate max-w-[200px]">{v.title}</span>

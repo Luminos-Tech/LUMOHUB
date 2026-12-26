@@ -1,4 +1,4 @@
-import { PHONE_PATTERN } from "../utils/phone.ts";
+import { hasValidPhoneDigits, PHONE_PATTERN } from "../utils/phone.ts";
 import { z } from "zod";
 import { QuickVoiceSummarySchema } from "./care.ts";
 import { BandOverviewSchema, HubOverviewSchema } from "./device.ts";
@@ -41,7 +41,13 @@ export const HouseholdPatchSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   address: z.string().max(255).nullable().optional(),
   neighbor_name: z.string().max(150).nullable().optional(),
-  neighbor_phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  neighbor_phone: z
+    .string()
+    .trim()
+    .regex(PHONE_PATTERN)
+    .refine(hasValidPhoneDigits, "Số điện thoại phải gồm 6-15 chữ số.")
+    .nullable()
+    .optional(),
   timezone: z.string().max(50).optional(),
   silence_threshold_hours: z.number().int().min(4).max(24).optional(),
   quiet_hours_enabled: z.boolean().optional(),
@@ -72,7 +78,13 @@ export const ElderCreateSchema = z.object({
     .trim()
     .min(1, "Vui lòng nhập tên gọi của ba hoặc mẹ.")
     .max(80),
-  phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(PHONE_PATTERN)
+    .refine(hasValidPhoneDigits, "Số điện thoại phải gồm 6-15 chữ số.")
+    .nullable()
+    .optional(),
   birth_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày sinh không hợp lệ.")
@@ -90,7 +102,13 @@ export const ElderReadSchema = ElderCreateSchema.extend({
 
 export const ElderPatchSchema = z.object({
   display_name: z.string().trim().min(1).max(80).optional(),
-  phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(PHONE_PATTERN)
+    .refine(hasValidPhoneDigits, "Số điện thoại phải gồm 6-15 chữ số.")
+    .nullable()
+    .optional(),
   birth_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày sinh không hợp lệ.")

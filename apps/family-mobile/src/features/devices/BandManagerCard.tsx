@@ -170,9 +170,10 @@ export function BandManagerCard({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Gỡ Band ${b.slot_index}`}
+                  hitSlop={8}
                   disabled={busy}
                   onPress={() => Alert.alert("Gỡ Band?", `Gỡ Band ${b.slot_index} khỏi Hub?`, [{ text: "Hủy", style: "cancel" }, { text: "Gỡ", style: "destructive", onPress: () => void handleRemoveBand(b.id) }])}
-                  style={{ width: 36, height: 36, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
+                  style={{ width: 44, height: 44, borderRadius: LUMO_RADIUS.pill, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}
                 >
                   <Trash2 size={17} color={colors.dangerInk} />
                 </Pressable>
@@ -186,9 +187,10 @@ export function BandManagerCard({
                       <Pressable
                         key={wm}
                         accessibilityRole="button"
+                        hitSlop={6}
                         disabled={busy}
                         onPress={() => !selected && void handlePatchBand(b.id, { wear_mode: wm })}
-                        style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.surface : "transparent", alignItems: "center", justifyContent: "center" }}
+                        style={{ minHeight: 38, paddingHorizontal: 12, borderRadius: LUMO_RADIUS.pill, backgroundColor: selected ? colors.surface : "transparent", alignItems: "center", justifyContent: "center" }}
                       >
                         <AppText variant="caption" color={selected ? colors.accentInk : colors.textSecondary}>
                           {wm === "wrist_band" ? "Đeo tay" : "Đeo cổ"}
@@ -207,10 +209,11 @@ export function BandManagerCard({
                         <Pressable
                           key={el.id}
                           accessibilityRole="button"
+                          hitSlop={6}
                           disabled={busy || takenByOther}
                           onPress={() => void handlePatchBand(b.id, { elder_profile_id: assigned ? null : el.id })}
                           style={{
-                            flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32,
+                            flexDirection: "row", alignItems: "center", gap: 4, minHeight: 38,
                             borderRadius: LUMO_RADIUS.pill, paddingHorizontal: 10,
                             backgroundColor: assigned ? colors.accentSoft : colors.bgMuted,
                             opacity: takenByOther ? 0.45 : 1,

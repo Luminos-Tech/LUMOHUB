@@ -24,6 +24,7 @@ export interface FamilyState {
   loadingBootstrap: boolean;
   loadingOverview: boolean;
   errorMessage: string | null;
+  sliceError: string | null;
 
   setWsState: (state: WsConnectionState) => void;
   setBrowserOnline: (online: boolean) => void;
@@ -55,6 +56,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     schedules: [] as ScheduleRead[],
     incidents: [] as IncidentRead[],
     recentBandDiscovery: null,
+    sliceError: null as string | null,
   };
 
   const refreshHouseholdSlices = async (getState: () => FamilyState) => {
@@ -156,9 +158,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       try {
         const voices = await api.listVoices(id);
         if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
-        set({ voices });
+        set({ voices, sliceError: null });
       } catch {
-        // Handled by view-level loaders when tab is active
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
+        set({ sliceError: "Không thể đồng bộ một phần dữ liệu gia đình." });
       }
     },
 
@@ -169,9 +172,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       try {
         const schedules = await api.listSchedules(id);
         if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
-        set({ schedules });
+        set({ schedules, sliceError: null });
       } catch {
-        // Handled by view-level loaders when tab is active
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
+        set({ sliceError: "Không thể đồng bộ một phần dữ liệu gia đình." });
       }
     },
 
@@ -182,9 +186,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       try {
         const elders = await api.listElders(id);
         if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
-        set({ elders });
+        set({ elders, sliceError: null });
       } catch {
-        // Handled by view-level loaders when tab is active
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
+        set({ sliceError: "Không thể đồng bộ một phần dữ liệu gia đình." });
       }
     },
 
@@ -195,9 +200,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
       try {
         const incidents = await api.listIncidents(id);
         if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
-        set({ incidents });
+        set({ incidents, sliceError: null });
       } catch {
-        // Handled by view-level loaders when tab is active
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
+        set({ sliceError: "Không thể đồng bộ một phần dữ liệu gia đình." });
       }
     },
 
@@ -269,12 +275,7 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
         user: null,
         households: [],
         activeHouseholdId: null,
-        overview: null,
-        elders: [],
-        voices: [],
-        schedules: [],
-        incidents: [],
-        recentBandDiscovery: null,
+        ...emptyHouseholdSlices,
         wsState: "offline",
         lastSyncedAt: null,
         loadingBootstrap: false,

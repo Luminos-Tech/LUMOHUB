@@ -85,10 +85,17 @@ export function VoiceSlotSheetModal({
   });
 
   const targetSlotKey = slot?.slot_key ?? voice?.slot_key ?? "";
+  useEffect(() => () => {
+    if (previewUri) void discardLocalVoiceFile(previewUri);
+  }, [previewUri]);
+
   useEffect(() => {
     previewRequestRef.current += 1;
     dismissedRef.current = !visible;
-    if (!visible) pauseAudio();
+    if (!visible) {
+      pauseAudio();
+      void setPlaybackMode().catch(() => {});
+    }
     setDraft(null);
     setPreviewUri(null);
     setLoadingPreview(false);
@@ -96,13 +103,14 @@ export function VoiceSlotSheetModal({
     setPlayedOnHub(false);
     setQuietConfirm(false);
     setErrorMsg(null);
-  }, [visible, targetSlotKey, pauseAudio]);
+  }, [visible, targetSlotKey, pauseAudio, setPlaybackMode]);
 
   const handleCloseSheet = () => {
     dismissedRef.current = true;
     previewRequestRef.current += 1;
     pauseAudio();
     if (recorder.isRecording) void recorder.stopRecording();
+    void setPlaybackMode().catch(() => {});
     onClose();
   };
 

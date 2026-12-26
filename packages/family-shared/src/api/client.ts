@@ -167,6 +167,15 @@ export function createFamilyApiClient(config: FamilyApiClientConfig) {
       }),
     joinHousehold: (payload: JoinInviteRequest): Promise<HouseholdRead> =>
       http.requestJson("/households/join", HouseholdReadSchema, { method: "POST", body: payload }),
+    transferHouseholdOwner: (householdId: number, userId: number) =>
+      http.requestJson(`/households/${householdId}/transfer-owner`, StatusOkSchema, {
+        method: "POST",
+        body: { user_id: userId },
+      }),
+    removeHouseholdMember: (householdId: number, userId: number) =>
+      http.requestJson(`/households/${householdId}/members/${userId}`, StatusOkSchema, {
+        method: "DELETE",
+      }),
 
     listElders: (householdId: number): Promise<ElderRead[]> =>
       http.requestJson(`/households/${householdId}/elders`, z.array(ElderReadSchema)),

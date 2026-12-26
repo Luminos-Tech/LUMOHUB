@@ -119,7 +119,7 @@ export function DevicesCompanionPanel({
               <TouchButton
                 variant="warm"
                 size="sm"
-                className="min-h-[30px] px-2.5 py-1 text-[11px] font-bold whitespace-nowrap"
+                className="min-h-[44px] px-3 py-1.5 text-xs font-bold whitespace-nowrap"
                 onClick={onSpeakClick}
               >
                 <MessageSquareHeart aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -145,12 +145,12 @@ export function DevicesCompanionPanel({
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/quet-ma"
-              className="lumo-pressable min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-btn bg-accent px-3 text-xs sm:text-sm font-semibold text-on-accent hover:bg-accent-hover whitespace-nowrap"
+              className="lumo-pressable min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-btn bg-accent px-3 text-xs sm:text-sm font-semibold text-on-accent hover:bg-accent-hover whitespace-nowrap"
             >
               <QrCode aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Quét mã QR</span>
             </Link>
-            <TouchButton variant="secondary" size="sm" className="min-h-[40px] whitespace-nowrap" onClick={onOpenHubSheet}>
+            <TouchButton variant="secondary" size="sm" className="min-h-[44px] whitespace-nowrap" onClick={onOpenHubSheet}>
               Nhập mã
             </TouchButton>
           </div>

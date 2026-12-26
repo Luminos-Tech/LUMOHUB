@@ -84,11 +84,12 @@ export function DayChecklistCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Thêm lịch nhắc mới"
+          hitSlop={6}
           onPress={onAdd}
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             backgroundColor: colors.accentSoft,
             alignItems: "center",
             justifyContent: "center",
@@ -251,9 +252,10 @@ export function DayChecklistCard({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                hitSlop={8}
                 disabled={busyId === item.id}
                 onPress={() => void onToggleEnable(item)}
-                style={{ minHeight: 28, paddingHorizontal: 10, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, flexDirection: "row", alignItems: "center", gap: 4 }}
+                style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: LUMO_RADIUS.pill, backgroundColor: colors.bgMuted, flexDirection: "row", alignItems: "center", gap: 4 }}
               >
                 <Power size={12} color={colors.accentInk} />
                 <AppText variant="caption" color={colors.accentInk} style={{ fontSize: 11 }}>Bật</AppText>

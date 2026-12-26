@@ -81,7 +81,11 @@ export const VOICE_SLOTS_ORDERED: readonly VoiceSlotMeta[] = [
 
 export const VoiceUploadSchema = z.object({
   slot_key: VoiceSlotSchema,
-  title: z.string().trim().min(1).max(100),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập tiêu đề lời nhắn.")
+    .max(100, "Tiêu đề tối đa 100 ký tự."),
 });
 
 export const VoiceReadSchema = VoiceUploadSchema.extend({
@@ -143,7 +147,7 @@ export const ScheduleCreateSchema = z.object({
   days_mask: z.number().int().min(1).max(127).default(127),
   scheduled_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   voice_message_id: z.number().int().positive().nullable().optional(),
-  tts_text: z.string().max(300).nullable().optional(),
+  tts_text: z.string().trim().max(300).nullable().optional(),
   is_enabled: z.boolean().default(true),
 });
 
@@ -154,7 +158,7 @@ export const SchedulePatchSchema = z.object({
   scheduled_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   completed_date: z.string().regex(DATE_ISO_REGEX).nullable().optional(),
   voice_message_id: z.number().int().positive().nullable().optional(),
-  tts_text: z.string().max(300).nullable().optional(),
+  tts_text: z.string().trim().max(300).nullable().optional(),
   is_enabled: z.boolean().optional(),
 });
 

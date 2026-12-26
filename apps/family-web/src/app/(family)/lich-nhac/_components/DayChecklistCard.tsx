@@ -128,7 +128,7 @@ export function DayChecklistCard({
                   <button
                     type="button"
                     onClick={() => onCreateBirthdayWish(el)}
-                    className="lumo-pressable min-h-[30px] rounded-full bg-warm-soft px-2.5 text-xs font-semibold text-warm-ink hover:opacity-90 whitespace-nowrap shrink-0"
+                    className="lumo-pressable min-h-[44px] rounded-full bg-warm-soft px-3 text-xs font-semibold text-warm-ink hover:opacity-90 whitespace-nowrap shrink-0"
                   >
                     Chúc qua Hub
                   </button>

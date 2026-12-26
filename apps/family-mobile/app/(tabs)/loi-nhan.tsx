@@ -6,6 +6,7 @@ import { Mic } from "lucide-react-native";
 import {
   VOICE_SLOTS_ORDERED,
   isCustomVoiceSlot,
+  resolveHubAudioCodec,
   type VoiceSlotMeta,
 } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
@@ -46,7 +47,7 @@ export default function LoiNhanScreen() {
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
 
   const hub = overview?.hub ?? null;
-  const codec = hub?.capabilities?.includes("audio_16k") ? "pcm_16k" : "pcm_24k";
+  const codec = resolveHubAudioCodec(hub?.capabilities);
   const customVoices = voices.filter((v) => isCustomVoiceSlot(v.slot_key));
   const activeSlot = sheetTarget?.kind === "preset" ? sheetTarget.slot : null;
   const activeVoice =

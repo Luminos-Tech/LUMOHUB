@@ -6,6 +6,9 @@ module.exports = (config) => withAndroidManifest(config, (result) => {
     if (permission.$["android:name"] === "android.permission.BLUETOOTH_SCAN") {
       permission.$["android:usesPermissionFlags"] = "neverForLocation";
     }
+    if (permission.$["android:name"] === "android.permission.ACCESS_FINE_LOCATION") {
+      permission.$["android:maxSdkVersion"] = "30";
+    }
   }
   const profile = process.env.EAS_BUILD_PROFILE;
   if (profile !== "development") {

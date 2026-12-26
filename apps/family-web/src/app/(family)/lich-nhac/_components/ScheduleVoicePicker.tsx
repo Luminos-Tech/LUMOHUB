@@ -14,6 +14,7 @@ export interface ScheduleVoiceDraft {
 }
 
 interface ScheduleVoicePickerProps {
+  maxSeconds?: number;
   voices: VoiceRead[];
   voiceId: number | "";
   draft: ScheduleVoiceDraft | null;
@@ -23,6 +24,7 @@ interface ScheduleVoicePickerProps {
 }
 
 export function ScheduleVoicePicker({
+  maxSeconds = 30,
   voices,
   voiceId,
   draft,
@@ -45,7 +47,7 @@ export function ScheduleVoicePicker({
   }, []);
 
   const recorder = useVoiceRecorder({
-    maxSeconds: 30,
+    maxSeconds,
     onRecorded: async (blob) => {
       if (draftUrlRef.current) URL.revokeObjectURL(draftUrlRef.current);
       const previewUrl = URL.createObjectURL(blob);
@@ -86,13 +88,13 @@ export function ScheduleVoicePicker({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-ink">
             {recorder.recording
-              ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / 00:30`
+              ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / ${formatDurationSec(maxSeconds * 1000)}`
               : draft
                 ? "Đã thu xong · Lưu kèm lịch nhắc"
                 : "Ghi âm giọng nhắc ba mẹ"}
           </p>
           <p className="text-[11px] text-ink-muted">
-            {recorder.recording ? "Chạm để dừng" : "Chạm micro (tối đa 30 giây)"}
+            {recorder.recording ? "Chạm để dừng" : `Chạm micro (tối đa ${maxSeconds} giây)`}
           </p>
         </div>
 

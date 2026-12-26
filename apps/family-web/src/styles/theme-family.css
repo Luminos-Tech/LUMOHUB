@@ -304,30 +304,6 @@ textarea {
   background: linear-gradient(90deg, #1657AD 0%, #257EE8 45%, #4CB0FF 78%, #84D8FF 100%);
 }
 
-.lumo-hero-ambient {
-  background-image: radial-gradient(640px 240px at 18% 0%, var(--color-hero-glow), transparent 72%);
-}
-
-.lumo-hero-safe {
-  background-image: radial-gradient(110% 80% at 50% -20%, rgb(var(--color-safe-rgb) / 0.12), transparent 62%);
-  box-shadow: inset 0 3px 0 0 var(--color-safe), var(--shadow-card);
-}
-
-.lumo-hero-warn {
-  background-image: radial-gradient(110% 80% at 50% -20%, rgb(var(--color-warn-rgb) / 0.13), transparent 62%);
-  box-shadow: inset 0 3px 0 0 var(--color-warn), var(--shadow-card);
-}
-
-.lumo-hero-danger {
-  background-image: radial-gradient(110% 80% at 50% -20%, rgb(var(--color-danger-rgb) / 0.14), transparent 62%);
-  box-shadow: inset 0 3px 0 0 var(--color-danger), var(--shadow-card);
-}
-
-.lumo-hero-offline {
-  background-image: radial-gradient(110% 80% at 50% -20%, rgb(var(--color-offline-rgb) / 0.11), transparent 62%);
-  box-shadow: inset 0 3px 0 0 var(--color-offline-badge-bg), var(--shadow-card);
-}
-
 .lumo-hero-dark {
   background-color: var(--color-hero-surface);
   background-image: linear-gradient(135deg, #1658B8 0%, #2172DF 55%, #378AF3 100%);
@@ -420,32 +396,44 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-.lumo-card {
-  background-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
+@layer components {
+  .lumo-card {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 
-[data-theme="dark"] .lumo-card {
-  background-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
+  [data-theme="dark"] .lumo-card {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 
-.lumo-subcard {
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-}
+  .lumo-subcard {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+  }
 
-[data-theme="dark"] .lumo-subcard {
-  background-color: transparent;
+  [data-theme="dark"] .lumo-subcard {
+    background-color: transparent;
+  }
+
+  .lumo-modal-inset {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  [data-theme="dark"] .lumo-modal-inset {
+    background-color: transparent;
+  }
 }
 
 .lumo-modal-surface {
@@ -463,16 +451,6 @@ textarea {
 
 .lumo-modal-header {
   border-bottom: 1px solid var(--color-border);
-}
-
-.lumo-modal-inset {
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-}
-
-[data-theme="dark"] .lumo-modal-inset {
-  background-color: transparent;
 }
 
 .lumo-hairline-divide > * + * {

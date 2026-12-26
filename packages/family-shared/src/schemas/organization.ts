@@ -1,4 +1,4 @@
-import { PHONE_PATTERN } from "../utils/phone.ts";
+import { hasValidPhoneDigits, PHONE_PATTERN } from "../utils/phone.ts";
 import { z } from "zod";
 import { IncidentStatusSchema, SeveritySchema } from "./incident.ts";
 
@@ -21,7 +21,13 @@ export const OrganizationCreateSchema = z.object({
     .toLowerCase()
     .regex(SLUG_REGEX, "Slug chỉ gồm chữ thường, số và dấu gạch ngang (3-64 ký tự)."),
   org_type: OrgTypeSchema.default("nursing_home"),
-  contact_phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  contact_phone: z
+    .string()
+    .trim()
+    .regex(PHONE_PATTERN)
+    .refine(hasValidPhoneDigits, "Số điện thoại phải gồm 6-15 chữ số.")
+    .nullable()
+    .optional(),
   address: z.string().trim().max(255).nullable().optional(),
   timezone: z.string().trim().max(50).default("Asia/Ho_Chi_Minh"),
   ios_critical_alerts_enabled: z.boolean().default(false),
@@ -30,7 +36,13 @@ export const OrganizationCreateSchema = z.object({
 export const OrganizationPatchSchema = z.object({
   name: z.string().trim().min(1).max(150).optional(),
   org_type: OrgTypeSchema.optional(),
-  contact_phone: z.string().trim().regex(PHONE_PATTERN).nullable().optional(),
+  contact_phone: z
+    .string()
+    .trim()
+    .regex(PHONE_PATTERN)
+    .refine(hasValidPhoneDigits, "Số điện thoại phải gồm 6-15 chữ số.")
+    .nullable()
+    .optional(),
   address: z.string().trim().max(255).nullable().optional(),
   timezone: z.string().trim().max(50).optional(),
   ios_critical_alerts_enabled: z.boolean().optional(),

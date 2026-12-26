@@ -23,6 +23,11 @@ export function useVoiceRecorder({
   const cancelledRef = useRef(false);
   const unmountedRef = useRef(false);
   const startingRef = useRef(false);
+  const onRecordedRef = useRef(onRecorded);
+  const onErrorRef = useRef(onError);
+  const stopRef = useRef<() => void>(() => {});
+  onRecordedRef.current = onRecorded;
+  onErrorRef.current = onError;
 
   const releaseTracks = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -62,6 +67,7 @@ export function useVoiceRecorder({
     }
     setRecording(false);
   };
+  stopRef.current = stop;
 
   const cancel = () => {
     cancelledRef.current = true;
@@ -93,7 +99,7 @@ export function useVoiceRecorder({
       !navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia
     ) {
-      onError(
+      onErrorRef.current(
         "Trình duyệt chưa hỗ trợ ghi âm trực tiếp. Bạn có thể chọn tệp âm thanh sẵn có."
       );
       return;
@@ -121,7 +127,7 @@ export function useVoiceRecorder({
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || "audio/webm",
         });
-        if (blob.size > 0) void onRecorded(blob);
+        if (blob.size > 0) void onRecordedRef.current(blob);
       };
 
       const startedAt = Date.now();
@@ -133,11 +139,12 @@ export function useVoiceRecorder({
         const diff = Date.now() - startedAt;
         setElapsedMs(diff);
         if (diff >= maxSeconds * 1000) {
-          stop();
+          stopRef.current();
         }
       }, 250);
     } catch {
-      onError(
+      releaseTracks();
+      onErrorRef.current(
         "Chưa được cấp quyền micro. Vui lòng bật quyền micro hoặc chọn tệp ghi âm."
       );
     } finally {

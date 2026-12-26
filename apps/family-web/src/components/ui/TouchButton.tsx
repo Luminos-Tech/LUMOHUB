@@ -29,7 +29,7 @@ const VARIANT_CLASSES: Record<Variant, string> = {
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "min-h-[36px] px-3.5 py-1.5 text-xs font-semibold",
+  sm: "min-h-[44px] px-3.5 py-2 text-xs font-semibold",
   md: "min-h-[44px] px-4 py-2 text-sm font-semibold",
   lg: "min-h-[46px] px-5 py-2.5 text-sm sm:text-[15px] font-semibold",
 };

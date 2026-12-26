@@ -27,6 +27,7 @@ const SCHEDULE_TYPE_OPTIONS: readonly {
 interface ScheduleCategoryAudioFieldsProps {
   scheduleType: ScheduleType;
   editingLocked: boolean;
+  maxSeconds?: number;
   onSelectType: (value: ScheduleType, defaultTitle: string) => void;
   audioSource: "tts" | "voice";
   onChangeAudioSource: (source: "tts" | "voice") => void;
@@ -43,6 +44,7 @@ interface ScheduleCategoryAudioFieldsProps {
 export function ScheduleCategoryAudioFields({
   scheduleType,
   editingLocked,
+  maxSeconds = 30,
   onSelectType,
   audioSource,
   onChangeAudioSource,
@@ -124,6 +126,7 @@ export function ScheduleCategoryAudioFields({
             />
           ) : (
             <ScheduleVoicePicker
+              maxSeconds={maxSeconds}
               voices={voices}
               voiceId={voiceId}
               draft={voiceDraft}

@@ -11,6 +11,23 @@ function isReleaseBundle(): boolean {
   return typeof __DEV__ !== "undefined" && __DEV__ === false;
 }
 
+function isLocalOrLanHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+    return true;
+  }
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) {
+    return true;
+  }
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) {
+    return true;
+  }
+  if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) {
+    return true;
+  }
+  return /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
 function sanitizeServiceOrigin(rawOrigin: string | undefined, fallback: string): string {
   const trimmed = (rawOrigin ?? "").trim().replace(/\/+$/, "");
   if (isReleaseBundle()) {
@@ -34,6 +51,9 @@ function sanitizeServiceOrigin(rawOrigin: string | undefined, fallback: string):
       return fallback;
     }
     if (LEGACY_HOSTS.some((h) => parsed.hostname.toLowerCase() === h)) {
+      return fallback;
+    }
+    if (parsed.protocol !== "https:" && (parsed.protocol !== "http:" || !isLocalOrLanHost(parsed.hostname))) {
       return fallback;
     }
     return parsed.origin;
@@ -75,7 +95,9 @@ export function getWsBaseUrl(envOverride?: Record<string, string | undefined>): 
         parsed.port !== "5000" &&
         parsed.hostname === apiUrl.hostname &&
         !LEGACY_HOSTS.some((h) => parsed.hostname.toLowerCase() === h) &&
-        (isReleaseBundle() ? parsed.protocol === "wss:" : parsed.protocol === "ws:" || parsed.protocol === "wss:")
+        (isReleaseBundle()
+          ? parsed.protocol === "wss:"
+          : parsed.protocol === "wss:" || (parsed.protocol === "ws:" && isLocalOrLanHost(parsed.hostname)))
       ) {
         return `${parsed.protocol}//${parsed.host}`;
       }

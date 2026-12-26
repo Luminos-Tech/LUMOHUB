@@ -113,7 +113,7 @@ export function IconActionButton({
   disabled?: boolean;
 }) {
   const cls = clsx(
-    "h-9 w-9 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted hover:text-ink transition-colors shrink-0 lumo-pressable disabled:opacity-45",
+    "h-11 w-11 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted hover:text-ink transition-colors shrink-0 lumo-pressable disabled:opacity-45",
     className
   );
   if (href) {

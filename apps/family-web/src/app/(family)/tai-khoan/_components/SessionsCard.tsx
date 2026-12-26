@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { SessionItem, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { unregisterCurrentWebPush } from "@/lib/web-push-client";
 import { useFamilyStore } from "@/stores/family-store";
 import { TouchButton } from "@/components/ui/TouchButton";
 
@@ -61,6 +62,7 @@ export function SessionsCard({
   };
 
   const handleLogout = async () => {
+    await unregisterCurrentWebPush();
     await apiClient.logout().catch(() => {});
     reset();
     router.replace("/dang-nhap");
@@ -97,7 +99,7 @@ export function SessionsCard({
               type="button"
               aria-label={`Đăng xuất phiên ${s.device_name || s.platform}`}
               onClick={() => void handleRevoke(s.id)}
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-btn text-danger-ink hover:bg-danger-soft shrink-0"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-btn text-danger-ink hover:bg-danger-soft shrink-0"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
             </button>

@@ -182,9 +182,10 @@ export default function TaiKhoanScreen() {
                         key={opt.value}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: active }}
+                        hitSlop={6}
                         onPress={() => setMode(opt.value)}
                         style={{
-                          minHeight: 30,
+                          minHeight: 38,
                           paddingHorizontal: 10,
                           borderRadius: LUMO_RADIUS.pill,
                           backgroundColor: active ? colors.surface : "transparent",

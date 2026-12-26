@@ -131,8 +131,8 @@ export default function DangNhapPage() {
                 }}
                 className={
                   mode === "login"
-                    ? "min-h-[40px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
-                    : "min-h-[40px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
+                    ? "min-h-[44px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
+                    : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
                 }
               >
                 Đăng nhập
@@ -147,8 +147,8 @@ export default function DangNhapPage() {
                 }}
                 className={
                   mode === "register"
-                    ? "min-h-[40px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
-                    : "min-h-[40px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
+                    ? "min-h-[44px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
+                    : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
                 }
               >
                 Tạo tài khoản
@@ -167,7 +167,7 @@ export default function DangNhapPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Ví dụ: Anh Hai"
-                    className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
+                    className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
                   />
                 </div>
               ) : null}
@@ -182,7 +182,7 @@ export default function DangNhapPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="conchau@giadinh.vn"
-                  className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
+                  className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
                 />
               </div>
 
@@ -196,7 +196,7 @@ export default function DangNhapPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu của bạn"
-                  className="w-full min-h-[42px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
+                  className="w-full min-h-[44px] rounded-subcard border border-border bg-surface px-3 py-2 text-base sm:text-sm text-ink focus:border-border-strong"
                 />
               </div>
 

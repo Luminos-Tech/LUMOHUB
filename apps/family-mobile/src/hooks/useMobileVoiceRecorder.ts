@@ -147,6 +147,10 @@ function useNativeVoiceRecorder({
       recorder.record();
     } catch {
       startedAtRef.current = null;
+      void expoAudio!.setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      }).catch(() => {});
       onErrorRef.current("Không khởi động được micro trên thiết bị này.");
     }
   }, [recorder]);

@@ -101,6 +101,14 @@ export function wearModeLabelVi(wearMode: "wrist_band" | "chest_pendant"): strin
   return wearMode === "chest_pendant" ? "Đeo cổ" : "Đeo tay";
 }
 
+export function resolveHubAudioCodec(
+  capabilities?: readonly string[] | null
+): "pcm_16k" | "pcm_24k" {
+  return capabilities?.includes("audio_16k") && !capabilities?.includes("audio_24k")
+    ? "pcm_16k"
+    : "pcm_24k";
+}
+
 export function formatBandRssiVi(rssiDbm: number | null | undefined): string {
   if (typeof rssiDbm === "number" && Number.isFinite(rssiDbm)) {
     return `RSSI ${rssiDbm} dBm`;

@@ -71,16 +71,29 @@ export function CustomVoiceSheetModal({
 
   useEffect(() => {
     dismissedRef.current = !visible;
-    if (!visible) pauseAudio();
+    if (!visible) {
+      pauseAudio();
+      void setPlaybackMode().catch(() => {});
+    }
     setTitle("Lời nhắn thêm");
-    setDraft(null);
+    setDraft((prev) => {
+      if (prev?.uri) void discardLocalVoiceFile(prev.uri);
+      return null;
+    });
     setFeedback(null);
-  }, [visible, pauseAudio]);
+  }, [visible, pauseAudio, setPlaybackMode]);
+
+  useEffect(() => () => {
+    dismissedRef.current = true;
+    pauseAudio();
+    void setPlaybackMode().catch(() => {});
+  }, [pauseAudio, setPlaybackMode]);
 
   const handleClose = () => {
     dismissedRef.current = true;
     pauseAudio();
     if (recorder.isRecording) void recorder.stopRecording();
+    void setPlaybackMode().catch(() => {});
     if (draft?.uri) void discardLocalVoiceFile(draft.uri);
     setDraft(null);
     onClose();

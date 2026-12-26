@@ -4,7 +4,7 @@ import React, { useEffect, useId, useState } from "react";
 import clsx from "clsx";
 import { Mic, Send, Type, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { QuickVoiceSummary, type VoiceRead } from "@lumohub/family-shared";
+import { QuickVoiceSummary, type AudioCodec, type VoiceRead } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -14,6 +14,7 @@ interface QuickSpeakSheetProps {
   open: boolean;
   householdId: number;
   hubId: number | null;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   quickVoices: QuickVoiceSummary[];
   onVoicesChanged: () => Promise<void>;
@@ -24,6 +25,7 @@ export function QuickSpeakSheet({
   open,
   householdId,
   hubId,
+  codec = "pcm_24k",
   voices,
   quickVoices,
   onVoicesChanged,
@@ -184,6 +186,7 @@ export function QuickSpeakSheet({
                   <QuickSpeakVoiceTab
                     householdId={householdId}
                     hubId={hubId}
+                    codec={codec}
                     voices={voices}
                     quickVoices={quickVoices}
                     busy={submitting}

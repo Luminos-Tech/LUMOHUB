@@ -1,5 +1,5 @@
 import * as FileSystem from "expo-file-system";
-import type { VoiceSlot, VoiceUploadFile } from "@lumohub/family-shared";
+import type { VoiceUploadFile, VoiceUploadSlot } from "@lumohub/family-shared";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { getApiV2BaseUrl } from "@/lib/env";
 import { secureStoreTokenAdapter } from "@/lib/secure-storage";
@@ -69,7 +69,7 @@ export async function clearVoicePreviewCache(): Promise<void> {
   }
 }
 
-export function buildMobileVoiceUploadFile(uri: string, slotKey: VoiceSlot): VoiceUploadFile {
+export function buildMobileVoiceUploadFile(uri: string, slotKey: VoiceUploadSlot): VoiceUploadFile {
   const clean = uri.split("?")[0] ?? uri;
   const lower = clean.toLowerCase();
   let ext = "m4a";

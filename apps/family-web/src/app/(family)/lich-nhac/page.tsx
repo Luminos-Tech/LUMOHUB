@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 import {
   formatLocalDateIso,
+  resolveHubAudioCodec,
   selectNextSchedule,
   type ElderRead,
   type ScheduleRead,
@@ -25,6 +26,7 @@ export default function LichNhacPage() {
   const loadingBootstrap = useFamilyStore((s) => s.loadingBootstrap);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
+  const overview = useFamilyStore((s) => s.overview);
   const schedules = useFamilyStore((s) => s.schedules);
   const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
@@ -160,6 +162,7 @@ export default function LichNhacPage() {
         open={modalOpen}
         householdId={activeHouseholdId}
         timezone={timezone}
+        codec={resolveHubAudioCodec(overview?.hub?.capabilities)}
         voices={voices}
         editingSchedule={editing}
         prefillDraft={prefillDraft}

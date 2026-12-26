@@ -1,7 +1,8 @@
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Check, Mic, Pause, Play, RotateCcw, Square } from "lucide-react-native";
-import { LUMO_RADIUS, type VoiceRead, type VoiceUploadSlot, formatDurationSec } from "@lumohub/family-shared";
+import type { VoiceRead, VoiceUploadSlot } from "@lumohub/family-shared";
+import { LUMO_RADIUS, formatDurationSec } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { useMobileVoiceRecorder } from "@/hooks/useMobileVoiceRecorder";
@@ -15,6 +16,7 @@ export interface MobileScheduleVoiceDraft {
 }
 
 interface ScheduleVoiceRecorderProps {
+  maxSeconds?: number;
   voices: VoiceRead[];
   voiceMessageId: number | null;
   draft: MobileScheduleVoiceDraft | null;
@@ -24,6 +26,7 @@ interface ScheduleVoiceRecorderProps {
 }
 
 export function ScheduleVoiceRecorder({
+  maxSeconds = 30,
   voices,
   voiceMessageId,
   draft,
@@ -38,8 +41,13 @@ export function ScheduleVoiceRecorder({
     if (player.didJustFinish) void player.seekTo(0);
   }, [player]);
 
+  useEffect(() => () => {
+    player.pause();
+    void player.setPlaybackMode().catch(() => {});
+  }, [player]);
+
   const recorder = useMobileVoiceRecorder({
-    maxSeconds: 30,
+    maxSeconds,
     onRecorded: (recorded) => {
       if (draft?.uri) void discardLocalVoiceFile(draft.uri);
       onChangeDraft({ uri: recorded.uri, durationMs: recorded.durationMs, slotKey: "custom" });
@@ -88,13 +96,13 @@ export function ScheduleVoiceRecorder({
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
           <AppText variant="label" numberOfLines={1}>
             {recorder.isRecording
-              ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / 00:30`
+              ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / ${formatDurationSec(maxSeconds * 1000)}`
               : draft
                 ? `Đã thu · ${formatDurationSec(draft.durationMs)}`
                 : "Ghi âm giọng nhắc ba mẹ"}
           </AppText>
           <AppText variant="caption" color={colors.textMuted}>
-            {recorder.isRecording ? "Chạm để dừng" : "Chạm micro (tối đa 30s)"}
+            {recorder.isRecording ? "Chạm để dừng" : `Chạm micro (tối đa ${maxSeconds}s)`}
           </AppText>
         </View>
 

@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } from "lucide-react";
 import type { ThemeMode } from "@lumohub/family-shared";
 import { apiClient } from "@/lib/api-client";
+import { unregisterCurrentWebPush } from "@/lib/web-push-client";
 import { useHubHeroTone } from "@/hooks/useHubHeroTone";
 import { useFamilyStore } from "@/stores/family-store";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -58,6 +59,7 @@ export default function TaiKhoanPage() {
   const handleLogout = async () => {
     setSigningOut(true);
     try {
+      await unregisterCurrentWebPush();
       await apiClient.logout().catch(() => {});
       reset();
       router.replace("/dang-nhap");
@@ -136,7 +138,7 @@ export default function TaiKhoanPage() {
                     aria-checked={active}
                     onClick={() => setMode(opt.value)}
                     className={clsx(
-                      "min-h-[32px] rounded-full px-2.5 sm:px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
+                      "min-h-[44px] rounded-full px-3 sm:px-3.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
                       active ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
                     )}
                   >

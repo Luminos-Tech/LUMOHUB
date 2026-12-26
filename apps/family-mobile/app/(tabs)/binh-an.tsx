@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS, resolveHubAudioCodec } from "@lumohub/family-shared";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
@@ -113,6 +113,7 @@ export default function BinhAnScreen() {
         visible={speakOpen}
         householdId={activeHouseholdId ?? 0}
         hubId={overview?.hub?.id ?? null}
+        codec={resolveHubAudioCodec(overview?.hub?.capabilities)}
         voices={voices}
         quickVoices={overview?.quick_voices}
         onVoicesChanged={refreshVoices}

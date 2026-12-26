@@ -13,6 +13,7 @@ import {
 interface ScheduleAudioSectionProps {
   audioSource: "tts" | "voice";
   setAudioSource: (source: "tts" | "voice") => void;
+  maxSeconds?: number;
   ttsText: string;
   setTtsText: (text: string) => void;
   voices: VoiceRead[];
@@ -26,6 +27,7 @@ interface ScheduleAudioSectionProps {
 export function ScheduleAudioSection({
   audioSource,
   setAudioSource,
+  maxSeconds = 30,
   ttsText,
   setTtsText,
   voices,
@@ -104,6 +106,7 @@ export function ScheduleAudioSection({
           />
         ) : (
           <ScheduleVoiceRecorder
+            maxSeconds={maxSeconds}
             voices={voices}
             voiceMessageId={voiceMessageId}
             draft={voiceDraft}

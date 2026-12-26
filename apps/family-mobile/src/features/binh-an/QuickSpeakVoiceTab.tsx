@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { Mic, Pause, Play, RotateCcw, Send, Square, Volume2 } from "lucide-react-native";
 import {
   LUMO_RADIUS,
+  type AudioCodec,
   type QuickVoiceSummary,
   type VoiceRead,
   formatDurationSec,
@@ -18,6 +19,7 @@ import { buildMobileVoiceUploadFile, discardLocalVoiceFile } from "@/lib/voice-a
 interface QuickSpeakVoiceTabProps {
   householdId: number;
   hubId: number | null;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   quickVoices?: QuickVoiceSummary[];
   busy: boolean;
@@ -30,6 +32,7 @@ interface QuickSpeakVoiceTabProps {
 export function QuickSpeakVoiceTab({
   householdId,
   hubId,
+  codec = "pcm_24k",
   voices,
   quickVoices,
   busy,
@@ -39,6 +42,7 @@ export function QuickSpeakVoiceTab({
   onSendVoiceId,
 }: QuickSpeakVoiceTabProps) {
   const { colors } = useLumoTheme();
+  const maxSeconds = codec === "pcm_16k" ? 15 : 30;
   const [draft, setDraft] = useState<RecordedVoiceDraft | null>(null);
   const player = useMobileAudioPlayer();
 
@@ -47,8 +51,10 @@ export function QuickSpeakVoiceTab({
   }, [player]);
 
   useEffect(() => () => {
+    player.pause();
+    void player.setPlaybackMode().catch(() => {});
     if (draft?.uri) void discardLocalVoiceFile(draft.uri);
-  }, [draft?.uri]);
+  }, [draft?.uri, player]);
 
   const clearDraft = () => {
     player.pause();
@@ -57,7 +63,7 @@ export function QuickSpeakVoiceTab({
   };
 
   const recorder = useMobileVoiceRecorder({
-    maxSeconds: 30,
+    maxSeconds,
     onRecorded: (next) => {
       if (draft?.uri) void discardLocalVoiceFile(draft.uri);
       setDraft(next);
@@ -71,7 +77,7 @@ export function QuickSpeakVoiceTab({
     onBusyChange(true);
     try {
       const uploadFile = buildMobileVoiceUploadFile(draft.uri, "custom");
-      const uploaded = await apiClient.uploadVoice(householdId, "custom", "Lời nhắn nhanh", uploadFile, "pcm_24k");
+      const uploaded = await apiClient.uploadVoice(householdId, "custom", "Lời nhắn nhanh", uploadFile, codec);
       clearDraft();
       await onVoicesChanged();
       await onSendVoiceId(uploaded.id);
@@ -120,13 +126,13 @@ export function QuickSpeakVoiceTab({
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <AppText variant="label" numberOfLines={1}>
               {recorder.isRecording
-                ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / 00:30`
+                ? `Đang thu · ${formatDurationSec(recorder.elapsedMs)} / ${formatDurationSec(maxSeconds * 1000)}`
                 : draft
                   ? `Đã thu · ${formatDurationSec(draft.durationMs)}`
                   : "Ghi âm nói qua Hub"}
             </AppText>
             <AppText variant="caption" color={colors.textMuted}>
-              {recorder.isRecording ? "Chạm để dừng" : "Chạm micro để thu trực tiếp (tối đa 30s)"}
+              {recorder.isRecording ? "Chạm để dừng" : `Chạm micro để thu trực tiếp (tối đa ${maxSeconds}s)`}
             </AppText>
           </View>
 

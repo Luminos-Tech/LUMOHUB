@@ -5,6 +5,16 @@ const protectedRoots = new Set([
   "gia-dinh", "tai-khoan", "admin", "orgs",
 ]);
 
+function createCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return btoa(binary);
+}
+
 export function middleware(request: NextRequest) {
   const root = request.nextUrl.pathname.split("/")[1];
   const hasSession = request.cookies.get("lumo_has_session")?.value === "1"
@@ -27,14 +37,37 @@ export function middleware(request: NextRequest) {
   } else if (process.env.NODE_ENV !== "production" && /^[a-z0-9.:[\]-]+$/i.test(request.nextUrl.hostname)) {
     connections.push(`ws://${request.nextUrl.hostname}:8000`);
   }
-  const scriptPolicy = process.env.NODE_ENV === "production"
-    ? "'self' 'unsafe-inline'" : "'self' 'unsafe-inline' 'unsafe-eval'";
-  const response = NextResponse.next();
-  response.headers.set("Content-Security-Policy", [
-    "default-src 'self'", `script-src ${scriptPolicy}`, "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:", "media-src 'self' blob:", `connect-src ${connections.join(" ")}`,
-    "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'",
-  ].join("; "));
+
+  const nonce = createCspNonce();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+
+  const isProd = process.env.NODE_ENV === "production";
+  const scriptPolicy = isProd
+    ? `'self' 'nonce-${nonce}' 'strict-dynamic'`
+    : `'self' 'nonce-${nonce}' 'unsafe-inline' 'unsafe-eval'`;
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptPolicy}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    `connect-src ${connections.join(" ")}`,
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ];
+  if (isProd) {
+    directives.push("upgrade-insecure-requests");
+  }
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", directives.join("; "));
+  const proto = request.headers.get("x-forwarded-proto") || request.nextUrl.protocol.replace(":", "");
+  if (isProd && proto === "https") {
+    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   return response;
 }
 

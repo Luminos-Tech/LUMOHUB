@@ -6,6 +6,7 @@ import { Mic } from "lucide-react";
 import {
   VOICE_SLOTS_ORDERED,
   isCustomVoiceSlot,
+  resolveHubAudioCodec,
   type VoiceRead,
   type VoiceSlotMeta,
 } from "@lumohub/family-shared";
@@ -59,6 +60,7 @@ export default function LoiNhanPage() {
   const bySlot = new Map(voices.map((v) => [v.slot_key, v]));
   const customVoices: VoiceRead[] = voices.filter((v) => isCustomVoiceSlot(v.slot_key));
   const hub = overview?.hub ?? null;
+  const codec = resolveHubAudioCodec(hub?.capabilities);
   const activeSlot = sheetTarget?.kind === "preset" ? sheetTarget.slot : null;
   const activeVoice =
     sheetTarget?.kind === "preset"
@@ -125,7 +127,7 @@ export default function LoiNhanPage() {
         voice={activeVoice}
         householdId={activeHouseholdId}
         hubId={hub?.id ?? null}
-        codec="pcm_24k"
+        codec={codec}
         isOffline={!isOnlineBrowser}
         onClose={() => setSheetTarget(null)}
         onChanged={refreshVoices}
@@ -134,7 +136,7 @@ export default function LoiNhanPage() {
       <CustomVoiceSheet
         open={customSheetOpen}
         householdId={activeHouseholdId}
-        codec="pcm_24k"
+        codec={codec}
         isOffline={!isOnlineBrowser}
         onClose={() => setCustomSheetOpen(false)}
         onSaved={refreshVoices}

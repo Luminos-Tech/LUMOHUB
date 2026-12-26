@@ -7,6 +7,7 @@ import {
   SchedulePatchSchema,
   formatLocalDateIso,
   weekdayBitForDateIso,
+  type AudioCodec,
   type ScheduleRead,
   type ScheduleType,
   type VoiceRead,
@@ -31,6 +32,7 @@ interface ScheduleFormModalProps {
   open: boolean;
   householdId: number;
   timezone: string;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   editingSchedule?: ScheduleRead | null;
   prefillDraft?: ScheduleInitialDraft | null;
@@ -44,6 +46,7 @@ export function ScheduleFormModal({
   open,
   householdId,
   timezone,
+  codec = "pcm_24k",
   voices,
   editingSchedule = null,
   prefillDraft = null,
@@ -52,6 +55,8 @@ export function ScheduleFormModal({
   onSaved,
   onVoicesChanged,
 }: ScheduleFormModalProps) {
+  const maxSeconds = codec === "pcm_16k" ? 15 : 30;
+  const targetRate = codec === "pcm_16k" ? 16000 : 24000;
   const fallbackDate = initialDateIso || formatLocalDateIso(new Date(), timezone);
 
   const [scheduleType, setScheduleType] = useState<ScheduleType>("medicine");
@@ -144,14 +149,14 @@ export function ScheduleFormModal({
     setSubmitting(true);
     try {
       if (audioSource === "voice" && voiceDraft) {
-        const wavBlob = await convertBlobToPcmWav(voiceDraft.blob, 24000);
+        const wavBlob = await convertBlobToPcmWav(voiceDraft.blob, targetRate);
         const voiceTitle = title.trim().slice(0, 100) || "Lời nhắc gia đình";
         const uploaded = await apiClient.uploadVoice(
           householdId,
           voiceDraft.slotKey,
           voiceTitle,
           wavBlob,
-          "pcm_24k"
+          codec
         );
         chosenVoiceId = uploaded.id;
         await onVoicesChanged();
@@ -229,7 +234,7 @@ export function ScheduleFormModal({
             setTitle(e.target.value);
             setTitleTouched(true);
           }}
-          className="w-full text-lg font-bold bg-transparent border-0 border-b border-border rounded-none px-0 pb-2.5 text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+          className="w-full text-lg font-bold bg-transparent border-0 border-b border-border rounded-none px-0 pb-2.5 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-bright focus-visible:outline-offset-2 focus:border-accent"
         />
 
         <div className="divide-y divide-border">
@@ -247,6 +252,7 @@ export function ScheduleFormModal({
           <ScheduleCategoryAudioFields
             scheduleType={scheduleType}
             editingLocked={Boolean(editingSchedule)}
+            maxSeconds={maxSeconds}
             onSelectType={(value, defaultTitle) => {
               setScheduleType(value);
               if (!titleTouched || !title.trim()) setTitle(defaultTitle);

@@ -213,7 +213,8 @@ export function createHttpRequester(config: FamilyApiClientConfig): HttpRequeste
       let res: Response;
       try {
         res = await exec();
-      } catch {
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
         throw new ApiError(
           "NETWORK_ERROR",
           "Mất kết nối mạng. Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động.",

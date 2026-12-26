@@ -6,6 +6,7 @@ import { CalendarClock } from "lucide-react-native";
 import {
   formatLocalDateIso,
   LUMO_RADIUS,
+  resolveHubAudioCodec,
   selectNextSchedule,
   type ElderRead,
   type ScheduleRead,
@@ -31,6 +32,7 @@ export default function LichNhacScreen() {
   const loadingBootstrap = useFamilyStore((s) => s.loadingBootstrap);
   const households = useFamilyStore((s) => s.households);
   const activeHouseholdId = useFamilyStore((s) => s.activeHouseholdId);
+  const overview = useFamilyStore((s) => s.overview);
   const schedules = useFamilyStore((s) => s.schedules);
   const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
@@ -181,6 +183,7 @@ export default function LichNhacScreen() {
           visible={modalOpen}
           householdId={activeHouseholdId}
           timezone={timezone}
+          codec={resolveHubAudioCodec(overview?.hub?.capabilities)}
           voices={voices}
           editingSchedule={editing}
           prefillDraft={prefillDraft}

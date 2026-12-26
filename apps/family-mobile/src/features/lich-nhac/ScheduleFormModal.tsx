@@ -6,6 +6,7 @@ import {
   SchedulePatchSchema,
   formatLocalDateIso,
   weekdayBitForDateIso,
+  type AudioCodec,
   type ScheduleRead,
   type ScheduleType,
   type VoiceRead,
@@ -34,6 +35,7 @@ interface ScheduleFormModalProps {
   visible: boolean;
   householdId: number;
   timezone: string;
+  codec?: AudioCodec;
   voices: VoiceRead[];
   editingSchedule: ScheduleRead | null;
   prefillDraft?: ScheduleInitialDraft | null;
@@ -48,6 +50,7 @@ export function ScheduleFormModal({
   visible,
   householdId,
   timezone,
+  codec = "pcm_24k",
   voices,
   editingSchedule,
   prefillDraft = null,
@@ -58,6 +61,7 @@ export function ScheduleFormModal({
   onDelete,
 }: ScheduleFormModalProps) {
   const { colors } = useLumoTheme();
+  const maxSeconds = codec === "pcm_16k" ? 15 : 30;
   const todayIso = formatLocalDateIso(new Date(), timezone);
   const fallbackDate = initialDateIso || todayIso;
 
@@ -147,7 +151,7 @@ export function ScheduleFormModal({
       if (audioSource === "voice" && voiceDraft) {
         const file = buildMobileVoiceUploadFile(voiceDraft.uri, voiceDraft.slotKey);
         const vTitle = title.trim().slice(0, 100) || "Lời nhắc gia đình";
-        const uploaded = await apiClient.uploadVoice(householdId, voiceDraft.slotKey, vTitle, file, "pcm_24k");
+        const uploaded = await apiClient.uploadVoice(householdId, voiceDraft.slotKey, vTitle, file, codec);
         chosenVoiceId = uploaded.id;
         void discardLocalVoiceFile(voiceDraft.uri);
         setVoiceDraft(null);
@@ -246,6 +250,7 @@ export function ScheduleFormModal({
         <ScheduleAudioSection
           audioSource={audioSource}
           setAudioSource={setAudioSource}
+          maxSeconds={maxSeconds}
           ttsText={ttsText}
           setTtsText={setTtsText}
           voices={voices}
