@@ -26,7 +26,7 @@ import { mobileNetworkAdapter } from "@/lib/network-adapter";
 import { extractIncidentNotificationData } from "@/lib/push-payload";
 import { MobileFamilyWsClient } from "@/lib/ws-client";
 import { familyStore, useFamilyStore } from "@/stores/family-store";
-import { registerMobileSocketReconnect, registerMobileSocketStop, useMobileSessionStore } from "@/stores/mobile-session-store";
+import { registerMobileSocketReconnect, registerMobileSocketStop, stopMobileSocket, useMobileSessionStore } from "@/stores/mobile-session-store";
 
 import { getApiConfigError } from "@/lib/env";
 
@@ -42,6 +42,7 @@ function RootNavigator() {
   const handleUnauthorized = useMobileSessionStore((s) => s.handleUnauthorized);
   const households = useFamilyStore((s) => s.households);
   const previousAppState = useRef(AppState.currentState);
+  const wasBackgroundedRef = useRef(false);
   const previousHouseholds = useRef("");
   const configError = getApiConfigError();
   const [wsGeneration, setWsGeneration] = useState(0);
@@ -139,7 +140,13 @@ function RootNavigator() {
     const appStateSub = AppState.addEventListener("change", (nextState) => {
       const previous = previousAppState.current;
       previousAppState.current = nextState;
-      if (nextState === "active" && previous === "background") {
+      if (nextState === "background") {
+        wasBackgroundedRef.current = true;
+        stopMobileSocket();
+        return;
+      }
+      if (nextState === "active" && (previous === "background" || wasBackgroundedRef.current)) {
+        wasBackgroundedRef.current = false;
         void familyStore.getState().refreshOverview();
         setWsGeneration((g) => g + 1);
       }

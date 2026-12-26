@@ -25,6 +25,11 @@ def _clear_limiters() -> None:
         "join_fail_limiter",
         "claim_fail_limiter",
         "org_member_limiter",
+        "push_reg_limiter",
+        "ws_ticket_limiter",
+        "password_change_limiter",
+        "org_create_limiter",
+        "self_test_limiter",
     ):
         limiter = getattr(_deps, attr, None)
         if limiter is not None:

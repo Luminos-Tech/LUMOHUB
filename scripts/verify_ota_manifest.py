@@ -5,6 +5,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -14,18 +15,26 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
-SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$")
+SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+DEFAULT_ALLOWED_HOSTS = "ota.luminostech.pro.vn"
 
 
-def parse_semver(ver: str) -> tuple[int, int, int]:
+def parse_semver(ver: str) -> tuple[int, int, int, int, tuple[tuple[int, int | str], ...]]:
     m = SEMVER_RE.fullmatch((ver or "").strip())
     if not m:
         raise ValueError(f"Invalid semver: {ver!r}")
-    parts = tuple(int(g) for g in m.groups())
-    if any(p > 65535 for p in parts):
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if any(p > 65535 for p in (major, minor, patch)):
         raise ValueError(f"Semver component exceeds uint16: {ver!r}")
-    return parts  # type: ignore[return-value]
+    raw_pre = m.group(4)
+    if not raw_pre:
+        return (major, minor, patch, 1, ())
+    pre_parts = tuple(
+        (0, int(seg)) if seg.isdigit() else (1, seg)
+        for seg in raw_pre.split(".")
+    )
+    return (major, minor, patch, 0, pre_parts)
 
 
 def is_newer_semver(current: str, target: str) -> bool:
@@ -72,12 +81,24 @@ def validate_manifest(
     current_version: str | None = None,
     firmware_bin: Path | None = None,
     public_key_pem: bytes | None = None,
+    allowed_hosts: str | None = None,
 ) -> dict:
+    raw_hosts = allowed_hosts if allowed_hosts is not None else os.environ.get("OTA_ALLOWED_HOSTS", DEFAULT_ALLOWED_HOSTS)
+    hosts_set = {h.strip().lower().rstrip(".") for h in raw_hosts.split(",") if h.strip()}
     url = str(manifest.get("url") or "").strip()
     parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not host or parsed.port == 5000 or "luminostech.tech" in host:
-        raise ValueError(f"OTA URL must use strict HTTPS on valid host (got {url!r})")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or bool(parsed.fragment)
+        or parsed.port not in (None, 443)
+        or not hosts_set
+        or host not in hosts_set
+    ):
+        raise ValueError(f"OTA URL must use strict HTTPS on valid allowlisted host (got {url!r})")
 
     version = str(manifest.get("version") or "").strip()
     parse_semver(version)
@@ -105,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--current-version", default="")
     parser.add_argument("--firmware-bin", default="")
     parser.add_argument("--pubkey-pem", default="")
+    parser.add_argument("--allowed-hosts", default="")
     parser.add_argument("--sign-key-pem", default="", help="Optional offline private key path to compute signature_b64")
     args = parser.parse_args(argv)
 
@@ -120,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         current_version=args.current_version or None,
         firmware_bin=Path(args.firmware_bin).resolve() if args.firmware_bin else None,
         public_key_pem=Path(args.pubkey_pem).read_bytes() if args.pubkey_pem else None,
+        allowed_hosts=args.allowed_hosts or None,
     )
     print(json.dumps(result, ensure_ascii=False))
     return 0

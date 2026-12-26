@@ -262,8 +262,13 @@ def test_ai_history_isolated_by_both_keys_and_expires():
 
 
 def test_legacy_audio_rejects_anonymous_and_default_boot_does_not_create_tables():
-    response = TestClient(main_app).post("/api/v1/lumo/audio/", files={"audio": ("sample.wav", b"test")})
-    assert response.status_code == 401
+    from fastapi import FastAPI
+    from app.routes import lumo as lumo_v1
+
+    assert TestClient(main_app).post("/api/v1/lumo/audio/", files={"audio": ("sample.wav", b"test")}).status_code == 404
+    v1_app = FastAPI()
+    v1_app.include_router(lumo_v1.router, prefix="/api/v1")
+    assert TestClient(v1_app).post("/api/v1/lumo/audio/", files={"audio": ("sample.wav", b"test")}).status_code == 401
     with patch.object(sec.settings, "APP_ENV", "test"), patch.object(sec.settings, "V2_STRICT_SECRETS", False), \
             patch.object(sec.settings, "DEV_CREATE_ALL", False), patch("sqlalchemy.MetaData.create_all") as create:
         init_db()

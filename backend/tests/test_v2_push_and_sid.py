@@ -256,6 +256,8 @@ def test_mobile_push_registration_and_open_incident_dispatch(api_client):
                 hub_ws.send_json({"type": "safety_event", "event_uuid": str(uuid.uuid4()), "occurred_at": int(time.time()), "uptime_offset_ms": 0, "event": "critical_fall", "band_slot": 1, "ai_class": 4, "ai_confidence_pct": 97})
                 ev = fam_ws.receive_json()
                 assert ev["type"] == "incident.triggered" and ev["status"] == "open"
+                hub_ws.send_json({"type": "ping"})
+                assert hub_ws.receive_json()["type"] == "pong"
 
     assert len(sent_calls) == 2  # Never sent to outsider out_push
     fcm_call = next(c for c in sent_calls if "fcm.googleapis.com" in c[0])

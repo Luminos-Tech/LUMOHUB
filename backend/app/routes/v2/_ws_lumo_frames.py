@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_, select
@@ -21,6 +22,8 @@ from app.schemas.v2.incident import CheckinEvent, SafetyEvent
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.voice_media import device_voice_metadata
 from app.services.v2.ws_manager_v2 import ws_manager_v2
+
+logger = logging.getLogger(__name__)
 
 _HUB_CAPABILITIES = frozenset({
     "audio_16k", "audio_24k", "ble_2slot", "ble_prov_sec1", "ble_bonding",
@@ -130,6 +133,7 @@ def _process_sync_frame(
                     ai_class=ev.ai_class, ai_confidence_pct=ev.ai_confidence_pct,
                 )
             except IncidentConflict:
+                logger.warning("Safety event UUID conflict for hub %s household %s: %s", hub.id, hub.household_id, ev.event_uuid)
                 return [], []
             except LookupError as exc:
                 if exc.args not in (("BAND_NOT_FOUND",), ("ELDER_NOT_FOUND",)):

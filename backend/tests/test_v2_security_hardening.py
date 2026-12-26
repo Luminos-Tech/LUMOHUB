@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import tarfile
+import time
 import uuid
 import warnings
 from pathlib import Path
@@ -16,10 +17,12 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import ConfigError, Settings, decode_key32, settings
+from app.core.security_v2 import hash_password
+from app.crud.v2 import device as device_crud
 from app.db.session import get_db
 from app.main import app as main_app
 from app.models.v2 import ElderProfile, Household, HouseholdMember, LumoBand, LumoHub, Organization, OrganizationMember
@@ -68,6 +71,8 @@ def test_validate_v2_secrets_and_decode_key32_no_deprecation():
     )
     Settings(SECRET_KEY="Valid-Jwt-Secret-With-High-Entropy-32", ALGORITHM="HS256", **base).validate_v2_secrets()
 
+    assert Settings().V2_STRICT_SECRETS is True
+    assert Settings().ENABLE_LEGACY_V1 is False
     for bad_secret, bad_alg in [
         ("short-key", "HS256"),
         ("a" * 40, "HS256"),
@@ -77,6 +82,14 @@ def test_validate_v2_secrets_and_decode_key32_no_deprecation():
         cfg = Settings(SECRET_KEY=bad_secret, ALGORITHM=bad_alg, **base)
         with pytest.raises(ConfigError):
             cfg.validate_v2_secrets()
+
+    with pytest.raises(ConfigError):
+        Settings(
+            SECRET_KEY="Valid-Jwt-Secret-With-High-Entropy-32",
+            ALGORITHM="HS256",
+            ENABLE_LEGACY_V1=True,
+            **base,
+        ).validate_v2_secrets()
 
 
 def test_schema_hardening_timezones_push_and_register():
@@ -266,3 +279,103 @@ def test_client_ip_resolves_trusted_bff_xff_and_rejects_forged():
         assert _deps.client_ip(_req("172.18.0.4", {"X-Internal-Proxy-Token": "wrong-token", "X-Forwarded-For": "203.0.113.9"})) == "172.18.0.4"
         assert _deps.client_ip(_req("172.18.0.4", {"X-Forwarded-For": "203.0.113.9"})) == "172.18.0.4"
         assert _deps.client_ip(_req("198.51.100.77", {"X-Internal-Proxy-Token": PROXY_TOK, "X-Forwarded-For": "203.0.113.9"})) == "198.51.100.77"
+
+
+def test_phase3_refresh_grace_fail_closed_ip_and_tts_ssrf():
+    from fastapi import HTTPException
+    from app.services.tts.providers import _synthesize_http
+    from app.services.v2.refresh_grace import lookup_refresh_grace, store_refresh_grace
+
+    with patch.object(settings, "SECRET_KEY", "grace-secret-min-32-bytes-long-abc"), patch.object(settings, "REFRESH_GRACE_SECONDS", 5):
+        tok = f"old-tok-{uuid.uuid4().hex}"
+        store_refresh_grace(
+            old_token_hash=uuid.uuid4().hex,
+            user_id=1,
+            family_id=str(uuid.uuid4()),
+            successor_token_hash="succ",
+            replacement_refresh_token="new-tok",
+            platform="web",
+            ip_prefix="203.0.113.0",
+            ttl_seconds=5,
+        )
+        store_refresh_grace(
+            old_token_hash=sha256_for_test(tok),
+            user_id=1,
+            family_id=str(uuid.uuid4()),
+            successor_token_hash="succ",
+            replacement_refresh_token="new-tok",
+            platform="web",
+            ip_prefix="203.0.113.0",
+            ttl_seconds=5,
+        )
+        assert lookup_refresh_grace(old_token=tok, ip_prefix=None) is None
+        assert lookup_refresh_grace(old_token=tok, ip_prefix="203.0.113.0")["refresh_token"] == "new-tok"
+
+    with pytest.raises(HTTPException) as exc:
+        _synthesize_http("hello", {"provider": "http", "tts_url": "https://127.0.0.1/tts"})
+    assert exc.value.status_code == 503
+
+
+def sha256_for_test(value: str) -> str:
+    import hashlib
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def test_phase3_cross_tenant_uuid_single_hub_push_logout_pw_limit_and_404_oracle(pg_ctx):
+    from app.models.push_subscription import PushSubscription
+
+    client, TestSession = pg_ctx
+    suffix = uuid.uuid4().hex[:8]
+    r1 = client.post("/api/v2/auth/register", json={"email": f"p3a-{suffix}@example.com", "full_name": "P3 A", "password": "Password123!", "platform": "web"})
+    r2 = client.post("/api/v2/auth/register", json={"email": f"p3b-{suffix}@example.com", "full_name": "P3 B", "password": "Password123!", "platform": "web"})
+    assert r1.status_code == 201 and r2.status_code == 201
+    h1 = {"Authorization": f"Bearer {r1.json()['access_token']}"}
+    h2 = {"Authorization": f"Bearer {r2.json()['access_token']}"}
+
+    hh1 = client.post("/api/v2/households", json={"name": "Nhà 1", "timezone": "Asia/Ho_Chi_Minh"}, headers=h1).json()["id"]
+    hh2 = client.post("/api/v2/households", json={"name": "Nhà 2", "timezone": "Asia/Ho_Chi_Minh"}, headers=h2).json()["id"]
+    el1 = client.post(f"/api/v2/households/{hh1}/elders", json={"display_name": "Cụ A"}, headers=h1).json()["id"]
+
+    s1, s2 = os.urandom(32), os.urandom(32)
+    ser1, ser2, ser3 = f"LH2-A{suffix[:5].upper()}", f"LH2-B{suffix[:5].upper()}", f"LH2-C{suffix[:5].upper()}"
+    with TestSession() as db, db.begin():
+        hub1 = device_crud.provision_hub(db, serial_code=ser1, secret=s1, claim_pin_hash=hash_password("PIN12345"))
+        hub1.household_id = hh1
+        hub2 = device_crud.provision_hub(db, serial_code=ser2, secret=s2, claim_pin_hash=hash_password("PIN12345"))
+        hub2.household_id = hh2
+        device_crud.provision_hub(db, serial_code=ser3, secret=os.urandom(32), claim_pin_hash=hash_password("PIN12345"))
+        hub1_id = hub1.id
+
+    # L1: outsider sees 404 (not 403) on other household hub/elder
+    assert client.patch(f"/api/v2/hubs/{hub1_id}/settings", json={"speaker_volume": 60}, headers=h2).status_code == 404
+    assert client.patch(f"/api/v2/elders/{el1}", json={"display_name": "X"}, headers=h2).status_code == 404
+
+    # M4: household cannot claim a second hub
+    second_claim = client.post("/api/v2/hubs/claim", json={"household_id": hh1, "serial_code": ser3, "claim_pin": "PIN12345"}, headers=h1)
+    assert second_claim.status_code == 409 and second_claim.json()["error"]["code"] == "HOUSEHOLD_ALREADY_HAS_HUB"
+
+    # H1: colliding client_event_uuid in hh2 must NOT drop hh2 incident
+    shared_uuid = str(uuid.uuid4())
+    for sec, ser in ((s1, ser1), (s2, ser2)):
+        ts = str(int(time.time()))
+        nonce = uuid.uuid4().hex
+        msg = f"GET\n/ws/lumo\n{ts}\n{nonce}\n{sha256_for_test('')}".encode()
+        sig = __import__("hmac").new(sec, msg, "sha256").hexdigest()
+        with client.websocket_connect("/ws/lumo", headers={"X-Device-Serial": ser, "X-Timestamp": ts, "X-Nonce": nonce, "X-Signature": sig}) as ws:
+            assert ws.receive_json()["type"] == "ready" and ws.receive_json()["type"] == "sync_config"
+            ws.send_json({"type": "safety_event", "event_uuid": shared_uuid, "occurred_at": int(time.time()), "event": "sos_button"})
+            ws.send_json({"type": "ping"})
+            assert ws.receive_json()["type"] == "pong"
+    assert len(client.get(f"/api/v2/households/{hh2}/incidents", headers=h2).json()) == 1
+
+    # M1: web push subscription cleaned up on logout
+    ep = f"https://fcm.googleapis.com/fcm/send/{uuid.uuid4().hex}"
+    assert client.post("/api/v2/push/web-subscription", json={"endpoint": ep, "keys": {"p256dh": "k", "auth": "a"}}, headers=h1).status_code == 200
+    assert client.post("/api/v2/auth/logout", headers=h1).status_code == 200
+    with TestSession() as db:
+        assert db.scalar(select(PushSubscription).where(PushSubscription.endpoint == ep)) is None
+
+    # M3: change-password failure rate limit
+    for _ in range(5):
+        assert client.post("/api/v2/auth/change-password", json={"current_password": "wrong-password", "new_password": "Password456!"}, headers=h2).status_code == 401
+    assert client.post("/api/v2/auth/change-password", json={"current_password": "wrong-password", "new_password": "Password456!"}, headers=h2).status_code == 429

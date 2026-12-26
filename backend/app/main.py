@@ -1,19 +1,11 @@
-from fastapi import Depends, FastAPI, Query
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
-from app.routes import api_router
 from app.routes.v2 import mount_v2
-from app.routes.devices import (
-    device_ack_tts_job,
-    device_next_tts_job,
-    device_stream_tts_audio,
-)
-from app.schemas.device import DeviceTTSAckRequest, DeviceTTSAckResponse, DeviceTTSJob
-from app.websocket.routes import router as ws_router
 from app.tasks.scheduler import start_scheduler, stop_scheduler
 from app.db.init_db import init_db
 from app.services.v2.redis_state import close_sync_redis
@@ -35,7 +27,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="LumoHub API",
-    description="LUMO Hub backend API (v2 family & elder safety companion + legacy v1 endpoints)",
+    description="LUMO Hub backend API (v2 family & elder safety companion + opt-in legacy v1 endpoints)",
     version=settings.APP_VERSION,
     lifespan=lifespan,
     docs_url=None if settings.is_production else "/docs",
@@ -52,11 +44,20 @@ app.add_middleware(
 )
 
 mount_v2(app)
-if not settings.v2_strict:
+if settings.ENABLE_LEGACY_V1 and not settings.v2_strict and not settings.is_production:
+    from fastapi import Depends, Query
+    from app.routes import api_router
+    from app.routes.devices import (
+        device_ack_tts_job,
+        device_next_tts_job,
+        device_stream_tts_audio,
+    )
+    from app.schemas.device import DeviceTTSAckRequest, DeviceTTSAckResponse, DeviceTTSJob
+    from app.websocket.routes import router as ws_router
+
     app.include_router(api_router)
     app.include_router(ws_router)
 
-    # ── Tương thích đường dẫn DSOFT-AudioTTS cho ESP32 (dev only; blocked in v2_strict) ──
     @app.get(
         "/v1/devices/{device_code}/next",
         tags=["ESP32 TTS"],

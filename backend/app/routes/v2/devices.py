@@ -9,19 +9,33 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import Field
 from sqlalchemy import case, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security_v2 import verify_and_lazy_rehash
 from app.crud.v2.care import record_checkin
+from app.crud.v2.household import require_household_access
 from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
-from app.models.v2 import Household, LumoBand, LumoHub, VoiceMessage
-from app.routes.v2._deps import V2ApiError, claim_fail_limiter, client_ip, get_current_v2_user, hub_audio_limiter, require_household_access_or_403, speak_now_limiter, time_limiter, verify_hub_hmac
+from app.models.v2 import Household, HouseholdMember, LumoBand, LumoHub, VoiceMessage
+from app.routes.v2._deps import (
+    V2ApiError,
+    claim_fail_limiter,
+    client_ip,
+    get_current_v2_user,
+    hub_audio_limiter,
+    require_household_access_or_403,
+    require_member_or_403,
+    self_test_limiter,
+    speak_now_limiter,
+    time_limiter,
+    verify_hub_hmac,
+)
 from app.routes.v2._hub_helpers import apply_hub_telemetry, build_sync_config, build_telemetry_snapshot, clear_hub_household_data, is_quiet_hours_active, resolve_band_elder_id, serialize_checkin_summary, sync_hub_released
 from app.schemas.v2.device import BandPatch, BandPair, HubClaim, HubSettingsPatch, SpeakNow
 from app.services.tts_service import SAMPLE_RATE_HZ, pcm_to_wav_bytes, synthesize_pcm
-from app.services.v2.ai_clients import run_voice_llm_pipeline
+from app.services.v2.ai_clients import AiProviderError, EmptySttError, run_voice_llm_pipeline
 from app.services.v2.ai_memory import ai_memory
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.voice_media import VALID_SLOTS, pcm_24k_for_stream
@@ -46,6 +60,10 @@ def _owned_hub(db: Session, hub_id: int, user_id: int, *, level: str = "care", l
     hub = db.get(LumoHub, hub_id, with_for_update=(lock or level == "owner"))
     if hub is None or hub.household_id is None:
         raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị.")
+    try:
+        require_household_access(db, hub.household_id, user_id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị.") from exc
     require_household_access_or_403(db, hub.household_id, user_id, level=level, lock=lock)
     return hub
 
@@ -64,7 +82,10 @@ def get_server_time(request: Request):
 
 @router.post("/hubs/claim")
 async def claim_hub(body: HubClaim, request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    require_household_access_or_403(db, body.household_id, user.id, level="owner")
+    db.scalar(select(Household.id).where(Household.id == body.household_id).with_for_update())
+    require_household_access_or_403(db, body.household_id, user.id, level="owner", lock=True)
+    if db.scalar(select(LumoHub.id).where(LumoHub.household_id == body.household_id).limit(1)) is not None:
+        raise V2ApiError(409, "HOUSEHOLD_ALREADY_HAS_HUB", "Hộ gia đình này đã có thiết bị Hub.")
     user_rl, ip_rl = f"claim:u:{user.id}", f"claim:ip:{client_ip(request)}"
     if not claim_fail_limiter.allow(user_rl, 5, 900.0, record=False) or not claim_fail_limiter.allow(ip_rl, 10, 900.0, record=False):
         raise V2ApiError(429, "RATE_LIMITED", "Thử ghép nối quá nhiều lần, vui lòng đợi 15 phút.")
@@ -88,8 +109,12 @@ async def claim_hub(body: HubClaim, request: Request, user: User = Depends(get_c
     hub.claimed_at = datetime.now(timezone.utc)
     append_audit(db, "HUB_CLAIMED", actor_user_id=user.id, household_id=body.household_id, hub_id=hub.id)
     sync_msg = build_sync_config(db, hub)
-    db.commit()
-    ws_manager_v2.update_hub_household(hub.id, hub.household_id)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise V2ApiError(409, "HOUSEHOLD_ALREADY_HAS_HUB", "Hộ gia đình này đã có thiết bị Hub.") from exc
+    await ws_manager_v2.update_hub_household_async(hub.id, hub.household_id)
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
     await ws_manager_v2.send_to_hub(hub.id, {"type": "sync_voices"})
     await _broadcast_telemetry(db, hub)
@@ -102,6 +127,10 @@ async def unclaim_hub(hub_id: int, user: User = Depends(get_current_v2_user), db
     if hub is None or hub.household_id is None:
         raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị trong hộ gia đình.")
     old_hh = hub.household_id
+    try:
+        require_household_access(db, old_hh, user.id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "HUB_NOT_FOUND", "Không tìm thấy thiết bị trong hộ gia đình.") from exc
     require_household_access_or_403(db, old_hh, user.id, level="owner", lock=True)
     clear_hub_household_data(db, hub)
     hub.household_id, hub.claimed_at = None, None
@@ -130,22 +159,28 @@ async def speak_now(hub_id: int, body: SpeakNow, user: User = Depends(get_curren
     household = db.get(Household, hub.household_id)
     if household is not None and not body.override_quiet_hours and is_quiet_hours_active(household):
         raise V2ApiError(409, "QUIET_HOURS_ACTIVE", "Hiện đang trong giờ yên tĩnh ban đêm.")
+    household_id = hub.household_id
     if body.mode == "voice_slot":
+        require_member_or_403(db, household_id, user.id)
+        if not speak_now_limiter.allow(f"voice_slot:{household_id}", 20, 60.0):
+            raise V2ApiError(429, "RATE_LIMITED", "Nhà mình vừa phát nhiều lời nhắn. Vui lòng thử lại sau.")
         msg = db.get(VoiceMessage, body.voice_message_id)
-        if msg is None or msg.household_id != hub.household_id:
+        if msg is None or msg.household_id != household_id:
             raise V2ApiError(404, "VOICE_NOT_FOUND", "Không tìm thấy lời nhắn gia đình.")
         if msg.slot_key in VALID_SLOTS:
             sent = await ws_manager_v2.send_to_hub(hub.id, {"type": "play_voice_slot", "slot_key": msg.slot_key, "volume": hub.speaker_volume})
             return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key}
-        pcm_bytes = await asyncio.to_thread(pcm_24k_for_stream, msg)
         scope = hub_tts_scope(hub.id, hub.claimed_at)
-        job_id = v2_tts_jobs.put(scope, pcm_bytes)
+        pcm_bytes = await asyncio.to_thread(pcm_24k_for_stream, msg)
+        db.refresh(hub)
+        if hub.household_id != household_id or hub_tts_scope(hub.id, hub.claimed_at) != scope:
+            raise V2ApiError(409, "HUB_ASSIGNMENT_CHANGED", "Thiết bị đã đổi hộ gia đình. Vui lòng tải lại.")
+        job_id = await asyncio.to_thread(v2_tts_jobs.put, scope, pcm_bytes)
         if not job_id:
             raise V2ApiError(503, "TTS_UNAVAILABLE", "Chưa thể phát bản thu này. Vui lòng thử lại.")
         payload = {"type": "speak", "job_id": job_id, "audio_path": f"/api/v2/device/tts/{job_id}", "sample_rate": SAMPLE_RATE_HZ, "volume": hub.speaker_volume}
         sent = await ws_manager_v2.send_to_hub(hub.id, payload)
         return {"status": "sent" if sent else "queued", "slot_key": msg.slot_key, "job_id": job_id}
-    household_id = hub.household_id
     if not speak_now_limiter.allow(f"household:{household_id}", HOUSEHOLD_TTS_MAX_PER_MIN, 60.0):
         raise V2ApiError(429, "RATE_LIMITED", "Nhà mình vừa gửi nhiều lời nhắn. Vui lòng thử lại sau.")
     scope = hub_tts_scope(hub.id, hub.claimed_at)
@@ -153,7 +188,7 @@ async def speak_now(hub_id: int, body: SpeakNow, user: User = Depends(get_curren
     db.refresh(hub)
     if hub.household_id != household_id or hub_tts_scope(hub.id, hub.claimed_at) != scope:
         raise V2ApiError(409, "HUB_ASSIGNMENT_CHANGED", "Thiết bị đã đổi hộ gia đình. Vui lòng tải lại.")
-    job_id = v2_tts_jobs.put(scope, pcm_bytes)
+    job_id = await asyncio.to_thread(v2_tts_jobs.put, scope, pcm_bytes)
     if not job_id:
         raise V2ApiError(503, "TTS_UNAVAILABLE", "Chưa thể gửi bản phát thoại. Vui lòng thử lại.")
     payload = {"type": "speak", "job_id": job_id, "audio_path": f"/api/v2/device/tts/{job_id}", "sample_rate": SAMPLE_RATE_HZ, "volume": hub.speaker_volume}
@@ -164,6 +199,8 @@ async def speak_now(hub_id: int, body: SpeakNow, user: User = Depends(get_curren
 @router.post("/hubs/{hub_id}/self-test")
 async def self_test_hub(hub_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     hub = _owned_hub(db, hub_id, user.id)
+    if not self_test_limiter.allow(f"self_test:{hub.id}", 10, 60.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Thử kiểm tra thiết bị quá nhiều lần, vui lòng đợi một lát.")
     if not await ws_manager_v2.send_to_hub(hub.id, {"type": "self_test"}):
         raise V2ApiError(409, "HUB_OFFLINE", "Thiết bị đang ngoại tuyến.")
     return {"status": "sent"}
@@ -179,10 +216,14 @@ async def pair_band(hub_id: int, body: BandPair, user: User = Depends(get_curren
         raise V2ApiError(409, "BAND_SLOT_OCCUPIED", "Vị trí vòng đeo này đã có thiết bị.")
     elder_id = resolve_band_elder_id(db, hub.household_id, body.elder_profile_id) if body.elder_profile_id is not None else None
     band = LumoBand(hub_id=hub.id, slot_index=body.slot_index, ble_mac=mac, wear_mode=body.wear_mode, elder_profile_id=elder_id)
-    db.add(band)
-    db.flush()
-    sync_msg = build_sync_config(db, hub)
-    db.commit()
+    try:
+        db.add(band)
+        db.flush()
+        sync_msg = build_sync_config(db, hub)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise V2ApiError(409, "BAND_PAIR_CONFLICT", "Vòng đeo hoặc người thân đã được ghép nối khác.") from exc
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
     await _broadcast_telemetry(db, hub)
     return {"id": band.id, "slot_index": band.slot_index, "ble_mac": band.ble_mac, "wear_mode": band.wear_mode, "elder_profile_id": band.elder_profile_id}
@@ -197,8 +238,12 @@ async def patch_band(bid: int, body: BandPatch, user: User = Depends(get_current
         band.elder_profile_id = None if body.elder_profile_id is None else resolve_band_elder_id(db, hub.household_id, body.elder_profile_id, exclude_band_id=band.id)
     if body.wear_mode is not None:
         band.wear_mode = body.wear_mode
-    sync_msg = build_sync_config(db, hub)
-    db.commit()
+    try:
+        sync_msg = build_sync_config(db, hub)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise V2ApiError(409, "BAND_PAIR_CONFLICT", "Người thân này đang gắn với vòng đeo khác.") from exc
     await ws_manager_v2.send_to_hub(hub.id, sync_msg)
     await _broadcast_telemetry(db, hub)
     return {"id": band.id, "slot_index": band.slot_index, "wear_mode": band.wear_mode, "elder_profile_id": band.elder_profile_id}
@@ -271,6 +316,10 @@ async def hub_ai_audio(hub_auth: tuple[LumoHub, bytes] = Depends(verify_hub_hmac
 
     try:
         stt_text, answer, pcm_bytes = await asyncio.to_thread(run_v2_audio_pipeline, raw_body, household_id=household_id, hub_id=hub_id)
+    except EmptySttError as exc:
+        raise V2ApiError(422, "EMPTY_STT", "Chưa nghe rõ lời nói, vui lòng thử lại.") from exc
+    except AiProviderError as exc:
+        raise V2ApiError(502, "AI_UNAVAILABLE", "Trợ lý giọng nói tạm thời bận, vui lòng thử lại sau.") from exc
     except ValueError as exc:
         raise V2ApiError(422, "EMPTY_STT", "Chưa nghe rõ lời nói, vui lòng thử lại.") from exc
     db.refresh(hub, with_for_update=True)

@@ -5,7 +5,8 @@ from sqlalchemy import select, update
 
 from app.core.security_v2 import sha256_hex
 from app.models.v2 import SecurityAuditLog, UserSessionV2
-from app.services.v2.refresh_grace import invalidate_family_grace
+from app.services.v2.refresh_grace import invalidate_family_grace, lookup_refresh_grace
+
 
 @dataclass(frozen=True)
 class Rotation:
@@ -13,6 +14,8 @@ class Rotation:
     session: UserSessionV2 | None = None
     user_id: int | None = None
     family_id: object | None = None
+    replacement_token: str | None = None
+
 
 def append_audit(db, event_code, *, actor_user_id=None, household_id=None, hub_id=None,
                  ip_masked=None, metadata=None):
@@ -42,7 +45,8 @@ def revoke_family(db, *, family_id, user_id, now):
     ).values(revoked_at=now))
     invalidate_family_grace(user_id, family_id)
 
-def rotate_session(db, *, token, replacement, now, expires_at):
+
+def rotate_session(db, *, token, replacement, now, expires_at, ip_prefix=None):
     """Commit even when status is 'reuse' so revocation and audit survive."""
     row = db.scalar(select(UserSessionV2).where(UserSessionV2.token_hash == sha256_hex(token)))
     if row is None:
@@ -52,6 +56,19 @@ def rotate_session(db, *, token, replacement, now, expires_at):
     ).order_by(UserSessionV2.id).limit(1).with_for_update())
     db.refresh(row)
     if row.revoked_at is not None:
+        grace = lookup_refresh_grace(old_token=token, ip_prefix=ip_prefix)
+        if (
+            grace is not None
+            and str(grace.get("family_id")) == str(row.family_id)
+            and is_session_family_active(db, user_id=row.user_id, family_id=row.family_id, now=now)
+        ):
+            return Rotation(
+                "grace",
+                session=row,
+                user_id=row.user_id,
+                family_id=row.family_id,
+                replacement_token=str(grace["refresh_token"]),
+            )
         revoke_family(db, family_id=row.family_id, user_id=row.user_id, now=now)
         append_audit(db, "REFRESH_TOKEN_REUSE", actor_user_id=row.user_id)
         return Rotation("reuse", user_id=row.user_id, family_id=row.family_id)

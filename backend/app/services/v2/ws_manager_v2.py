@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from fastapi import WebSocket
@@ -13,12 +13,14 @@ from app.services.v2.tts_jobs import V2TtsJobStore, v2_tts_jobs
 from app.services.v2.ws_pubsub import WsPubSubBridge
 
 
+MAX_FAMILY_SOCKETS_PER_USER = 10
+
+
 @dataclass
 class _HubConn:
     websocket: WebSocket
     serial_code: str
     household_id: int | None
-    pending_futures: dict[str, asyncio.Future[Any]] = field(default_factory=dict)
     last_sync_hash: str | None = None
 
 
@@ -27,6 +29,7 @@ class FamilyHubWsManager:
         self._family_by_hh: dict[int, set[WebSocket]] = {}
         self._family_meta: dict[WebSocket, tuple[int, set[int]]] = {}
         self._family_sids: dict[WebSocket, str | None] = {}
+        self._family_user_order: dict[int, list[WebSocket]] = {}
         self._hubs: dict[int, _HubConn] = {}
         self.family_authorizer: Callable[[int, int], bool] | None = None
         self.owner_authorizer: Callable[[int, int], bool] | None = None
@@ -61,7 +64,6 @@ class FamilyHubWsManager:
             if isinstance(hub_id, int):
                 previous = self._hubs.pop(hub_id, None)
                 if previous is not None:
-                    self._cancel_futures(previous)
                     try:
                         await previous.websocket.close(code=1000)
                     except Exception:
@@ -86,7 +88,7 @@ class FamilyHubWsManager:
         websocket: WebSocket,
         *,
         sid: str | None = None,
-    ) -> None:
+    ) -> list[WebSocket]:
         try:
             self._loop = asyncio.get_running_loop()
         except RuntimeError:
@@ -96,6 +98,15 @@ class FamilyHubWsManager:
         self._family_sids[websocket] = sid
         for hh_id in hh_set:
             self._family_by_hh.setdefault(hh_id, set()).add(websocket)
+        order = self._family_user_order.setdefault(user_id, [])
+        if websocket not in order:
+            order.append(websocket)
+        evicted: list[WebSocket] = []
+        while len(order) > MAX_FAMILY_SOCKETS_PER_USER:
+            oldest = order[0]
+            self.disconnect_family(oldest)
+            evicted.append(oldest)
+        return evicted
 
     def update_family_households(self, websocket: WebSocket, household_ids: list[int] | set[int]) -> None:
         meta = self._family_meta.get(websocket)
@@ -118,7 +129,12 @@ class FamilyHubWsManager:
         meta = self._family_meta.pop(websocket, None)
         if meta is None:
             return
-        _, hh_set = meta
+        user_id, hh_set = meta
+        order = self._family_user_order.get(user_id)
+        if order is not None:
+            self._family_user_order[user_id] = [ws for ws in order if ws is not websocket]
+            if not self._family_user_order[user_id]:
+                self._family_user_order.pop(user_id, None)
         for hh_id in hh_set:
             peers = self._family_by_hh.get(hh_id)
             if peers:
@@ -225,7 +241,6 @@ class FamilyHubWsManager:
         previous = self._hubs.get(hub_id)
         self._hubs[hub_id] = _HubConn(websocket, serial_code, household_id)
         if previous is not None and previous.websocket is not websocket:
-            self._cancel_futures(previous)
             await self._close_sockets([previous.websocket], code=1000)
         await self._bridge.claim_hub_owner(hub_id)
         await self._bridge.publish_async({"op": "hub_replaced", "hub_id": hub_id})
@@ -244,17 +259,25 @@ class FamilyHubWsManager:
             conn.household_id = household_id
         self._bridge.publish_sync({"op": "update_hub_household", "hub_id": hub_id, "household_id": household_id})
 
+    async def update_hub_household_async(self, hub_id: int, household_id: int | None) -> None:
+        conn = self._hubs.get(hub_id)
+        if conn is not None:
+            conn.household_id = household_id
+        await self._bridge.publish_async({"op": "update_hub_household", "hub_id": hub_id, "household_id": household_id})
+
     def disconnect_hub(self, hub_id: int, websocket: WebSocket) -> bool:
         current = self._hubs.get(hub_id)
         if current is None or current.websocket is not websocket:
             return False
         self._hubs.pop(hub_id, None)
-        self._cancel_futures(current)
         self._bridge.release_hub_owner_sync(hub_id)
         return True
 
     def is_hub_connected(self, hub_id: int) -> bool:
         return hub_id in self._hubs or self._bridge.has_hub_owner_sync(hub_id)
+
+    async def is_hub_connected_async(self, hub_id: int) -> bool:
+        return hub_id in self._hubs or await self._bridge.has_hub_owner(hub_id)
 
     async def _send_to_hub_local(self, hub_id: int, payload: dict[str, Any]) -> bool:
         conn = self._hubs.get(hub_id)
@@ -285,14 +308,6 @@ class FamilyHubWsManager:
         if await self._bridge.has_hub_owner(hub_id):
             return await self._bridge.publish_async({"op": "send_to_hub", "hub_id": hub_id, "payload": payload})
         return False
-
-    @staticmethod
-    def _cancel_futures(conn: _HubConn) -> None:
-        for fut in conn.pending_futures.values():
-            if not fut.done():
-                fut.cancel()
-        conn.pending_futures.clear()
-
 
 ws_manager_v2 = FamilyHubWsManager()
 __all__ = ["FamilyHubWsManager", "V2TtsJobStore", "v2_tts_jobs", "ws_manager_v2"]

@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.crud.v2.push import delete_mobile_push_token, upsert_mobile_push_token
 from app.db.session import get_db
 from app.models.user import User
-from app.routes.v2._deps import V2ApiError, get_current_v2_user
+from app.routes.v2._deps import V2ApiError, get_current_v2_user, push_reg_limiter
 from app.schemas.v2.push import MobileTokenDelete, MobileTokenRead, MobileTokenRegister
 
 router = APIRouter(tags=["v2-push"])
@@ -31,6 +31,8 @@ def register_mobile_push_token(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
+    if not push_reg_limiter.allow(f"mob_push:{user.id}", 20, 60.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Thao tác đăng ký thiết bị nhận thông báo quá nhanh.")
     try:
         tok = upsert_mobile_push_token(
             db,

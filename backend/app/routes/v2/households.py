@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.security_v2 import sha256_hex
-from app.crud.v2.household import create_household, list_households
+from app.crud.v2.household import create_household, list_households, require_household_access
 from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
@@ -159,7 +159,20 @@ def get_overview(household_id: int, user: User = Depends(get_current_v2_user), d
     else:
         hero_state = "PENDING_CHECKIN"
 
-    voices = list(db.scalars(select(VoiceMessage).where(VoiceMessage.household_id == household_id).order_by(VoiceMessage.id)))
+    is_direct_member = (
+        db.scalar(
+            select(HouseholdMember.id).where(
+                HouseholdMember.household_id == household_id,
+                HouseholdMember.user_id == user.id,
+            )
+        )
+        is not None
+    )
+    voices = (
+        list(db.scalars(select(VoiceMessage).where(VoiceMessage.household_id == household_id).order_by(VoiceMessage.id)))
+        if is_direct_member
+        else []
+    )
     return {
         "household": {"id": household.id, "name": household.name, "timezone": household.timezone},
         "hero_state": hero_state,
@@ -290,6 +303,10 @@ def _owned_elder(db: Session, eid: int, user_id: int) -> ElderProfile:
     elder = db.get(ElderProfile, eid)
     if elder is None:
         raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân.")
+    try:
+        require_household_access(db, elder.household_id, user_id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "ELDER_NOT_FOUND", "Không tìm thấy hồ sơ người thân.") from exc
     require_household_access_or_403(db, elder.household_id, user_id, level="owner", lock=True)
     return elder
 

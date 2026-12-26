@@ -47,6 +47,7 @@ export class FamilyWsClient {
   private readonly options: FamilyWsClientOptions;
   private socket: WebSocketLike | null = null;
   private closedByUser = false;
+  private retriedAuthTicket = false;
   private connectGen = 0;
   private retryAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -71,6 +72,7 @@ export class FamilyWsClient {
 
   start(): void {
     this.closedByUser = false;
+    this.retriedAuthTicket = false;
     this.unsubscribeNetwork?.();
     this.unsubscribeNetwork = null;
 
@@ -125,6 +127,7 @@ export class FamilyWsClient {
       return;
     }
     this.retryAttempt = 0;
+    this.retriedAuthTicket = false;
     this.clearTimers();
     this.cleanupSocket();
     void this.connect();
@@ -163,6 +166,19 @@ export class FamilyWsClient {
     this.reconnectTimer = setTimeout(() => {
       void this.connect();
     }, delayMs);
+  }
+
+  private safeSend(ws: WebSocketLike, payload: string): boolean {
+    try {
+      ws.send(payload);
+      return true;
+    } catch {
+      if (this.socket === ws) {
+        this.cleanupSocket();
+        this.scheduleReconnect();
+      }
+      return false;
+    }
   }
 
   private createWebSocket(url: string): WebSocketLike {
@@ -217,7 +233,7 @@ export class FamilyWsClient {
     ws.onopen = () => {
       if (this.closedByUser || this.socket !== ws) return;
       this.lastActivityMs = Date.now();
-      ws.send(JSON.stringify({ type: "auth", ticket }));
+      this.safeSend(ws, JSON.stringify({ type: "auth", ticket }));
     };
     this.authTimer = setTimeout(() => {
       if (!isReady && this.socket === ws) {
@@ -240,6 +256,7 @@ export class FamilyWsClient {
       if (parsed.type === "ready") {
         isReady = true;
         this.retryAttempt = 0;
+        this.retriedAuthTicket = false;
         if (this.authTimer) {
           clearTimeout(this.authTimer);
           this.authTimer = null;
@@ -255,14 +272,14 @@ export class FamilyWsClient {
             ws.close();
             return;
           }
-          ws.send(JSON.stringify({ type: "ping" }));
+          this.safeSend(ws, JSON.stringify({ type: "ping" }));
         }, pingIntervalMs);
         return;
       }
 
       if (parsed.type === "ping") {
         if (ws.readyState === WS_READY_STATE_OPEN) {
-          ws.send(JSON.stringify({ type: "pong" }));
+          this.safeSend(ws, JSON.stringify({ type: "pong" }));
         }
         return;
       }
@@ -276,7 +293,18 @@ export class FamilyWsClient {
 
     ws.onclose = (event) => {
       if (this.socket !== ws) return;
-      if (event && typeof event === "object" && "code" in event && event.code === 1008) {
+      const closeCode = event && typeof event === "object" && "code" in event ? Number(event.code) : undefined;
+      if (closeCode === 4401 || (closeCode === 1008 && !isReady)) {
+        if (!this.retriedAuthTicket) {
+          this.retriedAuthTicket = true;
+          this.cleanupSocket();
+          this.scheduleReconnect();
+          return;
+        }
+        this.failAuthentication();
+        return;
+      }
+      if (closeCode === 1008) {
         this.failAuthentication();
         return;
       }

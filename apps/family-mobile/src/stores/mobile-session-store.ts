@@ -7,8 +7,11 @@ import {
 } from "@/lib/push-notifications";
 import {
   clearStoredPushToken,
+  getStoredPushOwner,
+  getStoredPushToken,
   hasStoredSession,
   prepareSecureStorage,
+  queuePushUnregister,
   secureStoreTokenAdapter,
 } from "@/lib/secure-storage";
 import { clearVoicePreviewCache } from "@/lib/voice-audio";
@@ -43,6 +46,10 @@ export function registerMobileSocketReconnect(reconnect: () => void): () => void
 
 export function reconnectMobileSocket(): void {
   activeSocketReconnect?.();
+}
+
+export function stopMobileSocket(): void {
+  activeSocketStop?.();
 }
 
 export const useMobileSessionStore = create<MobileSessionState>((set, get) => ({
@@ -103,6 +110,13 @@ export const useMobileSessionStore = create<MobileSessionState>((set, get) => ({
     if (get().signingOut || get().authStatus === "unauthenticated") return;
     set({ authStatus: "unauthenticated" });
     activeSocketStop?.();
+    const [owner, pushToken] = await Promise.all([
+      getStoredPushOwner().catch(() => null),
+      getStoredPushToken().catch(() => null),
+    ]);
+    if (owner !== null && pushToken) {
+      await queuePushUnregister({ owner, token: pushToken }).catch(() => {});
+    }
     await Promise.allSettled([secureStoreTokenAdapter.clearTokens(), clearStoredPushToken(), clearVoicePreviewCache()]);
     familyStore.getState().reset();
     set({

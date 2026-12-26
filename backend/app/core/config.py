@@ -7,6 +7,7 @@ Config file for the backend
 """
 
 import base64
+import ipaddress
 import string
 from urllib.parse import urlparse
 from pydantic_settings import BaseSettings
@@ -75,6 +76,31 @@ def _generate_vapid_keys():
         return None, None
 
 
+def _validate_tts_url(url: str, *, require_https: bool, allowed_hosts: set[str]) -> str | None:
+    try:
+        parsed = urlparse(url.strip())
+    except ValueError:
+        return "TTS_URL is not a valid URL"
+    expected_schemes = {"https"} if require_https else {"http", "https"}
+    if parsed.scheme.lower() not in expected_schemes:
+        return "TTS_URL must use https:// in production" if require_https else "TTS_URL must use http:// or https://"
+    if parsed.username is not None or parsed.password is not None or not parsed.hostname:
+        return "TTS_URL must have a valid hostname and no embedded credentials"
+    host = parsed.hostname.lower().rstrip(".")
+    if allowed_hosts and host not in allowed_hosts:
+        return "TTS_URL host is not in TTS_ALLOWED_HOSTS"
+    if host not in allowed_hosts:
+        if host == "localhost" or host.endswith((".local", ".internal", ".localhost")):
+            return "TTS_URL must not target loopback or internal hostnames unless allowlisted in TTS_ALLOWED_HOSTS"
+        try:
+            addr = ipaddress.ip_address(host)
+            if not addr.is_global:
+                return "TTS_URL must not target non-public IP addresses unless allowlisted in TTS_ALLOWED_HOSTS"
+        except ValueError:
+            pass
+    return None
+
+
 class Settings(BaseSettings):
     DATABASE_URL: str = ""
     MIGRATOR_DATABASE_URL: str = ""
@@ -96,6 +122,7 @@ class Settings(BaseSettings):
     # Fast TTS & Audio Cache (DSOFT-AudioTTS integration)
     TTS_PROVIDER: str = "auto"
     TTS_URL: str = ""
+    TTS_ALLOWED_HOSTS: str = ""
     TTS_API_KEY: str = ""
     ELEVENLABS_API_KEY: str = ""
     ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
@@ -118,7 +145,8 @@ class Settings(BaseSettings):
     MASTER_DEVICE_SECRET_KEY: str = ""    # AES-256-GCM for lumo_hubs.device_secret_enc only
     INTERNAL_PROXY_TOKEN: str = ""        # BFF -> API shared token (>= 32 chars)
     VOICE_STORAGE_DIR: str = "data/voices"
-    V2_STRICT_SECRETS: bool = False       # force startup validation outside production
+    V2_STRICT_SECRETS: bool = True        # fail-closed startup validation by default
+    ENABLE_LEGACY_V1: bool = False        # opt-in only in non-strict dev; forbidden in production
     DEV_CREATE_ALL: bool = False          # explicit dev-only opt-in, refused when strict/prod
 
     # ── Mobile Push (Phase 2: FCM HTTP v1 / APNs Time-Sensitive / Expo) ──
@@ -155,6 +183,10 @@ class Settings(BaseSettings):
     @property
     def web_push_extra_hosts(self) -> set[str]:
         return {h.strip().lower() for h in self.WEB_PUSH_ALLOWED_HOSTS.split(",") if h.strip()}
+
+    @property
+    def tts_allowed_hosts_set(self) -> set[str]:
+        return {h.strip().lower().rstrip(".") for h in self.TTS_ALLOWED_HOSTS.split(",") if h.strip()}
 
     @property
     def is_production(self) -> bool:
@@ -204,6 +236,16 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL and MIGRATOR_DATABASE_URL must use different DB roles")
         if self.v2_strict and self.DEV_CREATE_ALL:
             problems.append("DEV_CREATE_ALL is forbidden when v2 strict/production mode is on")
+        if self.is_production and self.ENABLE_LEGACY_V1:
+            problems.append("ENABLE_LEGACY_V1 is forbidden in production")
+        if (self.TTS_URL or "").strip():
+            tts_err = _validate_tts_url(
+                self.TTS_URL,
+                require_https=self.is_production,
+                allowed_hosts=self.tts_allowed_hosts_set,
+            )
+            if tts_err:
+                problems.append(tts_err)
         origins = self.cors_origins_list
         if any(o == "*" or not o for o in origins):
             problems.append("CORS_ORIGINS must list explicit origins (no '*' or empty entries; credentials are enabled)")

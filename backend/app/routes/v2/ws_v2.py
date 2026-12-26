@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import time
+from collections import deque
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -27,9 +30,23 @@ from app.routes.v2._ws_lumo_frames import handle_lumo_frame
 from app.services.v2.push_payloads import IncidentAlert
 from app.services.v2.web_push import notify_incident_channels
 from app.services.v2.ws_manager_v2 import ws_manager_v2
-from app.websocket.routes import lumo_websocket as legacy_lumo_websocket
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+_FAMILY_WS_MAX_FRAME_BYTES = 2048
+_SESSION_REVALIDATE_INTERVAL_SEC = 30.0
+_FAMILY_FRAME_LIMIT = (30, 10.0)
+_LUMO_FRAME_LIMIT = (60, 10.0)
+
+
+def _allow_socket_frame(history: deque[float], now_mono: float, limit: int, window_sec: float) -> bool:
+    cutoff = now_mono - window_sec
+    while history and history[0] <= cutoff:
+        history.popleft()
+    if len(history) >= limit:
+        return False
+    history.append(now_mono)
+    return True
 
 
 def _has_household_access_sync(user_id: int, household_id: int, *, level: str) -> bool:
@@ -119,12 +136,15 @@ def _authenticate_hub_ws(headers_map, path: str, ip_host: str | None) -> tuple[i
             return hub_id, household_id, serial
     except (HubAuthError, SecretCryptoError) as exc:
         if exc.code != "RATE_LIMITED":
-            with SessionLocal() as db:
-                append_audit(
-                    db, "HUB_WS_AUTH_FAILED", household_id=household_id, hub_id=hub_id,
-                    ip_masked=mask_ip(ip_host), metadata={"serial_code": serial},
-                )
-                db.commit()
+            if hub_id is not None:
+                with SessionLocal() as db:
+                    append_audit(
+                        db, "HUB_WS_AUTH_FAILED", household_id=household_id, hub_id=hub_id,
+                        ip_masked=mask_ip(ip_host), metadata={"serial_code": serial},
+                    )
+                    db.commit()
+            else:
+                logger.warning("Unknown Hub serial rejected on WS auth (%s)", serial or "missing")
         raise
 
 
@@ -159,29 +179,48 @@ async def family_websocket(websocket: WebSocket):
     subscribed = False
     try:
         ticket = await receive_ws_auth_ticket(websocket)
-        claims = consume_ws_ticket_atomic(ticket)
+        claims = await asyncio.to_thread(consume_ws_ticket_atomic, ticket)
         user_id = int(claims["user_id"])
         sid = str(claims["sid"]) if claims.get("sid") else None
         household_ids = await asyncio.to_thread(_load_family_ws_households, user_id, sid)
         if household_ids is None:
             await websocket.close(code=1008)
             return
-        ws_manager_v2.connect_family(user_id, household_ids, websocket, sid=sid)
+        evicted = ws_manager_v2.connect_family(user_id, household_ids, websocket, sid=sid)
         subscribed = True
+        if evicted:
+            await ws_manager_v2._close_sockets(evicted, code=1008)
         await websocket.send_json({"type": "ready"})
 
+        loop = asyncio.get_running_loop()
+        last_session_check = loop.time()
+        frame_times: deque[float] = deque()
         while True:
             raw = await asyncio.wait_for(websocket.receive_text(), timeout=55.0)
-            if sid is not None and not await asyncio.to_thread(_is_ws_session_active, user_id, sid):
+            if len(raw.encode("utf-8")) > _FAMILY_WS_MAX_FRAME_BYTES:
+                await websocket.close(code=1009)
+                break
+            now_mono = loop.time()
+            if not _allow_socket_frame(frame_times, now_mono, *_FAMILY_FRAME_LIMIT):
                 await websocket.close(code=1008)
                 break
+            if sid is not None and (now_mono - last_session_check) >= _SESSION_REVALIDATE_INTERVAL_SEC:
+                if not await asyncio.to_thread(_is_ws_session_active, user_id, sid):
+                    await websocket.close(code=1008)
+                    break
+                last_session_check = now_mono
             try:
                 msg = json.loads(raw)
             except (ValueError, TypeError):
                 continue
             if isinstance(msg, dict) and msg.get("type") == "ping":
                 await websocket.send_json({"type": "pong"})
-    except (WsAuthError, WsTicketError, ValueError, TypeError):
+    except WsTicketError:
+        try:
+            await websocket.close(code=4401)
+        except Exception:
+            pass
+    except (WsAuthError, ValueError, TypeError):
         try:
             await websocket.close(code=1008)
         except Exception:
@@ -198,17 +237,21 @@ async def lumo_v2_websocket(websocket: WebSocket):
     if (
         "device_id" in websocket.query_params
         and "x-device-serial" not in {k.lower() for k in websocket.headers.keys()}
+        and settings.ENABLE_LEGACY_V1
         and not settings.v2_strict
+        and not settings.is_production
     ):
+        from app.websocket.routes import lumo_websocket as legacy_lumo_websocket
+
         await legacy_lumo_websocket(websocket, device_id=websocket.query_params["device_id"])
         return
     ip_host = websocket.client.host if websocket.client else None
-    if not hub_auth_limiter.allow(f"ws_ip:{ip_host or 'unknown'}", 60, 60.0):
+    if not await asyncio.to_thread(hub_auth_limiter.allow, f"ws_ip:{ip_host or 'unknown'}", 60, 60.0):
         await websocket.close(code=1008)
         return
     path = websocket.url.path + (f"?{websocket.url.query}" if websocket.url.query else "")
     try:
-        hub_id, household_id, serial = await asyncio.to_thread(_authenticate_hub_ws, websocket.headers, path, ip_host)
+        hub_id, household_id, serial = await asyncio.to_thread(_authenticate_hub_ws, dict(websocket.headers), path, ip_host)
     except (HubAuthError, SecretCryptoError):
         await websocket.close(code=1008)
         return
@@ -225,13 +268,18 @@ async def lumo_v2_websocket(websocket: WebSocket):
         if ev is not None and ev.get("household_id") is not None:
             await ws_manager_v2.broadcast_household(ev["household_id"], ev)
 
+        loop = asyncio.get_running_loop()
+        frame_times: deque[float] = deque()
         while True:
             raw = await asyncio.wait_for(websocket.receive_text(), timeout=75.0)
             if not ws_manager_v2.is_current_hub(hub_id, websocket):
                 break
             await ws_manager_v2.touch_hub(hub_id)
-            if len(raw.encode()) > 16384:
+            if len(raw.encode("utf-8")) > 16384:
                 await websocket.close(code=1009)
+                break
+            if not _allow_socket_frame(frame_times, loop.time(), *_LUMO_FRAME_LIMIT):
+                await websocket.close(code=1008)
                 break
             try:
                 frame = json.loads(raw)

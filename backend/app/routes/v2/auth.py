@@ -1,6 +1,7 @@
 """Authentication, session rotation, BFF cookie, and WS ticket routes (/api/v2/auth/*)."""
 from __future__ import annotations
 
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -20,14 +21,23 @@ from app.core.security_v2 import (
     verify_internal_proxy_token,
     verify_password_constant_time,
 )
-from app.crud.v2.household import list_accessible_household_ids
-from app.crud.v2.session_audit import append_audit, create_session, is_session_family_active, revoke_family, rotate_session
+from app.crud.v2.push import deactivate_session_push_targets
+from app.crud.v2.session_audit import append_audit, create_session, revoke_family, rotate_session
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import UserSessionV2
-from app.routes.v2._deps import V2ApiError, client_ip, error_payload, get_current_v2_user, login_fail_limiter, mask_ip, register_limiter
+from app.routes.v2._deps import (
+    V2ApiError,
+    client_ip,
+    error_payload,
+    get_current_v2_user,
+    login_fail_limiter,
+    mask_ip,
+    register_limiter,
+    ws_ticket_limiter,
+)
 from app.schemas.v2.auth import Login, Refresh, Register, Tokens, WsTicket
-from app.services.v2.refresh_grace import invalidate_family_grace, lookup_refresh_grace, store_refresh_grace
+from app.services.v2.refresh_grace import invalidate_family_grace, store_refresh_grace
 from app.services.v2.ws_manager_v2 import ws_manager_v2
 
 router = APIRouter(prefix="/auth", tags=["v2-auth"])
@@ -165,6 +175,58 @@ def _token_response(response: Response, user: User, session_or_family: UserSessi
     return Tokens(access_token=access_token, refresh_token=refresh_token)
 
 
+def _refresh_sync(
+    db: Session,
+    *,
+    token: str,
+    replacement: str,
+    now: datetime,
+    ip_masked: str | None,
+):
+    result = rotate_session(
+        db,
+        token=token,
+        replacement=replacement,
+        now=now,
+        expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        ip_prefix=ip_masked,
+    )
+    if result.status == "grace" and result.user_id is not None and result.family_id is not None and result.replacement_token:
+        user = db.get(User, result.user_id)
+        if user is None or not user.is_active:
+            raise V2ApiError(401, "UNAUTHORIZED", "Tài khoản không khả dụng.")
+        return "grace", user, result.family_id, result.replacement_token
+    if result.status == "reuse":
+        if result.user_id is not None and result.family_id is not None:
+            deactivate_session_push_targets(db, user_id=result.user_id, family_ids=[result.family_id], now=now)
+        db.commit()
+        return "reuse", result.user_id, result.family_id, None
+    if result.status != "rotated" or result.session is None:
+        raise V2ApiError(401, "INVALID_REFRESH_TOKEN", "Phiên đăng nhập đã hết hạn.")
+
+    user = db.get(User, result.session.user_id)
+    if user is None or not user.is_active:
+        raise V2ApiError(401, "UNAUTHORIZED", "Tài khoản không khả dụng.")
+
+    if settings.REFRESH_GRACE_SECONDS > 0:
+        store_refresh_grace(
+            old_token_hash=sha256_hex(token),
+            user_id=result.session.user_id,
+            family_id=str(result.session.family_id),
+            successor_token_hash=result.session.token_hash,
+            replacement_refresh_token=replacement,
+            platform=result.session.platform,
+            ip_prefix=ip_masked,
+            ttl_seconds=settings.REFRESH_GRACE_SECONDS,
+        )
+    try:
+        db.commit()
+    except Exception:
+        invalidate_family_grace(result.session.user_id, result.session.family_id)
+        raise
+    return "rotated", user, result.session.family_id, replacement
+
+
 @router.post("/refresh", response_model=Tokens)
 async def refresh_tokens(request: Request, response: Response, body: Refresh | None = None, db: Session = Depends(get_db)):
     use_cookie = False
@@ -182,21 +244,19 @@ async def refresh_tokens(request: Request, response: Response, body: Refresh | N
 
     now = datetime.now(timezone.utc)
     ip_masked = mask_ip(client_ip(request))
-    if settings.REFRESH_GRACE_SECONDS > 0:
-        grace = lookup_refresh_grace(old_token=token, ip_prefix=ip_masked)
-        if grace is not None:
-            uid, fid = int(grace["user_id"]), UUID(str(grace["family_id"]))
-            user = db.get(User, uid)
-            if user is not None and user.is_active and is_session_family_active(db, user_id=uid, family_id=fid, now=now):
-                return _token_response(response, user, fid, str(grace["refresh_token"]), use_cookie)
-
     replacement = secrets.token_urlsafe(48)
-    result = rotate_session(db, token=token, replacement=replacement, now=now, expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
-    if result.status == "reuse":
-        db.commit()
-        if result.user_id is not None and result.family_id is not None:
-            invalidate_family_grace(result.user_id, result.family_id)
-            await ws_manager_v2.revoke_family_session_async(result.user_id, str(result.family_id))
+    status_kind, actor_or_user, fid, final_refresh = await asyncio.to_thread(
+        _refresh_sync,
+        db,
+        token=token,
+        replacement=replacement,
+        now=now,
+        ip_masked=ip_masked,
+    )
+    if status_kind == "reuse":
+        if actor_or_user is not None and fid is not None:
+            invalidate_family_grace(actor_or_user, fid)
+            await ws_manager_v2.revoke_family_session_async(actor_or_user, str(fid))
         err_resp = JSONResponse(
             status_code=401,
             content=error_payload("REFRESH_TOKEN_REUSE", "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại."),
@@ -204,62 +264,60 @@ async def refresh_tokens(request: Request, response: Response, body: Refresh | N
         if use_cookie:
             _clear_auth_cookies(err_resp)
         return err_resp
-    if result.status != "rotated" or result.session is None:
-        raise V2ApiError(401, "INVALID_REFRESH_TOKEN", "Phiên đăng nhập đã hết hạn.")
-
-    user = db.get(User, result.session.user_id)
-    if user is None or not user.is_active:
-        raise V2ApiError(401, "UNAUTHORIZED", "Tài khoản không khả dụng.")
-
-    db.commit()
-    if settings.REFRESH_GRACE_SECONDS > 0:
-        store_refresh_grace(
-            old_token_hash=sha256_hex(token), user_id=result.session.user_id, family_id=str(result.session.family_id),
-            successor_token_hash=result.session.token_hash, replacement_refresh_token=replacement,
-            platform=result.session.platform, ip_prefix=ip_masked, ttl_seconds=settings.REFRESH_GRACE_SECONDS,
-        )
-    return _token_response(response, user, result.session, replacement, use_cookie)
+    return _token_response(response, actor_or_user, fid, final_refresh, use_cookie)
 
 
-@router.post("/logout")
-async def logout(request: Request, response: Response, body: Refresh | None = None, db: Session = Depends(get_db)):
-    now = datetime.now(timezone.utc)
+def _logout_sync(db: Session, *, refresh_tok: str | None, access_tok: str | None, now: datetime) -> list[tuple[int, str]]:
     revoked_sessions: set[tuple[int, str]] = set()
-    refresh_tok = body.refresh_token if body and body.refresh_token else None
-    if refresh_tok is None and REFRESH_COOKIE in request.cookies:
-        verify_internal_proxy_token(request.headers.get("x-internal-proxy-token"))
-        refresh_tok = request.cookies.get(REFRESH_COOKIE)
     if refresh_tok:
         row = db.scalar(select(UserSessionV2).where(UserSessionV2.token_hash == sha256_hex(refresh_tok)))
         if row is not None:
             revoke_family(db, family_id=row.family_id, user_id=row.user_id, now=now)
+            deactivate_session_push_targets(db, user_id=row.user_id, family_ids=[row.family_id], now=now)
             revoked_sessions.add((row.user_id, str(row.family_id)))
-
-    access_tok = _extract_logout_access_token(request)
     if access_tok:
         payload = decode_token(access_tok)
         if payload and payload.get("type") == "access" and payload.get("sub") and payload.get("sid"):
             try:
                 uid, fid = int(payload["sub"]), UUID(str(payload["sid"]))
                 revoke_family(db, family_id=fid, user_id=uid, now=now)
+                deactivate_session_push_targets(db, user_id=uid, family_ids=[fid], now=now)
                 revoked_sessions.add((uid, str(fid)))
             except (TypeError, ValueError):
                 pass
-
     if revoked_sessions:
         db.commit()
-        for uid, fid in revoked_sessions:
-            await ws_manager_v2.revoke_family_session_async(uid, fid)
+    return list(revoked_sessions)
+
+
+@router.post("/logout")
+async def logout(request: Request, response: Response, body: Refresh | None = None, db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    refresh_tok = body.refresh_token if body and body.refresh_token else None
+    if refresh_tok is None and REFRESH_COOKIE in request.cookies:
+        verify_internal_proxy_token(request.headers.get("x-internal-proxy-token"))
+        refresh_tok = request.cookies.get(REFRESH_COOKIE)
+    access_tok = _extract_logout_access_token(request)
+    revoked_sessions = await asyncio.to_thread(
+        _logout_sync,
+        db,
+        refresh_tok=refresh_tok,
+        access_tok=access_tok,
+        now=now,
+    )
+    for uid, fid in revoked_sessions:
+        await ws_manager_v2.revoke_family_session_async(uid, fid)
     _clear_auth_cookies(response)
     return {"status": "ok"}
 
 
 @router.post("/ws-ticket", response_model=WsTicket)
-def create_ws_ticket(request: Request, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    household_ids = list_accessible_household_ids(db, user.id)
+def create_ws_ticket(request: Request, user: User = Depends(get_current_v2_user)):
+    if not ws_ticket_limiter.allow(f"ws_ticket:{user.id}", 30, 60.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Yêu cầu kết nối thời gian thực quá nhanh, vui lòng đợi một lát.")
     sid = getattr(request.state, "session_family_id", None)
     extra = {"sid": str(sid)} if sid is not None else {}
-    return WsTicket(ticket=issue_ws_ticket(user.id, household_ids=household_ids, **extra), expires_in=30)
+    return WsTicket(ticket=issue_ws_ticket(user.id, **extra), expires_in=30)
 
 
 @router.get("/me")
@@ -283,12 +341,18 @@ def list_sessions(user: User = Depends(get_current_v2_user), db: Session = Depen
     ]
 
 
-@router.delete("/sessions/{session_id}")
-async def revoke_session(session_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    row = db.scalar(select(UserSessionV2).where(UserSessionV2.id == session_id, UserSessionV2.user_id == user.id))
+def _revoke_session_sync(db: Session, *, session_id: int, user_id: int, now: datetime) -> str:
+    row = db.scalar(select(UserSessionV2).where(UserSessionV2.id == session_id, UserSessionV2.user_id == user_id))
     if row is None:
         raise V2ApiError(404, "SESSION_NOT_FOUND", "Không tìm thấy phiên đăng nhập.")
-    revoke_family(db, family_id=row.family_id, user_id=user.id, now=datetime.now(timezone.utc))
+    revoke_family(db, family_id=row.family_id, user_id=user_id, now=now)
+    deactivate_session_push_targets(db, user_id=user_id, family_ids=[row.family_id], now=now)
     db.commit()
-    await ws_manager_v2.revoke_family_session_async(user.id, str(row.family_id))
+    return str(row.family_id)
+
+
+@router.delete("/sessions/{session_id}")
+async def revoke_session(session_id: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
+    fid = await asyncio.to_thread(_revoke_session_sync, db, session_id=session_id, user_id=user.id, now=datetime.now(timezone.utc))
+    await ws_manager_v2.revoke_family_session_async(user.id, fid)
     return {"status": "revoked"}

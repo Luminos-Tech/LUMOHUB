@@ -1,19 +1,21 @@
 """Short-lived concurrency grace cache for multi-tab cookie/bearer refresh rotation."""
 from __future__ import annotations
 
+import base64
+import hashlib
 import hmac
 import json
+import logging
 import threading
 import time
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
-import base64
-import hashlib
 
 from app.core.config import settings
 from app.core.security_v2 import sha256_hex
 
+logger = logging.getLogger(__name__)
 _LOCK = threading.Lock()
 _MEMORY_GRACE: dict[str, tuple[float, int, str, bytes]] = {}
 _FAMILY_INDEX: dict[tuple[int, str], set[str]] = {}
@@ -81,8 +83,8 @@ def store_refresh_grace(
             pipe.expire(fkey, max(ttl_seconds + 5, 30))
             pipe.execute()
             return
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Redis store_refresh_grace failed: %s", exc)
     exp = time.monotonic() + ttl_seconds
     with _LOCK:
         _purge_expired_locked(time.monotonic())
@@ -119,7 +121,8 @@ def lookup_refresh_grace(
             raw = client.get(_redis_key(old_hash))
             if raw is not None:
                 sealed = bytes(raw)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Redis lookup_refresh_grace failed: %s", exc)
             sealed = None
     if sealed is None:
         now = time.monotonic()
@@ -135,7 +138,9 @@ def lookup_refresh_grace(
     except (InvalidToken, ValueError, TypeError):
         return None
     expected_ip = data.get("ip_prefix")
-    if expected_ip and ip_prefix and not hmac.compare_digest(str(expected_ip), str(ip_prefix)):
+    if bool(expected_ip) != bool(ip_prefix):
+        return None
+    if expected_ip and not hmac.compare_digest(str(expected_ip), str(ip_prefix)):
         return None
     return data
 
@@ -150,8 +155,8 @@ def invalidate_family_grace(user_id: int, family_id: Any) -> None:
             if keys:
                 client.delete(*keys)
             client.delete(fkey)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Redis invalidate_family_grace failed: %s", exc)
     with _LOCK:
         hashes = _FAMILY_INDEX.pop((user_id, fid), set())
         for h in hashes:

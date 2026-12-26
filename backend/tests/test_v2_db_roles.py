@@ -92,17 +92,18 @@ class LegacyAudioLockTests(unittest.TestCase):
     def test_root_audio_path_is_not_routed(self):
         from fastapi.testclient import TestClient
         from app.main import app
-        with TestClient(app) as client:  # lifespan not required; route table is what matters
-            for method in ("post", "get", "put"):
-                kwargs = {"files": {"audio": ("a.wav", b"RIFF", "audio/wav")}} if method == "post" else {}
-                res = getattr(client, method)("/audio/", **kwargs)
-                self.assertIn(res.status_code, (404, 405))
+        client = TestClient(app)
+        for method in ("post", "get", "put"):
+            kwargs = {"files": {"audio": ("a.wav", b"RIFF", "audio/wav")}} if method == "post" else {}
+            res = getattr(client, method)("/audio/", **kwargs)
+            self.assertIn(res.status_code, (404, 405))
         self.assertNotIn("/audio/", {getattr(r, "path", "") for r in app.routes})
 
     @unittest.skipUnless(HAS_FASTAPI, "fastapi not installed in this interpreter")
     def test_init_db_does_not_create_all_by_default(self):
         from app.db import init_db as mod
-        with patch("sqlalchemy.MetaData.create_all") as create_all:
+        non_strict = make_settings(APP_ENV="development", V2_STRICT_SECRETS=False, DEV_CREATE_ALL=False)
+        with patch.object(mod, "settings", non_strict), patch("sqlalchemy.MetaData.create_all") as create_all:
             mod.init_db()
         create_all.assert_not_called()
 

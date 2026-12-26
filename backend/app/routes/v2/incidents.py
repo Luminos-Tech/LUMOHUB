@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import asyncio
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -45,12 +46,11 @@ def list_incidents(household_id: int, user: User = Depends(get_current_v2_user),
     )
 
 
-@router.post("/incidents/{iid}/claim-check", response_model=IncidentRead)
-async def claim_check_incident(iid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
-    target = _load_incident_for_care(db, iid, user.id)
+def _claim_incident_sync(db: Session, iid: int, user_id: int) -> SafetyIncident:
+    target = _load_incident_for_care(db, iid, user_id)
     now = datetime.now(timezone.utc)
     try:
-        inc = claim_incident(db, target.household_id, user.id, iid, now)
+        inc = claim_incident(db, target.household_id, user_id, iid, now)
     except PermissionError as exc:
         raise V2ApiError(403, "HOUSEHOLD_FORBIDDEN", "Bạn không thuộc hộ gia đình này.") from exc
     except LookupError as exc:
@@ -64,13 +64,19 @@ async def claim_check_incident(iid: int, user: User = Depends(get_current_v2_use
     append_audit(
         db,
         "INCIDENT_CLAIMED",
-        actor_user_id=user.id,
+        actor_user_id=user_id,
         household_id=inc.household_id,
         hub_id=inc.hub_id,
         metadata={"incident_id": inc.id},
     )
     db.commit()
     db.refresh(inc)
+    return inc
+
+
+@router.post("/incidents/{iid}/claim-check", response_model=IncidentRead)
+async def claim_check_incident(iid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
+    inc = await asyncio.to_thread(_claim_incident_sync, db, iid, user.id)
     await ws_manager_v2.broadcast_household(
         inc.household_id,
         {
@@ -84,17 +90,11 @@ async def claim_check_incident(iid: int, user: User = Depends(get_current_v2_use
     return inc
 
 
-@router.post("/incidents/{iid}/resolve", response_model=IncidentRead)
-async def resolve_safety_incident(
-    iid: int,
-    body: IncidentResolve,
-    user: User = Depends(get_current_v2_user),
-    db: Session = Depends(get_db),
-):
-    target = _load_incident_for_care(db, iid, user.id)
+def _resolve_incident_sync(db: Session, iid: int, body: IncidentResolve, user_id: int) -> tuple[SafetyIncident, int | None, int]:
+    target = _load_incident_for_care(db, iid, user_id)
     now = datetime.now(timezone.utc)
     try:
-        inc = resolve_incident(db, target.household_id, user.id, iid, body, now)
+        inc = resolve_incident(db, target.household_id, user_id, iid, body, now)
     except PermissionError as exc:
         raise V2ApiError(403, "HOUSEHOLD_FORBIDDEN", "Bạn không thuộc hộ gia đình này.") from exc
     except LookupError as exc:
@@ -105,7 +105,7 @@ async def resolve_safety_incident(
     append_audit(
         db,
         "INCIDENT_RESOLVED",
-        actor_user_id=user.id,
+        actor_user_id=user_id,
         household_id=inc.household_id,
         hub_id=inc.hub_id,
         metadata={"incident_id": inc.id, "status": inc.status},
@@ -114,6 +114,17 @@ async def resolve_safety_incident(
     household_id = inc.household_id
     db.commit()
     db.refresh(inc)
+    return inc, hub_id, household_id
+
+
+@router.post("/incidents/{iid}/resolve", response_model=IncidentRead)
+async def resolve_safety_incident(
+    iid: int,
+    body: IncidentResolve,
+    user: User = Depends(get_current_v2_user),
+    db: Session = Depends(get_db),
+):
+    inc, hub_id, household_id = await asyncio.to_thread(_resolve_incident_sync, db, iid, body, user.id)
 
     if hub_id is not None:
         await ws_manager_v2.send_to_hub(hub_id, {"type": "clear_alarm"})

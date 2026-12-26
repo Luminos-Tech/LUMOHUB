@@ -102,7 +102,10 @@ class TTSServiceTests(unittest.TestCase):
                 "model_id": "{{model}}",
             },
         }
-        with patch.object(tts_service.httpx, "Client", return_value=fake_client):
+        with patch.object(tts_service.httpx, "Client", return_value=fake_client), patch(
+            "app.services.tts.providers.socket.getaddrinfo",
+            return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+        ):
             pcm = tts_service.synthesize_pcm('Chào "ông", khỏe không?', override_settings=cfg)
 
         self.assertEqual(captured_json["headers"], {"xi-api-key": "top-secret-token"})

@@ -84,6 +84,7 @@ class AdminOtaDispatchRequest(Contract):
     url: str = Field(min_length=12, max_length=512)
     version: str = Field(min_length=5, max_length=64)
     sha256: str = Field(min_length=64, max_length=64)
+    signature_b64: str | None = Field(None, min_length=16, max_length=1024)
 
 
 class AdminOtaDispatchResponse(Contract):

@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
 import re
+import socket
 import struct
 import sys
 from typing import Any
@@ -82,12 +84,35 @@ def _synthesize_tone() -> bytes:
     )
 
 
+def _validate_http_tts_url(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+    except ValueError as exc:
+        raise HTTPException(503, "TTS_URL is invalid") from exc
+    if parsed.scheme != "https":
+        raise HTTPException(503, "TTS_URL requires HTTPS")
+    if parsed.username is not None or parsed.password is not None or not parsed.hostname:
+        raise HTTPException(503, "TTS_URL host is invalid")
+    host = parsed.hostname.lower().rstrip(".")
+    allowed = app_settings.tts_allowed_hosts_set
+    if allowed and host not in allowed:
+        raise HTTPException(503, "TTS_URL host is not in TTS_ALLOWED_HOSTS")
+    if host not in allowed:
+        if host == "localhost" or host.endswith((".local", ".internal", ".localhost")):
+            raise HTTPException(503, "TTS_URL host is forbidden")
+        try:
+            addresses = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise HTTPException(502, "TTS_URL host resolution failed") from exc
+        if not addresses or any(not ipaddress.ip_address(res[4][0]).is_global for res in addresses):
+            raise HTTPException(503, "TTS_URL host did not resolve publicly")
+
+
 def _synthesize_http(text: str, cfg: dict[str, Any]) -> bytes:
     url = str(cfg.get("tts_url", "")).strip()
     if not url:
         raise HTTPException(503, "TTS API is not configured; set TTS_PROVIDER and TTS_URL")
-    if urlparse(url).scheme != "https":
-        raise HTTPException(503, "TTS_URL requires HTTPS")
+    _validate_http_tts_url(url)
 
     prefix = str(cfg.get("auth_prefix", "Bearer")).strip()
     secret = str(cfg.get("tts_key", "") or "")
@@ -113,7 +138,7 @@ def _synthesize_http(text: str, cfg: dict[str, Any]) -> bytes:
     payload = render_template(template)
 
     try:
-        with httpx.Client(timeout=40, follow_redirects=False) as client:
+        with httpx.Client(timeout=40, follow_redirects=False, trust_env=False) as client:
             with client.stream("POST", url, headers=headers, json=payload) as response:
                 if response.status_code != 200:
                     raise provider_failure(response)
@@ -176,7 +201,7 @@ def _synthesize_google_translate(text: str, cfg: dict[str, Any]) -> bytes:
     }
     pcm_parts: list[bytes] = []
     try:
-        with httpx.Client(timeout=10, follow_redirects=False) as client:
+        with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as client:
             for part in chunks_text:
                 resp = client.get(
                     "https://translate.google.com/translate_tts",

@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import AsyncExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
 import httpx
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
+
+logger = logging.getLogger(__name__)
 
 from app.core.config import settings
 from app.crud.v2.push import deactivate_mobile_push_tokens, list_active_household_push_tokens
@@ -83,6 +86,24 @@ def _session_scope(db_or_factory):
     else:
         with db_or_factory() as session:
             yield session
+
+
+def _thread_safe_factory(db_or_factory):
+    if isinstance(db_or_factory, Session):
+        return sessionmaker(autocommit=False, autoflush=False, bind=db_or_factory.get_bind())
+    return db_or_factory
+
+
+def _load_targets_sync(db_or_factory, household_id: int) -> list[PushTarget]:
+    with _session_scope(db_or_factory) as db:
+        rows: list[MobilePushToken] = list_active_household_push_tokens(db, household_id)
+        return [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
+
+
+def _deactivate_tokens_sync(db_or_factory, invalid_ids: list[int]) -> None:
+    with _session_scope(db_or_factory) as db:
+        deactivate_mobile_push_tokens(db, invalid_ids, datetime.now(timezone.utc))
+        db.commit()
 
 
 class MobilePushService:
@@ -164,7 +185,8 @@ class MobilePushService:
                 try:
                     cli = apns_client if (target.token_provider == "apns" and apns_client is not None) else http_client
                     return target.token_id, await sender_fn(target, active_transport, cli)
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Mobile push transport error for token %s (%s): %s", target.token_id, target.token_provider, type(exc).__name__)
                     return target.token_id, "EXC"
 
         async with AsyncExitStack() as stack:
@@ -198,9 +220,11 @@ class MobilePushService:
                     invalid_ids.append(token_id)
 
         if invalid_ids:
-            with _session_scope(db_or_factory) as db:
-                deactivate_mobile_push_tokens(db, invalid_ids, datetime.now(timezone.utc))
-                db.commit()
+            is_sqlite = isinstance(db_or_factory, Session) and db_or_factory.get_bind().dialect.name == "sqlite"
+            if is_sqlite:
+                _deactivate_tokens_sync(db_or_factory, invalid_ids)
+            else:
+                await asyncio.to_thread(_deactivate_tokens_sync, _thread_safe_factory(db_or_factory), invalid_ids)
 
         return PushDispatchReport(
             attempted=attempted,
@@ -220,9 +244,11 @@ class MobilePushService:
         if alert.status != "open":
             return PushDispatchReport(skipped=True)
 
-        with _session_scope(db_or_factory) as db:
-            rows: list[MobilePushToken] = list_active_household_push_tokens(db, alert.household_id)
-            targets = [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
+        is_sqlite = isinstance(db_or_factory, Session) and db_or_factory.get_bind().dialect.name == "sqlite"
+        if is_sqlite:
+            targets = _load_targets_sync(db_or_factory, alert.household_id)
+        else:
+            targets = await asyncio.to_thread(_load_targets_sync, _thread_safe_factory(db_or_factory), alert.household_id)
 
         return await self._dispatch_targets(
             db_or_factory,
@@ -300,9 +326,11 @@ class MobilePushService:
         *,
         transport: PushTransport | None = None,
     ) -> PushDispatchReport:
-        with _session_scope(db_or_factory) as db:
-            rows: list[MobilePushToken] = list_active_household_push_tokens(db, household_id)
-            targets = [PushTarget(r.id, r.platform, r.push_token, r.token_provider) for r in rows]
+        is_sqlite = isinstance(db_or_factory, Session) and db_or_factory.get_bind().dialect.name == "sqlite"
+        if is_sqlite:
+            targets = _load_targets_sync(db_or_factory, household_id)
+        else:
+            targets = await asyncio.to_thread(_load_targets_sync, _thread_safe_factory(db_or_factory), household_id)
 
         extra = data or {}
         return await self._dispatch_targets(

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -26,7 +26,7 @@ from app.schemas.v2.admin_ops import (
 )
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 
-_SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$")
+_SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _BLOCKED_LEGACY_HOST = ".".join(("luminostech", "tech"))
 _SENSITIVE_AUDIT_TOKENS = ("voice", "audio", "telemetry", "secret", "password", "token")
@@ -56,8 +56,17 @@ def build_admin_overview(db: Session, now: datetime, *, audit_limit: int = 20) -
     users_total = int(db.scalar(select(func.count(User.id))) or 0)
     active_users = int(db.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) or 0)
     households_total = int(db.scalar(select(func.count(Household.id))) or 0)
-    hubs = list(db.scalars(select(LumoHub)))
-    hubs_online = sum(1 for h in hubs if is_hub_effectively_online(h, now))
+    online_cutoff = now - timedelta(seconds=OFFLINE_THRESHOLD_SECONDS)
+    hubs_total = int(db.scalar(select(func.count(LumoHub.id))) or 0)
+    hubs_online = int(
+        db.scalar(
+            select(func.count(LumoHub.id)).where(
+                LumoHub.is_online.is_(True),
+                or_(LumoHub.last_heartbeat_at.is_(None), LumoHub.last_heartbeat_at >= online_cutoff),
+            )
+        )
+        or 0
+    )
     bands_total = int(db.scalar(select(func.count(LumoBand.id))) or 0)
     open_incidents = int(db.scalar(select(func.count(SafetyIncident.id)).where(SafetyIncident.status == "open")) or 0)
     checking_incidents = int(db.scalar(select(func.count(SafetyIncident.id)).where(SafetyIncident.status == "checking")) or 0)
@@ -73,9 +82,9 @@ def build_admin_overview(db: Session, now: datetime, *, audit_limit: int = 20) -
         users_total=users_total,
         active_users=active_users,
         households_total=households_total,
-        hubs_total=len(hubs),
+        hubs_total=hubs_total,
         hubs_online=hubs_online,
-        hubs_offline=len(hubs) - hubs_online,
+        hubs_offline=hubs_total - hubs_online,
         bands_total=bands_total,
         open_incidents=open_incidents,
         checking_incidents=checking_incidents,
@@ -197,14 +206,21 @@ def list_admin_hubs(db: Session, now: datetime, *, limit: int = 50, offset: int 
     ]
 
 
-def parse_semver(ver: str) -> tuple[int, int, int]:
+def parse_semver(ver: str) -> tuple[int, int, int, int, tuple[tuple[int, int | str], ...]]:
     m = _SEMVER_RE.fullmatch((ver or "").strip())
     if not m:
         raise ValueError("OTA_VERSION_INVALID")
-    parts = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    if any(p > 65535 for p in parts):
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if any(p > 65535 for p in (major, minor, patch)):
         raise ValueError("OTA_VERSION_INVALID")
-    return parts
+    raw_pre = m.group(4)
+    if not raw_pre:
+        return (major, minor, patch, 1, ())
+    pre_parts = tuple(
+        (0, int(seg)) if seg.isdigit() else (1, seg)
+        for seg in raw_pre.split(".")
+    )
+    return (major, minor, patch, 0, pre_parts)
 
 
 def validate_ota_dispatch(
@@ -222,7 +238,10 @@ def validate_ota_dispatch(
     if (
         parsed.scheme != "https"
         or not host
-        or parsed.port == 5000
+        or parsed.username is not None
+        or parsed.password is not None
+        or bool(parsed.fragment)
+        or parsed.port not in (None, 443)
         or _BLOCKED_LEGACY_HOST in host
         or host not in settings.ota_allowed_hosts_set
     ):
@@ -233,9 +252,9 @@ def validate_ota_dispatch(
     if current_version and current_version.strip():
         try:
             current_parts = parse_semver(current_version)
-        except ValueError:
-            current_parts = None
-        if current_parts is not None and target_parts <= current_parts:
+        except ValueError as exc:
+            raise ValueError("OTA_DOWNGRADE_REJECTED") from exc
+        if target_parts <= current_parts:
             raise ValueError("OTA_DOWNGRADE_REJECTED")
 
     clean_sha = (sha256 or "").strip().lower()

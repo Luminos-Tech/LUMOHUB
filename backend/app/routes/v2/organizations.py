@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.crud.v2.organization import (
@@ -24,7 +25,7 @@ from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
 from app.models.v2 import Household, Organization, OrganizationMember
-from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, org_member_limiter
+from app.routes.v2._deps import V2ApiError, client_ip, get_current_v2_user, join_fail_limiter, org_create_limiter, org_member_limiter
 from app.schemas.v2.household import HouseholdRead
 from app.schemas.v2.organization import (
     OrgHouseholdAttach,
@@ -63,9 +64,10 @@ def require_org_or_403(
     user_id: int,
     *,
     allowed_roles: tuple[str, ...] | None = None,
+    lock: bool = False,
 ):
     try:
-        return require_org_member(db, org_id, user_id, allowed_roles=allowed_roles)
+        return require_org_member(db, org_id, user_id, allowed_roles=allowed_roles, lock=lock)
     except PermissionError as exc:
         raise V2ApiError(403, "ORG_FORBIDDEN", "Bạn không có quyền truy cập tổ chức chăm sóc này.") from exc
 
@@ -73,9 +75,12 @@ def require_org_or_403(
 @router.post("", response_model=OrganizationRead, status_code=status.HTTP_201_CREATED)
 def post_organization(
     body: OrganizationCreate,
+    request: Request,
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
+    if not org_create_limiter.allow(f"org_create:{user.id}:{client_ip(request)}", 10, 900.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Tạo tổ chức quá nhanh, vui lòng đợi 15 phút.")
     try:
         org = create_organization(
             db,
@@ -88,10 +93,13 @@ def post_organization(
             timezone=body.timezone.strip(),
             ios_critical_alerts_enabled=body.ios_critical_alerts_enabled,
         )
+        append_audit(db, "ORG_CREATED", actor_user_id=user.id, metadata={"organization_id": org.id, "slug": org.slug})
+        db.commit()
     except ValueError as exc:
         raise V2ApiError(409, "ORG_SLUG_EXISTS", "Mã định danh tổ chức này đã tồn tại.") from exc
-    append_audit(db, "ORG_CREATED", actor_user_id=user.id, metadata={"organization_id": org.id, "slug": org.slug})
-    db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise V2ApiError(409, "ORG_SLUG_EXISTS", "Mã định danh tổ chức này đã tồn tại.") from exc
     db.refresh(org)
     return org_read(org, "org_admin")
 
@@ -114,8 +122,12 @@ def patch_organization(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    org, member = require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin",))
+    org, member = require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin",), lock=True)
     updates = body.model_dump(exclude_unset=True)
+    if updates.get("is_active") is False:
+        has_rooms = db.scalar(select(Household.id).where(Household.organization_id == org_id).limit(1)) is not None
+        if has_rooms:
+            raise V2ApiError(409, "ORG_HAS_ATTACHED_HOUSEHOLDS", "Vui lòng tách toàn bộ phòng trước khi tạm ngưng tổ chức.")
     for field, value in updates.items():
         setattr(org, field, value.strip() if isinstance(value, str) else value)
     org.updated_at = datetime.now(timezone.utc)
@@ -201,6 +213,8 @@ def join_org_via_invite(body: OrgJoinRequest, request: Request, user: User = Dep
         raise V2ApiError(404, "ORG_INVITE_NOT_FOUND", "Mã mời tổ chức không hợp lệ hoặc đã được sử dụng.") from exc
     except ValueError as exc:
         _record_org_join_fail(user_rl, ip_rl)
+        if str(exc) == "SOLE_ORG_ADMIN":
+            raise V2ApiError(409, "SOLE_ORG_ADMIN", "Quản trị viên duy nhất không thể đổi vai trò.") from exc
         raise V2ApiError(400, "ORG_INVITE_EXPIRED", "Mã mời tổ chức đã hết hạn.") from exc
     except PermissionError as exc:
         _record_org_join_fail(user_rl, ip_rl)
@@ -213,7 +227,7 @@ def join_org_via_invite(body: OrgJoinRequest, request: Request, user: User = Dep
 @router.delete("/{org_id}/members/{uid}")
 def delete_member(org_id: int, uid: int, user: User = Depends(get_current_v2_user), db: Session = Depends(get_db)):
     allowed = None if uid == user.id else ("org_admin",)
-    require_org_or_403(db, org_id, user.id, allowed_roles=allowed)
+    require_org_or_403(db, org_id, user.id, allowed_roles=allowed, lock=True)
     try:
         remove_org_member(db, org_id, target_user_id=uid)
     except LookupError as exc:
@@ -291,6 +305,8 @@ def detach_org_household(
         room = detach_household_from_org(db, org_id, household_id, datetime.now(timezone.utc))
     except LookupError as exc:
         raise V2ApiError(404, "HOUSEHOLD_NOT_FOUND", "Không tìm thấy phòng trong tổ chức này.") from exc
+    except ValueError as exc:
+        raise V2ApiError(409, "ORG_ROOM_HAS_HUB", "Vui lòng hủy ghép nối thiết bị Hub trước khi tách phòng.") from exc
     append_audit(db, "ORG_HOUSEHOLD_DETACHED", actor_user_id=user.id, household_id=room.id, metadata={"organization_id": org_id})
     db.commit()
     return {"status": "detached"}

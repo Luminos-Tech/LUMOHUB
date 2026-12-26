@@ -17,6 +17,7 @@ class LumoHub(Base):
         CheckConstraint("grace_period_sec BETWEEN 10 AND 30"),
         Index("idx_hubs_household", "household_id"),
         Index("idx_hubs_online_hb", "is_online", "last_heartbeat_at"),
+        Index("uq_lumo_hubs_one_per_household", "household_id", unique=True, postgresql_where=text("household_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

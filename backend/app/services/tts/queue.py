@@ -122,8 +122,15 @@ class TTSJobQueue:
         override_settings: dict[str, Any] | None = None,
         voice: str | None = None,
     ) -> dict[str, Any]:
-        """Gộp cấu hình mặc định, cấu hình đã lưu trong SQLite của queue và tham số gọi."""
-        merged = self.get_tts_settings() if override_settings is None else {**_default_settings(), **override_settings}
+        """Resolve TTS settings from app_settings in prod or SQLite when initialized."""
+        if override_settings is not None:
+            merged = {**_default_settings(), **override_settings}
+        elif app_settings.is_production and not app_settings.ENABLE_LEGACY_V1:
+            merged = _default_settings()
+        elif app_settings.v2_strict and not app_settings.ENABLE_LEGACY_V1 and not self.database.exists():
+            merged = _default_settings()
+        else:
+            merged = self.get_tts_settings()
         if voice:
             merged["voice"] = voice
         return merged
@@ -155,7 +162,7 @@ class TTSJobQueue:
         voice: str | None = None,
         override_settings: dict[str, Any] | None = None,
     ) -> tuple[Path, bytes]:
-        self._ensure_ready()
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
         cfg = self.get_effective_settings(override_settings, voice=voice)
         digest = _cache_digest(text, cfg)
         audio_path = self.cache_dir / f"{digest}.pcm"

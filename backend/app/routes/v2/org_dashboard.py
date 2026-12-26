@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import asyncio
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -68,16 +69,10 @@ def get_org_incidents(
     return [_to_org_incident(inc, hh_name, checker_name) for inc, hh_name, checker_name in rows]
 
 
-@router.post("/{org_id}/incidents/{iid}/claim-check", response_model=OrgIncidentRead)
-async def claim_org_safety_incident(
-    org_id: int,
-    iid: int,
-    user: User = Depends(get_current_v2_user),
-    db: Session = Depends(get_db),
-):
-    require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin", "care_staff"))
+def _claim_org_incident_sync(db: Session, org_id: int, iid: int, user_id: int) -> tuple[OrgIncidentRead | object, str]:
+    require_org_or_403(db, org_id, user_id, allowed_roles=("org_admin", "care_staff"))
     try:
-        inc, hh_name = claim_org_incident(db, org_id, user.id, iid, datetime.now(timezone.utc))
+        inc, hh_name = claim_org_incident(db, org_id, user_id, iid, datetime.now(timezone.utc))
     except LookupError as exc:
         raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố trong tổ chức này.") from exc
     except IncidentConflict as exc:
@@ -85,18 +80,57 @@ async def claim_org_safety_incident(
     append_audit(
         db,
         "ORG_INCIDENT_CLAIMED",
-        actor_user_id=user.id,
+        actor_user_id=user_id,
         household_id=inc.household_id,
         hub_id=inc.hub_id,
         metadata={"organization_id": org_id, "incident_id": inc.id},
     )
     db.commit()
     db.refresh(inc)
+    return inc, hh_name
+
+
+@router.post("/{org_id}/incidents/{iid}/claim-check", response_model=OrgIncidentRead)
+async def claim_org_safety_incident(
+    org_id: int,
+    iid: int,
+    user: User = Depends(get_current_v2_user),
+    db: Session = Depends(get_db),
+):
+    inc, hh_name = await asyncio.to_thread(_claim_org_incident_sync, db, org_id, iid, user.id)
     await ws_manager_v2.broadcast_household(
         inc.household_id,
         {"type": "incident.checking", "household_id": inc.household_id, "incident_id": inc.id, "status": inc.status, "by": user.full_name},
     )
     return _to_org_incident(inc, hh_name, user.full_name)
+
+
+def _resolve_org_incident_sync(
+    db: Session, org_id: int, iid: int, body: IncidentResolve, user_id: int
+) -> tuple[object, str, int | None, int, str | None]:
+    require_org_or_403(db, org_id, user_id, allowed_roles=("org_admin", "care_staff"))
+    try:
+        inc, hh_name = resolve_org_incident(
+            db, org_id, user_id, iid, status=body.status, resolution_note=body.resolution_note, now=datetime.now(timezone.utc)
+        )
+    except LookupError as exc:
+        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố trong tổ chức này.") from exc
+    except IncidentConflict as exc:
+        raise V2ApiError(409, "INCIDENT_NOT_CHECKING", "Cần tiếp nhận kiểm tra trước khi xác nhận an toàn.") from exc
+    append_audit(
+        db,
+        "ORG_INCIDENT_RESOLVED",
+        actor_user_id=user_id,
+        household_id=inc.household_id,
+        hub_id=inc.hub_id,
+        metadata={"organization_id": org_id, "incident_id": inc.id, "status": inc.status},
+    )
+    hub_id, household_id = inc.hub_id, inc.household_id
+    db.commit()
+    db.refresh(inc)
+    checker = db.get(User, inc.checking_by_user_id) if inc.checking_by_user_id else None
+    checker_name = checker.full_name if checker else None
+    return inc, hh_name, hub_id, household_id, checker_name
 
 
 @router.post("/{org_id}/incidents/{iid}/resolve", response_model=OrgIncidentRead)
@@ -107,31 +141,13 @@ async def resolve_org_safety_incident(
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    require_org_or_403(db, org_id, user.id, allowed_roles=("org_admin", "care_staff"))
-    try:
-        inc, hh_name = resolve_org_incident(
-            db, org_id, user.id, iid, status=body.status, resolution_note=body.resolution_note, now=datetime.now(timezone.utc)
-        )
-    except LookupError as exc:
-        raise V2ApiError(404, "INCIDENT_NOT_FOUND", "Không tìm thấy sự cố trong tổ chức này.") from exc
-    except IncidentConflict as exc:
-        raise V2ApiError(409, "INCIDENT_NOT_CHECKING", "Cần tiếp nhận kiểm tra trước khi xác nhận an toàn.") from exc
-    append_audit(
-        db,
-        "ORG_INCIDENT_RESOLVED",
-        actor_user_id=user.id,
-        household_id=inc.household_id,
-        hub_id=inc.hub_id,
-        metadata={"organization_id": org_id, "incident_id": inc.id, "status": inc.status},
+    inc, hh_name, hub_id, household_id, checker_name = await asyncio.to_thread(
+        _resolve_org_incident_sync, db, org_id, iid, body, user.id
     )
-    hub_id, household_id = inc.hub_id, inc.household_id
-    db.commit()
-    db.refresh(inc)
     if hub_id is not None:
         await ws_manager_v2.send_to_hub(hub_id, {"type": "clear_alarm"})
     await ws_manager_v2.broadcast_household(
         household_id,
         {"type": "incident.resolved", "household_id": household_id, "incident_id": inc.id, "status": inc.status},
     )
-    checker = db.get(User, inc.checking_by_user_id) if inc.checking_by_user_id else None
-    return _to_org_incident(inc, hh_name, checker.full_name if checker else None)
+    return _to_org_incident(inc, hh_name, checker_name)

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.crud.v2.care import list_voice_messages
 from app.db.session import get_db
 from app.models.user import User
-from app.models.v2 import LumoHub, VoiceMessage
+from app.models.v2 import Household, LumoHub, VoiceMessage
 from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_member_or_403, verify_hub_hmac, voice_upload_limiter
 from app.schemas.v2.care import VoiceRead
 from app.services.v2 import voice_crypto
@@ -120,6 +120,7 @@ async def _upsert_voice_slot(*, household_id: int, slot_key: str, title: str, au
     if not clean_title or len(clean_title) > 100:
         raise V2ApiError(422, "VALIDATION_ERROR", "Tiêu đề lời nhắn không hợp lệ.")
     if slot_key not in VALID_SLOTS:
+        db.scalar(select(Household.id).where(Household.id == household_id).with_for_update())
         custom_ids = list(
             db.scalars(
                 select(VoiceMessage.id).where(
@@ -167,10 +168,10 @@ async def _upsert_voice_slot(*, household_id: int, slot_key: str, title: str, au
         hub = db.scalar(select(LumoHub).where(LumoHub.household_id == household_id))
         db.commit()
     except Exception:
-        unlink_stored_file(str(target_path))
+        await asyncio.to_thread(unlink_stored_file, str(target_path))
         raise
     if old_storage_path and old_storage_path != str(target_path):
-        unlink_stored_file(old_storage_path)
+        await asyncio.to_thread(unlink_stored_file, old_storage_path)
     if hub is not None:
         await ws_manager_v2.send_to_hub(hub.id, {"type": "sync_voices"})
     return msg
@@ -219,7 +220,7 @@ async def delete_voice_message(vid: int, user: User = Depends(get_current_v2_use
     db.delete(msg)
     hub = db.scalar(select(LumoHub).where(LumoHub.household_id == household_id))
     db.commit()
-    unlink_stored_file(storage_path)
+    await asyncio.to_thread(unlink_stored_file, storage_path)
     if hub is not None:
         await ws_manager_v2.send_to_hub(hub.id, {"type": "sync_voices"})
     return {"status": "deleted"}

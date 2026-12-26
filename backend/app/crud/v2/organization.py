@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.security_v2 import sha256_hex
 from app.crud.v2.household import require_member
 from app.models.user import User
-from app.models.v2 import Household, Organization, OrganizationInvite, OrganizationMember
+from app.models.v2 import Household, HouseholdMember, LumoHub, Organization, OrganizationInvite, OrganizationMember
 
 
 def require_org_member(
@@ -171,6 +171,14 @@ def detach_household_from_org(db: Session, org_id: int, household_id: int, now: 
     )
     if household is None:
         raise LookupError("HOUSEHOLD_NOT_FOUND")
+    has_family_member = (
+        db.scalar(select(HouseholdMember.id).where(HouseholdMember.household_id == household_id).limit(1)) is not None
+    )
+    has_claimed_hub = (
+        db.scalar(select(LumoHub.id).where(LumoHub.household_id == household_id).limit(1)) is not None
+    )
+    if not has_family_member and has_claimed_hub:
+        raise ValueError("ORG_ROOM_HAS_HUB")
     household.organization_id = None
     household.updated_at = now
     db.flush()

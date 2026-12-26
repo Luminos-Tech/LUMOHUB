@@ -155,7 +155,8 @@ class WsPubSubBridge:
             try:
                 await self._async_pub.publish(self.channel, payload)
                 return True
-            except Exception:
+            except Exception as exc:
+                logger.warning("WS Pub/Sub publish_async failed: %s", exc)
                 return False
         return self.publish_sync(event)
 
@@ -167,43 +168,57 @@ class WsPubSubBridge:
         try:
             client.publish(self.channel, payload)
             return True
-        except RedisError:
+        except RedisError as exc:
+            logger.warning("WS Pub/Sub publish_sync failed: %s", exc)
             return False
 
-    async def claim_hub_owner(self, hub_id: int, ttl_seconds: int = 180) -> None:
+    async def claim_hub_owner(self, hub_id: int, ttl_seconds: int = 90) -> None:
         key = self._hub_owner_key(hub_id)
         if self._async_pub is not None:
-            with suppress(Exception):
+            try:
                 await self._async_pub.set(key, self.worker_id.encode("utf-8"), ex=ttl_seconds)
+            except Exception as exc:
+                logger.warning("WS Pub/Sub claim_hub_owner failed for hub %s: %s", hub_id, exc)
             return
         client = get_sync_redis(self.redis_url)
         if client is not None:
-            with suppress(RedisError):
+            try:
                 client.set(key, self.worker_id.encode("utf-8"), ex=ttl_seconds)
+            except RedisError as exc:
+                logger.warning("WS Pub/Sub claim_hub_owner sync failed for hub %s: %s", hub_id, exc)
 
-    async def touch_hub_owner(self, hub_id: int, ttl_seconds: int = 180) -> None:
+    async def touch_hub_owner(self, hub_id: int, ttl_seconds: int = 90) -> None:
         key = self._hub_owner_key(hub_id)
         if self._async_pub is not None:
-            with suppress(Exception):
+            try:
                 await self._async_pub.eval(_HUB_TOUCH_LUA, 1, key, self.worker_id, str(ttl_seconds))
+            except Exception as exc:
+                logger.warning("WS Pub/Sub touch_hub_owner failed for hub %s: %s", hub_id, exc)
             return
         client = get_sync_redis(self.redis_url)
         if client is not None:
-            with suppress(RedisError):
+            try:
                 client.eval(_HUB_TOUCH_LUA, 1, key, self.worker_id, str(ttl_seconds))
+            except RedisError as exc:
+                logger.warning("WS Pub/Sub touch_hub_owner sync failed for hub %s: %s", hub_id, exc)
 
     def release_hub_owner_sync(self, hub_id: int) -> None:
         client = get_sync_redis(self.redis_url)
         if client is None:
             return
-        with suppress(RedisError):
+        try:
             client.eval(_HUB_RELEASE_LUA, 1, self._hub_owner_key(hub_id), self.worker_id)
+        except RedisError as exc:
+            logger.warning("WS Pub/Sub release_hub_owner_sync failed for hub %s: %s", hub_id, exc)
 
     async def has_hub_owner(self, hub_id: int) -> bool:
         key = self._hub_owner_key(hub_id)
         if self._async_pub is not None:
-            with suppress(Exception):
+            try:
                 return bool(await self._async_pub.exists(key))
+            except Exception as exc:
+                logger.warning("WS Pub/Sub has_hub_owner failed for hub %s: %s", hub_id, exc)
+                return False
         return self.has_hub_owner_sync(hub_id)
 
     def has_hub_owner_sync(self, hub_id: int) -> bool:
@@ -212,5 +227,6 @@ class WsPubSubBridge:
             return False
         try:
             return bool(client.exists(self._hub_owner_key(hub_id)))
-        except RedisError:
+        except RedisError as exc:
+            logger.warning("WS Pub/Sub has_hub_owner_sync failed for hub %s: %s", hub_id, exc)
             return False

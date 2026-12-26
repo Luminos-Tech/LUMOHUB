@@ -24,8 +24,11 @@ class IncidentRead(Contract):
     resolved_at: datetime | None
     resolution_note: str | None = None
 
+_UUID_RE = r"^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+
+
 class HubEvent(Contract):
-    event_uuid: str = Field(min_length=1, max_length=64)
+    event_uuid: str = Field(min_length=32, max_length=36, pattern=_UUID_RE)
     occurred_at: int = Field(ge=0, le=4_102_444_800)
     uptime_offset_ms: int = Field(0, ge=0, le=31_536_000_000)
 
@@ -48,7 +51,7 @@ class BandDiscoveredEvent(Contract):
     rssi_dbm: int = Field(ge=-127, le=20)
     qr_payload: str = Field(pattern=r"^LUMOBAND:(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
     device_name: str | None = Field(None, max_length=64)
-    event_uuid: str | None = Field(None, min_length=1, max_length=64)
+    event_uuid: str | None = Field(None, min_length=32, max_length=36, pattern=_UUID_RE)
     occurred_at: int | None = Field(None, ge=0, le=4_102_444_800)
     uptime_offset_ms: int | None = Field(None, ge=0, le=31_536_000_000)
 

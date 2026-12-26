@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import calendar
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -12,7 +13,7 @@ from sqlalchemy import delete, func, or_, select
 from app.crud.v2.care import claim_schedule_minute
 from app.crud.v2.incident import record_incident
 from app.db.session import SessionLocal
-from app.models.v2 import CareSchedule, DailyCheckin, ElderProfile, Household, LumoBand, LumoHub, SafetyIncident, UserSessionV2, VoiceMessage
+from app.models.v2 import CareSchedule, DailyCheckin, ElderProfile, Household, LumoBand, LumoHub, SafetyIncident, SecurityAuditLog, UserSessionV2, VoiceMessage
 from app.routes.v2._hub_helpers import build_telemetry_snapshot, is_quiet_hours_active
 from app.schemas.v2.device import OFFLINE_THRESHOLD_SECONDS
 from app.services.tts_service import SAMPLE_RATE_HZ, synthesize_pcm
@@ -22,6 +23,8 @@ from app.services.v2.voice_media import VALID_SLOTS, pcm_24k_for_stream
 from app.services.v2.web_push import notify_incident_channels, send_household_info_web_push
 from app.services.v2.tts_jobs import hub_tts_scope
 from app.services.v2.ws_manager_v2 import v2_tts_jobs, ws_manager_v2
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -81,25 +84,40 @@ def _load_custom_voice_pcm(household_id: int, voice_message_id: int) -> bytes | 
         return pcm_24k_for_stream(msg)
 
 
+async def _dispatch_single_reminder(reminder: DueReminder, sem: asyncio.Semaphore) -> None:
+    async with sem:
+        try:
+            if reminder.slot_key is not None and reminder.slot_key in VALID_SLOTS:
+                payload = {"type": "play_voice_slot", "slot_key": reminder.slot_key, "volume": reminder.volume}
+            else:
+                pcm = None
+                if reminder.voice_message_id is not None:
+                    pcm = await asyncio.to_thread(_load_custom_voice_pcm, reminder.household_id, reminder.voice_message_id)
+                if pcm is None:
+                    pcm = await asyncio.to_thread(synthesize_pcm, reminder.tts_text, "Kore")
+                job_id = await asyncio.to_thread(
+                    v2_tts_jobs.put,
+                    hub_tts_scope(reminder.hub_id, reminder.claimed_at),
+                    pcm,
+                )
+                if not job_id:
+                    return
+                payload = {
+                    "type": "speak", "job_id": job_id, "audio_path": f"/api/v2/device/tts/{job_id}",
+                    "sample_rate": SAMPLE_RATE_HZ, "volume": reminder.volume,
+                }
+            if await asyncio.to_thread(_still_assigned, reminder):
+                await ws_manager_v2.send_to_hub(reminder.hub_id, payload)
+        except Exception:
+            logger.exception("Failed dispatching reminder for household %s hub %s", reminder.household_id, reminder.hub_id)
+
+
 async def dispatch_care_schedules() -> None:
-    for reminder in await asyncio.to_thread(collect_due_reminders, datetime.now(timezone.utc)):
-        if reminder.slot_key is not None and reminder.slot_key in VALID_SLOTS:
-            payload = {"type": "play_voice_slot", "slot_key": reminder.slot_key, "volume": reminder.volume}
-        else:
-            pcm = None
-            if reminder.voice_message_id is not None:
-                pcm = await asyncio.to_thread(_load_custom_voice_pcm, reminder.household_id, reminder.voice_message_id)
-            if pcm is None:
-                pcm = await asyncio.to_thread(synthesize_pcm, reminder.tts_text, "Kore")
-            job_id = v2_tts_jobs.put(hub_tts_scope(reminder.hub_id, reminder.claimed_at), pcm)
-            if not job_id:
-                continue
-            payload = {
-                "type": "speak", "job_id": job_id, "audio_path": f"/api/v2/device/tts/{job_id}",
-                "sample_rate": SAMPLE_RATE_HZ, "volume": reminder.volume,
-            }
-        if await asyncio.to_thread(_still_assigned, reminder):
-            await ws_manager_v2.send_to_hub(reminder.hub_id, payload)
+    reminders = await asyncio.to_thread(collect_due_reminders, datetime.now(timezone.utc))
+    if not reminders:
+        return
+    sem = asyncio.Semaphore(5)
+    await asyncio.gather(*(_dispatch_single_reminder(r, sem) for r in reminders))
 
 
 def _add_alert(db, alerts: list[IncidentAlert], hub: LumoHub, now: datetime, kind: str, *, band=None) -> None:
@@ -179,13 +197,23 @@ def collect_silence_alerts(now: datetime) -> list[IncidentAlert]:
     return alerts
 
 
+async def _notify_single_alert(alert: IncidentAlert, sem: asyncio.Semaphore) -> None:
+    async with sem:
+        try:
+            await ws_manager_v2.broadcast_household(alert.household_id, {
+                "type": "incident.triggered", "household_id": alert.household_id,
+                "incident_id": alert.incident_id, "status": alert.status,
+            })
+            await notify_incident_channels(SessionLocal, alert)
+        except Exception:
+            logger.exception("Failed notifying alert %s for household %s", alert.incident_id, alert.household_id)
+
+
 async def _notify_alerts(alerts: list[IncidentAlert]) -> None:
-    for alert in alerts:
-        await ws_manager_v2.broadcast_household(alert.household_id, {
-            "type": "incident.triggered", "household_id": alert.household_id,
-            "incident_id": alert.incident_id, "status": alert.status,
-        })
-        await notify_incident_channels(SessionLocal, alert)
+    if not alerts:
+        return
+    sem = asyncio.Semaphore(5)
+    await asyncio.gather(*(_notify_single_alert(a, sem) for a in alerts))
 
 
 async def detect_device_alerts() -> None:
@@ -241,29 +269,58 @@ def collect_due_birthdays(now: datetime) -> list[DueBirthday]:
     return due
 
 
+async def _dispatch_single_birthday(item: DueBirthday, sem: asyncio.Semaphore) -> None:
+    async with sem:
+        try:
+            title = f"Chúc mừng sinh nhật {item.display_name}!"
+            body = (
+                f"Hôm nay là sinh nhật {item.display_name} ({item.birth_date_str}). "
+                "Mở LUMO để gửi lời chúc hoặc gọi điện cho ba mẹ nhé."
+            )
+            await asyncio.gather(
+                send_household_info_web_push(SessionLocal, item.household_id, title, body, url="/lich-nhac"),
+                mobile_push_service.notify_household_info(
+                    SessionLocal,
+                    item.household_id,
+                    title,
+                    body,
+                    data={"type": "elder_birthday", "elder_id": str(item.elder_id)},
+                ),
+            )
+        except Exception:
+            logger.exception("Failed dispatching birthday notice for elder %s", item.elder_id)
+
+
 async def dispatch_elder_birthday_notifications() -> None:
     due = await asyncio.to_thread(collect_due_birthdays, datetime.now(timezone.utc))
-    for item in due:
-        title = f"Chúc mừng sinh nhật {item.display_name}!"
-        body = (
-            f"Hôm nay là sinh nhật {item.display_name} ({item.birth_date_str}). "
-            "Mở LUMO để gửi lời chúc hoặc gọi điện cho ba mẹ nhé."
-        )
-        await asyncio.gather(
-            send_household_info_web_push(SessionLocal, item.household_id, title, body, url="/lich-nhac"),
-            mobile_push_service.notify_household_info(
-                SessionLocal,
-                item.household_id,
-                title,
-                body,
-                data={"type": "elder_birthday", "elder_id": str(item.elder_id)},
-            ),
-        )
+    if not due:
+        return
+    sem = asyncio.Semaphore(5)
+    await asyncio.gather(*(_dispatch_single_birthday(item, sem) for item in due))
 
 
 def _cleanup_expired_v2_sessions() -> None:
+    now = datetime.now(timezone.utc)
+    nonce_cutoff = now - timedelta(minutes=10)
     with SessionLocal.begin() as db:
-        db.execute(delete(UserSessionV2).where(UserSessionV2.expires_at <= datetime.now(timezone.utc)))
+        active_families = select(UserSessionV2.family_id).where(UserSessionV2.expires_at > now).distinct()
+        retained_roots = (
+            select(func.min(UserSessionV2.id))
+            .where(UserSessionV2.family_id.in_(active_families))
+            .group_by(UserSessionV2.family_id)
+        )
+        db.execute(
+            delete(UserSessionV2).where(
+                UserSessionV2.expires_at <= now,
+                UserSessionV2.id.notin_(retained_roots),
+            )
+        )
+        db.execute(
+            delete(SecurityAuditLog).where(
+                SecurityAuditLog.event_code == "hmac_nonce",
+                SecurityAuditLog.created_at < nonce_cutoff,
+            )
+        )
 
 
 async def cleanup_expired_v2_sessions() -> None:

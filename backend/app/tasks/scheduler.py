@@ -54,7 +54,7 @@ def release_scheduler_leadership() -> None:
 
 
 async def renew_scheduler_leadership() -> None:
-    acquire_scheduler_leadership()
+    await asyncio.to_thread(acquire_scheduler_leadership)
 
 
 scheduler = AsyncIOScheduler(timezone=VIETNAM_TIMEZONE)
@@ -195,7 +195,7 @@ async def cleanup_device_logs():
 
 
 async def _run_v2_job(job):
-    if acquire_scheduler_leadership():
+    if await asyncio.to_thread(acquire_scheduler_leadership):
         await job()
 
 
@@ -205,9 +205,10 @@ def start_scheduler():
     acquire_scheduler_leadership()
     renew_every = max(10, int(settings.SCHEDULER_LOCK_TTL_SECONDS) // 3)
     scheduler.add_job(renew_scheduler_leadership, IntervalTrigger(seconds=renew_every, timezone=VIETNAM_TIMEZONE), id="renew_scheduler_leader", replace_existing=True)
-    if not settings.v2_strict:
+    if settings.ENABLE_LEGACY_V1 and not settings.v2_strict and not settings.is_production:
         scheduler.add_job(check_reminders, IntervalTrigger(minutes=1, timezone=VIETNAM_TIMEZONE), id="check_reminders", replace_existing=True)
         scheduler.add_job(cleanup_expired_sessions, IntervalTrigger(hours=1, timezone=VIETNAM_TIMEZONE), id="cleanup_sessions", replace_existing=True)
+        scheduler.add_job(cleanup_device_logs, IntervalTrigger(seconds=30, timezone=VIETNAM_TIMEZONE), id="cleanup_device_logs", replace_existing=True)
     for job, interval in (
         (scheduler_v2.dispatch_care_schedules, 30),
         (scheduler_v2.detect_device_alerts, 60),
@@ -219,7 +220,6 @@ def start_scheduler():
             _run_v2_job, IntervalTrigger(seconds=interval, timezone=VIETNAM_TIMEZONE),
             args=(job,), id=job.__name__, replace_existing=True,
         )
-    scheduler.add_job(cleanup_device_logs, IntervalTrigger(seconds=30, timezone=VIETNAM_TIMEZONE), id="cleanup_device_logs", replace_existing=True)
     scheduler.start()
     print("Scheduler started.")
 

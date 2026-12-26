@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import ipaddress
 import json
 import logging
@@ -10,14 +12,14 @@ from urllib.parse import urlsplit
 
 import requests
 from pywebpush import WebPushException, webpush
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 from app.models.push_subscription import PushSubscription
 from app.models.user import User
-from app.models.v2 import Household, HouseholdMember, Organization, OrganizationMember
+from app.models.v2 import Household, HouseholdMember, Organization, OrganizationMember, UserSessionV2
 from app.services.v2.push_payloads import IncidentAlert, build_incident_copy
 from app.services.v2.push_service import mobile_push_service
 
@@ -57,14 +59,13 @@ class _BrowserPushSession(requests.Session):
 
 
 def _deliver_browser_push(session_factory, subscriptions: list, payload: str) -> None:
-    if not subscriptions or not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
+    valid_subs = [sub for sub in subscriptions if web_push_endpoint_host(sub.endpoint) is not None]
+    if not valid_subs or not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
         return
-    expired = []
-    with _BrowserPushSession() as http:
-        http.trust_env = False
-        for subscription in subscriptions:
-            if web_push_endpoint_host(subscription.endpoint) is None:
-                continue
+
+    def _send_one(subscription) -> int | None:
+        with _BrowserPushSession() as http:
+            http.trust_env = False
             try:
                 webpush(
                     subscription_info={"endpoint": subscription.endpoint,
@@ -78,14 +79,31 @@ def _deliver_browser_push(session_factory, subscriptions: list, payload: str) ->
                 )
             except WebPushException as error:
                 if error.response is not None and error.response.status_code in (404, 410):
-                    expired.append(subscription.id)
-                else:
-                    logger.warning("Browser push rejected for subscription %s", subscription.id)
+                    return subscription.id
+                logger.warning("Browser push rejected for subscription %s", subscription.id)
             except (requests.RequestException, OSError, ValueError):
                 logger.warning("Browser push unavailable for subscription %s", subscription.id)
+        return None
+
+    with ThreadPoolExecutor(max_workers=min(8, len(valid_subs))) as pool:
+        expired = [sub_id for sub_id in pool.map(_send_one, valid_subs) if sub_id is not None]
     if expired:
         with session_factory() as db, db.begin():
             db.execute(update(PushSubscription).where(PushSubscription.id.in_(expired)).values(is_active=False))
+
+
+def _active_web_sub_filter():
+    active_session = (
+        select(UserSessionV2.id)
+        .where(
+            UserSessionV2.user_id == PushSubscription.user_id,
+            UserSessionV2.family_id == PushSubscription.session_family_id,
+            UserSessionV2.revoked_at.is_(None),
+            UserSessionV2.expires_at > datetime.now(timezone.utc),
+        )
+        .exists()
+    )
+    return or_(PushSubscription.session_family_id.is_(None), active_session)
 
 
 def _list_family_subscriptions(db: Session, household_id: int) -> list:
@@ -93,8 +111,12 @@ def _list_family_subscriptions(db: Session, household_id: int) -> list:
         select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
         .join(HouseholdMember, HouseholdMember.user_id == PushSubscription.user_id)
         .join(User, User.id == HouseholdMember.user_id)
-        .where(HouseholdMember.household_id == household_id, User.is_active.is_(True),
-               PushSubscription.is_active.is_(True))
+        .where(
+            HouseholdMember.household_id == household_id,
+            User.is_active.is_(True),
+            PushSubscription.is_active.is_(True),
+            _active_web_sub_filter(),
+        )
     ).all()
 
 
@@ -115,6 +137,7 @@ def _notify_browsers(session_factory, alert: IncidentAlert) -> None:
                 OrganizationMember.role.in_(("org_admin", "care_staff")),
                 User.is_active.is_(True),
                 PushSubscription.is_active.is_(True),
+                _active_web_sub_filter(),
             )
         ).all()
         by_id = {sub.id: sub for sub in family_subs}

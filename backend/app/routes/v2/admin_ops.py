@@ -15,6 +15,7 @@ from app.crud.v2.admin_ops import (
     to_admin_user_read,
     validate_ota_dispatch,
 )
+from app.crud.v2.push import deactivate_session_push_targets
 from app.crud.v2.session_audit import append_audit
 from app.db.session import get_db
 from app.models.user import User
@@ -82,6 +83,7 @@ async def patch_admin_user(
         target.is_active = body.is_active
         if not body.is_active:
             revoked_sessions = revoke_all_user_sessions(db, user_id=target.id, now=now)
+            deactivate_session_push_targets(db, user_id=target.id, now=now)
 
     append_audit(
         db,
@@ -171,13 +173,13 @@ async def dispatch_hub_ota(
         }
         raise V2ApiError(status_code, code, messages.get(code, "Gói OTA không hợp lệ.")) from exc
 
-    if not ws_manager_v2.is_hub_connected(hub.id):
+    if not await ws_manager_v2.is_hub_connected_async(hub.id):
         raise V2ApiError(409, "HUB_OFFLINE", "Thiết bị Hub hiện đang ngoại tuyến, không thể gửi lệnh OTA.")
 
-    sent = await ws_manager_v2.send_to_hub(
-        hub.id,
-        {"type": "ota_update", "url": clean_url, "version": clean_ver, "sha256": clean_sha},
-    )
+    ota_frame: dict = {"type": "ota_update", "url": clean_url, "version": clean_ver, "sha256": clean_sha}
+    if body.signature_b64:
+        ota_frame["signature_b64"] = body.signature_b64.strip()
+    sent = await ws_manager_v2.send_to_hub(hub.id, ota_frame)
     if not sent:
         raise V2ApiError(409, "HUB_OFFLINE", "Thiết bị Hub hiện đang ngoại tuyến, không thể gửi lệnh OTA.")
 

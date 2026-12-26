@@ -8,8 +8,12 @@ from uuid import UUID
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.models.push_subscription import PushSubscription
 from app.models.user import User
 from app.models.v2 import Household, HouseholdMember, MobilePushToken, Organization, OrganizationMember, UserSessionV2
+
+
+MAX_PUSH_TOKENS_PER_USER = 10
 
 
 def upsert_mobile_push_token(
@@ -23,6 +27,21 @@ def upsert_mobile_push_token(
     device_name: str | None,
     now: datetime,
 ) -> MobilePushToken:
+    db.scalar(select(User.id).where(User.id == user_id).with_for_update())
+    existing_ids = list(
+        db.scalars(
+            select(MobilePushToken.id)
+            .where(
+                MobilePushToken.user_id == user_id,
+                MobilePushToken.is_active.is_(True),
+                MobilePushToken.push_token != push_token,
+            )
+            .order_by(MobilePushToken.updated_at.desc(), MobilePushToken.id.desc())
+        )
+    )
+    excess_ids = existing_ids[MAX_PUSH_TOKENS_PER_USER - 1 :]
+    if excess_ids:
+        db.execute(delete(MobilePushToken).where(MobilePushToken.id.in_(excess_ids)))
     stmt = (
         insert(MobilePushToken)
         .values(
@@ -128,3 +147,38 @@ def deactivate_mobile_push_tokens(
     )
     db.flush()
     return int(result.rowcount or 0)
+
+
+def deactivate_session_push_targets(
+    db,
+    *,
+    user_id: int,
+    family_ids: Sequence[UUID] | None = None,
+    now: datetime,
+) -> None:
+    if family_ids is None:
+        db.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
+        db.execute(
+            update(MobilePushToken)
+            .where(MobilePushToken.user_id == user_id, MobilePushToken.is_active.is_(True))
+            .values(is_active=False, updated_at=now)
+        )
+        return
+    fids = list(dict.fromkeys(family_ids))
+    if not fids:
+        return
+    db.execute(
+        delete(PushSubscription).where(
+            PushSubscription.user_id == user_id,
+            PushSubscription.session_family_id.in_(fids),
+        )
+    )
+    db.execute(
+        update(MobilePushToken)
+        .where(
+            MobilePushToken.user_id == user_id,
+            MobilePushToken.session_family_id.in_(fids),
+            MobilePushToken.is_active.is_(True),
+        )
+        .values(is_active=False, updated_at=now)
+    )

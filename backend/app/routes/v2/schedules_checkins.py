@@ -1,20 +1,23 @@
 """Care schedules, Hub HTTP check-ins, and Web Push VAPID subscriptions."""
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import Field, ValidationError, field_validator
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.crud.push_subscription import prune_user_subscriptions
 from app.crud.v2.care import create_schedule, record_checkin
+from app.crud.v2.household import require_household_access
 from app.db.session import get_db
 from app.models.push_subscription import PushSubscription
 from app.models.user import User
 from app.models.v2 import CareSchedule, Household, LumoHub, VoiceMessage
-from app.routes.v2._deps import V2ApiError, get_current_v2_user, require_household_access_or_403, verify_hub_hmac
+from app.routes.v2._deps import V2ApiError, get_current_v2_user, push_reg_limiter, require_household_access_or_403, verify_hub_hmac
 from app.routes.v2._hub_helpers import serialize_checkin_summary
 from app.routes.v2._ws_lumo_frames import _event_occurred_at
 from app.schemas.v2 import Contract
@@ -97,6 +100,10 @@ def patch_schedule(
     schedule = db.get(CareSchedule, sid)
     if schedule is None:
         raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.")
+    try:
+        require_household_access(db, schedule.household_id, user.id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.") from exc
     require_household_access_or_403(db, schedule.household_id, user.id, level="care")
     updates = body.model_dump(exclude_unset=True)
     if "voice_message_id" in updates and updates["voice_message_id"] is not None:
@@ -120,6 +127,10 @@ def delete_schedule(sid: int, user: User = Depends(get_current_v2_user), db: Ses
     schedule = db.get(CareSchedule, sid)
     if schedule is None:
         raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.")
+    try:
+        require_household_access(db, schedule.household_id, user.id, level="read")
+    except PermissionError as exc:
+        raise V2ApiError(404, "SCHEDULE_NOT_FOUND", "Không tìm thấy lịch nhắc.") from exc
     require_household_access_or_403(db, schedule.household_id, user.id, level="care")
     db.delete(schedule)
     db.commit()
@@ -163,10 +174,23 @@ async def post_hub_checkin(
 @router.post("/push/web-subscription")
 def upsert_web_subscription(
     body: WebPushCreate,
+    request: Request,
     user: User = Depends(get_current_v2_user),
     db: Session = Depends(get_db),
 ):
-    values = dict(user_id=user.id, p256dh=body.keys.p256dh, auth=body.keys.auth, is_active=True)
+    if not push_reg_limiter.allow(f"web_push:{user.id}", 20, 60.0):
+        raise V2ApiError(429, "RATE_LIMITED", "Thao tác đăng ký thông báo quá nhanh, vui lòng đợi một lát.")
+    sid = getattr(request.state, "session_family_id", None)
+    db.scalar(select(User.id).where(User.id == user.id).with_for_update())
+    prune_user_subscriptions(db, user_id=user.id, exclude_endpoint=body.endpoint, keep_limit=9)
+    values = dict(
+        user_id=user.id,
+        p256dh=body.keys.p256dh,
+        auth=body.keys.auth,
+        session_family_id=sid,
+        is_active=True,
+        last_used_at=datetime.now(timezone.utc),
+    )
     statement = insert(PushSubscription).values(endpoint=body.endpoint, **values)
     subscription_id = db.scalar(
         statement.on_conflict_do_update(

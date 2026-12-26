@@ -37,8 +37,8 @@ ws_v2_router = ws_v2.router
 
 
 def mount_v2(app: FastAPI, *, force_validate: bool = False) -> None:
-    """Validate v2 secrets before exposing /api/v2 when strict/prod mode is active."""
-    if force_validate or settings.v2_strict:
+    """Validate v2 secrets before exposing /api/v2 when production or force-validated."""
+    if force_validate or settings.is_production:
         settings.validate_v2_secrets()
     register_v2_exception_handlers(app)
     app.include_router(v2_api_router)

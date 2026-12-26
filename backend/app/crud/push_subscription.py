@@ -1,10 +1,12 @@
-"""CRUD 操作 - Push Subscription"""
-from sqlalchemy.orm import Session
-from sqlalchemy import select, update
-from app.models.push_subscription import PushSubscription
-from app.models.user import User
-from typing import List, Optional
+"""CRUD helpers for Web Push VAPID subscriptions."""
 from datetime import datetime, timezone
+from typing import List
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models.push_subscription import PushSubscription
 
 
 def upsert_subscription(
@@ -13,11 +15,10 @@ def upsert_subscription(
     endpoint: str,
     p256dh: str,
     auth: str,
+    *,
+    session_family_id: UUID | None = None,
 ) -> PushSubscription:
-    """
-    创建或更新 Push 订阅记录。
-    同一个 endpoint 只属于一个用户，如果 endpoint 已存在则更新 user_id。
-    """
+    """Create or update a Web Push subscription owned by user_id."""
     existing = db.execute(
         select(PushSubscription).where(PushSubscription.endpoint == endpoint)
     ).scalars().first()
@@ -29,6 +30,7 @@ def upsert_subscription(
         existing.user_id = user_id
         existing.p256dh = p256dh
         existing.auth = auth
+        existing.session_family_id = session_family_id
         existing.is_active = True
         existing.last_used_at = now
         db.commit()
@@ -40,6 +42,7 @@ def upsert_subscription(
         endpoint=endpoint,
         p256dh=p256dh,
         auth=auth,
+        session_family_id=session_family_id,
         is_active=True,
         last_used_at=now,
     )
@@ -49,8 +52,31 @@ def upsert_subscription(
     return sub
 
 
+def prune_user_subscriptions(
+    db: Session,
+    *,
+    user_id: int,
+    exclude_endpoint: str | None = None,
+    keep_limit: int = 9,
+) -> int:
+    stmt = (
+        select(PushSubscription.id)
+        .where(PushSubscription.user_id == user_id, PushSubscription.is_active.is_(True))
+        .order_by(PushSubscription.last_used_at.desc().nullslast(), PushSubscription.id.desc())
+    )
+    if exclude_endpoint is not None:
+        stmt = stmt.where(PushSubscription.endpoint != exclude_endpoint)
+    active_ids = list(db.scalars(stmt))
+    excess_ids = active_ids[keep_limit:]
+    if not excess_ids:
+        return 0
+    res = db.execute(delete(PushSubscription).where(PushSubscription.id.in_(excess_ids)))
+    db.flush()
+    return int(res.rowcount or 0)
+
+
 def deactivate_subscription(db: Session, endpoint: str, *, user_id: int | None = None) -> bool:
-    """根据 endpoint 取消订阅（用户主动取消推送）"""
+    """Deactivate a subscription by endpoint."""
     stmt = select(PushSubscription).where(PushSubscription.endpoint == endpoint)
     if user_id is not None:
         stmt = stmt.where(PushSubscription.user_id == user_id)
@@ -63,7 +89,7 @@ def deactivate_subscription(db: Session, endpoint: str, *, user_id: int | None =
 
 
 def get_user_subscriptions(db: Session, user_id: int) -> List[PushSubscription]:
-    """获取用户所有活跃的订阅"""
+    """Return all active Web Push subscriptions for a user."""
     return list(db.execute(
         select(PushSubscription).where(
             PushSubscription.user_id == user_id,
@@ -73,7 +99,7 @@ def get_user_subscriptions(db: Session, user_id: int) -> List[PushSubscription]:
 
 
 def delete_user_subscriptions(db: Session, user_id: int) -> int:
-    """删除用户所有订阅（用于用户登出/账号删除场景）"""
+    """Delete every Web Push subscription owned by user_id."""
     subs = db.execute(
         select(PushSubscription).where(PushSubscription.user_id == user_id)
     ).scalars().all()
@@ -85,7 +111,7 @@ def delete_user_subscriptions(db: Session, user_id: int) -> int:
 
 
 def get_all_active_subscriptions(db: Session) -> List[PushSubscription]:
-    """获取所有活跃订阅（用于管理员广播通知）"""
+    """Return all active Web Push subscriptions."""
     return list(db.execute(
         select(PushSubscription).where(PushSubscription.is_active == True)
     ).scalars().all())
