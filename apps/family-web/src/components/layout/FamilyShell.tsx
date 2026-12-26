@@ -40,7 +40,7 @@ export function FamilyShell({
   const setActiveHousehold = useFamilyStore((s) => s.setActiveHousehold);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const setWsState = useFamilyStore((s) => s.setWsState);
-  const setBrowserOnline = useFamilyStore((s) => s.setBrowserOnline);
+  const setOnline = useFamilyStore((s) => s.setOnline);
   const applyWsEvent = useFamilyStore((s) => s.applyWsEvent);
 
   const hasUser = user !== null;
@@ -52,13 +52,13 @@ export function FamilyShell({
       router.replace("/dang-nhap");
     });
     if (typeof navigator !== "undefined") {
-      setBrowserOnline(navigator.onLine);
+      setOnline(navigator.onLine);
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
       }
     }
-    const onOnline = () => setBrowserOnline(true);
-    const onOffline = () => setBrowserOnline(false);
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     void bootstrap();
@@ -67,7 +67,7 @@ export function FamilyShell({
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [bootstrap, router, setBrowserOnline]);
+  }, [bootstrap, router, setOnline]);
 
   useEffect(() => {
     if (!hasUser) return;

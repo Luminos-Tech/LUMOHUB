@@ -4,12 +4,15 @@ v2 schema is owned by Alembic via MIGRATOR_DATABASE_URL. The runtime role has DM
 only, so create_all() is unavailable by default; only an explicit non-strict dev
 opt-in (DEV_CREATE_ALL=true) still creates legacy v1 tables.
 """
+import logging
 from time import sleep
 from urllib.parse import urlparse
 
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def init_db(*, max_attempts: int = 15, delay_seconds: float = 1.5) -> None:
@@ -33,6 +36,6 @@ def init_db(*, max_attempts: int = 15, delay_seconds: float = 1.5) -> None:
         from app.db.session import Base, engine
         from app.models import user, event, reminder, notification, system_log, user_session, admin_action, device, event_button, push_subscription  # noqa: F401
         Base.metadata.create_all(bind=engine)
-        print("DEV_CREATE_ALL: legacy v1 tables created (dev only).")
+        logger.info("DEV_CREATE_ALL: legacy v1 tables created (dev only).")
     else:
-        print("Schema managed by Alembic; runtime create_all() skipped.")
+        logger.info("Schema managed by Alembic; runtime create_all() skipped.")

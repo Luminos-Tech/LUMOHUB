@@ -33,15 +33,9 @@ router = APIRouter(prefix="/lumo", tags=["LUMO"])
 
 executor = ThreadPoolExecutor(max_workers=4)
 
-# =========================
-# LOGGING
-# =========================
 lumo_logger = logging.getLogger("LumoApp")
 
 
-# =========================
-# SCHEMAS
-# =========================
 class TTSSettingsUpdate(BaseModel):
     provider: str = Field(
         default="auto",
@@ -75,9 +69,6 @@ class TTSSettingsUpdate(BaseModel):
         return self
 
 
-# =========================
-# HELPERS
-# =========================
 _SEARCH_KEYWORDS = (
     "thời tiết",
     "tin tức",
@@ -245,9 +236,6 @@ def _match_wakeword(transcription: str) -> str | None:
     return None
 
 
-# =========================
-# ENDPOINTS
-# =========================
 @router.get("/", tags=["LUMO"])
 async def lumo_root():
     return {"status": "ok", "message": "LUMO service running"}

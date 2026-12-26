@@ -37,7 +37,7 @@ export default function LoiNhanScreen() {
   const overview = useFamilyStore((s) => s.overview);
   const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
-  const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
+  const isOnline = useFamilyStore((s) => s.isOnline);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
@@ -93,7 +93,7 @@ export default function LoiNhanScreen() {
                   slot={slot}
                   voice={voices.find((v) => v.slot_key === slot.slot_key)}
                   hubId={hub?.id ?? null}
-                  isOffline={!isOnlineBrowser}
+                  isOffline={!isOnline}
                   showDivider={idx > 0}
                   onOpenSheet={() => setSheetTarget({ kind: "preset", slot })}
                 />
@@ -113,7 +113,7 @@ export default function LoiNhanScreen() {
                     title={voice.title}
                     voice={voice}
                     hubId={hub?.id ?? null}
-                    isOffline={!isOnlineBrowser}
+                    isOffline={!isOnline}
                     showDivider
                     onOpenSheet={() => setSheetTarget({ kind: "custom", voiceId: voice.id })}
                   />
@@ -151,7 +151,7 @@ export default function LoiNhanScreen() {
             householdId={activeHouseholdId}
             hubId={hub?.id ?? null}
             codec={codec}
-            isOffline={!isOnlineBrowser}
+            isOffline={!isOnline}
             onClose={() => setSheetTarget(null)}
             onChanged={refreshVoices}
           />
@@ -159,7 +159,7 @@ export default function LoiNhanScreen() {
             visible={customSheetOpen}
             householdId={activeHouseholdId}
             codec={codec}
-            isOffline={!isOnlineBrowser}
+            isOffline={!isOnline}
             onClose={() => setCustomSheetOpen(false)}
             onSaved={refreshVoices}
           />

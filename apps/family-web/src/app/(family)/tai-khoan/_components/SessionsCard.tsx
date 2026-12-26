@@ -3,20 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
-import { SessionItem, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
+import { SessionItem, formatSessionNetworkVi, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { unregisterCurrentWebPush } from "@/lib/web-push-client";
 import { useFamilyStore } from "@/stores/family-store";
 import { TouchButton } from "@/components/ui/TouchButton";
-
-function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
-  const raw = ipPrefix?.trim();
-  if (!raw) return "Mạng nội bộ";
-  if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|fc|fd)/i.test(raw)) {
-    return "Mạng nội bộ";
-  }
-  return raw;
-}
 
 export function SessionsCard({
   embedded = false,

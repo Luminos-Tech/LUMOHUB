@@ -1,17 +1,6 @@
 import React from "react";
 import clsx from "clsx";
-
-function initialsFromName(name: string | null | undefined): string {
-  const parts = (name || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "L";
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  const first = parts[0].slice(0, 1);
-  const last = parts[parts.length - 1].slice(0, 1);
-  return `${first}${last}`.toUpperCase();
-}
+import { initialsFromName } from "@lumohub/family-shared";
 
 export function UserAvatar({
   fullName,

@@ -2,11 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import io
-import shutil
-import struct
-import subprocess
-import wave
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -30,6 +25,7 @@ from app.services.v2.voice_media import (
     is_valid_slot_key,
     needs_device_conversion,
     new_voice_path,
+    normalize_upload_to_pcm,
     stream_response_for_message,
     stream_wav,
     unlink_stored_file,
@@ -43,71 +39,9 @@ MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 _FFMPEG_SEM = asyncio.Semaphore(2)
 
 
-def _wav_bytes_to_pcm(data: bytes, target_rate: int, *, max_seconds: int = 30) -> bytes | None:
-    try:
-        with wave.open(io.BytesIO(data), "rb") as wf:
-            ch, sw, sr = wf.getnchannels(), wf.getsampwidth(), wf.getframerate()
-            if ch not in (1, 2) or sw != 2 or sr <= 0:
-                return None
-            if not (8000 <= sr <= 192000):
-                raise V2ApiError(
-                    422,
-                    "UNSUPPORTED_AUDIO",
-                    "Tần số lấy mẫu của tệp WAV không hợp lệ (hỗ trợ 8.000–192.000 Hz).",
-                )
-            nframes = wf.getnframes()
-            if nframes > sr * (max_seconds + 2):
-                raise V2ApiError(422, "AUDIO_DURATION_INVALID", f"Thời lượng ghi âm phải từ 0.5 đến {max_seconds} giây.")
-            frames = wf.readframes(nframes)
-    except (wave.Error, EOFError):
-        return None
-    total = len(frames) // (2 * ch)
-    if total == 0:
-        return b""
-    samples = struct.unpack(f"<{total * ch}h", frames[: total * 2 * ch])
-    mono = [(samples[i] + samples[i + 1]) // 2 for i in range(0, len(samples), 2)] if ch == 2 else list(samples)
-    if sr == target_rate:
-        return struct.pack(f"<{len(mono)}h", *mono)
-    out_len = max(1, int(round(len(mono) * target_rate / sr)))
-    if out_len > target_rate * (max_seconds + 2):
-        raise V2ApiError(422, "AUDIO_DURATION_INVALID", f"Thời lượng ghi âm phải từ 0.5 đến {max_seconds} giây.")
-    ratio = (len(mono) - 1) / max(1, out_len - 1)
-    resampled = [
-        max(-32768, min(32767, int(mono[int(i * ratio)] * (1.0 - (i * ratio - int(i * ratio))) + mono[min(int(i * ratio) + 1, len(mono) - 1)] * (i * ratio - int(i * ratio)))))
-        for i in range(out_len)
-    ]
-    return struct.pack(f"<{len(resampled)}h", *resampled)
-
-
-def _normalize_upload_to_pcm(data: bytes, codec: str) -> bytes:
-    if codec not in voice_crypto.PROFILES:
-        raise V2ApiError(422, "INVALID_CODEC", "Định dạng âm thanh không được hỗ trợ.")
-    target_rate, max_seconds = voice_crypto.PROFILES[codec]
-    pcm = _wav_bytes_to_pcm(data, target_rate, max_seconds=max_seconds)
-    if pcm is None:
-        ffmpeg = shutil.which("ffmpeg")
-        if not ffmpeg:
-            raise V2ApiError(422, "UNSUPPORTED_AUDIO", "Vui lòng tải lên tệp WAV hoặc cài ffmpeg trên máy chủ.")
-        try:
-            res = subprocess.run(
-                [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(max_seconds + 1), "-f", "s16le", "-acodec", "pcm_s16le", "-ar", str(target_rate), "-ac", "1", "pipe:1"],
-                input=data, capture_output=True, timeout=20, check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise V2ApiError(422, "AUDIO_TRANSCODE_TIMEOUT", "Quá thời gian xử lý tệp âm thanh.") from exc
-        if res.returncode != 0:
-            raise V2ApiError(422, "UNSUPPORTED_AUDIO", "Không thể giải mã tệp âm thanh.")
-        pcm = res.stdout
-    try:
-        voice_crypto.validate_pcm(pcm, codec)
-    except ValueError as exc:
-        raise V2ApiError(422, "AUDIO_DURATION_INVALID", f"Thời lượng ghi âm phải từ 0.5 đến {max_seconds} giây.") from exc
-    return pcm
-
-
 async def _transcode_guarded(raw: bytes, audio_codec: str) -> bytes:
     async with _FFMPEG_SEM:
-        return await asyncio.to_thread(_normalize_upload_to_pcm, raw, audio_codec)
+        return await asyncio.to_thread(normalize_upload_to_pcm, raw, audio_codec)
 
 
 async def _upsert_voice_slot(*, household_id: int, slot_key: str, title: str, audio: UploadFile, audio_codec: str, user: User, db: Session) -> VoiceMessage:
@@ -232,7 +166,7 @@ def device_list_voices(hub_auth: tuple[LumoHub, bytes] = Depends(verify_hub_hmac
     if hub.household_id is None:
         return []
     rows = list(db.scalars(select(VoiceMessage).where(VoiceMessage.household_id == hub.household_id).order_by(VoiceMessage.id)))
-    return [device_voice_metadata(hub, row, normalizer=_normalize_upload_to_pcm) for row in rows]
+    return [device_voice_metadata(hub, row, normalizer=normalize_upload_to_pcm) for row in rows]
 
 
 @router.get("/device/voice-messages/{vid}/audio")
@@ -244,5 +178,5 @@ def device_download_voice(vid: int, hub_auth: tuple[LumoHub, bytes] = Depends(ve
     if msg is None or msg.household_id != hub.household_id:
         raise V2ApiError(404, "VOICE_NOT_FOUND", "Không tìm thấy lời nhắn.")
     if needs_device_conversion(hub, msg):
-        return stream_wav(device_pcm(msg, normalizer=_normalize_upload_to_pcm), "pcm_16k")
+        return stream_wav(device_pcm(msg, normalizer=normalize_upload_to_pcm), "pcm_16k")
     return stream_response_for_message(msg)

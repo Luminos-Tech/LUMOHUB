@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { ArrowLeft, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, User } from "lucide-react-native";
-import { LUMO_RADIUS, type ThemeMode } from "@lumohub/family-shared";
+import { LUMO_RADIUS, initialsFromName, type ThemeMode } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
@@ -32,13 +32,6 @@ const SHEET_META: Record<Exclude<AccountSheet, null>, { title: string }> = {
   password: { title: "Đổi mật khẩu" },
   sessions: { title: "Thiết bị đăng nhập" },
 };
-
-function initialsFromName(name: string | null | undefined): string {
-  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "L";
-  if (parts.length === 1) return (parts[0] ?? "").slice(0, 1).toUpperCase();
-  return `${(parts[0] ?? "").slice(0, 1)}${(parts[parts.length - 1] ?? "").slice(0, 1)}`.toUpperCase();
-}
 
 export default function TaiKhoanScreen() {
   const router = useRouter();

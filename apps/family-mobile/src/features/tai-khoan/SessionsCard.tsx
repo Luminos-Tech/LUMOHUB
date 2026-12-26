@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { Monitor, RefreshCw, Smartphone, Trash2 } from "lucide-react-native";
-import { LUMO_RADIUS, type SessionItem, formatShortDate, formatTimeHHMM } from "@lumohub/family-shared";
+import {
+  LUMO_RADIUS,
+  type SessionItem,
+  formatSessionNetworkVi,
+  formatShortDate,
+  formatTimeHHMM,
+} from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -9,15 +15,6 @@ import { useLumoTheme } from "@/context/ThemeContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 
 import { useMobileSessionStore } from "@/stores/mobile-session-store";
-
-function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
-  const clean = ipPrefix?.trim();
-  if (!clean) return "Mạng không rõ";
-  if (clean.startsWith("127.") || clean.startsWith("192.168.") || clean.startsWith("10.")) {
-    return "Mạng nội bộ";
-  }
-  return `IP ${clean}`;
-}
 
 export function SessionsCard({
   embedded = false,

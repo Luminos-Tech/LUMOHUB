@@ -19,7 +19,7 @@ export interface FamilyState {
   incidents: IncidentRead[];
   recentBandDiscovery: WsBandDiscoveredEvent | null;
   wsState: WsConnectionState;
-  isOnlineBrowser: boolean;
+  isOnline: boolean;
   lastSyncedAt: string | null;
   loadingBootstrap: boolean;
   loadingOverview: boolean;
@@ -27,7 +27,7 @@ export interface FamilyState {
   sliceError: string | null;
 
   setWsState: (state: WsConnectionState) => void;
-  setBrowserOnline: (online: boolean) => void;
+  setOnline: (online: boolean) => void;
   setUser: (user: AuthMe) => void;
   clearBandDiscovery: () => void;
   setActiveHousehold: (householdId: number) => Promise<void>;
@@ -75,14 +75,14 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     activeHouseholdId: null,
     ...emptyHouseholdSlices,
     wsState: "connecting",
-    isOnlineBrowser: true,
+    isOnline: true,
     lastSyncedAt: null,
     loadingBootstrap: true,
     loadingOverview: false,
     errorMessage: null,
 
     setWsState: (wsState) => set({ wsState }),
-    setBrowserOnline: (isOnlineBrowser) => set({ isOnlineBrowser }),
+    setOnline: (isOnline) => set({ isOnline }),
     setUser: (user) => set({ user }),
     clearBandDiscovery: () => set({ recentBandDiscovery: null }),
 

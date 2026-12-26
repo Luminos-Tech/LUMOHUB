@@ -125,7 +125,7 @@ def create_backup(
     with tarfile.open(tar_path, "r:gz") as tf:
         for member in tf.getmembers():
             if member.isfile() and member.name.endswith(".enc"):
-                enc_files.append(member.name.lstrip("./"))
+                enc_files.append(PurePosixPath(member.name).as_posix().lstrip("/"))
 
     manifest = {
         "created_at_utc": stamp,

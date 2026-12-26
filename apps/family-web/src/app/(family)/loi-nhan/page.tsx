@@ -33,7 +33,7 @@ export default function LoiNhanPage() {
   const elders = useFamilyStore((s) => s.elders);
   const voices = useFamilyStore((s) => s.voices);
   const errorMessage = useFamilyStore((s) => s.errorMessage);
-  const isOnlineBrowser = useFamilyStore((s) => s.isOnlineBrowser);
+  const isOnline = useFamilyStore((s) => s.isOnline);
   const bootstrap = useFamilyStore((s) => s.bootstrap);
   const refreshVoices = useFamilyStore((s) => s.refreshVoices);
 
@@ -83,7 +83,7 @@ export default function LoiNhanPage() {
             slot={slot}
             voice={bySlot.get(slot.slot_key)}
             hubId={hub?.id ?? null}
-            isOffline={!isOnlineBrowser}
+            isOffline={!isOnline}
             onOpenSheet={() => setSheetTarget({ kind: "preset", slot })}
           />
         ))}
@@ -102,7 +102,7 @@ export default function LoiNhanPage() {
               title={voice.title}
               voice={voice}
               hubId={hub?.id ?? null}
-              isOffline={!isOnlineBrowser}
+              isOffline={!isOnline}
               onOpenSheet={() => setSheetTarget({ kind: "custom", voiceId: voice.id })}
             />
           ))}
@@ -128,7 +128,7 @@ export default function LoiNhanPage() {
         householdId={activeHouseholdId}
         hubId={hub?.id ?? null}
         codec={codec}
-        isOffline={!isOnlineBrowser}
+        isOffline={!isOnline}
         onClose={() => setSheetTarget(null)}
         onChanged={refreshVoices}
       />
@@ -137,7 +137,7 @@ export default function LoiNhanPage() {
         open={customSheetOpen}
         householdId={activeHouseholdId}
         codec={codec}
-        isOffline={!isOnlineBrowser}
+        isOffline={!isOnline}
         onClose={() => setCustomSheetOpen(false)}
         onSaved={refreshVoices}
       />

@@ -1,5 +1,6 @@
-"""Web Push 通知路由 - Admin 发送 Push 通知给用户"""
+"""Legacy v1 Web Push notification routes."""
 import json
+import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -22,15 +23,12 @@ from app.websocket.notification_manager import (
 )
 
 router = APIRouter(prefix="/push", tags=["Push Notifications"])
+logger = logging.getLogger(__name__)
 
-
-# =============================================================================
-# Pydantic Schemas
-# =============================================================================
 
 class PushSubscriptionRequest(BaseModel):
     endpoint: str
-    keys: dict  # 包含 p256dh 和 auth
+    keys: dict  # contains p256dh and auth
 
 
 class AdminPushRequest(BaseModel):
@@ -40,10 +38,6 @@ class AdminPushRequest(BaseModel):
     tag: str = "lumohub-admin"
     notification_type: str = "normal"
 
-
-# =============================================================================
-# VAPID helpers - pywebpush yêu cầu string base64url cho vapid_private_key
-# =============================================================================
 
 def _get_vapid_keys_for_pywebpush():
     """
@@ -62,17 +56,13 @@ def _get_vapid_keys_for_pywebpush():
 
 
 def get_vapid_public_key() -> str:
-    """Trả về VAPID public key (base64url) cho frontend"""
+    """Trả về VAPID public key (base64url) cho frontend."""
     from app.core.config import settings
     return settings.VAPID_PUBLIC_KEY
 
 
-# =============================================================================
-# Gửi Web Push
-# =============================================================================
-
 async def _send_web_push(subscription, title: str, body: str, tag: str = "lumohub-notif"):
-    """Gửi một Web Push notification"""
+    """Gửi một Web Push notification."""
     try:
         from pywebpush import webpush
     except ImportError:
@@ -80,7 +70,7 @@ async def _send_web_push(subscription, title: str, body: str, tag: str = "lumohu
 
     pub_key, priv_key = _get_vapid_keys_for_pywebpush()
     if not pub_key or not priv_key:
-        print("⚠️ VAPID keys not available, skipping push")
+        logger.warning("VAPID keys not available; skipping web push")
         return False
 
     try:
@@ -90,8 +80,7 @@ async def _send_web_push(subscription, title: str, body: str, tag: str = "lumohu
             "tag": tag,
         })
 
-        # pywebpush nhận vapid_private_key dạng string base64url
-        # Vapid.from_string() sẽ tự decode và validate
+        # Vapid.from_string() decodes base64url strings directly.
         webpush(
             subscription_info={
                 "endpoint": subscription.endpoint,
@@ -107,22 +96,18 @@ async def _send_web_push(subscription, title: str, body: str, tag: str = "lumohu
         )
         return True
     except Exception as e:
-        print(f"❌ WebPush failed for {subscription.endpoint[:60]}...: {e}")
+        logger.warning("WebPush failed for %s: %s", subscription.endpoint[:60], type(e).__name__)
         return False
 
 
 async def _notify_subscriptions(subscriptions, title: str, body: str, tag: str):
-    """Gửi push đến nhiều subscription"""
+    """Gửi push đến nhiều subscription."""
     results = []
     for sub in subscriptions:
         sent = await _send_web_push(sub, title, body, tag)
         results.append((sub.endpoint, sent))
     return results
 
-
-# =============================================================================
-# API Endpoints
-# =============================================================================
 
 @router.get("/public-key")
 def get_public_key():
@@ -207,7 +192,7 @@ async def send_push(
     results = await _notify_subscriptions(subs, body.title, body.body, body.tag)
     sent_count = sum(1 for _, ok in results if ok)
 
-    print(f"📬 Push sent: {sent_count}/{len(subs)} to {target_label}")
+    logger.info("Legacy push sent %s/%s to %s", sent_count, len(subs), target_label)
 
     return {
         "created": len(target_users),

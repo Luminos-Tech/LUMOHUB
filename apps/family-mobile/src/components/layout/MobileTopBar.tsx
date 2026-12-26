@@ -1,22 +1,10 @@
 import React from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import { LUMO_RADIUS } from "@lumohub/family-shared";
+import { LUMO_RADIUS, initialsFromName } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { useLumoTheme } from "@/context/ThemeContext";
 import { useFamilyStore } from "@/stores/family-store";
-
-function initialsFromName(name: string | null | undefined): string {
-  const parts = (name || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "L";
-  const first = parts[0] ?? "";
-  const last = parts[parts.length - 1] ?? "";
-  if (parts.length === 1) return first.slice(0, 1).toUpperCase();
-  return `${first.slice(0, 1)}${last.slice(0, 1)}`.toUpperCase();
-}
 
 interface MobileTopBarProps {
   title: string;

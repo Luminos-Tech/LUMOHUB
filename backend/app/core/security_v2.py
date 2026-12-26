@@ -80,7 +80,7 @@ def _unb64u(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-# ── Passwords: Argon2id + bcrypt dual-verify with lazy rehash ───────────────
+# Passwords: Argon2id + bcrypt dual-verify with lazy rehash
 @lru_cache(maxsize=1)
 def password_context():
     from passlib.context import CryptContext  # lazy: keeps module importable without passlib
@@ -124,7 +124,7 @@ def verify_password_constant_time(plain: str, stored_hash: Optional[str]) -> tup
     return verify_and_lazy_rehash(plain, stored_hash)
 
 
-# ── BFF guard ───────────────────────────────────────────────────────────────
+# BFF internal proxy token guard
 def verify_internal_proxy_token(header_value: Optional[str], expected: Optional[str] = None) -> None:
     """Constant-time check of X-Internal-Proxy-Token. A missing/short server token
     fails closed (ConfigError) instead of letting every request through."""
@@ -133,7 +133,7 @@ def verify_internal_proxy_token(header_value: Optional[str], expected: Optional[
         raise ProxyTokenError()
 
 
-# ── Device secret at rest (lumo_hubs.device_secret_enc) ─────────────────────
+# Device secret encryption at rest (lumo_hubs.device_secret_enc)
 def generate_device_secret() -> bytes:
     return secrets.token_bytes(32)
 
@@ -157,7 +157,7 @@ def decrypt_device_secret(token: str, serial_code: str, key: Optional[bytes] = N
         raise SecretCryptoError() from exc
 
 
-# ── Hub HMAC-SHA256 with anti-replay (Spec §6.2) ────────────────────────────
+# Hub HMAC-SHA256 anti-replay protection
 class NonceStore(Protocol):
     def claim(self, key: str, ttl_seconds: int) -> bool:
         """Atomically record key. True = first use, False = replay."""
@@ -232,7 +232,7 @@ def verify_hub_signature(
         raise HubAuthError("HUB_NONCE_REPLAY")
 
 
-# ── Family WebSocket one-time ticket (Spec §4.4) ────────────────────────────
+# Family WebSocket one-time ticket store
 class WsTicketStore:
     def __init__(self, clock: Callable[[], float] = time.monotonic, max_items: int = 10_000):
         self._items: dict[str, tuple[float, dict[str, Any]]] = {}

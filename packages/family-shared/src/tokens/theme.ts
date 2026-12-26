@@ -1,5 +1,5 @@
 /**
- * LUMO Family v3.0 Design Tokens — Bright Sky & Electric Cobalt (Default) + Deep Sapphire Dark.
+ * LUMO Family v3.0 Design Tokens: Bright Sky & Electric Cobalt (Default) + Deep Sapphire Dark.
  * Single source of truth shared between apps/family-web and apps/family-mobile.
  */
 

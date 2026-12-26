@@ -175,3 +175,24 @@ export function formatOfflineElapsedVi(
   if (diffHours < 24) return `${diffHours}g`;
   return `${Math.floor(diffHours / 24)}n`;
 }
+
+export function initialsFromName(name: string | null | undefined): string {
+  const parts = (name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "L";
+  const first = parts[0] ?? "";
+  const last = parts[parts.length - 1] ?? "";
+  if (parts.length === 1) return first.slice(0, 1).toUpperCase();
+  return `${first.slice(0, 1)}${last.slice(0, 1)}`.toUpperCase();
+}
+
+export function formatSessionNetworkVi(ipPrefix: string | null | undefined): string {
+  const raw = ipPrefix?.trim();
+  if (!raw) return "Mạng nội bộ";
+  if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|fc|fd)/i.test(raw)) {
+    return "Mạng nội bộ";
+  }
+  return raw;
+}

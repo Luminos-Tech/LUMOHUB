@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.orm import Session
@@ -16,6 +17,8 @@ from datetime import datetime, timezone
 import os
 from sqlalchemy import select
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 _LEADER_LOCK_CACHE: dict[tuple[str, str, int, int], object] = {}
@@ -101,7 +104,7 @@ async def _enqueue_lumo_reminder_tts(db: Session, user_id: int, event_title: str
             if online_tts:
                 asyncio.create_task(_dispatch_lumo_tts(device_code, job))
         except Exception as tts_err:
-            print(f"⚠️ Lumo reminder TTS failed for {device_code}: {tts_err}")
+            logger.warning("Lumo reminder TTS failed for %s: %s", device_code, type(tts_err).__name__)
 
 
 async def check_reminders():
@@ -161,10 +164,10 @@ async def check_reminders():
                 await _enqueue_lumo_reminder_tts(db, user_id, event.title)
 
             mark_reminder_sent(db, reminder)
-            print(f"📬 Reminder sent for event [{event.id}] {event.title} → user {user_id}")
+            logger.info("Reminder sent for event [%s] %s -> user %s", event.id, event.title, user_id)
 
     except Exception as e:
-        print(f"❌ Reminder scheduler error: {e}")
+        logger.warning("Reminder scheduler error: %s", type(e).__name__)
     finally:
         db.close()
 
@@ -183,9 +186,9 @@ async def cleanup_expired_sessions():
             db.delete(s)
         if expired:
             db.commit()
-            print(f"🧹 Cleaned {len(expired)} expired sessions.")
+            logger.info("Cleaned %s expired sessions.", len(expired))
     except Exception as e:
-        print(f"❌ Session cleanup error: {e}")
+        logger.warning("Session cleanup error: %s", type(e).__name__)
     finally:
         db.close()
 
@@ -221,7 +224,7 @@ def start_scheduler():
             args=(job,), id=job.__name__, replace_existing=True,
         )
     scheduler.start()
-    print("Scheduler started.")
+    logger.info("Scheduler started.")
 
 
 def stop_scheduler():

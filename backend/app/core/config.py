@@ -8,10 +8,13 @@ Config file for the backend
 
 import base64
 import ipaddress
+import logging
 import string
 from urllib.parse import urlparse
 from pydantic_settings import BaseSettings
 from typing import List
+
+logger = logging.getLogger(__name__)
 
 
 class ConfigError(RuntimeError):
@@ -72,7 +75,7 @@ def _generate_vapid_keys():
 
         return _b64url(public_bytes), _b64url(private_bytes)
     except Exception as e:
-        print(f"⚠️ VAPID key generation failed: {e}")
+        logger.warning("VAPID key generation failed: %s", type(e).__name__)
         return None, None
 
 
@@ -133,9 +136,8 @@ class Settings(BaseSettings):
     TTS_AUTH_PREFIX: str = "Bearer"
     TTS_CACHE_DIR: str = "data/tts_cache"
 
-    # Web Push 通知配置 (VAPID keys)
-    # Nếu không có trong .env, sẽ tự động tạo (chỉ dùng cho dev)
-    # Production nên set cố định trong .env
+    # Web Push (VAPID keys)
+    # Dev generates ephemeral keys when unset; production requires fixed values in .env.
     VAPID_PUBLIC_KEY: str = ""
     VAPID_PRIVATE_KEY: str = ""
     VAPID_SUBJECT: str = "mailto:ops@luminostech.pro.vn"
@@ -264,18 +266,18 @@ class Settings(BaseSettings):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        # Auto-generate VAPID keys chỉ cho dev; production không bao giờ tự sinh secret.
+        # Auto-generate ephemeral VAPID keys in dev only; never generate secrets in production.
         if self.is_production:
             if not self.VAPID_PUBLIC_KEY or not self.VAPID_PRIVATE_KEY:
-                print("⚠️  VAPID keys missing in production. Web Push is disabled (keys are never auto-generated).")
+                logger.warning("VAPID keys missing in production; Web Push is disabled.")
         elif not self.VAPID_PUBLIC_KEY or not self.VAPID_PRIVATE_KEY:
             pub, priv = _generate_vapid_keys()
             if pub and priv:
                 self.VAPID_PUBLIC_KEY = pub
                 self.VAPID_PRIVATE_KEY = priv
-                print("🔑 VAPID keys auto-generated (add to .env for production)")
+                logger.info("VAPID keys auto-generated for dev (set fixed values in .env for production).")
             else:
-                print("⚠️  VAPID keys not available. Push notifications will be disabled.")
+                logger.warning("VAPID keys unavailable; push notifications will be disabled.")
 
     class Config:
         env_file = ".env"

@@ -9,11 +9,12 @@ import { apiClient } from "@/lib/api-client";
 
 export const familyStore = createFamilyStore(apiClient);
 
+const identitySelector = (state: FamilyState): unknown => state;
+
 export function useFamilyStore(): FamilyState;
 export function useFamilyStore<T>(selector: (state: FamilyState) => T): T;
-export function useFamilyStore<T>(
-  selector?: (state: FamilyState) => T
-): FamilyState | T {
-  const select = selector ?? ((state: FamilyState) => state as unknown as T);
-  return useStore(familyStore, select);
+export function useFamilyStore(
+  selector: (state: FamilyState) => unknown = identitySelector
+): unknown {
+  return useStore(familyStore, selector);
 }

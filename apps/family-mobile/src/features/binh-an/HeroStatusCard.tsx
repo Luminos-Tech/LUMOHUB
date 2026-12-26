@@ -2,13 +2,13 @@ import { useNowTick } from "@/hooks/useNowTick";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { BatteryCharging, BatteryWarning, MicOff } from "lucide-react-native";
-import { isHubHeartbeatStale, LUMO_RADIUS, type OverviewResponse, formatTimeHHMM } from "@lumohub/family-shared";
+import { buildHeroStatusViewModel, LUMO_RADIUS, type OverviewResponse } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { HeroWaveBg } from "@/components/ui/HeroWaveBg";
-import { type BadgeTone, StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLumoTheme } from "@/context/ThemeContext";
-import { type DialTone, TelemetryDial } from "@/features/binh-an/TelemetryDial";
+import { TelemetryDial } from "@/features/binh-an/TelemetryDial";
 import { WeekCheckinStrip } from "@/features/binh-an/WeekCheckinStrip";
 
 interface HeroStatusCardProps {
@@ -16,8 +16,6 @@ interface HeroStatusCardProps {
   onOpenHubSheet?: () => void;
   onOpenBandSheet?: () => void;
 }
-
-const BAND_DAILY_STEP_GOAL = 3000;
 
 export function HeroStatusCard({
   overview,
@@ -28,71 +26,25 @@ export function HeroStatusCard({
   const nowMs = useNowTick();
   const [showWeekModal, setShowWeekModal] = useState(false);
 
-
-  const tz = overview.household.timezone;
-  const hub = overview.hub;
-  const checkin = overview.today_checkin;
-  const hubOnline = Boolean(hub && hub.is_online && !isHubHeartbeatStale(hub.last_heartbeat_at, nowMs));
-  const hubStale = Boolean(hub && !hubOnline);
-
-  let tone: BadgeTone = "offline";
-  let badgeLabel = "Chưa ghép Hub";
-  let headline = "Chưa ghép LUMO Hub";
-  let subline = "Quét mã QR dưới đáy Hub để bắt đầu.";
-
-  if (overview.active_incident) {
-    tone = overview.active_incident.status === "checking" ? "warn" : "danger";
-    badgeLabel = overview.active_incident.status === "checking" ? "Đang kiểm tra" : "Cần kiểm tra";
-    headline = "Cảnh báo an toàn";
-    subline = `Lúc ${formatTimeHHMM(overview.active_incident.occurred_at, tz)}`;
-  } else if (!hub) {
-    tone = "offline";
-  } else if (hubStale) {
-    tone = "offline";
-    badgeLabel = "Hub ngoại tuyến";
-    headline = hub.last_heartbeat_at
-      ? `Hub ngoại tuyến · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
-      : "Hub chưa kết nối";
-    subline = "Kiểm tra điện hoặc Wi-Fi tại nhà.";
-  } else if (checkin) {
-    tone = "safe";
-    badgeLabel = "Bình an";
-    headline = `Đã điểm danh · ${formatTimeHHMM(checkin.first_checkin_at, tz)}`;
-    subline = checkin.source === "hub_button" ? "Nút trên LUMO Hub" : "Giọng nói LUMO";
-  } else {
-    tone = "warn";
-    badgeLabel = "Chờ điểm danh";
-    headline = "Chưa điểm danh hôm nay";
-    subline = hub.last_heartbeat_at
-      ? `Hub trực tuyến · ${formatTimeHHMM(hub.last_heartbeat_at, tz)}`
-      : "Hub trực tuyến";
-  }
-
-  const weekDots = checkin?.week_dots ?? [];
-  const checkedDays = weekDots.filter((d) => d.checked_in).length;
-  const checkinDialTone: DialTone =
-    weekDots.length === 0 || checkedDays === 0 ? "offline" : checkedDays >= 5 ? "safe" : "warn";
-
-  const bands = overview.bands;
-  const totalSteps = bands.reduce((acc, b) => acc + (b.steps_today || 0), 0);
-  const totalActiveMin = bands.reduce((acc, b) => acc + (b.activity_minutes_today || 0), 0);
-  const movementDialPct = bands.length > 0 ? Math.min(100, (totalSteps / (BAND_DAILY_STEP_GOAL * bands.length)) * 100) : null;
-  const movementDialTone: DialTone =
-    bands.length === 0 || totalSteps === 0 ? "offline" : "accent";
-
-  const minBandBatt = bands
-    .map((b) => b.battery_pct)
-    .filter((v): v is number => typeof v === "number")
-    .sort((a, b) => a - b)[0];
-  const powerPct = hub?.battery_pct ?? minBandBatt ?? null;
-  const powerTone: DialTone =
-    !hub || powerPct === null || !hubOnline
-      ? "offline"
-      : powerPct < 20
-        ? "danger"
-        : !hub.is_charging_ac
-          ? "warn"
-          : "power";
+  const {
+    tz,
+    hub,
+    hubOnline,
+    tone,
+    badgeLabel,
+    headline,
+    subline,
+    weekDots,
+    checkedDays,
+    checkinDialTone,
+    bands,
+    totalSteps,
+    totalActiveMin,
+    movementDialPct,
+    movementDialTone,
+    powerPct,
+    powerTone,
+  } = buildHeroStatusViewModel(overview, nowMs);
 
   const heroAmbientTone =
     tone === "safe"

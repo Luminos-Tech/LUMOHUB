@@ -6,7 +6,6 @@ import { useLumoTheme } from "@/context/ThemeContext";
 interface SurfaceCardProps {
   children: ReactNode;
   elevated?: boolean;
-  ambient?: boolean;
   heroDark?: boolean;
   ambientTone?: "accent" | "safe" | "warn" | "danger" | "offline";
   tone?: "default" | "safe" | "warn" | "danger" | "offline";

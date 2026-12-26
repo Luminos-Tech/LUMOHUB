@@ -110,12 +110,16 @@ class MobilePushService:
     def __init__(self, transport: PushTransport | None = None):
         self._transport = transport
 
-    async def _send_target(
+    async def _send_provider_payload(
         self,
         target: PushTarget,
-        alert: IncidentAlert,
         transport: PushTransport | None,
         http_client: httpx.AsyncClient | None = None,
+        *,
+        fcm_payload: dict[str, Any],
+        apns_payload: dict[str, Any],
+        apns_priority: str | None = None,
+        expo_payload: dict[str, Any],
     ) -> PushDeliveryResult | None:
         custom = transport is not None
         if transport is not None:
@@ -131,7 +135,7 @@ class MobilePushService:
                 return None
             url = settings.FCM_API_URL or f"https://fcm.googleapis.com/v1/projects/{settings.FCM_PROJECT_ID or 'lumohub-local'}/messages:send"
             headers = {"authorization": f"Bearer {settings.FCM_ACCESS_TOKEN or 'mock-fcm-token'}", "content-type": "application/json"}
-            status_code, body = await send_fn(url, headers, build_fcm_payload(target.push_token, alert))
+            status_code, body = await send_fn(url, headers, fcm_payload)
             if 200 <= status_code < 300:
                 return PushDeliveryResult(target.token_id, "fcm", True)
             perm, reason = is_fcm_permanent_error(status_code, body)
@@ -143,7 +147,9 @@ class MobilePushService:
             host = "https://api.sandbox.push.apple.com" if settings.APNS_USE_SANDBOX else "https://api.push.apple.com"
             url = f"{host}/3/device/{target.push_token}"
             headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.pro.luminostech.family", settings.APNS_AUTH_TOKEN or "mock-apns-token")
-            status_code, body = await send_fn(url, headers, build_apns_payload(alert))
+            if apns_priority is not None:
+                headers["apns-priority"] = apns_priority
+            status_code, body = await send_fn(url, headers, apns_payload)
             if 200 <= status_code < 300:
                 return PushDeliveryResult(target.token_id, "apns", True)
             perm, reason = is_apns_permanent_error(status_code, body)
@@ -157,7 +163,7 @@ class MobilePushService:
         status_code, body = await send_fn(
             settings.EXPO_PUSH_URL or "https://exp.host/--/api/v2/push/send",
             headers,
-            build_expo_payload(target.push_token, target.platform, alert),
+            expo_payload,
         )
         data = body.get("data") if isinstance(body, dict) else None
         item = data[0] if isinstance(data, list) and data else data
@@ -166,6 +172,22 @@ class MobilePushService:
             return PushDeliveryResult(target.token_id, "expo", True)
         perm, reason = is_expo_permanent_error(status_code, body)
         return PushDeliveryResult(target.token_id, "expo", False, perm, reason)
+
+    async def _send_target(
+        self,
+        target: PushTarget,
+        alert: IncidentAlert,
+        transport: PushTransport | None,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> PushDeliveryResult | None:
+        return await self._send_provider_payload(
+            target,
+            transport,
+            http_client,
+            fcm_payload=build_fcm_payload(target.push_token, alert),
+            apns_payload=build_apns_payload(alert),
+            expo_payload=build_expo_payload(target.push_token, target.platform, alert),
+        )
 
     async def _dispatch_targets(
         self,
@@ -266,55 +288,15 @@ class MobilePushService:
         transport: PushTransport | None,
         http_client: httpx.AsyncClient | None = None,
     ) -> PushDeliveryResult | None:
-        custom = transport is not None
-        if transport is not None:
-            send_fn = transport
-        elif http_client is not None:
-            async def send_fn(url: str, headers: dict[str, str], payload: dict[str, Any]) -> tuple[int, Any]:
-                return await _post_with_client(http_client, url, headers, payload)
-        else:
-            send_fn = _default_transport
-
-        if target.token_provider == "fcm":
-            if not custom and (not (settings.FCM_API_URL or settings.FCM_PROJECT_ID) or not settings.FCM_ACCESS_TOKEN):
-                return None
-            url = settings.FCM_API_URL or f"https://fcm.googleapis.com/v1/projects/{settings.FCM_PROJECT_ID or 'lumohub-local'}/messages:send"
-            headers = {"authorization": f"Bearer {settings.FCM_ACCESS_TOKEN or 'mock-fcm-token'}", "content-type": "application/json"}
-            fcm_payload = {"message": {"token": target.push_token, "notification": {"title": title, "body": body}, "data": data}}
-            status_code, resp_body = await send_fn(url, headers, fcm_payload)
-            if 200 <= status_code < 300:
-                return PushDeliveryResult(target.token_id, "fcm", True)
-            perm, reason = is_fcm_permanent_error(status_code, resp_body)
-            return PushDeliveryResult(target.token_id, "fcm", False, perm, reason)
-
-        if target.token_provider == "apns":
-            if not custom and not (settings.APNS_AUTH_TOKEN and settings.APNS_BUNDLE_ID):
-                return None
-            host = "https://api.sandbox.push.apple.com" if settings.APNS_USE_SANDBOX else "https://api.push.apple.com"
-            url = f"{host}/3/device/{target.push_token}"
-            headers = build_apns_headers(settings.APNS_BUNDLE_ID or "vn.pro.luminostech.family", settings.APNS_AUTH_TOKEN or "mock-apns-token")
-            headers["apns-priority"] = "5"
-            apns_payload = {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, **data}
-            status_code, resp_body = await send_fn(url, headers, apns_payload)
-            if 200 <= status_code < 300:
-                return PushDeliveryResult(target.token_id, "apns", True)
-            perm, reason = is_apns_permanent_error(status_code, resp_body)
-            return PushDeliveryResult(target.token_id, "apns", False, perm, reason)
-
-        if not custom and not settings.EXPO_PUSH_URL:
-            return None
-        headers = {"content-type": "application/json"}
-        if settings.EXPO_ACCESS_TOKEN:
-            headers["authorization"] = f"Bearer {settings.EXPO_ACCESS_TOKEN}"
-        expo_payload = {"to": target.push_token, "title": title, "body": body, "sound": "default", "data": data}
-        status_code, resp_body = await send_fn(settings.EXPO_PUSH_URL or "https://exp.host/--/api/v2/push/send", headers, expo_payload)
-        d = resp_body.get("data") if isinstance(resp_body, dict) else None
-        item = d[0] if isinstance(d, list) and d else d
-        expo_err = isinstance(item, dict) and item.get("status") == "error"
-        if 200 <= status_code < 300 and not expo_err:
-            return PushDeliveryResult(target.token_id, "expo", True)
-        perm, reason = is_expo_permanent_error(status_code, resp_body)
-        return PushDeliveryResult(target.token_id, "expo", False, perm, reason)
+        return await self._send_provider_payload(
+            target,
+            transport,
+            http_client,
+            fcm_payload={"message": {"token": target.push_token, "notification": {"title": title, "body": body}, "data": data}},
+            apns_payload={"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, **data},
+            apns_priority="5",
+            expo_payload={"to": target.push_token, "title": title, "body": body, "sound": "default", "data": data},
+        )
 
     async def notify_household_info(
         self,

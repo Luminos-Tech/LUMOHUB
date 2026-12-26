@@ -77,9 +77,9 @@ function RootNavigator() {
   }, [handleUnauthorized]);
 
   useEffect(() => {
-    familyStore.getState().setBrowserOnline(mobileNetworkAdapter.isOnline());
+    familyStore.getState().setOnline(mobileNetworkAdapter.isOnline());
     return mobileNetworkAdapter.subscribe((online) => {
-      familyStore.getState().setBrowserOnline(online);
+      familyStore.getState().setOnline(online);
     });
   }, []);
 

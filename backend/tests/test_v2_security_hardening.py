@@ -151,7 +151,8 @@ def test_backup_verify_rejects_tar_slip_and_symlink(tmp_path):
 
 def test_voice_ffmpeg_whitelist_and_legacy_push_admin_guard():
     vm_src = (REPO_ROOT / "backend" / "app" / "routes" / "v2" / "voice_messages.py").read_text(encoding="utf-8")
-    assert '"-protocol_whitelist", "pipe"' in vm_src
+    media_src = (REPO_ROOT / "backend" / "app" / "services" / "v2" / "voice_media.py").read_text(encoding="utf-8")
+    assert '"-protocol_whitelist", "pipe"' in media_src
     assert "asyncio.to_thread" in vm_src
 
     client = TestClient(main_app)
