@@ -39,9 +39,6 @@ export function middleware(request: NextRequest) {
   }
 
   const nonce = createCspNonce();
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-
   const isProd = process.env.NODE_ENV === "production";
   const scriptPolicy = isProd
     ? `'self' 'nonce-${nonce}' 'strict-dynamic'`
@@ -61,9 +58,14 @@ export function middleware(request: NextRequest) {
   if (isProd) {
     directives.push("upgrade-insecure-requests");
   }
+  const csp = directives.join("; ");
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
-  response.headers.set("Content-Security-Policy", directives.join("; "));
+  response.headers.set("Content-Security-Policy", csp);
   const proto = request.headers.get("x-forwarded-proto") || request.nextUrl.protocol.replace(":", "");
   if (isProd && proto === "https") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");

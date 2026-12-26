@@ -94,3 +94,8 @@ try {
   Object.assign(envMap, prevEnv);
 }
 console.log("VERIFIED BFF session marker set/clear, Range forwarding, custom voice upload path, and fail-closed origin check.");
+
+const middlewareSource = readFileSync(resolve(process.cwd(), "src/middleware.ts"), "utf8");
+assert.match(middlewareSource, /requestHeaders\.set\("Content-Security-Policy",/);
+assert.match(middlewareSource, /response\.headers\.set\("Content-Security-Policy",/);
+console.log("VERIFIED middleware forwards Content-Security-Policy on requestHeaders and response.headers.");
