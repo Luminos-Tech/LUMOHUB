@@ -2,6 +2,7 @@
 
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "sdkconfig.h"
@@ -15,6 +16,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include "hw/lumo_hw.h"
 #include "net/lumo_event_queue.h"
 #include "net/lumo_hmac.h"
 #include "net/lumo_lte_pppos.h"
@@ -44,23 +46,32 @@ static atomic_bool s_ws_closed = false;
 static atomic_bool s_auth_rejected = false;
 static portMUX_TYPE s_rx_lock = portMUX_INITIALIZER_UNLOCKED;
 static uint64_t s_last_rx_ms = 0;
+static char *s_pending_sync_json = NULL;
+
+static void queue_sync_config_json(cJSON *msg)
+{
+    char *copy = cJSON_PrintUnformatted(msg);
+    if (!copy) return;
+    portENTER_CRITICAL(&s_rx_lock); char *old = s_pending_sync_json; s_pending_sync_json = copy; portEXIT_CRITICAL(&s_rx_lock);
+    free(old);
+    lumo_ws_v2_kick_queue_drain();
+}
+
+static void process_pending_sync_config(void)
+{
+    portENTER_CRITICAL(&s_rx_lock); char *raw = s_pending_sync_json; s_pending_sync_json = NULL; portEXIT_CRITICAL(&s_rx_lock);
+    if (!raw) return;
+    cJSON *msg = cJSON_Parse(raw);
+    free(raw);
+    if (!msg) return;
+    lumo_ws_codec_apply_sync_config(s_cfg, msg);
+    if (s_cbs.on_sync_config) s_cbs.on_sync_config(s_cfg, s_cbs.ctx);
+    cJSON_Delete(msg);
+}
 
 static uint64_t now_ms(void) { return (uint64_t)(esp_timer_get_time() / 1000ULL); }
-
-static void set_last_rx_ms(uint64_t ts)
-{
-    portENTER_CRITICAL(&s_rx_lock);
-    s_last_rx_ms = ts;
-    portEXIT_CRITICAL(&s_rx_lock);
-}
-
-static uint64_t get_last_rx_ms(void)
-{
-    portENTER_CRITICAL(&s_rx_lock);
-    uint64_t ts = s_last_rx_ms;
-    portEXIT_CRITICAL(&s_rx_lock);
-    return ts;
-}
+static void set_last_rx_ms(uint64_t ts) { portENTER_CRITICAL(&s_rx_lock); s_last_rx_ms = ts; portEXIT_CRITICAL(&s_rx_lock); }
+static uint64_t get_last_rx_ms(void) { portENTER_CRITICAL(&s_rx_lock); uint64_t ts = s_last_rx_ms; portEXIT_CRITICAL(&s_rx_lock); return ts; }
 
 static bool send_text_raw(const char *txt)
 {
@@ -76,12 +87,25 @@ static bool send_text_raw(const char *txt)
     return sent;
 }
 
+static void maybe_send_heartbeat(uint64_t t, bool *prev_ac, uint64_t *ac_followup_ms, uint64_t *last_hb)
+{
+    lumo_power_status_t pwr;
+    lumo_hw_read_power_detail(&pwr);
+    const bool ac_lost = *prev_ac && !pwr.is_charging_ac;
+    *prev_ac = pwr.is_charging_ac;
+    if (pwr.is_charging_ac) *ac_followup_ms = 0ULL;
+    const bool followup_due = (*ac_followup_ms > 0ULL && t >= *ac_followup_ms);
+    if (!ac_lost && !followup_due && (t - *last_hb) < lumo_uplink_get_heartbeat_ms()) return;
+    char *hb = lumo_ws_codec_build_heartbeat();
+    if (hb) { (void)send_text_raw(hb); cJSON_free(hb); }
+    *last_hb = t;
+    *ac_followup_ms = ac_lost ? (t + 35000ULL) : (followup_due ? 0ULL : *ac_followup_ms);
+}
+
 static uint8_t clamp_pct(const cJSON *item, uint8_t fallback)
 {
     if (!cJSON_IsNumber(item)) return fallback;
-    if (item->valueint <= 0) return 0U;
-    if (item->valueint >= 100) return 100U;
-    return (uint8_t)item->valueint;
+    return (item->valueint <= 0) ? 0U : (item->valueint >= 100) ? 100U : (uint8_t)item->valueint;
 }
 
 static void handle_ws_frame(const char *text)
@@ -102,8 +126,7 @@ static void handle_ws_frame(const char *text)
         if (s_cbs.on_sync_voices) s_cbs.on_sync_voices(s_cbs.ctx);
         lumo_ws_v2_kick_queue_drain();
     } else if (strcmp(t, "sync_config") == 0) {
-        lumo_ws_codec_apply_sync_config(s_cfg, msg);
-        if (s_cbs.on_sync_config) s_cbs.on_sync_config(s_cfg, s_cbs.ctx);
+        queue_sync_config_json(msg);
     } else if (strcmp(t, "play_voice_slot") == 0 && s_cbs.on_play_voice_slot) {
         const cJSON *sk = cJSON_GetObjectItemCaseSensitive(msg, "slot_key");
         const cJSON *vol = cJSON_GetObjectItemCaseSensitive(msg, "volume");
@@ -251,25 +274,23 @@ static void ws_client_task(void *arg)
             continue;
         }
 
-        uint64_t last_ping = now_ms(), last_hb = now_ms(), conn_start = now_ms();
+        lumo_power_status_t pwr_init;
+        lumo_hw_read_power_detail(&pwr_init);
+        bool prev_ac = pwr_init.is_charging_ac;
+        uint64_t last_ping = now_ms(), last_hb = now_ms(), conn_start = now_ms(), ready_since_ms = 0ULL, ac_followup_ms = 0ULL;
         while (!s_ws_closed && lumo_uplink_is_online()) {
             uint64_t t = now_ms();
+            process_pending_sync_config();
             if (s_ws_ready) {
-                backoff_ms = WS_BACKOFF_MIN_MS;
+                if (ready_since_ms == 0ULL) ready_since_ms = t;
+                if (t - ready_since_ms >= 20000ULL) backoff_ms = WS_BACKOFF_MIN_MS;
                 drain_event_queue();
                 if (t - last_ping >= WS_PING_INTERVAL_MS) { (void)send_text_raw("{\"type\":\"ping\"}"); last_ping = t; }
-                uint32_t hb_ms = lumo_uplink_get_heartbeat_ms();
-                if (t - last_hb >= hb_ms) {
-                    char *hb = lumo_ws_codec_build_heartbeat();
-                    if (hb) { (void)send_text_raw(hb); cJSON_free(hb); }
-                    last_hb = t;
-                }
+                maybe_send_heartbeat(t, &prev_ac, &ac_followup_ms, &last_hb);
                 uint64_t last_rx = get_last_rx_ms();
                 uint64_t now_chk = now_ms();
                 if (now_chk > last_rx && (now_chk - last_rx) >= WS_RX_TIMEOUT_MS) break;
-            } else if (t - conn_start >= 12000U) {
-                break;
-            }
+            } else if (t - conn_start >= 12000U) { break; }
             (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
         }
 
@@ -295,14 +316,10 @@ esp_err_t lumo_ws_v2_start(lumo_hub_config_t *cfg, const lumo_ws_v2_callbacks_t 
     }
     s_cfg = cfg;
     s_cbs = *callbacks;
-    if (xTaskCreatePinnedToCore(ws_client_task, "ws_client_task", 8192, NULL, 8, &s_ws_task, 0) != pdPASS) {
-        return ESP_ERR_NO_MEM;
-    }
+    if (xTaskCreatePinnedToCore(ws_client_task, "ws_client_task", 8192, NULL, 8, &s_ws_task, 0) != pdPASS) return ESP_ERR_NO_MEM;
     return ESP_OK;
 }
-
 bool lumo_ws_v2_is_ready(void) { return s_ws_ready; }
-
 bool lumo_ws_v2_send_voice_sync_ack(int voice_message_id, const char *sha256_hex)
 {
     if (!s_ws_ready || !sha256_hex) return false;
@@ -314,9 +331,7 @@ bool lumo_ws_v2_send_voice_sync_ack(int voice_message_id, const char *sha256_hex
     cJSON_AddStringToObject(ack, "status", "synced");
     char *txt = cJSON_PrintUnformatted(ack);
     bool ok = txt != NULL && send_text_raw(txt);
-    cJSON_free(txt);
-    cJSON_Delete(ack);
+    cJSON_free(txt); cJSON_Delete(ack);
     return ok;
 }
-
 void lumo_ws_v2_kick_queue_drain(void) { if (s_ws_task) xTaskNotifyGive(s_ws_task); }

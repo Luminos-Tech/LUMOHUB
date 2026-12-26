@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 void lumo_time_init(void);
+void lumo_time_on_ppp_got_ip(void);
 bool lumo_time_is_synced(void);
 int64_t lumo_time_now_unix(void);
 bool lumo_time_local_hhmm(uint16_t *out_min, uint32_t *out_yyyymmdd);

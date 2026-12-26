@@ -213,6 +213,12 @@ bool lumo_ble_sec_can_accept_notify(const lumo_ble_slot_sec_t *sec,
            sec->state == LUMO_BLE_SEC_BONDED;
 }
 
+bool lumo_ble_unbonded_connect_allowed(bool has_bond, int8_t rssi_dbm, bool require_bonding)
+{
+    if (!require_bonding || has_bond) return true;
+    return rssi_dbm > LUMO_PAIR_MIN_RSSI_DBM;
+}
+
 bool lumo_band_decode_0x02(const uint8_t *buf, size_t len, lumo_band_pkt_0x02_t *out)
 {
     if (buf == NULL || out == NULL || len != LUMO_BAND_PKT_SAMPLE_LEN) return false;

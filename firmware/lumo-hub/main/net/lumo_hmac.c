@@ -47,7 +47,11 @@ bool lumo_hmac_ct_equal(const char *a, const char *b, size_t len)
     if (a == NULL || b == NULL) return false;
     uint8_t diff = 0;
     for (size_t i = 0; i < len; i++) {
-        diff |= (uint8_t)(tolower((unsigned char)a[i]) ^ tolower((unsigned char)b[i]));
+        uint8_t ca = (uint8_t)a[i];
+        uint8_t cb = (uint8_t)b[i];
+        ca |= (uint8_t)(0x20U & (uint8_t)-(int)((uint8_t)(ca - 'A') < 26U));
+        cb |= (uint8_t)(0x20U & (uint8_t)-(int)((uint8_t)(cb - 'A') < 26U));
+        diff |= (uint8_t)(ca ^ cb);
     }
     return diff == 0;
 }
@@ -96,7 +100,10 @@ void lumo_sha256_init(lumo_sha256_ctx_t *ctx)
 {
 #ifdef ESP_PLATFORM
     mbedtls_sha256_init(&ctx->mbed_ctx);
-    (void)mbedtls_sha256_starts(&ctx->mbed_ctx, 0);
+    if (mbedtls_sha256_starts(&ctx->mbed_ctx, 0) != 0) {
+        mbedtls_sha256_free(&ctx->mbed_ctx);
+        mbedtls_sha256_init(&ctx->mbed_ctx);
+    }
 #else
     static const uint32_t iv[8] = {
         0x6a09e667U,0xbb67ae85U,0x3c6ef372U,0xa54ff53aU,
@@ -128,7 +135,9 @@ void lumo_sha256_update(lumo_sha256_ctx_t *ctx, const uint8_t *data, size_t len)
 void lumo_sha256_finish_bytes(lumo_sha256_ctx_t *ctx, uint8_t out_hash[32])
 {
 #ifdef ESP_PLATFORM
-    (void)mbedtls_sha256_finish(&ctx->mbed_ctx, out_hash);
+    if (mbedtls_sha256_finish(&ctx->mbed_ctx, out_hash) != 0) {
+        memset(out_hash, 0, 32);
+    }
     mbedtls_sha256_free(&ctx->mbed_ctx);
 #else
     size_t i = ctx->buflen;
@@ -200,7 +209,9 @@ void lumo_hmac_compute(const uint8_t secret[32],
 {
 #ifdef ESP_PLATFORM
     const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
-    (void)mbedtls_md_hmac(info, secret, 32, msg, msg_len, out_mac);
+    if (!info || mbedtls_md_hmac(info, secret, 32, msg, msg_len, out_mac) != 0) {
+        memset(out_mac, 0, 32);
+    }
 #else
     uint8_t ipad[64], opad[64], inner[32];
     for (int i = 0; i < 64; i++) {

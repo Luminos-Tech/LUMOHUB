@@ -111,6 +111,7 @@ int band_slots_find_free_slot(void);
 
 void band_slot_set_connected(uint8_t slot_idx, bool connected);
 void band_slot_set_bonded(uint8_t slot_idx, bool bonded);
+void band_slot_set_activity_day(uint8_t slot_idx, uint32_t yyyymmdd);
 void band_slot_update_telemetry(uint8_t slot_idx,
                                 uint8_t state,
                                 uint8_t heart_rate,

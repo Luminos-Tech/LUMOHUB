@@ -63,14 +63,14 @@ static void test_ble_sec1_pop_fsm(void)
     assert(lumo_ble_prov_fsm_step(&fsm, LUMO_PROV_EV_CRED_FAIL, 5600) == LUMO_PROV_ACT_START_PORTAL_FALLBACK);
     assert(fsm.state == LUMO_PROV_STATE_PORTAL_FALLBACK);
 
-    /* Wrong PoP brute-force guard (5 auth failures -> Captive Portal fallback) */
+    /* Wrong PoP brute-force guard (5 auth failures -> reset Sec1 session, NO SoftAP downgrade) */
     lumo_ble_prov_fsm_init(&fsm, 180000U);
     assert(lumo_ble_prov_fsm_start(&fsm, true, "7X9P2M4Q", 10000) == LUMO_PROV_ACT_START_BLE_SEC1);
     for (int i = 0; i < 4; i++) {
         assert(lumo_ble_prov_fsm_step(&fsm, LUMO_PROV_EV_SEC1_AUTH_FAIL, 10100) == LUMO_PROV_ACT_NONE);
     }
-    assert(lumo_ble_prov_fsm_step(&fsm, LUMO_PROV_EV_SEC1_AUTH_FAIL, 10200) == LUMO_PROV_ACT_START_PORTAL_FALLBACK);
-    assert(fsm.state == LUMO_PROV_STATE_PORTAL_FALLBACK);
+    assert(lumo_ble_prov_fsm_step(&fsm, LUMO_PROV_EV_SEC1_AUTH_FAIL, 10200) == LUMO_PROV_ACT_RESET_PROV_SM);
+    assert(fsm.state == LUMO_PROV_STATE_BLE_SEC1_ADV);
 
     /* 180s provisioning timeout fallback + Captive Portal IP recovery */
     lumo_ble_prov_fsm_init(&fsm, 180000U);
@@ -143,6 +143,9 @@ static void test_whitelist_bonding_sm(void)
 
     lumo_ble_sec_on_disconnect(&sec1);
     assert(sec1.state == LUMO_BLE_SEC_DISCONNECTED && !sec1.gatt_ready);
+    assert(!lumo_ble_unbonded_connect_allowed(false, -60, true));
+    assert(lumo_ble_unbonded_connect_allowed(false, -50, true));
+    assert(lumo_ble_unbonded_connect_allowed(true, -80, true));
     printf("PASS: test_whitelist_bonding_sm\n");
 }
 
@@ -287,6 +290,19 @@ static void test_band_packet_codec_and_dual_slot_ai(void)
     assert(lumo_ai_slot_evaluate_ring(0, &r0) && lumo_ai_slot_evaluate_ring(1, &r1));
     assert(r0.final_class == LUMO_AI_CLASS_NORMAL_ADL && r0.should_suppress_alarm);
     assert(r1.final_class == LUMO_AI_CLASS_CRITICAL_FALL && r1.should_trigger_voice_check);
+
+    /* C-FW-5: active 0x03 diagnostic stream defers 0x02 IMPACT_WAIT latching until AI evaluates */
+    int16_t diag_a[3] = {0, 0, 4096}, diag_g[3] = {0, 0, 0};
+    band_slots_clear_all_pending_falls();
+    g_band_slots[0].ai_pending = false;
+    g_band_slots[0].ai_suppressed = false;
+    band_slot_update_diagnostic(0, BAND_STATE_IMPACT_WAIT, 1U, 10U, diag_a, diag_g, 120U, 5000ULL);
+    band_slot_update_telemetry(0, BAND_STATE_IMPACT_WAIT, 0U, 10U, 90U, 120U, 250U, 5050ULL);
+    assert(!g_band_slots[0].pending_fall && g_band_slots[0].ai_pending);
+    band_slots_clear_all_pending_falls();
+    band_slot_update_telemetry(0, BAND_STATE_FALL_CONFIRMED, 0U, 10U, 90U, 100U, 250U, 10000ULL);
+    assert(g_band_slots[0].pending_fall && g_band_slots[0].pending_fall_is_critical);
+    band_slots_clear_all_pending_falls();
     printf("PASS: test_band_packet_codec_and_dual_slot_ai (steps=%u)\n", (unsigned)g_band_slots[0].steps);
 }
 

@@ -64,6 +64,7 @@ static void test_storage_profiles(void)
     assert(lumo_storage_voice_slot_from_key(NULL) == LUMO_VOICE_SLOT_INVALID);
 
     assert(lumo_storage_validate_voice_params(&dev, 16000, 480000));
+    assert(!lumo_storage_validate_voice_params(&dev, 24000, 480000)); /* 4MB profile max 16kHz */
     assert(!lumo_storage_validate_voice_params(&dev, 16000, 480002));
     assert(!lumo_storage_validate_voice_params(&dev, 16000, 10000)); /* < 500ms */
     assert(lumo_storage_validate_voice_params(&prod, 24000, 1440000));
@@ -96,6 +97,11 @@ static void test_storage_profiles(void)
         "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", NULL));
     assert(lumo_storage_voice_delete(LUMO_VOICE_SLOT_MEDICINE) == ESP_OK);
     assert(!lumo_storage_voice_exists(LUMO_VOICE_SLOT_MEDICINE));
+
+    lumo_wav_stream_verifier_t ab;
+    lumo_wav_verifier_init(&ab, &dev);
+    lumo_wav_verifier_abort(&ab);
+    assert(ab.failed && ab.finished);
     printf("PASS: test_storage_profiles\n");
 }
 
@@ -255,6 +261,20 @@ static void test_queue_config_hw(void)
     lumo_event_queue_init("/tmp/lumo_littlefs_test/event_queue.bin");
     assert(lumo_event_queue_count() == LUMO_EVENT_QUEUE_CAP);
     assert(lumo_event_queue_pop(&head) && head.kind == LUMO_QEV_SAFETY);
+
+    lumo_queued_event_t esc_ev = {
+        .kind = LUMO_QEV_BAND_DISCOVERED,
+        .event_uuid = "52345678-1234-4234-8234-123456789abc",
+        .occurred_at = 1795582830LL,
+        .created_uptime_ms = 17000ULL,
+        .band_slot = 1,
+        .band_rssi_dbm = -44,
+        .band_mac = "AA:BB:CC:DD:EE:09",
+        .band_name = "LUMO\"Band\\v2",
+    };
+    char esc_json[320];
+    assert(lumo_event_queue_format_json(&esc_ev, 17500ULL, esc_json, sizeof(esc_json)));
+    assert(strstr(esc_json, "LUMO\\\"Band\\\\v2") != NULL);
 
     /* Quiet hours + LED battery cap */
     assert(lumo_is_quiet_hours_active(true, 21 * 60 + 30, 6 * 60, 23 * 60));

@@ -22,6 +22,7 @@ static const char *TAG = "LUMO_HW";
 
 static lumo_led_pattern_t s_pattern = LUMO_LED_IDLE;
 static uint8_t s_last_effective_brightness = 70;
+static bool s_led_applied = false;
 static bool s_hw_ready = false;
 
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_POWER_SENSE_ENABLED
@@ -134,16 +135,20 @@ esp_err_t lumo_hw_init(void)
     (void)gpio_config(&vbus_cfg);
 
     adc_oneshot_unit_init_cfg_t unit_cfg = {.unit_id = ADC_UNIT_1};
-    if (adc_oneshot_new_unit(&unit_cfg, &s_adc_handle) == ESP_OK) {
-        adc_oneshot_chan_cfg_t ch_cfg = {.bitwidth = ADC_BITWIDTH_DEFAULT, .atten = ADC_ATTEN_DB_12};
-        adc_channel_t ch = (adc_channel_t)(CONFIG_LUMO_BAT_ADC_GPIO - 1);
-        (void)adc_oneshot_config_channel(s_adc_handle, ch, &ch_cfg);
+    adc_unit_t io_unit = ADC_UNIT_1;
+    adc_channel_t ch = ADC_CHANNEL_0;
+    if (adc_oneshot_io_to_channel(CONFIG_LUMO_BAT_ADC_GPIO, &io_unit, &ch) == ESP_OK) {
+        unit_cfg.unit_id = io_unit;
+        if (adc_oneshot_new_unit(&unit_cfg, &s_adc_handle) == ESP_OK) {
+            adc_oneshot_chan_cfg_t ch_cfg = {.bitwidth = ADC_BITWIDTH_DEFAULT, .atten = ADC_ATTEN_DB_12};
+            (void)adc_oneshot_config_channel(s_adc_handle, ch, &ch_cfg);
 #if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
-        adc_cali_curve_fitting_config_t cal_cfg = {
-            .unit_id = ADC_UNIT_1, .chan = ch, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT,
-        };
-        if (adc_cali_create_scheme_curve_fitting(&cal_cfg, &s_adc_cali) != ESP_OK) s_adc_cali = NULL;
+            adc_cali_curve_fitting_config_t cal_cfg = {
+                .unit_id = io_unit, .chan = ch, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT,
+            };
+            if (adc_cali_create_scheme_curve_fitting(&cal_cfg, &s_adc_cali) != ESP_OK) s_adc_cali = NULL;
 #endif
+        }
     }
 #endif
     (void)lumo_led_rmt_init();
@@ -180,16 +185,19 @@ void lumo_hw_read_power_detail(lumo_power_status_t *out)
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_POWER_SENSE_ENABLED
     out->is_charging_ac = (gpio_get_level(CONFIG_LUMO_VBUS_GPIO) == 1);
     if (s_adc_handle != NULL && s_adc_mutex && xSemaphoreTake(s_adc_mutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-        adc_channel_t ch = (adc_channel_t)(CONFIG_LUMO_BAT_ADC_GPIO - 1);
+        adc_unit_t io_unit = ADC_UNIT_1;
+        adc_channel_t ch = ADC_CHANNEL_0;
         uint32_t mv_samples[ADC_MEDIAN_SAMPLES];
         size_t valid = 0;
-        for (size_t i = 0; i < ADC_MEDIAN_SAMPLES; i++) {
-            int raw = 0, cal_mv = 0;
-            if (adc_oneshot_read(s_adc_handle, ch, &raw) == ESP_OK) {
-                if (s_adc_cali && adc_cali_raw_to_voltage(s_adc_cali, raw, &cal_mv) == ESP_OK && cal_mv >= 0) {
-                    mv_samples[valid++] = (uint32_t)cal_mv;
-                } else {
-                    mv_samples[valid++] = ((uint32_t)raw * 3300U) / 4095U;
+        if (adc_oneshot_io_to_channel(CONFIG_LUMO_BAT_ADC_GPIO, &io_unit, &ch) == ESP_OK) {
+            for (size_t i = 0; i < ADC_MEDIAN_SAMPLES; i++) {
+                int raw = 0, cal_mv = 0;
+                if (adc_oneshot_read(s_adc_handle, ch, &raw) == ESP_OK) {
+                    if (s_adc_cali && adc_cali_raw_to_voltage(s_adc_cali, raw, &cal_mv) == ESP_OK && cal_mv >= 0) {
+                        mv_samples[valid++] = (uint32_t)cal_mv;
+                    } else {
+                        mv_samples[valid++] = ((uint32_t)raw * 3100U) / 4095U;
+                    }
                 }
             }
         }
@@ -220,7 +228,8 @@ static void apply_led(lumo_led_pattern_t pattern, uint8_t configured_brightness_
     if (!s_led_mutex || xSemaphoreTake(s_led_mutex, pdMS_TO_TICKS(150)) != pdTRUE) return;
 #endif
     if (preserve_pattern) pattern = s_pattern;
-    if (s_pattern != pattern || s_last_effective_brightness != eff) {
+    if (!s_led_applied || s_pattern != pattern || s_last_effective_brightness != eff) {
+        s_led_applied = true;
         s_pattern = pattern;
         s_last_effective_brightness = eff;
         lumo_led_rmt_apply(pattern, configured_brightness_pct, st.is_charging_ac);

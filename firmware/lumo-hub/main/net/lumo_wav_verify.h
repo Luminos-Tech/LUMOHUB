@@ -28,6 +28,7 @@ typedef struct {
     uint32_t pcm_received;
     lumo_sha256_ctx_t sha_ctx;
     bool failed;
+    bool finished;
 } lumo_wav_stream_verifier_t;
 
 bool lumo_wav_parse_44(const uint8_t hdr[44], lumo_wav_header_info_t *out);
@@ -42,6 +43,7 @@ bool lumo_wav_verifier_feed(lumo_wav_stream_verifier_t *v,
 bool lumo_wav_verifier_finish(lumo_wav_stream_verifier_t *v,
                               const char *expected_sha_hex_or_null,
                               char out_sha_hex[65]);
+void lumo_wav_verifier_abort(lumo_wav_stream_verifier_t *v);
 
 bool lumo_wav_verify_file_sha256(const char *wav_path,
                                  const char *expected_sha_hex,

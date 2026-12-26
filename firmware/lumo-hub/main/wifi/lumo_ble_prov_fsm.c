@@ -92,7 +92,9 @@ lumo_prov_action_t lumo_ble_prov_fsm_step(lumo_ble_prov_fsm_t *fsm,
             fsm->auth_fail_count++;
         }
         if (fsm->auth_fail_count >= LUMO_PROV_MAX_AUTH_FAILS) {
-            return enter_portal_fallback(fsm);
+            fsm->auth_fail_count = 0;
+            fsm->state = LUMO_PROV_STATE_BLE_SEC1_ADV;
+            return LUMO_PROV_ACT_RESET_PROV_SM;
         }
         if (fsm->state == LUMO_PROV_STATE_BLE_SEC1_AUTH_OK) {
             fsm->state = LUMO_PROV_STATE_BLE_SEC1_ADV;

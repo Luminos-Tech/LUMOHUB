@@ -159,7 +159,9 @@ bool lumo_config_store_load(lumo_hub_config_t *cfg)
         if (nvs_get_u16(nvs, "qh_e", &u16) == ESP_OK && u16 < 1440) cfg->quiet_end_min = u16;
 
         size_t bsz = sizeof(cfg->bands);
-        (void)nvs_get_blob(nvs, "bands", cfg->bands, &bsz);
+        if (nvs_get_blob(nvs, "bands", cfg->bands, &bsz) == ESP_OK && bsz != sizeof(cfg->bands)) {
+            memset(cfg->bands, 0, sizeof(cfg->bands));
+        }
         nvs_close(nvs);
     }
 
@@ -175,6 +177,7 @@ bool lumo_config_store_load(lumo_hub_config_t *cfg)
             snprintf(cfg->claim_pin, sizeof(cfg->claim_pin), "%s", pin_buf);
             cfg->has_claim_pin = true;
         }
+        memset(pin_buf, 0, sizeof(pin_buf));
         nvs_close(nvs);
     }
     ESP_LOGI(TAG, "Config loaded: serial=%s url=%s has_secret=%d has_claim_pin=%d vol=%u led=%u grace=%us",
@@ -194,15 +197,15 @@ bool lumo_config_store_save(const lumo_hub_config_t *cfg)
     nvs_handle_t nvs;
     if (nvs_open("lumo_cfg", NVS_READWRITE, &nvs) != ESP_OK) return false;
     esp_err_t err = nvs_set_str(nvs, "base_url", cfg->backend_base_url);
-    err |= nvs_set_str(nvs, "serial", cfg->serial_code);
-    err |= nvs_set_u8(nvs, "vol", cfg->speaker_volume);
-    err |= nvs_set_u8(nvs, "led", cfg->led_brightness);
-    err |= nvs_set_u8(nvs, "grace", cfg->grace_period_sec);
-    err |= nvs_set_u8(nvs, "qh_en", cfg->quiet_hours_enabled ? 1 : 0);
-    err |= nvs_set_u16(nvs, "qh_s", cfg->quiet_start_min);
-    err |= nvs_set_u16(nvs, "qh_e", cfg->quiet_end_min);
-    err |= nvs_set_blob(nvs, "bands", cfg->bands, sizeof(cfg->bands));
-    err |= nvs_commit(nvs);
+    if (err == ESP_OK) err = nvs_set_str(nvs, "serial", cfg->serial_code);
+    if (err == ESP_OK) err = nvs_set_u8(nvs, "vol", cfg->speaker_volume);
+    if (err == ESP_OK) err = nvs_set_u8(nvs, "led", cfg->led_brightness);
+    if (err == ESP_OK) err = nvs_set_u8(nvs, "grace", cfg->grace_period_sec);
+    if (err == ESP_OK) err = nvs_set_u8(nvs, "qh_en", cfg->quiet_hours_enabled ? 1 : 0);
+    if (err == ESP_OK) err = nvs_set_u16(nvs, "qh_s", cfg->quiet_start_min);
+    if (err == ESP_OK) err = nvs_set_u16(nvs, "qh_e", cfg->quiet_end_min);
+    if (err == ESP_OK) err = nvs_set_blob(nvs, "bands", cfg->bands, sizeof(cfg->bands));
+    if (err == ESP_OK) err = nvs_commit(nvs);
     nvs_close(nvs);
     return err == ESP_OK;
 #else
@@ -217,7 +220,7 @@ bool lumo_config_store_save_secret(const uint8_t secret[32])
     nvs_handle_t nvs;
     if (nvs_open("lumo_sec", NVS_READWRITE, &nvs) != ESP_OK) return false;
     esp_err_t err = nvs_set_blob(nvs, "secret", secret, 32);
-    err |= nvs_commit(nvs);
+    if (err == ESP_OK) err = nvs_commit(nvs);
     nvs_close(nvs);
     return err == ESP_OK;
 #else
@@ -232,7 +235,7 @@ bool lumo_config_store_save_claim_pin(const char *claim_pin)
     nvs_handle_t nvs;
     if (nvs_open("lumo_sec", NVS_READWRITE, &nvs) != ESP_OK) return false;
     esp_err_t err = nvs_set_str(nvs, "claim_pin", claim_pin);
-    err |= nvs_commit(nvs);
+    if (err == ESP_OK) err = nvs_commit(nvs);
     nvs_close(nvs);
     return err == ESP_OK;
 #else

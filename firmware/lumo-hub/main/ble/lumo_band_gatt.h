@@ -37,6 +37,7 @@ void lumo_band_gatt_parse_adv(const uint8_t *data,
                               const uint8_t mac[6],
                               int8_t rssi,
                               lumo_ble_adv_info_t *out);
+bool lumo_band_gatt_peer_is_bonded(const ble_addr_t *addr);
 void lumo_band_gatt_delete_peer_bonds(const uint8_t mac[6]);
 
 #ifdef __cplusplus

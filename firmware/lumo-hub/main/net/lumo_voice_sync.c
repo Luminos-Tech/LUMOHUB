@@ -1,8 +1,12 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "lumo_http_v2.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "cJSON.h"
 #include "esp_crt_bundle.h"
@@ -33,7 +37,8 @@ static esp_err_t download_and_verify_slot(const lumo_hub_config_t *cfg,
                                           const char *expected_sha)
 {
     char path[96], url[288], tmp_path[128], empty_sha[65];
-    snprintf(path, sizeof(path), "/api/v2/device/voice-messages/%d/audio", vid);
+    int plen = snprintf(path, sizeof(path), "/api/v2/device/voice-messages/%d/audio", vid);
+    if (plen < 0 || (size_t)plen >= sizeof(path)) return ESP_ERR_INVALID_ARG;
     if (!lumo_storage_voice_tmp_path(slot, tmp_path, sizeof(tmp_path))) return ESP_ERR_INVALID_ARG;
     lumo_hmac_sha256_bytes((const uint8_t *)"", 0, empty_sha);
 
@@ -48,6 +53,7 @@ static esp_err_t download_and_verify_slot(const lumo_hub_config_t *cfg,
         .method = HTTP_METHOD_GET,
         .timeout_ms = 25000,
         .crt_bundle_attach = (strncmp(url, "https://", 8) == 0) ? esp_crt_bundle_attach : NULL,
+        .disable_auto_redirect = true,
         .buffer_size = VOICE_DL_CHUNK_BYTES,
         .user_agent = "ESP32/LUMO-Hub-v2",
     };
@@ -61,11 +67,17 @@ static esp_err_t download_and_verify_slot(const lumo_hub_config_t *cfg,
         return ESP_FAIL;
     }
 
+    (void)remove(tmp_path);
     size_t total_b = 0, free_b = 0;
     const lumo_storage_profile_t *prof = lumo_storage_get_profile();
-    if (lumo_storage_get_space(&total_b, &free_b) == ESP_OK &&
-        free_b < (size_t)prof->max_pcm_bytes + 8192U) {
-        (void)lumo_storage_voice_delete(slot);
+    int64_t content_len = esp_http_client_get_content_length(client);
+    size_t need_b = (content_len > 0) ? ((size_t)content_len + 4096U) : 65536U;
+    if (content_len > (int64_t)(prof->max_pcm_bytes + 44U) ||
+        (lumo_storage_get_space(&total_b, &free_b) == ESP_OK && free_b < need_b)) {
+        ESP_LOGW(TAG, "Insufficient LittleFS space (%u free) for slot %s; keeping existing file",
+                 (unsigned)free_b, lumo_storage_voice_slot_key(slot));
+        esp_http_client_cleanup(client);
+        return ESP_ERR_NO_MEM;
     }
 
     FILE *fp = fopen(tmp_path, "wb");
@@ -90,7 +102,8 @@ static esp_err_t download_and_verify_slot(const lumo_hub_config_t *cfg,
         }
     }
     if (rlen < 0) ok = false;
-    fclose(fp);
+    if (ok && (fflush(fp) != 0 || fsync(fileno(fp)) != 0)) ok = false;
+    if (fclose(fp) != 0) ok = false;
     free(buf);
     esp_http_client_cleanup(client);
 
@@ -124,6 +137,7 @@ esp_err_t lumo_http_v2_sync_voices(const lumo_hub_config_t *cfg,
         .method = HTTP_METHOD_GET,
         .timeout_ms = 10000,
         .crt_bundle_attach = (strncmp(url, "https://", 8) == 0) ? esp_crt_bundle_attach : NULL,
+        .disable_auto_redirect = true,
         .user_agent = "ESP32/LUMO-Hub-v2",
     };
     esp_http_client_handle_t client = esp_http_client_init(&hcfg);
@@ -140,18 +154,30 @@ esp_err_t lumo_http_v2_sync_voices(const lumo_hub_config_t *cfg,
         return ESP_FAIL;
     }
 
-    const size_t capacity = 4096;
+    size_t capacity = 4096U;
+    const size_t max_capacity = 16384U;
     char *json_buf = malloc(capacity);
     if (!json_buf) { esp_http_client_cleanup(client); return ESP_ERR_NO_MEM; }
     size_t used = 0;
     int rlen = 0;
-    while (used < capacity - 1 && (rlen = esp_http_client_read(client, json_buf + used, (int)(capacity - 1 - used))) > 0) {
+    for (;;) {
+        if (used >= capacity - 1U) {
+            if (capacity >= max_capacity) { rlen = -1; break; }
+            size_t next_cap = capacity * 2U;
+            if (next_cap > max_capacity) next_cap = max_capacity;
+            char *grown = realloc(json_buf, next_cap);
+            if (!grown) { rlen = -1; break; }
+            json_buf = grown;
+            capacity = next_cap;
+        }
+        rlen = esp_http_client_read(client, json_buf + used, (int)(capacity - 1U - used));
+        if (rlen <= 0) break;
         used += (size_t)rlen;
     }
     json_buf[used] = '\0';
     esp_http_client_cleanup(client);
 
-    if (rlen < 0 || used == capacity - 1) { free(json_buf); return ESP_FAIL; }
+    if (rlen < 0) { free(json_buf); return ESP_FAIL; }
     cJSON *arr = cJSON_Parse(json_buf);
     free(json_buf);
     if (!cJSON_IsArray(arr)) { cJSON_Delete(arr); return ESP_FAIL; }

@@ -121,7 +121,11 @@ static void test_signed_ota_policy_and_rollback(void)
     lumo_ota_request_t no_sha = r;
     no_sha.expected_sha256[0] = '\0';
     assert(!lumo_ota_validate_request(&no_sha, "2.1.0", true, true));
-    assert(lumo_ota_validate_request(&no_sha, "2.1.0", false, true));
+    assert(!lumo_ota_validate_request(&no_sha, "2.1.0", false, true));
+    assert(lumo_ota_url_host_allowed(r.url, "https://updates.example.com"));
+    assert(!lumo_ota_url_host_allowed(r.url, "https://app.luminostech.pro.vn"));
+    assert(!lumo_ota_url_host_allowed("https://evil.example/ota.bin", "https://updates.example.com"));
+    assert(!lumo_ota_url_host_allowed("https://updates.example.com@evil.example/ota.bin", "https://updates.example.com"));
     lumo_ota_request_t bad_sha = r;
     bad_sha.expected_sha256[10] = 'z';
     assert(!lumo_ota_validate_request(&bad_sha, "2.1.0", false, true));
@@ -132,7 +136,9 @@ static void test_signed_ota_policy_and_rollback(void)
 
     lumo_ota_health_init(&h, true, 1000, 180000U);
     assert(lumo_ota_health_evaluate(&h, true, true, true, false, 5000) == LUMO_OTA_WAIT);
-    assert(lumo_ota_health_evaluate(&h, true, true, true, true, 6000) == LUMO_OTA_CONFIRM_VALID);
+    assert(lumo_ota_health_evaluate(&h, true, true, true, true, 6000) == LUMO_OTA_WAIT); /* soak < 30s */
+    assert(lumo_ota_health_evaluate(&h, true, true, true, true, 31000) == LUMO_OTA_CONFIRM_VALID);
+    lumo_ota_health_mark_confirmed(&h);
     assert(lumo_ota_health_evaluate(&h, false, false, false, false, 999999) == LUMO_OTA_WAIT); /* already confirmed */
 
     lumo_ota_health_init(&h, true, 1000, 180000U);

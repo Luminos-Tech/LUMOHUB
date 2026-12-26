@@ -45,7 +45,12 @@ esp_err_t mic_init(const mic_config_t *cfg)
     if (cfg == NULL)
         return ESP_ERR_INVALID_ARG;
 
-    if (cfg->sample_rate <= 0 || cfg->frame_ms <= 0)
+    if (cfg->sample_rate <= 0 || cfg->frame_ms <= 0 ||
+        cfg->sample_rate > 48000 || cfg->frame_ms > 1000)
+        return ESP_ERR_INVALID_ARG;
+
+    const uint64_t calc_samples = ((uint64_t)cfg->sample_rate * (uint64_t)cfg->frame_ms) / 1000ULL;
+    if (calc_samples == 0ULL || calc_samples > 48000ULL)
         return ESP_ERR_INVALID_ARG;
 
     if (s_initialized)
@@ -55,7 +60,7 @@ esp_err_t mic_init(const mic_config_t *cfg)
     }
 
     s_cfg = *cfg;
-    s_frame_samples = (size_t)((s_cfg.sample_rate * s_cfg.frame_ms) / 1000);
+    s_frame_samples = (size_t)calc_samples;
 
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
     chan_cfg.auto_clear = true;

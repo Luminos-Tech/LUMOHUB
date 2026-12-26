@@ -126,6 +126,7 @@ bool lumo_ble_sec_can_accept_notify(const lumo_ble_slot_sec_t *sec,
                                     const uint8_t whitelist_mac[6],
                                     bool slot_whitelisted,
                                     bool require_bonding);
+bool lumo_ble_unbonded_connect_allowed(bool has_bond, int8_t rssi_dbm, bool require_bonding);
 
 bool lumo_band_decode_0x02(const uint8_t *buf, size_t len, lumo_band_pkt_0x02_t *out);
 bool lumo_band_decode_0x03(const uint8_t *buf, size_t len, lumo_band_pkt_0x03_t *out);

@@ -1,5 +1,9 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "record/record.h"
 #include "mic/mic.h"
+#include "hw/lumo_hw.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -124,18 +128,23 @@ static void recorder_task(void *arg)
     if (has_duration)
     {
         target_samples = (uint32_t)((uint64_t)s_cfg.sample_rate * s_cfg.duration_ms / 1000);
-        ESP_LOGI(TAG, "▶ Record %d ms (~%lu samples) => %s",
+        ESP_LOGI(TAG, "Record %d ms (~%lu samples) => %s",
                  s_cfg.duration_ms, (unsigned long)target_samples, s_cfg.output_path);
     }
     else
     {
-        ESP_LOGI(TAG, "▶ Record thủ công => %s (gọi recorder_stop() để dừng)",
-                 s_cfg.output_path);
+        ESP_LOGI(TAG, "Record started => %s", s_cfg.output_path);
     }
 
     while (!s_stop_flag)
     {
-        /* Dừng tự động nếu đã đủ duration */
+        if (lumo_hw_is_mic_muted())
+        {
+            ESP_LOGW(TAG, "HW mic muted mid-recording; aborting");
+            s_record_result = ESP_ERR_INVALID_STATE;
+            break;
+        }
+
         if (has_duration && total_written >= target_samples)
         {
             ESP_LOGI(TAG, "Đã đủ thời gian record, tự dừng");
@@ -177,9 +186,12 @@ static void recorder_task(void *arg)
         total_written += (uint32_t)samples_to_write;
     }
 
-    /* Cập nhật WAV header thực tế */
-    if (s_record_result != ESP_OK)
+    if (s_record_result != ESP_OK || lumo_hw_is_mic_muted())
     {
+        if (s_record_result == ESP_OK)
+        {
+            s_record_result = ESP_ERR_INVALID_STATE;
+        }
         goto cleanup;
     }
 
@@ -218,17 +230,6 @@ static void recorder_task(void *arg)
     }
     f = NULL;
 
-    /* Runtime verifies the closed file before reporting success. */
-#if 0
-    float duration_sec = (s_cfg.sample_rate > 0)
-                             ? (float)total_written / (float)s_cfg.sample_rate
-                             : 0.0f;
-
-    ESP_LOGI(TAG, "■ Record xong: %.2f giây | %lu bytes | %s",
-             duration_sec, (unsigned long)data_bytes, s_cfg.output_path);
-
-#endif
-
 cleanup:
     if (f)
     {
@@ -239,10 +240,15 @@ cleanup:
         }
         f = NULL;
     }
-    if (s_record_result != ESP_OK)
+    if (s_record_result != ESP_OK || lumo_hw_is_mic_muted())
     {
+        if (s_record_result == ESP_OK)
+        {
+            s_record_result = ESP_ERR_INVALID_STATE;
+        }
         (void)remove(s_cfg.output_path);
     }
+    (void)mic_stop();
     if (frame_buf)
         free(frame_buf);
 
@@ -272,10 +278,20 @@ esp_err_t recorder_start(const recorder_config_t *cfg)
         return ESP_ERR_INVALID_STATE;
     }
 
+    if (lumo_hw_is_mic_muted())
+    {
+        ESP_LOGW(TAG, "Hardware mic mute active; refusing recorder_start");
+        return ESP_ERR_INVALID_STATE;
+    }
+
     if (!mic_is_running())
     {
-        ESP_LOGE(TAG, "Mic chưa start");
-        return ESP_ERR_INVALID_STATE;
+        esp_err_t mic_err = mic_start();
+        if (mic_err != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Mic start failed: %s", esp_err_to_name(mic_err));
+            return mic_err;
+        }
     }
 
     snprintf(s_output_path, sizeof(s_output_path), "%s", cfg->output_path);
@@ -302,7 +318,8 @@ esp_err_t recorder_start(const recorder_config_t *cfg)
     {
         s_recording = false;
         s_record_result = ESP_ERR_NO_MEM;
-        ESP_LOGE(TAG, "Không tạo được recorder_task");
+        (void)mic_stop();
+        ESP_LOGE(TAG, "Failed to create recorder_task");
         return ESP_ERR_NO_MEM;
     }
 

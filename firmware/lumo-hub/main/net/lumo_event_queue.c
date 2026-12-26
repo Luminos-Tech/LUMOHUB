@@ -1,7 +1,11 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "lumo_event_queue.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "storage/lumo_storage.h"
 
@@ -13,14 +17,33 @@
 #endif
 
 #define QUEUE_FILE_MAGIC   0x4C554D51U
-#define QUEUE_FILE_VERSION 1U
+#define QUEUE_FILE_VERSION 2U
 
 typedef struct {
     uint32_t magic;
     uint32_t version;
     uint32_t count;
+    uint32_t crc32;
     lumo_queued_event_t items[LUMO_EVENT_QUEUE_CAP];
 } queue_disk_blob_t;
+
+static uint32_t blob_crc32(const queue_disk_blob_t *b)
+{
+    uint32_t crc = 0xFFFFFFFFU;
+    const uint8_t *p = (const uint8_t *)&b->magic;
+    size_t len = sizeof(b->magic) + sizeof(b->version) + sizeof(b->count);
+    for (size_t i = 0; i < len; i++) {
+        crc ^= p[i];
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320U & (uint32_t)-(int32_t)(crc & 1U));
+    }
+    const size_t items_bytes = (size_t)b->count * sizeof(lumo_queued_event_t);
+    const uint8_t *ip = (const uint8_t *)b->items;
+    for (size_t i = 0; i < items_bytes; i++) {
+        crc ^= ip[i];
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320U & (uint32_t)-(int32_t)(crc & 1U));
+    }
+    return ~crc;
+}
 
 static const char *TAG = "LUMO_QUEUE";
 static char s_persist_path[128] = LUMO_EVENT_QUEUE_PATH;
@@ -37,6 +60,32 @@ static void lock_q(void) {}
 static void unlock_q(void) {}
 #endif
 
+static bool try_load_blob_file(const char *path)
+{
+    FILE *fp = fopen(path, "rb");
+    if (fp == NULL) return false;
+    bool loaded = false;
+    if (fread(&s_disk_blob, 1, sizeof(s_disk_blob), fp) == sizeof(s_disk_blob) &&
+        s_disk_blob.magic == QUEUE_FILE_MAGIC &&
+        s_disk_blob.version == QUEUE_FILE_VERSION &&
+        s_disk_blob.count <= LUMO_EVENT_QUEUE_CAP &&
+        s_disk_blob.crc32 == blob_crc32(&s_disk_blob)) {
+        s_count = (size_t)s_disk_blob.count;
+        if (s_count > 0) {
+            memcpy(s_items, s_disk_blob.items, s_count * sizeof(lumo_queued_event_t));
+            for (size_t i = 0; i < s_count; i++) {
+                s_items[i].event_uuid[sizeof(s_items[i].event_uuid) - 1U] = '\0';
+                s_items[i].source[sizeof(s_items[i].source) - 1U] = '\0';
+                s_items[i].band_mac[sizeof(s_items[i].band_mac) - 1U] = '\0';
+                s_items[i].band_name[sizeof(s_items[i].band_name) - 1U] = '\0';
+            }
+        }
+        loaded = true;
+    }
+    fclose(fp);
+    return loaded;
+}
+
 static void persist_locked(void)
 {
     if (s_persist_path[0] == '\0') return;
@@ -52,12 +101,11 @@ static void persist_locked(void)
     if (s_count > 0) {
         memcpy(s_disk_blob.items, s_items, s_count * sizeof(lumo_queued_event_t));
     }
+    s_disk_blob.crc32 = blob_crc32(&s_disk_blob);
     size_t written = fwrite(&s_disk_blob, 1, sizeof(s_disk_blob), fp);
-    fclose(fp);
-    if (written == sizeof(s_disk_blob)) {
-        (void)remove(s_persist_path);
-        (void)rename(tmp, s_persist_path);
-    } else {
+    bool synced = written == sizeof(s_disk_blob) && fflush(fp) == 0 && fsync(fileno(fp)) == 0;
+    if (fclose(fp) != 0) synced = false;
+    if (!synced || rename(tmp, s_persist_path) != 0) {
         (void)remove(tmp);
     }
 }
@@ -76,19 +124,12 @@ void lumo_event_queue_init(const char *persist_path_or_null)
         snprintf(s_persist_path, sizeof(s_persist_path), "%s", LUMO_EVENT_QUEUE_PATH);
     }
 
-    FILE *fp = fopen(s_persist_path, "rb");
-    if (fp != NULL) {
-        if (fread(&s_disk_blob, 1, sizeof(s_disk_blob), fp) == sizeof(s_disk_blob) &&
-            s_disk_blob.magic == QUEUE_FILE_MAGIC &&
-            s_disk_blob.version == QUEUE_FILE_VERSION &&
-            s_disk_blob.count <= LUMO_EVENT_QUEUE_CAP) {
-            s_count = (size_t)s_disk_blob.count;
-            if (s_count > 0) {
-                memcpy(s_items, s_disk_blob.items, s_count * sizeof(lumo_queued_event_t));
-            }
-        }
-        fclose(fp);
+    char tmp[136];
+    snprintf(tmp, sizeof(tmp), "%s.tmp", s_persist_path);
+    if (!try_load_blob_file(s_persist_path) && try_load_blob_file(tmp)) {
+        (void)rename(tmp, s_persist_path);
     }
+    (void)remove(tmp);
 #ifdef ESP_PLATFORM
     ESP_LOGI(TAG, "Offline queue ready (%u queued events at %s)", (unsigned)s_count, s_persist_path);
 #else
@@ -244,6 +285,18 @@ bool lumo_event_queue_format_json(const lumo_queued_event_t *ev,
         cJSON_Delete(message);
         return ok;
 #else
+        char esc_mac[64], esc_name[96];
+        size_t mi = 0, ni = 0;
+        for (const char *p = ev->band_mac; *p && mi + 2U < sizeof(esc_mac); p++) {
+            if (*p == '"' || *p == '\\') esc_mac[mi++] = '\\';
+            if ((unsigned char)*p >= 0x20U) esc_mac[mi++] = *p;
+        }
+        esc_mac[mi] = '\0';
+        for (const char *p = bname; *p && ni + 2U < sizeof(esc_name); p++) {
+            if (*p == '"' || *p == '\\') esc_name[ni++] = '\\';
+            if ((unsigned char)*p >= 0x20U) esc_name[ni++] = *p;
+        }
+        esc_name[ni] = '\0';
         n = snprintf(out, out_len,
                      "{\"type\":\"band_discovered\",\"event_uuid\":\"%s\","
                      "\"occurred_at\":%lld,\"uptime_offset_ms\":%llu,"
@@ -253,11 +306,11 @@ bool lumo_event_queue_format_json(const lumo_queued_event_t *ev,
                      ev->event_uuid,
                      (long long)ev->occurred_at,
                      (unsigned long long)offset_ms,
-                     ev->band_mac,
+                     esc_mac,
                      (unsigned)slot,
                      (int)ev->band_rssi_dbm,
-                     bname,
-                     ev->band_mac);
+                     esc_name,
+                     esc_mac);
 #endif
     }
     return n > 0 && (size_t)n < out_len;

@@ -51,6 +51,42 @@ static bool sha256_hex_valid(const char *s)
     return true;
 }
 
+static char ascii_lower(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+static const char *extract_host(const char *url, size_t *out_len)
+{
+    if (!url || !out_len) return NULL;
+    const char *sep = strstr(url, "://");
+    if (!sep) return NULL;
+    const char *auth = sep + 3;
+    if (*auth == '\0' || *auth == '/') return NULL;
+    const char *end = auth;
+    while (*end && *end != '/' && *end != '?' && *end != '#') {
+        if (*end == '@') return NULL;
+        end++;
+    }
+    const char *host_end = auth;
+    while (host_end < end && *host_end != ':') host_end++;
+    if (host_end == auth) return NULL;
+    *out_len = (size_t)(host_end - auth);
+    return auth;
+}
+
+bool lumo_ota_url_host_allowed(const char *ota_url, const char *backend_base_url)
+{
+    size_t ota_len = 0, base_len = 0;
+    const char *ota_host = extract_host(ota_url, &ota_len);
+    const char *base_host = extract_host(backend_base_url, &base_len);
+    if (!ota_host || !base_host || ota_len != base_len) return false;
+    for (size_t i = 0; i < ota_len; i++) {
+        if (ascii_lower(ota_host[i]) != ascii_lower(base_host[i])) return false;
+    }
+    return true;
+}
+
 bool lumo_ota_validate_request(const lumo_ota_request_t *req,
                                const char *current_version,
                                bool strict_tls,
@@ -58,8 +94,7 @@ bool lumo_ota_validate_request(const lumo_ota_request_t *req,
 {
     if (!req || !hub_is_idle) return false;
     if (!lumo_net_url_is_allowed(req->url, strict_tls)) return false;
-    if (strict_tls && !sha256_hex_valid(req->expected_sha256)) return false;
-    if (req->expected_sha256[0] != '\0' && !sha256_hex_valid(req->expected_sha256)) return false;
+    if (!sha256_hex_valid(req->expected_sha256)) return false;
     return lumo_semver_is_newer(current_version, req->target_version);
 }
 
@@ -77,10 +112,14 @@ lumo_ota_decision_t lumo_ota_health_evaluate(lumo_ota_health_t *h,
 {
     if (!h || !h->pending_verify) return LUMO_OTA_WAIT;
     if (!storage_ok || !hw_ok) return LUMO_OTA_ROLLBACK;
-    if (ble_ok && net_ok) {
-        h->pending_verify = false;
+    if (ble_ok && net_ok && now_ms >= h->boot_ms && (now_ms - h->boot_ms) >= LUMO_OTA_MIN_SOAK_MS) {
         return LUMO_OTA_CONFIRM_VALID;
     }
     if (now_ms >= h->boot_ms && (now_ms - h->boot_ms) >= h->verify_window_ms) return LUMO_OTA_ROLLBACK;
     return LUMO_OTA_WAIT;
+}
+
+void lumo_ota_health_mark_confirmed(lumo_ota_health_t *h)
+{
+    if (h) h->pending_verify = false;
 }

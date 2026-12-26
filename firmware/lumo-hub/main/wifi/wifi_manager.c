@@ -5,6 +5,7 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "nvs.h"
@@ -15,6 +16,8 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "esp_random.h"
+#include "mbedtls/platform_util.h"
 #include "sdkconfig.h"
 #include "esp_system.h"
 
@@ -38,6 +41,7 @@ static const char *TAG = "WIFI_MGR";
 #define WIFI_BACKOFF_MAX_JITTER_MS 3000
 
 static EventGroupHandle_t s_wifi_event_group;
+static SemaphoreHandle_t  s_wifi_mutex       = NULL;
 static int                s_fast_retry_num   = 0;
 static int                s_fast_max_retry   = 5;
 static int64_t            s_backoff_s        = WIFI_BACKOFF_BASE_S;
@@ -46,6 +50,16 @@ static bool              s_have_credentials  = false;
 static volatile bool     s_ble_prov_active   = false;
 static char              s_saved_ssid[33]   = {0};
 static char              s_saved_pass[65]   = {0};
+
+static void wifi_lock(void)
+{
+    if (s_wifi_mutex) xSemaphoreTakeRecursive(s_wifi_mutex, portMAX_DELAY);
+}
+
+static void wifi_unlock(void)
+{
+    if (s_wifi_mutex) xSemaphoreGiveRecursive(s_wifi_mutex);
+}
 
 /* Forward declarations */
 static void schedule_reconnect(int64_t delay_ms);
@@ -58,19 +72,23 @@ static void reconnect_task(void *arg)
 {
     (void)arg;
     ESP_LOGI(TAG, "Background reconnect attempt");
+    wifi_lock();
     s_backoff_scheduled = false;
+    wifi_unlock();
     esp_wifi_connect();
     vTaskDelete(NULL);
 }
 
 static int64_t backoff_duration_ms(void)
 {
-    int64_t jitter = (rand() % WIFI_BACKOFF_MAX_JITTER_MS);
+    int64_t jitter = (int64_t)(esp_random() % WIFI_BACKOFF_MAX_JITTER_MS);
+    wifi_lock();
     int64_t delay  = (s_backoff_s * 1000) + jitter;
     if (s_backoff_s < WIFI_BACKOFF_CAP_S)
         s_backoff_s *= 2;
     if (s_backoff_s > WIFI_BACKOFF_CAP_S)
         s_backoff_s = WIFI_BACKOFF_CAP_S;
+    wifi_unlock();
     return delay;
 }
 
@@ -81,16 +99,20 @@ static void reconnect_timer_cb(void *arg)
                                  4096, NULL, 3, NULL);
     if (ret != pdPASS)
     {
+        wifi_lock();
         s_backoff_scheduled = false;
+        wifi_unlock();
         ESP_LOGE(TAG, "Failed to spawn reconnect task");
     }
 }
 
 static void schedule_reconnect(int64_t delay_ms)
 {
-    if (s_backoff_scheduled || s_reconnect_timer == NULL)
+    wifi_lock();
+    if (s_backoff_scheduled || s_reconnect_timer == NULL) {
+        wifi_unlock();
         return; // already pending
-
+    }
     int64_t backoff = backoff_duration_ms();
     if (delay_ms >= 0 && delay_ms < backoff)
         backoff = delay_ms;
@@ -99,10 +121,13 @@ static void schedule_reconnect(int64_t delay_ms)
              backoff, s_backoff_s);
 
     s_backoff_scheduled = true;
+    wifi_unlock();
     esp_err_t err = esp_timer_start_once(s_reconnect_timer, (uint64_t)backoff * 1000ULL);
     if (err != ESP_OK)
     {
+        wifi_lock();
         s_backoff_scheduled = false;
+        wifi_unlock();
         ESP_LOGE(TAG, "Failed to start reconnect timer: %s", esp_err_to_name(err));
     }
 }
@@ -124,9 +149,11 @@ static void disarm_backoff(void)
 {
     if (s_reconnect_timer != NULL)
         (void)esp_timer_stop(s_reconnect_timer);
+    wifi_lock();
     s_backoff_s        = WIFI_BACKOFF_BASE_S;
     s_backoff_scheduled = false;
     s_fast_retry_num   = 0;
+    wifi_unlock();
 }
 
 static void wifi_event_handler(void *arg,
@@ -138,7 +165,10 @@ static void wifi_event_handler(void *arg,
 
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START)
     {
-        if (s_have_credentials && !s_ble_prov_active)
+        wifi_lock();
+        const bool have_creds = s_have_credentials;
+        wifi_unlock();
+        if (have_creds && !s_ble_prov_active)
         {
             esp_wifi_connect();
         }
@@ -153,58 +183,41 @@ static void wifi_event_handler(void *arg,
             return;
         }
 
-        /* FIX: chỉ stop portal khi STA thật sự đang connected mà bị mất.
-         * Nếu vừa mới bật AP mode (config portal) thì KHÔNG stop,
-         * vì disconnect hiện tại là do backoff retry, không phải do user. */
-        static bool s_portal_was_active = false;
         if (web_portal_is_active())
         {
-            s_portal_was_active = true;
-        }
-        if (s_portal_was_active && web_portal_is_active())
-        {
-            /* portal đang chạy — giữ nguyên, không stop */
-            ESP_LOGD(TAG, "STA disconnected but AP portal active; keeping portal");
+            ESP_LOGD(TAG, "STA disconnected while AP portal active; keeping portal");
         }
         else
         {
             web_portal_stop();
         }
 
-        if (!s_have_credentials)
-        {
+        wifi_lock();
+        const bool have_creds = s_have_credentials;
+        if (!have_creds) {
+            wifi_unlock();
             ESP_LOGW(TAG, "No WiFi credentials stored — not reconnecting");
             device_control_log('W', "WIFI", "WiFi has no saved configuration");
             return;
         }
-
-        if (s_fast_retry_num < s_fast_max_retry)
-        {
-            if (web_portal_is_active())
-            {
+        if (s_fast_retry_num < s_fast_max_retry) {
+            if (web_portal_is_active()) {
+                wifi_unlock();
                 ESP_LOGD(TAG, "Fast retry paused while captive portal is active");
                 return;
             }
-            /* Fast retry phase */
+            int retry_n = ++s_fast_retry_num;
+            wifi_unlock();
             esp_wifi_connect();
-            s_fast_retry_num++;
-            ESP_LOGW(TAG, "Fast retry %d/%d", s_fast_retry_num, s_fast_max_retry);
-        }
-        else
-        {
-            /* Exhausted fast retries — switch to exponential backoff */
-            if (!s_backoff_scheduled)
-            {
-                /* IMPORTANT: while the captive portal is active, do NOT
-                 * schedule more STA scan attempts. APSTA has to share the
-                 * single RF chain on ESP32 — every STA probe drains the
-                 * beacon budget and makes phones fail to see "LUMO_SETUP". */
-                if (web_portal_is_active())
-                {
+            ESP_LOGW(TAG, "Fast retry %d/%d", retry_n, s_fast_max_retry);
+        } else {
+            const bool need_sched = !s_backoff_scheduled;
+            wifi_unlock();
+            if (need_sched) {
+                if (web_portal_is_active()) {
                     ESP_LOGD(TAG, "Backoff paused while captive portal is active");
                     return;
                 }
-
                 ESP_LOGW(TAG, "Fast retries exhausted; entering backoff mode");
                 schedule_reconnect(-1);
             }
@@ -227,7 +240,6 @@ static void ip_event_handler(void *arg,
 
         /* Successful connection — reset backoff state */
         disarm_backoff();
-        s_backoff_scheduled = false;
 
         xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
 
@@ -257,6 +269,7 @@ static void wifi_init_common(void)
     if (initialized)
         return;
 
+    s_wifi_mutex = xSemaphoreCreateRecursiveMutex();
     s_reconnect_timer = make_reconnect_timer();
 
     ESP_ERROR_CHECK(esp_netif_init());
@@ -287,9 +300,9 @@ bool wifi_save_credentials(const char *ssid, const char *pass)
     if (err != ESP_OK)
         return false;
 
-    err |= nvs_set_str(nvs, "ssid", ssid);
-    err |= nvs_set_str(nvs, "pass", pass);
-    err |= nvs_commit(nvs);
+    err = nvs_set_str(nvs, "ssid", ssid);
+    if (err == ESP_OK) err = nvs_set_str(nvs, "pass", pass);
+    if (err == ESP_OK) err = nvs_commit(nvs);
     nvs_close(nvs);
 
     return err == ESP_OK;
@@ -339,17 +352,23 @@ void wifi_factory_reset(void)
 bool wifi_has_saved_credentials(void)
 {
     wifi_init_common();
-    char ssid[33], password[65];
-    if (wifi_load_credentials(ssid, sizeof(ssid), password, sizeof(password)) && ssid[0] != '\0') return true;
+    char ssid[33] = {0}, password[65] = {0};
+    bool ok = wifi_load_credentials(ssid, sizeof(ssid), password, sizeof(password)) && ssid[0] != '\0';
+    mbedtls_platform_zeroize(password, sizeof(password));
+    if (ok) return true;
     wifi_config_t previous = {0};
-    return esp_wifi_get_config(WIFI_IF_STA, &previous) == ESP_OK && previous.sta.ssid[0] != '\0';
+    ok = esp_wifi_get_config(WIFI_IF_STA, &previous) == ESP_OK && previous.sta.ssid[0] != '\0';
+    mbedtls_platform_zeroize(&previous, sizeof(previous));
+    return ok;
 }
 
 bool wifi_try_connect_saved(int timeout_ms)
 {
     wifi_init_common();
-    if (!wifi_load_credentials(s_saved_ssid, sizeof(s_saved_ssid),
-                              s_saved_pass, sizeof(s_saved_pass)))
+    char local_ssid[33] = {0};
+    char local_pass[65] = {0};
+    if (!wifi_load_credentials(local_ssid, sizeof(local_ssid),
+                              local_pass, sizeof(local_pass)))
     {
         /* Earlier firmware may have saved station credentials in ESP-IDF's
          * own WiFi NVS namespace instead of wifi_cfg. Reuse that configuration
@@ -359,32 +378,45 @@ bool wifi_try_connect_saved(int timeout_ms)
             previous.sta.ssid[0] == '\0')
         {
             ESP_LOGW(TAG, "No saved WiFi credentials");
+            wifi_lock();
             s_have_credentials = false;
+            wifi_unlock();
+            mbedtls_platform_zeroize(&previous, sizeof(previous));
             return false;
         }
-        memcpy(s_saved_ssid, previous.sta.ssid, sizeof(previous.sta.ssid));
-        s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
-        memcpy(s_saved_pass, previous.sta.password, sizeof(previous.sta.password));
-        s_saved_pass[sizeof(s_saved_pass) - 1] = '\0';
+        memcpy(local_ssid, previous.sta.ssid, sizeof(previous.sta.ssid));
+        local_ssid[sizeof(local_ssid) - 1] = '\0';
+        memcpy(local_pass, previous.sta.password, sizeof(previous.sta.password));
+        local_pass[sizeof(local_pass) - 1] = '\0';
+        mbedtls_platform_zeroize(&previous, sizeof(previous));
         ESP_LOGI(TAG, "Reusing the existing ESP-IDF station WiFi configuration");
     }
 
-    /* DEBUG: log SSID/PASS thực sự lưu trong NVS (length + hex for whitespace) */
-    ESP_LOGI(TAG, "Trying saved WiFi SSID: '%s' (len=%u)", s_saved_ssid, (unsigned)strlen(s_saved_ssid));
-    ESP_LOGI(TAG, "  PASS length = %u", (unsigned)strlen(s_saved_pass));
+    ESP_LOGI(TAG, "Trying saved WiFi SSID: '%s' (len=%u)", local_ssid, (unsigned)strlen(local_ssid));
+    ESP_LOGI(TAG, "  PASS length = %u", (unsigned)strlen(local_pass));
 
+    wifi_lock();
+    snprintf(s_saved_ssid, sizeof(s_saved_ssid), "%s", local_ssid);
+    snprintf(s_saved_pass, sizeof(s_saved_pass), "%s", local_pass);
     s_have_credentials = true;
+    wifi_unlock();
 
     wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, s_saved_ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, s_saved_pass, sizeof(wifi_config.sta.password) - 1);
+    size_t slen = strlen(local_ssid);
+    if (slen > sizeof(wifi_config.sta.ssid)) slen = sizeof(wifi_config.sta.ssid);
+    memcpy(wifi_config.sta.ssid, local_ssid, slen);
+    size_t plen = strlen(local_pass);
+    if (plen >= sizeof(wifi_config.sta.password)) plen = sizeof(wifi_config.sta.password) - 1U;
+    memcpy(wifi_config.sta.password, local_pass, plen);
 
-    wifi_config.sta.threshold.authmode = (s_saved_pass[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+    wifi_config.sta.threshold.authmode = (local_pass[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
     wifi_config.sta.pmf_cfg.capable    = true;
     wifi_config.sta.pmf_cfg.required   = false;
+    mbedtls_platform_zeroize(local_pass, sizeof(local_pass));
 
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+    mbedtls_platform_zeroize(&wifi_config, sizeof(wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
     EventBits_t bits = xEventGroupWaitBits(
@@ -441,16 +473,20 @@ void wifi_start_config_portal(void)
         .ap = {
             .channel         = 1,
             .max_connection  = 4,
-            .authmode        = WIFI_AUTH_WPA_WPA2_PSK,
+            .authmode        = WIFI_AUTH_WPA2_PSK,
         },
     };
     size_t ssid_len = strlen(ap_ssid);
     memcpy(ap_config.ap.ssid, ap_ssid, ssid_len);
     ap_config.ap.ssid_len = (uint8_t)ssid_len;
-    strncpy((char *)ap_config.ap.password, ap_pass, sizeof(ap_config.ap.password) - 1);
+    size_t ap_plen = strlen(ap_pass);
+    if (ap_plen >= sizeof(ap_config.ap.password)) ap_plen = sizeof(ap_config.ap.password) - 1U;
+    memcpy(ap_config.ap.password, ap_pass, ap_plen);
+    mbedtls_platform_zeroize(ap_pass, sizeof(ap_pass));
 
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_config));
+    mbedtls_platform_zeroize(&ap_config, sizeof(ap_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
     ESP_LOGI(TAG, "Config portal started");
@@ -474,14 +510,19 @@ bool wifi_connect_new_credentials(const char *ssid, const char *pass)
     }
 
     wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, safe_pass, sizeof(wifi_config.sta.password) - 1);
+    size_t slen = strlen(ssid);
+    if (slen > sizeof(wifi_config.sta.ssid)) slen = sizeof(wifi_config.sta.ssid);
+    memcpy(wifi_config.sta.ssid, ssid, slen);
+    size_t plen = pass_len;
+    if (plen >= sizeof(wifi_config.sta.password)) plen = sizeof(wifi_config.sta.password) - 1U;
+    memcpy(wifi_config.sta.password, safe_pass, plen);
 
     wifi_config.sta.threshold.authmode = (pass_len == 0U) ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
     wifi_config.sta.pmf_cfg.capable    = true;
     wifi_config.sta.pmf_cfg.required   = false;
 
     esp_err_t cfg_err = esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
+    mbedtls_platform_zeroize(&wifi_config, sizeof(wifi_config));
     if (cfg_err != ESP_OK)
     {
         ESP_LOGE(TAG, "esp_wifi_set_config failed: %s", esp_err_to_name(cfg_err));
@@ -490,11 +531,13 @@ bool wifi_connect_new_credentials(const char *ssid, const char *pass)
 
     ESP_LOGI(TAG, "Saving new WiFi credentials: %s", ssid);
     wifi_save_credentials(ssid, safe_pass);
+    wifi_lock();
     strncpy(s_saved_ssid, ssid, sizeof(s_saved_ssid) - 1);
     s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
     strncpy(s_saved_pass, safe_pass, sizeof(s_saved_pass) - 1);
     s_saved_pass[sizeof(s_saved_pass) - 1] = '\0';
     s_have_credentials = true;
+    wifi_unlock();
 
     /* Reset backoff so the next reconnect is fast */
     disarm_backoff();
@@ -535,11 +578,13 @@ bool wifi_manager_sync_provisioned_credentials(const char *ssid, const char *pas
     }
     const char *safe_pass = (pass != NULL) ? pass : "";
     bool saved = wifi_save_credentials(ssid, safe_pass);
+    wifi_lock();
     strncpy(s_saved_ssid, ssid, sizeof(s_saved_ssid) - 1);
     s_saved_ssid[sizeof(s_saved_ssid) - 1] = '\0';
     strncpy(s_saved_pass, safe_pass, sizeof(s_saved_pass) - 1);
     s_saved_pass[sizeof(s_saved_pass) - 1] = '\0';
     s_have_credentials = true;
+    wifi_unlock();
     disarm_backoff();
     return saved;
 }
@@ -549,8 +594,10 @@ static bool ssid_already_saved(const char *ssid)
 {
     char saved_ssid[33] = {0};
     char saved_pass[65] = {0};
-    if (!wifi_load_credentials(saved_ssid, sizeof(saved_ssid),
-                               saved_pass, sizeof(saved_pass)))
+    const bool ok = wifi_load_credentials(saved_ssid, sizeof(saved_ssid),
+                                          saved_pass, sizeof(saved_pass));
+    mbedtls_platform_zeroize(saved_pass, sizeof(saved_pass));
+    if (!ok)
     {
         return false;
     }

@@ -25,7 +25,7 @@ static const char *TAG = "HTTP_V2";
 
 bool lumo_http_v2_build_url(const char *base_url, const char *path, char *out, size_t out_len)
 {
-    if (!base_url || !path || path[0] != '/' ||
+    if (!base_url || !path || path[0] != '/' || path[1] == '/' ||
         !lumo_net_url_is_allowed(base_url, LUMO_STRICT_TLS_ENABLED)) {
         return false;
     }
@@ -79,7 +79,10 @@ static esp_err_t play_wav_response(esp_http_client_handle_t client, FILE *file, 
         valid = active(context) && lumo_wav_verifier_feed(&verifier, buffer, (size_t)length, &pcm, &pcm_len);
         if (!valid) break;
         if (verifier.header_parsed && !started) {
-            if (audio_stream_begin(verifier.info.sample_rate, volume) != ESP_OK) return ESP_FAIL;
+            if (audio_stream_begin(verifier.info.sample_rate, volume) != ESP_OK) {
+                lumo_wav_verifier_abort(&verifier);
+                return ESP_FAIL;
+            }
             started = true;
         }
         if (started && (!active(context) || (pcm_len > 0 && audio_stream_push(pcm, pcm_len) != ESP_OK))) {
@@ -87,7 +90,10 @@ static esp_err_t play_wav_response(esp_http_client_handle_t client, FILE *file, 
             break;
         }
     }
-    if (!started) return ESP_FAIL;
+    if (!started) {
+        lumo_wav_verifier_abort(&verifier);
+        return ESP_FAIL;
+    }
     valid = valid && active(context) && lumo_wav_verifier_finish(&verifier, NULL, NULL);
     esp_err_t playback = audio_stream_end(!valid);
     return valid ? playback : ESP_FAIL;
@@ -121,6 +127,7 @@ esp_err_t lumo_http_v2_post_audio(const lumo_hub_config_t *cfg, const char *wav_
         .method = HTTP_METHOD_POST,
         .timeout_ms = 60000,
         .crt_bundle_attach = (strncmp(url, "https://", 8) == 0) ? esp_crt_bundle_attach : NULL,
+        .disable_auto_redirect = true,
         .buffer_size = HTTP_CHUNK_BYTES,
         .buffer_size_tx = 2048,
         .user_agent = "ESP32/LUMO-Hub-v2",
@@ -196,6 +203,7 @@ esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg, const char *aud
         .method = HTTP_METHOD_GET,
         .timeout_ms = 20000,
         .crt_bundle_attach = (strncmp(url, "https://", 8) == 0) ? esp_crt_bundle_attach : NULL,
+        .disable_auto_redirect = true,
         .buffer_size = HTTP_CHUNK_BYTES,
         .user_agent = "ESP32/LUMO-Hub-v2",
     };
@@ -222,14 +230,27 @@ esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg, const char *aud
         return playback;
     }
 
+    int64_t content_len = esp_http_client_get_content_length(client);
+    size_t total_b = 0, free_b = 0;
+    size_t min_free = (content_len > 0) ? ((size_t)content_len + 4096U) : 65536U;
+    if (content_len > (int64_t)(2880000U + 44U) ||
+        (lumo_storage_get_space(&total_b, &free_b) == ESP_OK && free_b < min_free)) {
+        ESP_LOGW(TAG, "Insufficient LittleFS space for verified TTS stream (%u free)", (unsigned)free_b);
+        free(buf);
+        esp_http_client_cleanup(client);
+        return ESP_ERR_NO_MEM;
+    }
+
     FILE *file = fopen(VERIFY_TMP_WAV_PATH, "wb+");
     esp_err_t result = ESP_FAIL;
     if (file) {
         lumo_wav_stream_verifier_t verifier;
         lumo_wav_verifier_init(&verifier, NULL);
+        bool finished = false;
         while (active(context)) {
             int length = esp_http_client_read(client, (char *)buf, HTTP_CHUNK_BYTES);
             if (length <= 0) {
+                finished = true;
                 if (length == 0 && lumo_wav_verifier_finish(&verifier, expected_sha256_or_null, NULL) &&
                     fflush(file) == 0 && fseek(file, 0, SEEK_SET) == 0) {
                     result = play_wav_response(NULL, file, buf, volume_percent, active, context);
@@ -241,6 +262,7 @@ esp_err_t lumo_http_v2_play_stream(const lumo_hub_config_t *cfg, const char *aud
             if (!lumo_wav_verifier_feed(&verifier, buf, (size_t)length, &pcm, &pcm_len) ||
                 fwrite(buf, 1, (size_t)length, file) != (size_t)length) break;
         }
+        if (!finished) lumo_wav_verifier_abort(&verifier);
         fclose(file);
         (void)remove(VERIFY_TMP_WAV_PATH);
     }
@@ -267,6 +289,7 @@ esp_err_t lumo_http_v2_post_telemetry(const lumo_hub_config_t *cfg, const char *
         .method = HTTP_METHOD_POST,
         .timeout_ms = 8000,
         .crt_bundle_attach = (strncmp(url, "https://", 8) == 0) ? esp_crt_bundle_attach : NULL,
+        .disable_auto_redirect = true,
         .user_agent = "ESP32/LUMO-Hub-v2",
     };
     esp_http_client_handle_t client = esp_http_client_init(&hcfg);

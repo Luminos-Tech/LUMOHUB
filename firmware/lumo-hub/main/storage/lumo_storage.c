@@ -1,3 +1,6 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "lumo_storage.h"
 
 #include <ctype.h>
@@ -6,13 +9,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #ifdef ESP_PLATFORM
 #include "esp_littlefs.h"
 #include "esp_log.h"
 #include "esp_partition.h"
-#else
-#include <unistd.h>
 #endif
 
 #ifdef ESP_PLATFORM
@@ -121,6 +123,7 @@ bool lumo_storage_validate_voice_params(const lumo_storage_profile_t *profile,
 {
     if (profile == NULL) profile = &s_active_profile;
     if (sample_rate != 16000U && sample_rate != 24000U) return false;
+    if (sample_rate > profile->max_sample_rate) return false;
     if ((pcm_bytes % 2U) != 0U) return false;
     if (pcm_bytes < sample_rate) return false; /* >= 500ms mono PCM16 */
     return pcm_bytes <= profile->max_pcm_bytes;
@@ -283,7 +286,6 @@ esp_err_t lumo_storage_voice_commit_tmp(lumo_voice_slot_t slot, const char *sha2
     snprintf(voices_dir, sizeof(voices_dir), "%s/voices", s_root_dir);
     ensure_dir(voices_dir);
 
-    (void)remove(wav_path);
     if (rename(tmp_path, wav_path) != 0) {
 #ifdef ESP_PLATFORM
         ESP_LOGE(TAG, "rename(%s -> %s) failed: errno=%d", tmp_path, wav_path, errno);
@@ -297,14 +299,9 @@ esp_err_t lumo_storage_voice_commit_tmp(lumo_voice_slot_t slot, const char *sha2
         return ESP_FAIL;
     }
     size_t wn = fwrite(sha256_hex, 1, 64, sfp);
-    fclose(sfp);
-    if (wn != 64) {
-        (void)remove(sha_tmp);
-        (void)remove(wav_path);
-        return ESP_FAIL;
-    }
-    (void)remove(sha_path);
-    if (rename(sha_tmp, sha_path) != 0) {
+    bool sha_synced = wn == 64 && fflush(sfp) == 0 && fsync(fileno(sfp)) == 0;
+    if (fclose(sfp) != 0) sha_synced = false;
+    if (!sha_synced || rename(sha_tmp, sha_path) != 0) {
         (void)remove(sha_tmp);
         (void)remove(wav_path);
         return ESP_FAIL;

@@ -76,7 +76,8 @@ void lumo_led_encode_pattern(lumo_led_pattern_t pattern,
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_LED_RMT_ENABLED
 static rmt_channel_handle_t s_halo_ch = NULL;
 static rmt_channel_handle_t s_base_ch = NULL;
-static rmt_encoder_handle_t s_encoder = NULL;
+static rmt_encoder_handle_t s_halo_enc = NULL;
+static rmt_encoder_handle_t s_base_enc = NULL;
 static uint8_t s_halo_buf[MAX_RING_LEDS * 3U];
 static uint8_t s_base_buf[MAX_RING_LEDS * 3U];
 
@@ -94,30 +95,34 @@ static esp_err_t init_strip_channel(int gpio_num, rmt_channel_handle_t *out_ch)
     return err;
 }
 
-static void transmit_solid(rmt_channel_handle_t ch, uint8_t *buf, size_t count, const uint8_t grb[3])
+static void transmit_solid(rmt_channel_handle_t ch, rmt_encoder_handle_t enc, uint8_t *buf, size_t count, const uint8_t grb[3])
 {
-    if (!ch || !s_encoder || count == 0U || count > MAX_RING_LEDS) return;
+    if (!ch || !enc || count == 0U || count > MAX_RING_LEDS) return;
     for (size_t i = 0; i < count; i++) {
         buf[i * 3U + 0U] = grb[0];
         buf[i * 3U + 1U] = grb[1];
         buf[i * 3U + 2U] = grb[2];
     }
     rmt_transmit_config_t tx_cfg = {.loop_count = 0};
-    (void)rmt_transmit(ch, s_encoder, buf, count * 3U, &tx_cfg);
-    (void)rmt_tx_wait_all_done(ch, 50);
+    if (rmt_transmit(ch, enc, buf, count * 3U, &tx_cfg) == ESP_OK) {
+        if (rmt_tx_wait_all_done(ch, 50) != ESP_OK) {
+            ESP_LOGW(TAG, "RMT tx wait timed out");
+        }
+    }
 }
 #endif
 
 esp_err_t lumo_led_rmt_init(void)
 {
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_LED_RMT_ENABLED
-    if (s_encoder != NULL) return ESP_OK;
+    if (s_halo_enc != NULL && s_base_enc != NULL) return ESP_OK;
     rmt_bytes_encoder_config_t bcfg = {
         .bit0 = {.duration0 = 3, .level0 = 1, .duration1 = 9, .level1 = 0},
         .bit1 = {.duration0 = 9, .level0 = 1, .duration1 = 3, .level1 = 0},
         .flags.msb_first = 1,
     };
-    esp_err_t err = rmt_new_bytes_encoder(&bcfg, &s_encoder);
+    esp_err_t err = s_halo_enc ? ESP_OK : rmt_new_bytes_encoder(&bcfg, &s_halo_enc);
+    if (err == ESP_OK && !s_base_enc) err = rmt_new_bytes_encoder(&bcfg, &s_base_enc);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "RMT WS2812 encoder init failed: %s", esp_err_to_name(err));
         return err;
@@ -145,7 +150,7 @@ void lumo_led_rmt_apply(lumo_led_pattern_t pattern, uint8_t configured_pct, bool
 #if defined(ESP_PLATFORM) && CONFIG_LUMO_LED_RMT_ENABLED
     size_t n_halo = (CONFIG_LUMO_LED_HALO_COUNT > MAX_RING_LEDS) ? MAX_RING_LEDS : (size_t)CONFIG_LUMO_LED_HALO_COUNT;
     size_t n_base = (CONFIG_LUMO_LED_BASE_COUNT > MAX_RING_LEDS) ? MAX_RING_LEDS : (size_t)CONFIG_LUMO_LED_BASE_COUNT;
-    transmit_solid(s_halo_ch, s_halo_buf, n_halo, halo_grb);
-    transmit_solid(s_base_ch, s_base_buf, n_base, base_grb);
+    transmit_solid(s_halo_ch, s_halo_enc, s_halo_buf, n_halo, halo_grb);
+    transmit_solid(s_base_ch, s_base_enc, s_base_buf, n_base, base_grb);
 #endif
 }

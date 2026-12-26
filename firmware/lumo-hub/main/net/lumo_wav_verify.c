@@ -113,8 +113,11 @@ bool lumo_wav_verifier_finish(lumo_wav_stream_verifier_t *v,
                               char out_sha_hex[65])
 {
     if (v == NULL) return false;
-    char actual_hex[65];
-    lumo_sha256_finish_hex(&v->sha_ctx, actual_hex);
+    char actual_hex[65] = {0};
+    if (!v->finished) {
+        v->finished = true;
+        lumo_sha256_finish_hex(&v->sha_ctx, actual_hex);
+    }
     if (out_sha_hex != NULL) {
         memcpy(out_sha_hex, actual_hex, 65);
     }
@@ -128,6 +131,17 @@ bool lumo_wav_verifier_finish(lumo_wav_stream_verifier_t *v,
         }
     }
     return true;
+}
+
+void lumo_wav_verifier_abort(lumo_wav_stream_verifier_t *v)
+{
+    if (v == NULL) return;
+    if (!v->finished) {
+        char discard_hex[65];
+        v->finished = true;
+        lumo_sha256_finish_hex(&v->sha_ctx, discard_hex);
+    }
+    v->failed = true;
 }
 
 bool lumo_wav_verify_file_sha256(const char *wav_path,

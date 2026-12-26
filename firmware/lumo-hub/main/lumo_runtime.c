@@ -106,7 +106,6 @@ void lumo_runtime_start(const lumo_feature_config_t *features)
             .data_in_num = MIC_DATA_GPIO,
         };
         err = mic_init(&mcfg);
-        if (err == ESP_OK) err = mic_start();
         if (err != ESP_OK) halt_forever("Mic I2S init failed", err);
     }
 
@@ -122,10 +121,14 @@ void lumo_runtime_start(const lumo_feature_config_t *features)
 
     // ESP-IDF's BLE provisioning owns the NimBLE host during first setup.
     // Start central immediately when credentials already exist, even if the network is down.
-    if (needs_setup && lumo_ble_prov_run(&s_hub_cfg, CONFIG_LUMO_BLE_PROV_TIMEOUT_SEC * 1000U) !=
-        LUMO_PROV_STATE_STA_READY) {
-        ESP_LOGW(TAG, "Starting Captive Portal LUMO-SETUP-XXXX fallback");
-        wifi_start_config_portal();
+    if (needs_setup) {
+        lumo_hub_fsm_set_provisioning_active(true);
+        if (lumo_ble_prov_run(&s_hub_cfg, CONFIG_LUMO_BLE_PROV_TIMEOUT_SEC * 1000U) !=
+            LUMO_PROV_STATE_STA_READY) {
+            ESP_LOGW(TAG, "Starting Captive Portal LUMO-SETUP-XXXX fallback");
+            wifi_start_config_portal();
+        }
+        lumo_hub_fsm_set_provisioning_active(false);
     }
 
     err = lumo_band_central_start();

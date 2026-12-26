@@ -19,11 +19,12 @@
 
 #define SVC_UUID_VAL  BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef0)
 #define CHR_UUID_VAL  BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef1)
-#define MPU_ADDR      0x68
-#define SAMPLE_MS     100
-#define REGULAR_MS    1000
-#define DIAG_IDLE_MS  2000
-#define DIAG_BURST_MS 100
+#define MPU_ADDR       0x68
+#define SAMPLE_MS      100
+#define REGULAR_MS     1000
+#define FALL_NOTIFY_MS 5000
+#define DIAG_IDLE_MS   2000
+#define DIAG_BURST_MS  100
 
 static const struct i2c_dt_spec s_mpu = I2C_DT_SPEC_GET(DT_NODELABEL(mpu6050));
 static const struct adc_dt_spec s_vdd = ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0);
@@ -105,10 +106,15 @@ BT_CONN_CB_DEFINE(conn_cbs) = {.connected = connected, .disconnected = disconnec
 static void mpu_init(void)
 {
     if (!device_is_ready(s_mpu.bus)) return;
+    const uint8_t who_reg = 0x75;
+    uint8_t who_val = 0;
+    if (i2c_write_read_dt(&s_mpu, &who_reg, 1, &who_val, 1) != 0 || who_val != MPU_ADDR) return;
     const uint8_t wake_cmd[2] = {0x6B, 0x00}; /* PWR_MGMT_1: wake up internal 8MHz clock */
+    const uint8_t gyro_cmd[2] = {0x1B, 0x00}; /* GYRO_CONFIG: +/-250 dps (131 LSB/dps) */
     const uint8_t cfg_cmd[2]  = {0x1C, 0x10}; /* ACCEL_CONFIG: +/-8g (4096 LSB/g) */
     (void)i2c_write_dt(&s_mpu, wake_cmd, sizeof(wake_cmd));
-    k_msleep(10);
+    k_msleep(100);
+    (void)i2c_write_dt(&s_mpu, gyro_cmd, sizeof(gyro_cmd));
     (void)i2c_write_dt(&s_mpu, cfg_cmd, sizeof(cfg_cmd));
 }
 
@@ -126,13 +132,13 @@ static bool read_mpu(int16_t accel[3], int16_t gyro[3])
 
 static uint8_t read_battery_pct(void)
 {
-    if (!device_is_ready(s_vdd.dev)) return 0;
+    if (!device_is_ready(s_vdd.dev)) return 255U;
     int16_t raw = 0;
     struct adc_sequence seq = {.buffer = &raw, .buffer_size = sizeof(raw)};
     int32_t mv;
-    if (adc_sequence_init_dt(&s_vdd, &seq) != 0 || adc_read_dt(&s_vdd, &seq) != 0) return 0;
+    if (adc_sequence_init_dt(&s_vdd, &seq) != 0 || adc_read_dt(&s_vdd, &seq) != 0) return 255U;
     mv = raw;
-    if (adc_raw_to_millivolts_dt(&s_vdd, &mv) != 0 || mv < 0) return 0;
+    if (adc_raw_to_millivolts_dt(&s_vdd, &mv) != 0 || mv < 0) return 255U;
     return lumo_band_cr2450_mv_to_pct((uint32_t)mv);
 }
 
@@ -141,10 +147,12 @@ static void notify_packet(const uint8_t *data, size_t len)
     k_mutex_lock(&s_ble_lock, K_FOREVER);
     struct bt_conn *conn = (s_conn && s_notify) ? bt_conn_ref(s_conn) : NULL;
     k_mutex_unlock(&s_ble_lock);
-    if (conn) {
+    if (!conn) return;
+    if (bt_conn_get_security(conn) >= BT_SECURITY_L2 &&
+        bt_le_bond_exists(BT_ID_DEFAULT, bt_conn_get_dst(conn))) {
         (void)bt_gatt_notify(conn, &lumo_svc.attrs[1], data, len);
-        bt_conn_unref(conn);
     }
+    bt_conn_unref(conn);
 }
 
 int main(void)
@@ -162,12 +170,12 @@ int main(void)
     lumo_band_step_init(&steps);
     lumo_band_fall_fsm_init(&fall);
 
-    int64_t next_regular = 0, next_diag = 0, burst_until = 0;
+    int64_t next_regular = 0, last_fall_notify = -FALL_NOTIFY_MS, next_diag = 0, burst_until = 0;
     uint16_t seq = 0;
-    uint8_t prev_state = 0;
+    bool was_fall_confirmed = false;
     float window[10] = {0};
     int widx = 0;
-    uint8_t batt = 0;
+    uint8_t batt = 255U;
     int64_t next_batt = 0;
 
     for (;;) {
@@ -178,8 +186,13 @@ int main(void)
         float mag = sqrtf(ax * ax + ay * ay + az * az);
         float gx = g[0] / 131.0f, gy = g[1] / 131.0f, gz = g[2] / 131.0f;
         float gmag = sqrtf(gx * gx + gy * gy + gz * gz);
-        window[widx] = mag;
-        widx = (widx + 1) % 10;
+        if (!online) {
+            memset(window, 0, sizeof(window));
+            widx = 0;
+        } else {
+            window[widx] = mag;
+            widx = (widx + 1) % 10;
+        }
         float peak = 0.0f;
         for (int i = 0; i < 10; i++) if (window[i] > peak) peak = window[i];
 
@@ -191,21 +204,9 @@ int main(void)
             burst_until = now + LUMO_BAND_BURST_DURATION_MS;
             if (next_diag > now + DIAG_BURST_MS) next_diag = now;
         }
-        if (state == 3 && prev_state != 3) {
-            next_regular = now;
-        }
-        prev_state = state;
-        const bool burst = now < burst_until;
+        const bool burst = (now < burst_until) || (state == 2U);
 
-        if (now >= next_regular) {
-            uint8_t pkt[LUMO_BAND_PKT_SAMPLE_SIZE];
-            (void)lumo_band_encode_0x02(pkt, state, mag, peak, 0U, step_count, batt);
-            k_mutex_lock(&s_ble_lock, K_FOREVER);
-            memcpy(s_sample, pkt, sizeof(s_sample));
-            k_mutex_unlock(&s_ble_lock);
-            notify_packet(pkt, sizeof(pkt));
-            next_regular = now + REGULAR_MS;
-        }
+        /* Send 0x03 diagnostic stream before 0x02 telemetry so Hub marks ai_pending first. */
         if (now >= next_diag) {
             uint8_t diag[LUMO_BAND_PKT_DIAG_SIZE];
             (void)lumo_band_encode_0x03(diag, state, seq, age_ms, a, g, mag);
@@ -213,6 +214,23 @@ int main(void)
             notify_packet(diag, sizeof(diag));
             next_diag = now + (burst ? DIAG_BURST_MS : DIAG_IDLE_MS);
         }
+
+        const bool fall_confirmed = (state == 3U);
+        bool should_send = !fall_confirmed && (now >= next_regular);
+        if (fall_confirmed && (!was_fall_confirmed || (now - last_fall_notify) >= FALL_NOTIFY_MS)) {
+            should_send = true;
+        }
+        if (should_send) {
+            uint8_t pkt[LUMO_BAND_PKT_SAMPLE_SIZE];
+            (void)lumo_band_encode_0x02(pkt, state, mag, peak, 0U, step_count, batt);
+            k_mutex_lock(&s_ble_lock, K_FOREVER);
+            memcpy(s_sample, pkt, sizeof(s_sample));
+            k_mutex_unlock(&s_ble_lock);
+            notify_packet(pkt, sizeof(pkt));
+            if (fall_confirmed) last_fall_notify = now;
+            next_regular = now + REGULAR_MS;
+        }
+        was_fall_confirmed = fall_confirmed;
         k_msleep(SAMPLE_MS);
     }
     return 0;

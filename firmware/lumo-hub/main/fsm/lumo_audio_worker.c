@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "audio/audio_player.h"
@@ -42,20 +43,42 @@ static bool request_is_current(const void *context)
     return request->generation == atomic_load(&s_audio_generation);
 }
 static TaskHandle_t s_sync_task = NULL;
+static SemaphoreHandle_t s_ota_mutex = NULL;
 static uint32_t s_last_greet_yyyymmdd = 0;
 static lumo_ota_request_t s_ota_req;
-static volatile bool s_ota_pending = false;
+static bool s_ota_pending = false;
 
 void lumo_audio_worker_on_ota_update(const char *url, const char *version, const char *sha256, void *ctx)
 {
     (void)ctx;
-    if (s_ota_pending || !url || !version || !s_sync_task) return;
-    memset(&s_ota_req, 0, sizeof(s_ota_req));
-    snprintf(s_ota_req.url, sizeof(s_ota_req.url), "%s", url);
-    snprintf(s_ota_req.target_version, sizeof(s_ota_req.target_version), "%s", version);
-    snprintf(s_ota_req.expected_sha256, sizeof(s_ota_req.expected_sha256), "%s", sha256 ? sha256 : "");
-    s_ota_pending = true;
-    xTaskNotifyGive(s_sync_task);
+    if (!url || !version || !s_sync_task || !s_ota_mutex) return;
+    if (xSemaphoreTake(s_ota_mutex, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (!s_ota_pending) {
+        lumo_ota_request_t req = {0};
+        int n1 = snprintf(req.url, sizeof(req.url), "%s", url);
+        int n2 = snprintf(req.target_version, sizeof(req.target_version), "%s", version);
+        int n3 = snprintf(req.expected_sha256, sizeof(req.expected_sha256), "%s", sha256 ? sha256 : "");
+        if (n1 >= 0 && (size_t)n1 < sizeof(req.url) &&
+            n2 >= 0 && (size_t)n2 < sizeof(req.target_version) &&
+            n3 >= 0 && (size_t)n3 < sizeof(req.expected_sha256)) {
+            s_ota_req = req;
+            s_ota_pending = true;
+            xSemaphoreGive(s_ota_mutex);
+            xTaskNotifyGive(s_sync_task);
+            return;
+        }
+    }
+    xSemaphoreGive(s_ota_mutex);
+}
+
+bool lumo_audio_worker_has_pending_ota(void)
+{
+    bool pending = false;
+    if (s_ota_mutex && xSemaphoreTake(s_ota_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+        pending = s_ota_pending;
+        xSemaphoreGive(s_ota_mutex);
+    }
+    return pending;
 }
 
 bool lumo_audio_worker_is_quiet_now(void)
@@ -127,18 +150,24 @@ static void network_audio_task(void *arg)
     audio_request_t request;
     for (;;) {
         if (xQueueReceive(s_network_q, &request, portMAX_DELAY) != pdTRUE) continue;
+        lumo_hub_config_t settings;
+        lumo_config_snapshot(s_cfg, &settings);
         const lumo_audio_job_t *job = &request.job;
         if (job->kind == AUDIO_JOB_SPEAK_URL) {
-            (void)lumo_http_v2_play_stream(s_cfg, job->arg, job->volume, job->sha256,
+            (void)lumo_http_v2_play_stream(&settings, job->arg, job->volume, job->sha256,
                                           request_is_current, &request);
             continue;
         }
 
-        esp_err_t result = lumo_http_v2_post_audio(s_cfg, job->arg, request_is_current, &request);
+        esp_err_t result = lumo_http_v2_post_audio(&settings, job->arg, request_is_current, &request);
         (void)remove(job->arg);
         atomic_store(&s_upload_pending, false);
         if (result == ESP_OK) {
             lumo_ws_v2_kick_queue_drain();
+            if (s_mode && atomic_load(s_mode) == LUMO_MODE_IDLE) {
+                lumo_hw_set_led(lumo_uplink_is_online() ? LUMO_LED_IDLE : LUMO_LED_OFFLINE_AMBER,
+                                settings.led_brightness);
+            }
         } else if (request_is_current(&request)) {
             request.job.kind = AUDIO_JOB_PLAY_FILE;
             snprintf(request.job.arg, sizeof(request.job.arg), "%s", LUMO_SYS_WAV_OFF);
@@ -158,18 +187,28 @@ static void http_sync_task(void *arg)
     (void)arg;
     for (;;) {
         (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(300000));
-        if (s_ota_pending) {
-            bool idle = s_mode && *s_mode == LUMO_MODE_IDLE;
-            if (idle) {
-                esp_err_t oerr = lumo_ota_perform_https_update(s_cfg, &s_ota_req, true);
-                ESP_LOGW(TAG, "OTA attempt finished: %s", esp_err_to_name(oerr));
-                s_ota_pending = false;
-            } else {
-                ESP_LOGI(TAG, "OTA deferred until hub returns to IDLE");
+        lumo_hub_config_t settings;
+        lumo_config_snapshot(s_cfg, &settings);
+        lumo_ota_request_t ota_copy = {0};
+        bool run_ota = false;
+        if (s_ota_mutex && xSemaphoreTake(s_ota_mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+            if (s_ota_pending) {
+                if (s_mode && atomic_load(s_mode) == LUMO_MODE_IDLE) {
+                    ota_copy = s_ota_req;
+                    s_ota_pending = false;
+                    run_ota = true;
+                } else {
+                    ESP_LOGI(TAG, "OTA deferred until hub returns to IDLE");
+                }
             }
+            xSemaphoreGive(s_ota_mutex);
         }
-        if (lumo_uplink_is_online() && s_cfg->has_secret && lumo_ws_v2_is_ready()) {
-            (void)lumo_http_v2_sync_voices(s_cfg, voice_sync_ack_cb, NULL);
+        if (run_ota) {
+            esp_err_t oerr = lumo_ota_perform_https_update(&settings, &ota_copy, true);
+            ESP_LOGW(TAG, "OTA attempt finished: %s", esp_err_to_name(oerr));
+        }
+        if (lumo_uplink_is_online() && settings.has_secret && lumo_ws_v2_is_ready()) {
+            (void)lumo_http_v2_sync_voices(&settings, voice_sync_ack_cb, NULL);
         }
     }
 }
@@ -178,9 +217,10 @@ esp_err_t lumo_audio_worker_start(lumo_hub_config_t *cfg, _Atomic(lumo_hub_mode_
 {
     s_cfg = cfg;
     s_mode = mode_ptr;
+    s_ota_mutex = xSemaphoreCreateMutex();
     s_audio_q = xQueueCreate(4, sizeof(audio_request_t));
     s_network_q = xQueueCreate(2, sizeof(audio_request_t));
-    if (!s_audio_q || !s_network_q) return ESP_ERR_NO_MEM;
+    if (!s_ota_mutex || !s_audio_q || !s_network_q) return ESP_ERR_NO_MEM;
     (void)remove(LUMO_UPLOAD_WAV_PATH);
     if (xTaskCreatePinnedToCore(audio_worker_task, "i2s_audio_tx", 8192, NULL, 16, NULL, 1) != pdPASS ||
         xTaskCreatePinnedToCore(network_audio_task, "http_audio", 8192, NULL, 5, NULL, 0) != pdPASS ||
@@ -200,17 +240,26 @@ void lumo_audio_worker_enqueue(const lumo_audio_job_t *job, bool interrupt_curre
     } else if (job->kind == AUDIO_JOB_UPLOAD_AI) {
         if (atomic_exchange(&s_upload_pending, true)) {
             (void)remove(job->arg);
+            request.job.kind = AUDIO_JOB_PLAY_FILE;
+            snprintf(request.job.arg, sizeof(request.job.arg), "%s", LUMO_SYS_WAV_BEEP);
+            (void)xQueueSend(s_audio_q, &request, 0);
             return;
         }
         if (rename(job->arg, LUMO_UPLOAD_WAV_PATH) != 0) {
             (void)remove(job->arg);
             atomic_store(&s_upload_pending, false);
+            request.job.kind = AUDIO_JOB_PLAY_FILE;
+            snprintf(request.job.arg, sizeof(request.job.arg), "%s", LUMO_SYS_WAV_OFF);
+            (void)xQueueSend(s_audio_q, &request, 0);
             return;
         }
         snprintf(request.job.arg, sizeof(request.job.arg), "%s", LUMO_UPLOAD_WAV_PATH);
         if (xQueueSend(s_network_q, &request, 0) != pdTRUE) {
             (void)remove(LUMO_UPLOAD_WAV_PATH);
             atomic_store(&s_upload_pending, false);
+            request.job.kind = AUDIO_JOB_PLAY_FILE;
+            snprintf(request.job.arg, sizeof(request.job.arg), "%s", LUMO_SYS_WAV_OFF);
+            (void)xQueueSend(s_audio_q, &request, 0);
         }
     } else {
         (void)xQueueSend(s_audio_q, &request, 0);

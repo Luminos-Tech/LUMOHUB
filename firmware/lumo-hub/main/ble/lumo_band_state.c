@@ -9,7 +9,6 @@
 #include <string.h>
 
 #ifdef ESP_PLATFORM
-#include "net/lumo_time.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 portMUX_TYPE g_lumo_band_lock = portMUX_INITIALIZER_UNLOCKED;
@@ -173,6 +172,18 @@ void band_slot_set_bonded(uint8_t slot_idx, bool bonded)
     g_band_slots[slot_idx].ble_bonded = bonded;
 }
 
+void band_slot_set_activity_day(uint8_t slot_idx, uint32_t yyyymmdd)
+{
+    if (slot_idx >= LUMO_BAND_MAX_SLOTS || yyyymmdd == 0) return;
+    lumo_band_slot_t *s = &g_band_slots[slot_idx];
+    if (s->activity_day != yyyymmdd) {
+        s->activity_day = yyyymmdd;
+        s->active_ms = 0;
+        s->activity_minutes = 0;
+        s->last_move_sample_ms = 0;
+    }
+}
+
 void band_slot_update_telemetry(uint8_t slot_idx,
                                 uint8_t state,
                                 uint8_t heart_rate,
@@ -192,16 +203,6 @@ void band_slot_update_telemetry(uint8_t slot_idx,
     s->magnitude_x100 = magnitude_x100;
     s->peak_x100 = peak_x100;
     s->last_update_ms = now_ms;
-
-#ifdef ESP_PLATFORM
-    uint32_t day;
-    if (lumo_time_local_hhmm(NULL, &day) && s->activity_day != day) {
-        s->activity_day = day;
-        s->active_ms = 0;
-        s->activity_minutes = 0;
-        s->last_move_sample_ms = 0;
-    }
-#endif
     const uint16_t step_delta = (uint16_t)(steps - s->prev_steps);
     if (state == BAND_STATE_MOVE || (step_delta > 0 && step_delta < 128)) {
         if (s->last_move_sample_ms > 0 && now_ms > s->last_move_sample_ms) {
@@ -227,19 +228,26 @@ void band_slot_update_telemetry(uint8_t slot_idx,
     s->diagnostic.received_at_ms = now_ms;
 
     const bool ai_pending_active = s->ai_pending && (now_ms - s->ai_pending_ms) < 2500ULL;
+    const bool diag_stream_active = s->diagnostic.has_diagnostic &&
+                                    s->diagnostic.diagnostic_at_ms > 0 &&
+                                    (now_ms - s->diagnostic.diagnostic_at_ms) <= 2500ULL;
     const bool ai_suppressed_recent =
         s->ai_ready && s->ai_suppressed && (now_ms - s->ai_evaluated_ms) < 10000ULL;
-    if (!ai_pending_active && !ai_suppressed_recent &&
-        (state == BAND_STATE_FALL_CONFIRMED || state == BAND_STATE_IMPACT_WAIT)) {
+    if (state == BAND_STATE_IMPACT_WAIT && diag_stream_active &&
+        !s->ai_pending && !ai_suppressed_recent) {
+        s->ai_pending = true;
+        s->ai_pending_ms = now_ms;
+    }
+    if (!ai_suppressed_recent &&
+        (state == BAND_STATE_FALL_CONFIRMED ||
+         (state == BAND_STATE_IMPACT_WAIT && !ai_pending_active && !diag_stream_active))) {
         if ((now_ms - s->last_fall_trigger_ms) >= 30000ULL || s->last_fall_trigger_ms == 0) {
-            PENDING_LOCK();
             s->pending_fall = true;
             s->pending_fall_is_critical = (state == BAND_STATE_FALL_CONFIRMED);
             s->pending_fall_class = (state == BAND_STATE_FALL_CONFIRMED)
                                   ? LUMO_AI_CLASS_CRITICAL_FALL : LUMO_AI_CLASS_SOFT_FALL_RECOVER;
             s->pending_fall_conf = 80;
             s->last_fall_trigger_ms = now_ms;
-            PENDING_UNLOCK();
         }
     }
 }
@@ -286,20 +294,20 @@ void band_slot_update_ai(uint8_t slot_idx, const lumo_ai_dual_result_t *res, uin
     s->ai_confidence_pct = res->final_confidence_pct;
     s->ai_suppressed = res->should_suppress_alarm;
     s->ai_evaluated_ms = now_ms;
-    snprintf(s->ai_commentary, sizeof(s->ai_commentary), "%s", res->commentary);
+    size_t cpy = 0;
+    while (cpy + 1U < sizeof(s->ai_commentary) && res->commentary[cpy] != '\0') { s->ai_commentary[cpy] = res->commentary[cpy]; cpy++; }
+    s->ai_commentary[cpy] = '\0';
     s->ai_pending = false;
     s->ai_ready = true;
 
     if (!res->should_suppress_alarm &&
         (res->final_class == LUMO_AI_CLASS_CRITICAL_FALL ||
          res->final_class == LUMO_AI_CLASS_SOFT_FALL_RECOVER)) {
-        PENDING_LOCK();
         s->pending_fall = true;
         s->pending_fall_is_critical = (res->final_class == LUMO_AI_CLASS_CRITICAL_FALL);
         s->pending_fall_class = (uint8_t)res->final_class;
         s->pending_fall_conf = res->final_confidence_pct;
         s->last_fall_trigger_ms = now_ms;
-        PENDING_UNLOCK();
     }
 }
 

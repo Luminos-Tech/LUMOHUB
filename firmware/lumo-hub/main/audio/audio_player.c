@@ -515,6 +515,12 @@ static esp_err_t parse_wav_file(FILE *fp, wav_info_t *info)
         return ESP_ERR_NOT_SUPPORTED;
     }
 
+    if (info->sample_rate < 8000U || info->sample_rate > 48000U)
+    {
+        ESP_LOGE(TAG, "Unsupported WAV sample rate=%lu", (unsigned long)info->sample_rate);
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+
     if (info->bits_per_sample != 16)
     {
         ESP_LOGE(TAG, "Only 16-bit WAV supported, got %u-bit", info->bits_per_sample);
@@ -830,7 +836,13 @@ esp_err_t audio_stream_begin(uint32_t sample_rate, unsigned volume_percent)
 {
     if (s_playback_mutex == NULL || s_stream_events == NULL)
         return ESP_ERR_INVALID_STATE;
+    if (sample_rate < 8000U || sample_rate > 48000U)
+        return ESP_ERR_INVALID_ARG;
 
+    if (s_is_playing)
+    {
+        (void)audio_stop();
+    }
     if (s_pcm_buffer != NULL)
     {
         if (!(xEventGroupGetBits(s_stream_events) & STREAM_PLAYBACK_FINISHED))

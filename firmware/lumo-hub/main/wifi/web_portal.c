@@ -6,9 +6,13 @@
 #include "esp_log.h"
 #include "esp_http_server.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "esp_netif.h"
 #include "esp_netif_net_stack.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "mbedtls/platform_util.h"
 #include "lwip/pbuf.h"
 #include "lwip/ip_addr.h"
 #include "lwip/udp.h"
@@ -26,15 +30,46 @@ static const char *TAG = "WEB_PORTAL";
 
 /* IP 192.168.4.1 — AP default gateway */
 static const uint8_t CAPTIVE_IP[4] = {192, 168, 4, 1};
-#define CAPTIVE_PORT_HTTP   80
-#define CAPTIVE_PORT_DNS    53
+#define CAPTIVE_PORT_HTTP      80
+#define CAPTIVE_PORT_DNS       53
+#define PORTAL_IDLE_TIMEOUT_US (10LL * 60LL * 1000000LL)
+#define PORTAL_SCAN_COOLDOWN_US (5LL * 1000000LL)
+#define PORTAL_CONN_COOLDOWN_US (2LL * 1000000LL)
+#define PORTAL_CONN_LOCKOUT_US  (30LL * 1000000LL)
+#define PORTAL_CONN_MAX_FAILS   5U
 
-/* ─────────────────────────────────────────────────────────────────────────
- * Global state
- * ───────────────────────────────────────────────────────────────────────── */
 static httpd_handle_t http_server = NULL;
 static struct udp_pcb *dns_pcb = NULL;
 static bool captive_active = false;
+static esp_timer_handle_t s_idle_timer = NULL;
+static int64_t s_last_activity_us = 0;
+static int64_t s_last_scan_us = 0;
+static int64_t s_last_connect_us = 0;
+static int64_t s_connect_lockout_until_us = 0;
+static unsigned s_connect_fail_count = 0;
+
+static void touch_portal_activity(void)
+{
+    s_last_activity_us = esp_timer_get_time();
+}
+
+static void portal_timeout_worker(void *arg)
+{
+    (void)arg;
+    ESP_LOGW(TAG, "Captive portal timed out after 10 minutes of inactivity; shutting down");
+    web_portal_stop();
+    (void)esp_wifi_set_mode(WIFI_MODE_STA);
+    vTaskDelete(NULL);
+}
+
+static void portal_idle_timer_cb(void *arg)
+{
+    (void)arg;
+    if (!captive_active) return;
+    if (esp_timer_get_time() - s_last_activity_us >= PORTAL_IDLE_TIMEOUT_US) {
+        (void)xTaskCreate(portal_timeout_worker, "portal_off", 3072, NULL, 3, NULL);
+    }
+}
 
 /* The UDP stack adds IP and UDP headers. This encoder returns only DNS. */
 static size_t build_dns_response(const uint8_t *query, size_t length, uint8_t *response)
@@ -343,7 +378,6 @@ static void url_decode(char *dst, size_t dst_size, const char *src)
     dst[out] = '\0';
 }
 
-/* ─── Parse POST form body ────────────────────────────────────────── */
 static void parse_form(const char *body, char *ssid, size_t ssid_len,
                        char *pass, size_t pass_len)
 {
@@ -351,23 +385,28 @@ static void parse_form(const char *body, char *ssid, size_t ssid_len,
         return;
     char *copy = strdup(body);
     if (!copy) return;
-    char *tok = strtok(copy, "&");
+    char *saveptr = NULL;
+    char *tok = strtok_r(copy, "&", &saveptr);
     while (tok)
     {
         if (strncmp(tok, "ssid=", 5) == 0)
             url_decode(ssid, ssid_len, tok + 5);
+        else if (strncmp(tok, "ssid_custom=", 12) == 0 && ssid[0] == '\0')
+            url_decode(ssid, ssid_len, tok + 12);
         else if (strncmp(tok, "pass=", 5) == 0)
             url_decode(pass, pass_len, tok + 5);
-        tok = strtok(NULL, "&");
+        tok = strtok_r(NULL, "&", &saveptr);
     }
     ssid[ssid_len - 1] = 0;
     pass[pass_len - 1] = 0;
+    mbedtls_platform_zeroize(copy, strlen(copy));
     free(copy);
 }
 
 /* ─── HTTP handlers ───────────────────────────────────────────────── */
 static esp_err_t root_handler(httpd_req_t *req)
 {
+    touch_portal_activity();
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_send(req, html_config, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -388,10 +427,24 @@ static const char *authmode_to_str(uint8_t authmode)
     }
 }
 
-/* GET /api/scan  -> JSON {networks:[{ssid,rssi,auth,saved}]} */
 static esp_err_t scan_handler(httpd_req_t *req)
 {
-    wifi_network_info_t nets[WIFI_SCAN_MAX_NETWORKS];
+    touch_portal_activity();
+    const int64_t now_us = esp_timer_get_time();
+    if (s_last_scan_us > 0 && (now_us - s_last_scan_us) < PORTAL_SCAN_COOLDOWN_US) {
+        httpd_resp_set_status(req, "429 Too Many Requests");
+        httpd_resp_set_type(req, "application/json");
+        httpd_resp_send(req, "{\"error\":\"rate_limited\",\"networks\":[]}", HTTPD_RESP_USE_STRLEN);
+        return ESP_OK;
+    }
+    s_last_scan_us = now_us;
+
+    wifi_network_info_t *nets = calloc(WIFI_SCAN_MAX_NETWORKS, sizeof(*nets));
+    if (!nets) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        httpd_resp_send(req, "{\"networks\":[]}", HTTPD_RESP_USE_STRLEN);
+        return ESP_OK;
+    }
     int n = wifi_scan_networks(nets, WIFI_SCAN_MAX_NETWORKS);
     if (n < 0) n = 0;
 
@@ -399,6 +452,7 @@ static esp_err_t scan_handler(httpd_req_t *req)
     char *out = malloc(cap);
     if (!out)
     {
+        free(nets);
         httpd_resp_set_status(req, "500 Internal Server Error");
         httpd_resp_send(req, "{\"networks\":[]}", HTTPD_RESP_USE_STRLEN);
         return ESP_OK;
@@ -440,12 +494,24 @@ static esp_err_t scan_handler(httpd_req_t *req)
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, out, len);
     free(out);
+    free(nets);
     return ESP_OK;
 }
 
-/* POST /api/connect  form-encoded: ssid=&pass=  (or ssid_custom= renamed by client) */
+/* POST /api/connect  form-encoded: ssid=&pass=  (or ssid_custom=) */
 static esp_err_t connect_handler(httpd_req_t *req)
 {
+    touch_portal_activity();
+    const int64_t now_us = esp_timer_get_time();
+    if (now_us < s_connect_lockout_until_us ||
+        (s_last_connect_us > 0 && (now_us - s_last_connect_us) < PORTAL_CONN_COOLDOWN_US)) {
+        httpd_resp_set_status(req, "429 Too Many Requests");
+        httpd_resp_set_type(req, "text/plain");
+        httpd_resp_send(req, "Too many attempts; wait before retrying", HTTPD_RESP_USE_STRLEN);
+        return ESP_OK;
+    }
+    s_last_connect_us = now_us;
+
     if (req->content_len <= 0 || req->content_len > 512)
     {
         httpd_resp_set_status(req, req->content_len > 512 ? "413 Payload Too Large" : "400 Bad Request");
@@ -464,21 +530,33 @@ static esp_err_t connect_handler(httpd_req_t *req)
         int ret = httpd_req_recv(req, buf + total, req->content_len - total);
         if (ret == HTTPD_SOCK_ERR_TIMEOUT) {
             if (++timeouts < 3) continue;
+            mbedtls_platform_zeroize(buf, (size_t)req->content_len + 1U);
             free(buf);
             return httpd_resp_send_err(req, HTTPD_408_REQ_TIMEOUT, NULL);
         }
-        if (ret <= 0) { free(buf); httpd_resp_send_500(req); return ESP_FAIL; }
+        if (ret <= 0) {
+            mbedtls_platform_zeroize(buf, (size_t)req->content_len + 1U);
+            free(buf);
+            httpd_resp_send_500(req);
+            return ESP_FAIL;
+        }
         total += ret;
     }
     buf[total] = '\0';
 
     char ssid[64] = {0}, pass[64] = {0};
     parse_form(buf, ssid, sizeof(ssid), pass, sizeof(pass));
+    mbedtls_platform_zeroize(buf, (size_t)req->content_len + 1U);
     free(buf);
 
     size_t pass_len = strlen(pass);
     if (ssid[0] == '\0' || (pass_len > 0 && (pass_len < 8 || pass_len > 63)))
     {
+        mbedtls_platform_zeroize(pass, sizeof(pass));
+        if (++s_connect_fail_count >= PORTAL_CONN_MAX_FAILS) {
+            s_connect_lockout_until_us = now_us + PORTAL_CONN_LOCKOUT_US;
+            s_connect_fail_count = 0;
+        }
         httpd_resp_set_status(req, "400 Bad Request");
         httpd_resp_set_type(req, "text/plain");
         httpd_resp_send(req, ssid[0] == '\0' ? "Missing ssid" : "Password must be empty or 8-63 characters", HTTPD_RESP_USE_STRLEN);
@@ -486,14 +564,21 @@ static esp_err_t connect_handler(httpd_req_t *req)
     }
 
     ESP_LOGI(TAG, "WiFi credentials received -- SSID: %s", ssid);
-    if (!wifi_connect_new_credentials(ssid, pass))
+    const bool applied = wifi_connect_new_credentials(ssid, pass);
+    mbedtls_platform_zeroize(pass, sizeof(pass));
+    if (!applied)
     {
+        if (++s_connect_fail_count >= PORTAL_CONN_MAX_FAILS) {
+            s_connect_lockout_until_us = now_us + PORTAL_CONN_LOCKOUT_US;
+            s_connect_fail_count = 0;
+        }
         httpd_resp_set_status(req, "400 Bad Request");
         httpd_resp_set_type(req, "text/plain");
         httpd_resp_send(req, "Failed to apply WiFi credentials", HTTPD_RESP_USE_STRLEN);
         return ESP_OK;
     }
 
+    s_connect_fail_count = 0;
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_send(req, html_success, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -550,8 +635,9 @@ void web_portal_start(void)
     /* Start HTTP server on port 80 */
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = CAPTIVE_PORT_HTTP;
+    config.stack_size = 6144;
     config.max_open_sockets = 4;
-    config.max_uri_handlers = 16;  // captive portal cần 13 handlers (root, save, scan, gen204, hotspot, ncsi, success_lib, connecttest, success_txt, fwlink, fallback...)
+    config.max_uri_handlers = 16;
     config.lru_purge_enable = true;
     config.recv_wait_timeout = 5;
     config.send_wait_timeout = 5;
@@ -564,6 +650,15 @@ void web_portal_start(void)
     }
 
     captive_active = true;
+    touch_portal_activity();
+    if (!s_idle_timer) {
+        esp_timer_create_args_t targs = {.callback = portal_idle_timer_cb, .name = "portal_idle"};
+        (void)esp_timer_create(&targs, &s_idle_timer);
+    }
+    if (s_idle_timer) {
+        (void)esp_timer_stop(s_idle_timer);
+        (void)esp_timer_start_periodic(s_idle_timer, 30LL * 1000000LL);
+    }
 
     /* ── Main routes ── */
     httpd_uri_t root = {
@@ -676,6 +771,9 @@ void web_portal_start(void)
 
 void web_portal_stop(void)
 {
+    if (s_idle_timer) {
+        (void)esp_timer_stop(s_idle_timer);
+    }
     if (http_server)
     {
         httpd_stop(http_server);

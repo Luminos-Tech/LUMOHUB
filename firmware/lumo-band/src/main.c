@@ -181,6 +181,13 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     }
 
     case BLE_GAP_EVENT_REPEAT_PAIRING: {
+        int bonded_count = 0;
+        (void)ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &bonded_count);
+        const int64_t up_ms = esp_timer_get_time() / 1000LL;
+        if (bonded_count > 0 && up_ms >= 60000LL) {
+            ESP_LOGW(TAG, "Rejecting repeat pairing outside 60s boot pairing window");
+            return BLE_GAP_REPEAT_PAIRING_IGNORE;
+        }
         struct ble_gap_conn_desc desc;
         if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) {
             (void)ble_store_util_delete_peer(&desc.peer_id_addr);
@@ -249,6 +256,21 @@ static void sample_task(void *param)
         const bool burst_active = (now_ms < burst_until_ms) || (state == 2U);
         if (burst_active && next_diagnostic_ms > now_ms + MPU_DIAGNOSTIC_BURST_PERIOD_MS) next_diagnostic_ms = now_ms;
 
+        /* Emit 0x03 diagnostic frame before 0x02 sample telemetry so Hub sets ai_pending prior to IMPACT_WAIT. */
+        if (now_ms >= next_diagnostic_ms) {
+            if (!burst_active || (snapshot.sample_sequence != last_diag_seq) || !snapshot.sensor_online) {
+                uint8_t pkt03[LUMO_BAND_PKT_DIAG_SIZE];
+                int64_t sample_age = now_ms - snapshot.sampled_at_ms;
+                uint16_t age_ms = (snapshot.sample_sequence == 0) ? UINT16_MAX :
+                    (sample_age < 0) ? 0U : (sample_age > UINT16_MAX) ? UINT16_MAX : (uint16_t)sample_age;
+                (void)lumo_band_encode_0x03(pkt03, state, (uint16_t)snapshot.sample_sequence,
+                                            age_ms, snapshot.accel_raw, snapshot.gyro_raw, snapshot.magnitude_g);
+                send_notify_packet(pkt03, sizeof(pkt03));
+                last_diag_seq = snapshot.sample_sequence;
+            }
+            next_diagnostic_ms = now_ms + (burst_active ? MPU_DIAGNOSTIC_BURST_PERIOD_MS : MPU_DIAGNOSTIC_PERIOD_MS);
+        }
+
         const bool fall_confirmed = (state == 3U);
         bool should_send = !fall_confirmed && (now_ms >= next_regular_ms);
         if (fall_confirmed && (!was_fall_confirmed || (now_ms - last_fall_notify_ms) >= BLE_FALL_NOTIFY_PERIOD_MS)) {
@@ -267,20 +289,6 @@ static void sample_task(void *param)
                      (double)snapshot.magnitude_g, (double)snapshot.peak1s_g, (unsigned)snapshot.steps);
             if (fall_confirmed) last_fall_notify_ms = now_ms;
             next_regular_ms = now_ms + BLE_SAMPLE_PERIOD_MS;
-        }
-
-        if (now_ms >= next_diagnostic_ms) {
-            if (!burst_active || (snapshot.sample_sequence != last_diag_seq) || !snapshot.sensor_online) {
-                uint8_t pkt03[LUMO_BAND_PKT_DIAG_SIZE];
-                int64_t sample_age = now_ms - snapshot.sampled_at_ms;
-                uint16_t age_ms = (snapshot.sample_sequence == 0) ? UINT16_MAX :
-                    (sample_age < 0) ? 0U : (sample_age > UINT16_MAX) ? UINT16_MAX : (uint16_t)sample_age;
-                (void)lumo_band_encode_0x03(pkt03, state, (uint16_t)snapshot.sample_sequence,
-                                            age_ms, snapshot.accel_raw, snapshot.gyro_raw, snapshot.magnitude_g);
-                send_notify_packet(pkt03, sizeof(pkt03));
-                last_diag_seq = snapshot.sample_sequence;
-            }
-            next_diagnostic_ms = now_ms + (burst_active ? MPU_DIAGNOSTIC_BURST_PERIOD_MS : MPU_DIAGNOSTIC_PERIOD_MS);
         }
 
         was_fall_confirmed = fall_confirmed;

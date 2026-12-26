@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 #define LUMO_OTA_VERIFY_WINDOW_MS 180000U
+#define LUMO_OTA_MIN_SOAK_MS      30000U
 
 typedef struct {
     uint16_t major, minor, patch;
@@ -34,6 +35,7 @@ typedef struct {
 
 bool lumo_semver_parse(const char *str, lumo_semver_t *out);
 bool lumo_semver_is_newer(const char *current, const char *target);
+bool lumo_ota_url_host_allowed(const char *ota_url, const char *backend_base_url);
 bool lumo_ota_validate_request(const lumo_ota_request_t *req,
                                const char *current_version,
                                bool strict_tls,
@@ -43,6 +45,7 @@ void lumo_ota_health_init(lumo_ota_health_t *h, bool pending_verify, uint64_t bo
 lumo_ota_decision_t lumo_ota_health_evaluate(lumo_ota_health_t *h,
                                              bool storage_ok, bool hw_ok, bool ble_ok, bool net_ok,
                                              uint64_t now_ms);
+void lumo_ota_health_mark_confirmed(lumo_ota_health_t *h);
 
 #ifdef __cplusplus
 }

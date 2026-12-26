@@ -16,6 +16,7 @@
 #include "lumo_band_policy.h"
 #include "lumo_band_state.h"
 #include "lumo_imu_ai.h"
+#include "net/lumo_time.h"
 
 static const char *TAG = "BAND_GATT";
 static lumo_ble_slot_conn_t *s_conns = NULL;
@@ -213,7 +214,12 @@ void lumo_band_gatt_handle_notify(uint8_t slot, const uint8_t *payload, uint16_t
             ESP_LOGW(TAG, "[Slot %u AI] %s", (unsigned)(slot + 1U), ai_res.commentary);
         }
     } else if (lumo_band_decode_0x02(payload, length, &sample)) {
+        uint32_t day = 0;
+        const bool has_day = lumo_time_local_hhmm(NULL, &day);
         portENTER_CRITICAL(lock);
+        if (has_day) {
+            band_slot_set_activity_day(slot, day);
+        }
         band_slot_update_telemetry(slot, sample.state, sample.heart_rate, sample.steps,
                                    sample.battery, sample.mag_x100, sample.peak_x100, now_ms);
         portEXIT_CRITICAL(lock);
@@ -246,6 +252,14 @@ void lumo_band_gatt_parse_adv(const uint8_t *data,
             }
         }
     }
+}
+
+bool lumo_band_gatt_peer_is_bonded(const ble_addr_t *addr)
+{
+    if (!addr) return false;
+    struct ble_store_key_sec key = {.peer_addr = *addr};
+    struct ble_store_value_sec val = {0};
+    return ble_store_read_peer_sec(&key, &val) == 0;
 }
 
 void lumo_band_gatt_delete_peer_bonds(const uint8_t mac[6])
