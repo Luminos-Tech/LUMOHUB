@@ -109,6 +109,13 @@ function getUpstreamSetCookies(upstream: Response): string[] {
   return single ? [single] : [];
 }
 
+export function clearAuthCookies(target: NextResponse, request: Request): void {
+  const isSecure = shouldUseSecureCookie(request);
+  for (const name of ["lumo_access_token", "lumo_refresh_token", SESSION_FLAG]) {
+    target.headers.append("set-cookie", enforceStrictCookieFlags(`${name}=; Max-Age=0`, isSecure));
+  }
+}
+
 export function applyUpstreamCookies(
   upstream: Response,
   target: NextResponse,

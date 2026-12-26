@@ -16,7 +16,6 @@ import {
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useFamilyStore } from "@/stores/family-store";
 import { SkeletonList } from "@/components/ui/Skeleton";
-import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { PairingStatusBanner } from "@/app/(family)/quet-ma/_components/PairingStatusBanner";
@@ -65,25 +64,35 @@ export default function QuetMaPage() {
       const invite = parseInviteQrPayload(raw);
       if (invite) {
         if (!window.confirm("Tham gia ngôi nhà bằng mã mời vừa quét?")) return;
-        void apiClient.joinHousehold({ invite_code: invite }).then(bootstrap).catch((error) => {
+        void apiClient.joinHousehold({ invite_code: invite }).then((joined) => bootstrap(joined.id)).then(() => {
+          router.replace("/binh-an");
+        }).catch((error) => {
           setScanError(error instanceof ApiError ? error.message : "Chưa thể dùng mã mời này.");
         });
         return;
       }
       const hubData = parseHubQrPayload(raw);
       if (hubData) {
+        if (activeHouseholdId === null) {
+          setScanError("Hãy quét mã mời gia đình hoặc tạo ngôi nhà tại Bình An trước khi ghép Hub.");
+          return;
+        }
         setScanned({ kind: "hub", ...hubData, raw });
         return;
       }
       const mac = parseBandQrPayload(raw);
       if (mac) {
+        if (activeHouseholdId === null) {
+          setScanError("Hãy quét mã mời gia đình hoặc tạo ngôi nhà tại Bình An trước khi ghép Band.");
+          return;
+        }
         setSlotIndex(occupiedSlots.includes(1) && !occupiedSlots.includes(2) ? 2 : 1);
         setScanned({ kind: "band", ble_mac: mac, raw });
         return;
       }
       setScanError("Mã QR chưa đúng định dạng của LUMO Hub hoặc LUMO Band.");
     },
-    [bootstrap, occupiedSlots]
+    [activeHouseholdId, bootstrap, occupiedSlots, router]
   );
 
   const handleConfirmHub = async () => {
@@ -139,25 +148,27 @@ export default function QuetMaPage() {
   if (errorMessage && households.length === 0) {
     return <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />;
   }
-  if (activeHouseholdId === null) {
-    return (
-      <div className="max-w-3xl mx-auto">
-        <EmptyStateCard
-          icon={<QrCode className="h-6 w-6" />}
-          title="Chưa có ngôi nhà"
-          description="Tạo nhà hoặc nhập mã mời tại mục Bình An."
-          ctaLabel="Về Bình An"
-          onAction={() => router.push("/binh-an")}
-        />
-      </div>
-    );
-  }
 
   const hub = overview?.hub ?? null;
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
+      {activeHouseholdId === null ? (
+        <div className="lumo-group p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <QrCode aria-hidden="true" className="h-5 w-5 text-accent shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink">Chưa có ngôi nhà</p>
+              <p className="text-xs sm:text-sm text-ink-secondary">Quét mã mời gia đình bên dưới hoặc tạo nhà mới tại Bình An.</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => router.push("/binh-an")} className="min-h-[44px] rounded-btn bg-accent px-3.5 text-xs font-bold text-on-accent shrink-0">
+            Về Bình An
+          </button>
+        </div>
+      ) : (
+        <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
+      )}
 
       {hub ? (
         <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onError={setErrorMsg} />
@@ -259,18 +270,20 @@ export default function QuetMaPage() {
             </div>
           </details>
 
-          <ManualPairCard
-            householdId={activeHouseholdId}
-            hasHub={Boolean(hub)}
-            slotIndex={slotIndex}
-            setSlotIndex={setSlotIndex}
-            wearMode={wearMode}
-            setWearMode={setWearMode}
-            busy={busy}
-            onHubClaimed={refreshHardware}
-            onPairBand={handlePairBand}
-            onError={setErrorMsg}
-          />
+          {activeHouseholdId !== null ? (
+            <ManualPairCard
+              householdId={activeHouseholdId}
+              hasHub={Boolean(hub)}
+              slotIndex={slotIndex}
+              setSlotIndex={setSlotIndex}
+              wearMode={wearMode}
+              setWearMode={setWearMode}
+              busy={busy}
+              onHubClaimed={refreshHardware}
+              onPairBand={handlePairBand}
+              onError={setErrorMsg}
+            />
+          ) : null}
         </div>
       </div>
     </div>

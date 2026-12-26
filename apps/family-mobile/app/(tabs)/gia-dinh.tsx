@@ -163,8 +163,8 @@ export default function GiaDinhScreen() {
         {activeHouseholdId !== null && activeSheet === "invite" ? (
           <InviteShareSheetContent
             householdId={activeHouseholdId}
-            onChanged={async () => {
-              await bootstrap();
+            onChanged={async (preferredId) => {
+              await bootstrap(preferredId);
               setActiveSheet(null);
             }}
           />

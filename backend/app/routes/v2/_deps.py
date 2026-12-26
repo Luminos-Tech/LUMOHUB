@@ -1,6 +1,7 @@
 """Shared dependencies, rate limiters, error envelopes, and HMAC verification for /api/v2."""
 from __future__ import annotations
 
+import ipaddress
 import secrets
 import threading
 import time
@@ -178,8 +179,32 @@ claim_fail_limiter = SlidingWindowLimiter(namespace="claim")
 org_member_limiter = SlidingWindowLimiter(namespace="org_member")
 
 
+def _is_trusted_proxy_host(host: str) -> bool:
+    if host in {"unknown", "testclient"}:
+        return True
+    try:
+        addr = ipaddress.ip_address(host)
+        return addr.is_loopback or addr.is_private or addr.is_link_local
+    except ValueError:
+        return False
+
+
 def client_ip(request: Request) -> str:
-    return request.client.host if (request.client and request.client.host) else "unknown"
+    host = request.client.host if (request.client and request.client.host) else "unknown"
+    proxy_hdr = request.headers.get("x-internal-proxy-token")
+    xff = request.headers.get("x-forwarded-for")
+    if proxy_hdr and xff and _is_trusted_proxy_host(host):
+        try:
+            verify_internal_proxy_token(proxy_hdr)
+        except Exception:
+            return host
+        for part in reversed(xff.split(",")):
+            cand = part.strip()
+            try:
+                return str(ipaddress.ip_address(cand))
+            except ValueError:
+                continue
+    return host
 
 
 def mask_ip(ip: str | None) -> str | None:

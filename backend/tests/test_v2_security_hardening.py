@@ -252,3 +252,17 @@ def test_checkin_hmac_before_json_and_org_member_and_band_unassign_and_reuse_coo
         r_reuse = client.post("/api/v2/auth/refresh", json={}, headers=bff_hdr, cookies={"lumo_refresh_token": tok1})
         assert r_reuse.status_code == 401
         assert any("lumo_refresh_token=" in sc and "Max-Age=0" in sc for sc in r_reuse.headers.get_list("set-cookie"))
+
+
+def test_client_ip_resolves_trusted_bff_xff_and_rejects_forged():
+    from types import SimpleNamespace
+
+    def _req(host: str, headers: dict[str, str]):
+        norm = {k.lower(): v for k, v in headers.items()}
+        return SimpleNamespace(client=SimpleNamespace(host=host), headers=norm)
+
+    with patch.object(settings, "INTERNAL_PROXY_TOKEN", PROXY_TOK):
+        assert _deps.client_ip(_req("172.18.0.4", {"X-Internal-Proxy-Token": PROXY_TOK, "X-Forwarded-For": "203.0.113.9"})) == "203.0.113.9"
+        assert _deps.client_ip(_req("172.18.0.4", {"X-Internal-Proxy-Token": "wrong-token", "X-Forwarded-For": "203.0.113.9"})) == "172.18.0.4"
+        assert _deps.client_ip(_req("172.18.0.4", {"X-Forwarded-For": "203.0.113.9"})) == "172.18.0.4"
+        assert _deps.client_ip(_req("198.51.100.77", {"X-Internal-Proxy-Token": PROXY_TOK, "X-Forwarded-For": "203.0.113.9"})) == "198.51.100.77"

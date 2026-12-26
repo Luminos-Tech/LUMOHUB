@@ -7,11 +7,13 @@ import {
   createCookieTokenAdapter,
   createFamilyApiClient,
   createFamilyStore,
+  formatInviteQrPayload,
   formatBirthDateVi,
   getHubScheduleStatus,
   getTurningAge,
   isBirthdayOnDate,
   isCustomVoiceSlot,
+  parseInviteQrPayload,
   scheduleAppliesOnDate,
   selectNextSchedule,
   wasScheduleTriggeredOnDate,
@@ -170,11 +172,53 @@ async function testSharedStoreEvents(): Promise<void> {
   assert.equal(admOv.hubs_online, 1);
   const orgs = await api.listOrgs();
   assert.equal(orgs[0]?.slug, "an-tam");
+  assert.equal(formatInviteQrPayload("123456"), "LUMOINVITE:123456");
+  assert.equal(parseInviteQrPayload(formatInviteQrPayload("123456")), "123456");
+  assert.equal(parseInviteQrPayload("123456"), null);
   store.getState().reset();
   assert.equal(store.getState().user, null);
+}
+
+async function testColdStartPushBootstrapRace(): Promise<void> {
+  let resolveHh!: (res: Response) => void;
+  const api = createFamilyApiClient({
+    baseUrl: "http://127.0.0.1:8000/api/v2",
+    authMode: "cookie",
+    fetchImpl: (input) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) return Promise.resolve(jsonRes({ id: 1, email: "ba@example.com", full_name: "Ba" }));
+      if (url.endsWith("/households")) return new Promise<Response>((r) => { resolveHh = r; });
+      if (url.includes("/overview")) {
+        const hid = url.includes("/households/9/") ? 9 : 5;
+        return Promise.resolve(jsonRes({
+          household: { id: hid, name: `Nhà ${hid}`, timezone: "Asia/Ho_Chi_Minh" },
+          hero_state: "PENDING_CHECKIN", active_incident: null, today_checkin: null, hub: null, bands: [], quick_voices: [],
+        }));
+      }
+      if (url.endsWith("/elders")) {
+        return url.includes("/households/9/")
+          ? Promise.resolve(jsonRes([], 403))
+          : Promise.resolve(jsonRes([{ id: 1, household_id: 5, display_name: "Bà", mobility_group: "normal", birth_date: null }]));
+      }
+      return Promise.resolve(jsonRes([]));
+    },
+  });
+  const store = createFamilyStore(api);
+  const bootPromise = store.getState().bootstrap();
+  await new Promise((r) => setTimeout(r, 10));
+  const pushPromise = store.getState().setActiveHousehold(9);
+  resolveHh(jsonRes([
+    { id: 5, name: "Nhà 5", timezone: "Asia/Ho_Chi_Minh" },
+    { id: 9, name: "Nhà 9", timezone: "Asia/Ho_Chi_Minh" },
+  ]));
+  await Promise.all([bootPromise, pushPromise]);
+  assert.equal(store.getState().loadingBootstrap, false);
+  assert.equal(store.getState().activeHouseholdId, 9);
+  assert.equal(store.getState().elders.length, 0);
 }
 
 export async function runSharedWsStoreTests(): Promise<void> {
   await testWsFirstFrameAndBackoff();
   await testSharedStoreEvents();
+  await testColdStartPushBootstrapRace();
 }

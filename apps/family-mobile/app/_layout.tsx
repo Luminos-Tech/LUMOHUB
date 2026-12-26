@@ -86,14 +86,15 @@ function RootNavigator() {
   useEffect(() => {
     if (authStatus !== "authenticated" || configError) return;
     let active = true;
-    void familyStore.getState().bootstrap();
     void refreshPushRegistration();
 
     const handleIncidentPush = (rawData: unknown, shouldNavigate: boolean) => {
       const incident = extractIncidentNotificationData(rawData);
       if (!incident) return;
       const state = familyStore.getState();
-      if (state.activeHouseholdId !== incident.household_id) {
+      if (state.loadingBootstrap) {
+        void state.bootstrap(incident.household_id);
+      } else if (state.activeHouseholdId !== incident.household_id) {
         void state.setActiveHousehold(incident.household_id);
       } else {
         void state.refreshOverview();
@@ -104,15 +105,26 @@ function RootNavigator() {
       }
     };
 
-    if (typeof Notifications.getLastNotificationResponseAsync === "function") {
-      void Notifications.getLastNotificationResponseAsync()
-        .then((res) => {
-          if (active && res) {
-            handleIncidentPush(res.notification.request.content.data, true);
-          }
-        })
-        .catch(() => {});
-    }
+    void (async () => {
+      let coldHouseholdId: number | null = null;
+      if (typeof Notifications.getLastNotificationResponseAsync === "function") {
+        try {
+          const res = await Promise.race([
+            Notifications.getLastNotificationResponseAsync(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+          ]);
+          const incident = res ? extractIncidentNotificationData(res.notification.request.content.data) : null;
+          if (incident) coldHouseholdId = incident.household_id;
+        } catch {
+          coldHouseholdId = null;
+        }
+      }
+      if (!active) return;
+      await familyStore.getState().bootstrap(coldHouseholdId);
+      if (active && coldHouseholdId !== null) {
+        router.navigate("/(tabs)/binh-an");
+      }
+    })();
 
     const unsubscribeNetwork = mobileNetworkAdapter.subscribe((online) => {
       if (online && !useMobileSessionStore.getState().signingOut) void refreshPushRegistration();

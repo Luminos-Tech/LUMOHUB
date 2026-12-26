@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   applyUpstreamCookies,
   buildUpstreamHeaders,
+  clearAuthCookies,
   getBffConfig,
   redactAuthBodyIfNeeded,
 } from "@/lib/server/bff-auth";
@@ -21,7 +22,8 @@ type RouteContext = {
 };
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-const VOICE_UPLOAD_PATH_RE = /^households\/\d+\/voice-messages(?:\/(?:greeting|health|checkin|medicine))?$/;
+const VOICE_UPLOAD_PATH_RE =
+  /^households\/\d+\/voice-messages(?:\/(?:greeting|health|checkin|medicine|custom|custom_[a-z0-9]{4,12}))?$/;
 
 function resolveAllowedContentType(rawHeader: string | null): string {
   const lower = (rawHeader || "application/json").toLowerCase().trim();
@@ -112,7 +114,38 @@ async function handleProxy(
   const safeContentType = resolveAllowedContentType(upstream.headers.get("content-type"));
 
   if (safeContentType.startsWith("audio/") || upstream.headers.has("content-range")) {
-    finish();
+    clearTimeout(timeout);
+    const bodyStream = upstream.body
+      ? new ReadableStream<Uint8Array>({
+          async start(streamCtrl) {
+            const reader = upstream.body!.getReader();
+            const onAbort = () => {
+              void reader.cancel().catch(() => {});
+              try { streamCtrl.close(); } catch {}
+              cancel();
+            };
+            if (request.signal.aborted) { onAbort(); return; }
+            request.signal.addEventListener("abort", onAbort, { once: true });
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                streamCtrl.enqueue(value);
+              }
+              streamCtrl.close();
+            } catch (err) {
+              try { streamCtrl.error(err); } catch {}
+            } finally {
+              request.signal.removeEventListener("abort", onAbort);
+              request.signal.removeEventListener("abort", cancel);
+            }
+          },
+          cancel() {
+            cancel();
+            request.signal.removeEventListener("abort", cancel);
+          },
+        })
+      : null;
     const headers = new Headers({
       "content-type": safeContentType,
       "x-content-type-options": "nosniff",
@@ -122,7 +155,7 @@ async function handleProxy(
       const value = upstream.headers.get(key);
       if (value && (key !== "content-length" || !upstream.headers.has("content-encoding"))) headers.set(key, value);
     }
-    const res = new NextResponse(upstream.body, { status: upstream.status, headers });
+    const res = new NextResponse(bodyStream, { status: upstream.status, headers });
     applyUpstreamCookies(upstream, res, request);
     return res;
   }
@@ -149,6 +182,9 @@ async function handleProxy(
     },
   });
   applyUpstreamCookies(upstream, res, request);
+  if (normalizedSubpath === "auth/refresh" && upstream.status === 401 && !upstream.headers.get("set-cookie")) {
+    clearAuthCookies(res, request);
+  }
   return res;
 }
 

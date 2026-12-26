@@ -115,8 +115,8 @@ export default function GiaDinhPage() {
         ) : activeSheet === "invite" ? (
           <InviteShareSheetContent
             householdId={activeHouseholdId}
-            onChanged={async () => {
-              await bootstrap();
+            onChanged={async (preferredId) => {
+              await bootstrap(preferredId);
               setActiveSheet(null);
             }}
           />

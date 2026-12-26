@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Share, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { QrCode, Share2, UserPlus } from "lucide-react-native";
-import { JoinInviteRequestSchema, LUMO_RADIUS } from "@lumohub/family-shared";
+import { formatInviteQrPayload, JoinInviteRequestSchema, LUMO_RADIUS } from "@lumohub/family-shared";
 import { AppText } from "@/components/ui/AppText";
 import { AppTextInput } from "@/components/ui/AppTextInput";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -11,7 +11,7 @@ import { ApiError, apiClient } from "@/lib/api-client";
 
 interface InviteShareSheetContentProps {
   householdId: number;
-  onChanged: () => Promise<void>;
+  onChanged: (preferredHouseholdId?: number) => Promise<void>;
 }
 
 export function InviteShareSheetContent({
@@ -50,10 +50,10 @@ export function InviteShareSheetContent({
     }
     setBusy(true);
     try {
-      await apiClient.joinHousehold(parsed.data);
+      const joined = await apiClient.joinHousehold(parsed.data);
       setJoinCode("");
       setRelationshipLabel("");
-      await onChanged();
+      await onChanged(joined.id);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn.");
     } finally {
@@ -94,7 +94,7 @@ export function InviteShareSheetContent({
             }}
           >
             <View style={{ padding: 10, borderRadius: LUMO_RADIUS.subcard, backgroundColor: colors.qrBg }}>
-              <QRCode value={inviteCode} size={136} color={colors.qrFg} backgroundColor={colors.qrBg} />
+              <QRCode value={formatInviteQrPayload(inviteCode)} size={136} color={colors.qrFg} backgroundColor={colors.qrBg} />
             </View>
             <AppText
               variant="hero"

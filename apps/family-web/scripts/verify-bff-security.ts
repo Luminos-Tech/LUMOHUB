@@ -50,9 +50,10 @@ const authCode = ts.transpileModule(readFileSync(authPath, "utf8"), {
 });
 const authModule = { exports: {} };
 new Function("exports", "require", "module", authCode.outputText)(authModule.exports, req, authModule);
-const { applyUpstreamCookies, buildUpstreamHeaders } = authModule.exports as {
+const { applyUpstreamCookies, buildUpstreamHeaders, clearAuthCookies } = authModule.exports as {
   applyUpstreamCookies: (upstream: Response, target: Response, request: Request) => void;
   buildUpstreamHeaders: (request: Request, proxyToken: string) => Headers;
+  clearAuthCookies: (target: Response, request: Request) => void;
 };
 const request = new Request("https://example.com/api/v2/auth/refresh", {
   headers: { cookie: "lumo_has_session=1; lumo_refresh_token=test-session; unrelated=test", range: "bytes=0-20" },
@@ -71,4 +72,25 @@ for (const [refresh, expected] of [
   assert.equal(cookies.length, 2);
   assert.match(cookies[1] ?? "", expected);
 }
-console.log("VERIFIED BFF session marker set/clear and Range forwarding.");
+const cleared = new Response();
+clearAuthCookies(cleared, request);
+assert.equal(cleared.headers.getSetCookie().filter((c) => c.includes("Max-Age=0")).length, 3);
+
+const verifySameOrigin = mod.exports.verifySameOrigin as (req: Request) => Response | null;
+const routeSource = readFileSync(resolve(process.cwd(), "src/app/api/v2/[...path]/route.ts"), "utf8");
+assert.match(routeSource, /custom_\[a-z0-9\]\{4,12\}/);
+const envMap = process.env as Record<string, string | undefined>;
+const prevEnv = { NODE_ENV: envMap.NODE_ENV, TRUST_PROXY: envMap.TRUST_PROXY, ALLOWED_ORIGINS: envMap.ALLOWED_ORIGINS };
+try {
+  envMap.NODE_ENV = "production";
+  envMap.TRUST_PROXY = "true";
+  envMap.ALLOWED_ORIGINS = "";
+  const spoofReq = new Request("https://internal.local/api/v2/auth/login", {
+    method: "POST",
+    headers: { origin: "https://evil.example", "x-forwarded-host": "evil.example", "x-forwarded-proto": "https" },
+  });
+  assert.equal(verifySameOrigin(spoofReq)?.status, 403);
+} finally {
+  Object.assign(envMap, prevEnv);
+}
+console.log("VERIFIED BFF session marker set/clear, Range forwarding, custom voice upload path, and fail-closed origin check.");

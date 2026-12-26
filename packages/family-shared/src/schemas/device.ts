@@ -128,9 +128,13 @@ export function parseHubQrPayload(raw: string): { serial_code: string; claim_pin
   return serial && pin ? { serial_code: serial, claim_pin: pin.toUpperCase() } : null;
 }
 
+export function formatInviteQrPayload(inviteCode: string): string {
+  return `LUMOINVITE:${inviteCode.trim()}`;
+}
+
 export function parseInviteQrPayload(raw: string): string | null {
   if (raw.length > 256) return null;
-  const match = /^LUMOINVITE:([0-9]{6})$/.exec(raw);
+  const match = /^LUMOINVITE:([0-9]{6})$/.exec(raw.trim());
   return match?.[1] ?? null;
 }
 

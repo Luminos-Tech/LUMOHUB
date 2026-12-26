@@ -14,7 +14,6 @@ import {
 import { BleProvisionModal } from "@/components/ble/BleProvisionModal";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { AppText } from "@/components/ui/AppText";
-import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { ErrorStateCard } from "@/components/ui/ErrorStateCard";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -104,17 +103,29 @@ export default function QuetMaScreen() {
       const invite = parseInviteQrPayload(raw);
       if (invite) {
         scannedLockRef.current = true;
-        Alert.alert("Tham gia ngôi nhà?", "Dùng mã mời vừa quét để tham gia.", [
-          { text: "Hủy", style: "cancel", onPress: () => { scannedLockRef.current = false; } },
-          { text: "Tham gia", onPress: () => {
-            void apiClient.joinHousehold({ invite_code: invite }).then(bootstrap).then(() => {
-              router.replace("/(tabs)/binh-an");
-            }).catch((error) => {
-              setScanError(error instanceof ApiError ? error.message : "Chưa thể dùng mã mời này.");
-              scannedLockRef.current = false;
-            });
-          } },
-        ]);
+        Alert.alert(
+          "Tham gia ngôi nhà?",
+          "Dùng mã mời vừa quét để tham gia.",
+          [
+            { text: "Hủy", style: "cancel", onPress: () => { scannedLockRef.current = false; } },
+            {
+              text: "Tham gia",
+              onPress: () => {
+                void apiClient.joinHousehold({ invite_code: invite }).then((joined) => bootstrap(joined.id)).then(() => {
+                  router.replace("/(tabs)/binh-an");
+                }).catch((error) => {
+                  setScanError(error instanceof ApiError ? error.message : "Chưa thể dùng mã mời này.");
+                  scannedLockRef.current = false;
+                });
+              },
+            },
+          ],
+          { cancelable: true, onDismiss: () => { scannedLockRef.current = false; } }
+        );
+        return;
+      }
+      if (activeHouseholdId === null) {
+        setScanError("Hãy quét mã mời gia đình hoặc tạo nhà ở Bình An trước khi ghép thiết bị.");
         return;
       }
       const hubParsed = parseHubQrPayload(raw);
@@ -133,11 +144,11 @@ export default function QuetMaScreen() {
       }
       setScanError("Mã QR chưa khớp thiết bị LUMO Hub hoặc LUMO Band.");
     },
-    [bootstrap, occupiedSlots, router, scanned, setErrorMsg]
+    [activeHouseholdId, bootstrap, occupiedSlots, router, scanned, setErrorMsg]
   );
 
   const hub = overview?.hub ?? null;
-  const cameraActive = screenFocused && !bleVisible && mobileMode === "camera" && !scanned;
+  const cameraActive = screenFocused && !bleVisible && (mobileMode === "camera" || activeHouseholdId === null) && !scanned;
   const { refreshing, onRefresh } = usePullRefresh();
 
   const content = (
@@ -152,17 +163,26 @@ export default function QuetMaScreen() {
         <SkeletonList rows={3} />
       ) : errorMessage && households.length === 0 ? (
         <ErrorStateCard message={errorMessage} onRetry={() => void bootstrap()} />
-      ) : activeHouseholdId === null ? (
-        <EmptyStateCard
-          icon={<QrCode size={26} color={colors.accentInk} />}
-          title="Cần có ngôi nhà trước khi ghép"
-          description="Tạo ngôi nhà ở mục Bình An trước khi quét QR ghép LUMO Hub."
-          ctaLabel="Về mục Bình An"
-          onAction={() => router.push("/(tabs)/binh-an")}
-        />
       ) : (
         <View style={{ gap: 14 }}>
-          <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
+          {activeHouseholdId === null ? (
+            <SurfaceCard style={{ gap: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <QrCode size={22} color={colors.accentInk} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AppText variant="label">Chưa có ngôi nhà</AppText>
+                  <AppText variant="caption" color={colors.textSecondary}>
+                    Quét mã mời gia đình bên dưới hoặc tạo nhà mới tại Bình An.
+                  </AppText>
+                </View>
+              </View>
+              <TouchButton variant="secondary" size="sm" onPress={() => router.push("/(tabs)/binh-an")}>
+                Về mục Bình An
+              </TouchButton>
+            </SurfaceCard>
+          ) : (
+            <PairingStatusBanner hasHub={Boolean(hub)} bandsCount={bands.length} />
+          )}
 
           {hub ? (
             <NearFieldBandBanner hubId={hub.id} occupiedSlots={occupiedSlots} onPaired={refreshHardware} onError={setErrorMsg} />
@@ -180,7 +200,7 @@ export default function QuetMaScreen() {
             </SurfaceCard>
           ) : null}
 
-          {!scanned ? (
+          {activeHouseholdId !== null && !scanned ? (
             <View style={{ flexDirection: "row", backgroundColor: colors.bgMuted, borderRadius: LUMO_RADIUS.subcard, padding: 4, gap: 4 }}>
               {(["camera", "manual"] as const).map((m) => {
                 const active = mobileMode === m;
@@ -234,7 +254,7 @@ export default function QuetMaScreen() {
                 await handlePairBand(scanned.kind === "band" ? scanned.ble_mac : "");
               }}
             />
-          ) : mobileMode === "camera" ? (
+          ) : mobileMode === "camera" || activeHouseholdId === null ? (
             <QrScannerInlineCard
               granted={Boolean(permission?.granted)}
               canAskAgain={permission?.canAskAgain !== false}

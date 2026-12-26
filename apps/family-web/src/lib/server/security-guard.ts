@@ -56,27 +56,20 @@ function parseConfiguredOrigins(): Set<string> {
 function getAllowedRequestOrigins(request: Request): Set<string> {
   const allowed = parseConfiguredOrigins();
   if (process.env.ALLOWED_ORIGINS?.trim()) return allowed;
+  const trustProxy = process.env.TRUST_PROXY === "true";
+  if (process.env.NODE_ENV === "production" && trustProxy) {
+    return allowed;
+  }
   try {
     allowed.add(new URL(request.url).origin);
   } catch {
     // Ignore malformed request URL
   }
-  const trustProxy = process.env.TRUST_PROXY === "true";
-  const rawHost = trustProxy
-    ? request.headers.get("x-forwarded-host") || request.headers.get("host")
-    : request.headers.get("host");
+  const rawHost = request.headers.get("host");
   if (rawHost) {
     const cleanHost = rawHost.split(",")[0]?.trim();
     if (cleanHost) {
-      const forwardedProto = trustProxy
-        ? request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim()
-        : undefined;
-      const proto =
-        forwardedProto === "https" || forwardedProto === "http"
-          ? forwardedProto
-          : request.url.startsWith("https://")
-            ? "https"
-            : "http";
+      const proto = request.url.startsWith("https://") ? "https" : "http";
       allowed.add(`${proto}://${cleanHost}`);
     }
   }

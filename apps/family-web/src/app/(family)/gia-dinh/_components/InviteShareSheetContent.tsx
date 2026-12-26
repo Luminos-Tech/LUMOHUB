@@ -4,13 +4,13 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { Check, Copy, QrCode, UserPlus } from "lucide-react";
-import { JoinInviteRequestSchema } from "@lumohub/family-shared";
+import { formatInviteQrPayload, JoinInviteRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface InviteShareSheetContentProps {
   householdId: number;
-  onChanged: () => Promise<void>;
+  onChanged: (preferredHouseholdId?: number) => Promise<void>;
 }
 
 export function InviteShareSheetContent({
@@ -43,7 +43,7 @@ export function InviteShareSheetContent({
     try {
       const res = await apiClient.createInvite(householdId);
       setInviteCode(res.invite_code);
-      const image = await QRCode.toDataURL(res.invite_code, {
+      const image = await QRCode.toDataURL(formatInviteQrPayload(res.invite_code), {
         margin: 1,
         width: 148,
       });
@@ -65,9 +65,9 @@ export function InviteShareSheetContent({
     setBusy(true);
     setErrorMsg(null);
     try {
-      await apiClient.joinHousehold(parsed.data);
+      const joined = await apiClient.joinHousehold(parsed.data);
       setJoinCode("");
-      await onChanged();
+      await onChanged(joined.id);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Mã mời không hợp lệ hoặc đã hết hạn.");
     } finally {

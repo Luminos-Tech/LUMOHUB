@@ -27,6 +27,12 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pausedRef = useRef(paused);
+  const lastDetectAtRef = useRef(0);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   const [camState, setCamState] = useState<CamState>("starting");
   const [helperMsg, setHelperMsg] = useState<string | null>(null);
@@ -66,46 +72,46 @@ export function QrCameraScanner({ paused, onDetected }: QrCameraScannerProps) {
     }
 
     const tick = async () => {
-      if (cancelled || paused) return;
+      if (cancelled || pausedRef.current) return;
       const now = performance.now();
       const video = videoRef.current;
-      if (video && video.readyState >= 2 && now - lastScanMs >= 180) {
+      if (video && video.readyState >= 2 && now - lastScanMs >= 180 && now - lastDetectAtRef.current >= 1200) {
         lastScanMs = now;
         try {
+          let rawText: string | undefined;
           if (detector) {
             const found = await detector.detect(video);
-            const raw = found[0]?.rawValue?.trim();
-            if (raw && !cancelled) {
-              onDetectedRef.current(raw);
-              return;
-            }
+            rawText = found[0]?.rawValue?.trim() || undefined;
           }
-          const vw = video.videoWidth;
-          const vh = video.videoHeight;
-          if (vw > 0 && vh > 0) {
-            const canvas = canvasRef.current ?? document.createElement("canvas");
-            canvasRef.current = canvas;
-            const scale = Math.min(1, 720 / Math.max(vw, vh));
-            canvas.width = Math.max(1, Math.round(vw * scale));
-            canvas.height = Math.max(1, Math.round(vh * scale));
-            const ctx = canvas.getContext("2d", { willReadFrequently: true });
-            if (ctx) {
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const decoded = jsQR(imgData.data, canvas.width, canvas.height, {
-                inversionAttempts: "attemptBoth",
-              });
-              if (decoded?.data?.trim() && !cancelled) {
-                onDetectedRef.current(decoded.data.trim());
-                return;
+          if (!rawText) {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            if (vw > 0 && vh > 0) {
+              const canvas = canvasRef.current ?? document.createElement("canvas");
+              canvasRef.current = canvas;
+              const scale = Math.min(1, 720 / Math.max(vw, vh));
+              canvas.width = Math.max(1, Math.round(vw * scale));
+              canvas.height = Math.max(1, Math.round(vh * scale));
+              const ctx = canvas.getContext("2d", { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const decoded = jsQR(imgData.data, canvas.width, canvas.height, {
+                  inversionAttempts: "attemptBoth",
+                });
+                rawText = decoded?.data?.trim() || undefined;
               }
             }
+          }
+          if (rawText && !cancelled && !pausedRef.current) {
+            lastDetectAtRef.current = performance.now();
+            onDetectedRef.current(rawText);
           }
         } catch {
           // Ignore transient frame decode failure
         }
       }
-      if (!cancelled && !paused) {
+      if (!cancelled && !pausedRef.current) {
         rafId = requestAnimationFrame(() => void tick());
       }
     };

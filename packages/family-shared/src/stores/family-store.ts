@@ -30,7 +30,7 @@ export interface FamilyState {
   setUser: (user: AuthMe) => void;
   clearBandDiscovery: () => void;
   setActiveHousehold: (householdId: number) => Promise<void>;
-  bootstrap: () => Promise<void>;
+  bootstrap: (preferredHouseholdId?: number | null) => Promise<void>;
   refreshOverview: () => Promise<void>;
   refreshVoices: () => Promise<void>;
   refreshSchedules: () => Promise<void>;
@@ -43,19 +43,35 @@ export interface FamilyState {
 export type FamilyStoreApi = StoreApi<FamilyState>;
 
 export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
-  let syncSeq = 0;
+  let bootstrapSeq = 0;
+  let householdSeq = 0;
   let overviewSeq = 0;
+  let pendingBootstrapHouseholdId: number | null = null;
+
+  const emptyHouseholdSlices = {
+    overview: null,
+    elders: [] as ElderRead[],
+    voices: [] as VoiceRead[],
+    schedules: [] as ScheduleRead[],
+    incidents: [] as IncidentRead[],
+    recentBandDiscovery: null,
+  };
+
+  const refreshHouseholdSlices = async (getState: () => FamilyState) => {
+    await Promise.all([
+      getState().refreshOverview(),
+      getState().refreshVoices(),
+      getState().refreshSchedules(),
+      getState().refreshElders(),
+      getState().refreshIncidents(),
+    ]);
+  };
 
   return createStore<FamilyState>((set, get) => ({
     user: null,
     households: [],
     activeHouseholdId: null,
-    overview: null,
-    elders: [],
-    voices: [],
-    schedules: [],
-    incidents: [],
-    recentBandDiscovery: null,
+    ...emptyHouseholdSlices,
     wsState: "connecting",
     isOnlineBrowser: true,
     lastSyncedAt: null,
@@ -68,61 +84,46 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     setUser: (user) => set({ user }),
     clearBandDiscovery: () => set({ recentBandDiscovery: null }),
 
-    bootstrap: async () => {
-      const bootSeq = ++syncSeq;
+    bootstrap: async (preferredHouseholdId = null) => {
+      const bootSeq = ++bootstrapSeq;
+      pendingBootstrapHouseholdId = preferredHouseholdId;
       set({ loadingBootstrap: true, errorMessage: null });
       try {
-        const [user, households] = await Promise.all([
-          api.getMe(),
-          api.listHouseholds(),
-        ]);
-        if (bootSeq !== syncSeq) return;
-        const currentId = get().activeHouseholdId;
-        const validCurrent = households.find((h) => h.id === currentId)?.id;
-        const activeId = validCurrent ?? households[0]?.id ?? null;
+        const [user, households] = await Promise.all([api.getMe(), api.listHouseholds()]);
+        if (bootSeq !== bootstrapSeq) return;
+        const requestedId = pendingBootstrapHouseholdId ?? preferredHouseholdId ?? get().activeHouseholdId;
+        pendingBootstrapHouseholdId = null;
+        const activeId =
+          (requestedId != null ? households.find((h) => h.id === requestedId)?.id : undefined) ??
+          households[0]?.id ??
+          null;
+        ++householdSeq;
         set({
           user,
           households,
           activeHouseholdId: activeId,
           loadingBootstrap: false,
+          ...emptyHouseholdSlices,
         });
-        if (activeId !== null) {
-          await Promise.all([
-            get().refreshOverview(),
-            get().refreshVoices(),
-            get().refreshSchedules(),
-            get().refreshElders(),
-            get().refreshIncidents(),
-          ]);
-        } else {
-          set({
-            overview: null,
-            voices: [],
-            schedules: [],
-            elders: [],
-            incidents: [],
-          });
-        }
+        if (activeId !== null) await refreshHouseholdSlices(get);
       } catch (err) {
-        if (bootSeq !== syncSeq) return;
-        const msg =
-          err instanceof ApiError
-            ? err.message
-            : "Không thể tải dữ liệu gia đình. Vui lòng thử lại.";
+        if (bootSeq !== bootstrapSeq) return;
+        const msg = err instanceof ApiError ? err.message : "Không thể tải dữ liệu gia đình. Vui lòng thử lại.";
         set({ loadingBootstrap: false, errorMessage: msg });
       }
     },
 
     setActiveHousehold: async (householdId) => {
-      ++syncSeq;
-      set({ activeHouseholdId: householdId, overview: null, recentBandDiscovery: null });
-      await Promise.all([
-        get().refreshOverview(),
-        get().refreshVoices(),
-        get().refreshSchedules(),
-        get().refreshElders(),
-        get().refreshIncidents(),
-      ]);
+      ++householdSeq;
+      ++overviewSeq;
+      if (get().loadingBootstrap) pendingBootstrapHouseholdId = householdId;
+      set({
+        activeHouseholdId: householdId,
+        ...emptyHouseholdSlices,
+        loadingOverview: false,
+        errorMessage: null,
+      });
+      await refreshHouseholdSlices(get);
     },
 
     refreshOverview: async () => {
@@ -151,10 +152,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshVoices: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
-      const reqSeq = syncSeq;
+      const reqSeq = householdSeq;
       try {
         const voices = await api.listVoices(id);
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
         set({ voices });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -164,10 +165,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshSchedules: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
-      const reqSeq = syncSeq;
+      const reqSeq = householdSeq;
       try {
         const schedules = await api.listSchedules(id);
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
         set({ schedules });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -177,10 +178,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshElders: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
-      const reqSeq = syncSeq;
+      const reqSeq = householdSeq;
       try {
         const elders = await api.listElders(id);
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
         set({ elders });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -190,10 +191,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     refreshIncidents: async () => {
       const id = get().activeHouseholdId;
       if (id === null) return;
-      const reqSeq = syncSeq;
+      const reqSeq = householdSeq;
       try {
         const incidents = await api.listIncidents(id);
-        if (reqSeq !== syncSeq || get().activeHouseholdId !== id) return;
+        if (reqSeq !== householdSeq || get().activeHouseholdId !== id) return;
         set({ incidents });
       } catch {
         // Handled by view-level loaders when tab is active
@@ -260,8 +261,10 @@ export function createFamilyStore(api: FamilyApiClient): FamilyStoreApi {
     },
 
     reset: () => {
-      ++syncSeq;
+      ++bootstrapSeq;
+      ++householdSeq;
       ++overviewSeq;
+      pendingBootstrapHouseholdId = null;
       set({
         user: null,
         households: [],
