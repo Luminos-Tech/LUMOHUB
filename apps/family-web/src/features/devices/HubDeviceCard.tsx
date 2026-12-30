@@ -12,6 +12,8 @@ import {
   wifiSignalLabelVi,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { HubClaimForm } from "@/features/devices/HubClaimForm";
@@ -77,6 +79,8 @@ export function HubDeviceCard({
     try {
       await apiClient.patchHubSettings(hub.id, parsed.data);
       await onChanged();
+      hapticFeedback.success();
+      pushToast("Đã lưu cài đặt Hub", "success");
       onSaved?.();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được.");
@@ -92,6 +96,8 @@ export function HubDeviceCard({
     try {
       await apiClient.selfTestHub(hub.id);
       setSelfTestSent(true);
+      hapticFeedback.success();
+      pushToast("Đã gửi lệnh thử Hub", "success");
       if (selfTestTimerRef.current) clearTimeout(selfTestTimerRef.current);
       selfTestTimerRef.current = setTimeout(() => setSelfTestSent(false), 2000);
     } catch (err) {
@@ -109,6 +115,8 @@ export function HubDeviceCard({
       await apiClient.unclaimHub(hub.id);
       setConfirmUnclaim(false);
       await onChanged();
+      hapticFeedback.light();
+      pushToast("Đã gỡ LUMO Hub", "info");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Hub.");
     } finally {

@@ -1,5 +1,9 @@
+"use client";
+
 import React from "react";
 import clsx from "clsx";
+import { Loader2 } from "lucide-react";
+import { hapticFeedback } from "@/lib/haptics";
 
 type Variant = "primary" | "warm" | "secondary" | "danger" | "safe" | "ghost";
 type Size = "sm" | "md" | "lg";
@@ -44,13 +48,20 @@ export function TouchButton({
   className,
   children,
   type = "button",
+  onClick,
   ...rest
 }: TouchButtonProps) {
   const usePill = pill ?? (variant === "primary" || variant === "warm" || variant === "safe" || variant === "danger");
+  const isDisabled = Boolean(disabled || loading);
+
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      disabled={isDisabled}
+      onClick={(e) => {
+        if (!isDisabled) hapticFeedback.light();
+        onClick?.(e);
+      }}
       className={clsx(
         "lumo-pressable inline-flex items-center justify-center gap-1.5 leading-tight select-none disabled:opacity-55",
         usePill ? "rounded-full" : "rounded-btn",
@@ -61,7 +72,8 @@ export function TouchButton({
       )}
       {...rest}
     >
-      {loading ? "Đang xử lý..." : children}
+      {loading ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin shrink-0" /> : null}
+      {children}
     </button>
   );
 }

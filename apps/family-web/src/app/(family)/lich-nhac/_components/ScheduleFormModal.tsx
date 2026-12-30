@@ -14,6 +14,8 @@ import {
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { ScheduleCategoryAudioFields } from "@/app/(family)/lich-nhac/_components/ScheduleCategoryAudioFields";
@@ -163,39 +165,22 @@ export function ScheduleFormModal({
       }
       if (editingSchedule) {
         const parsedPatch = SchedulePatchSchema.safeParse({
-          title,
-          time_of_day: timeOfDay,
-          days_mask: effectiveMask,
-          scheduled_date: effectiveDate,
-          voice_message_id: chosenVoiceId,
-          tts_text: chosenTts,
-          is_enabled: editingSchedule.is_enabled,
+          title, time_of_day: timeOfDay, days_mask: effectiveMask, scheduled_date: effectiveDate,
+          voice_message_id: chosenVoiceId, tts_text: chosenTts, is_enabled: editingSchedule.is_enabled,
         });
-        if (!parsedPatch.success) {
-          setErrorMsg(parsedPatch.error.issues[0]?.message ?? "Thông tin lịch nhắc chưa hợp lệ.");
-          setSubmitting(false);
-          return;
-        }
+        if (!parsedPatch.success) { setErrorMsg(parsedPatch.error.issues[0]?.message ?? "Thông tin lịch nhắc chưa hợp lệ."); return; }
         await apiClient.patchSchedule(editingSchedule.id, parsedPatch.data);
       } else {
         const parsedCreate = ScheduleCreateSchema.safeParse({
-          schedule_type: scheduleType,
-          title,
-          time_of_day: timeOfDay,
-          days_mask: effectiveMask,
-          scheduled_date: effectiveDate,
-          voice_message_id: chosenVoiceId,
-          tts_text: chosenTts,
-          is_enabled: true,
+          schedule_type: scheduleType, title, time_of_day: timeOfDay, days_mask: effectiveMask, scheduled_date: effectiveDate,
+          voice_message_id: chosenVoiceId, tts_text: chosenTts, is_enabled: true,
         });
-        if (!parsedCreate.success) {
-          setErrorMsg(parsedCreate.error.issues[0]?.message ?? "Thông tin lịch nhắc chưa hợp lệ.");
-          setSubmitting(false);
-          return;
-        }
+        if (!parsedCreate.success) { setErrorMsg(parsedCreate.error.issues[0]?.message ?? "Thông tin lịch nhắc chưa hợp lệ."); return; }
         await apiClient.createSchedule(householdId, parsedCreate.data);
       }
       await onSaved();
+      hapticFeedback.success();
+      pushToast("Đã lưu lịch nhắc", "success");
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được lịch nhắc.");
@@ -211,6 +196,8 @@ export function ScheduleFormModal({
     try {
       await apiClient.deleteSchedule(editingSchedule.id);
       await onSaved();
+      hapticFeedback.light();
+      pushToast("Đã xóa lịch nhắc", "info");
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa xóa được lịch nhắc.");

@@ -6,7 +6,9 @@ import { Check, Mic, RotateCcw, Square } from "lucide-react";
 import type { AudioCodec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
+import { hapticFeedback } from "@/lib/haptics";
 import { formatDurationSec } from "@lumohub/family-shared";
+import { pushToast } from "@/stores/ui-store";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
@@ -95,6 +97,8 @@ export function CustomVoiceSheet({
       const wavBlob = await convertBlobToPcmWav(draft.blob, targetRate);
       await apiClient.uploadVoice(householdId, "custom", cleanTitle, wavBlob, codec);
       await onSaved();
+      hapticFeedback.success();
+      pushToast("Đã lưu lời nhắn mới", "success");
       handleClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được lời nhắn.");

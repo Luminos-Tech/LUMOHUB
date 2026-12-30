@@ -5,6 +5,8 @@ import { Check, RotateCcw, Trash2, Upload, Volume2 } from "lucide-react";
 import { isCustomVoiceSlot, type AudioCodec, type VoiceRead, type VoiceSlotMeta, formatDurationSec } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { convertBlobToPcmWav } from "@/lib/audio-wav";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
 import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
@@ -98,6 +100,8 @@ export function VoiceSlotSheet({
       await apiClient.uploadVoice(householdId, targetSlotKey, uploadTitle, wavBlob, codec);
       clearDraft();
       await onChanged();
+      hapticFeedback.success();
+      pushToast("Đã lưu lời nhắn", "success");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể lưu bản thu.");
     } finally {
@@ -118,6 +122,8 @@ export function VoiceSlotSheet({
       });
       setQuietConfirm(false);
       setPlayedOnHub(true);
+      hapticFeedback.success();
+      pushToast("Đã phát lên LUMO Hub", "success");
       if (playTimerRef.current) clearTimeout(playTimerRef.current);
       playTimerRef.current = setTimeout(() => setPlayedOnHub(false), 2000);
     } catch (err) {
@@ -136,6 +142,8 @@ export function VoiceSlotSheet({
       await apiClient.deleteVoice(voice.id);
       setDeleteConfirm(false);
       await onChanged();
+      hapticFeedback.light();
+      pushToast("Đã xóa lời nhắn", "info");
       if (isCustom) onClose();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa xóa được lời nhắn.");

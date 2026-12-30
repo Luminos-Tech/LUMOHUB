@@ -1,18 +1,19 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import clsx from "clsx";
+import { motion } from "motion/react";
 import { CalendarClock, HeartHandshake, Mic, Plus, Users } from "lucide-react";
 import { setUnauthorizedHandler } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
 import { FamilyWsClient } from "@/lib/ws-client";
-import { familyStore, useFamilyStore } from "@/stores/family-store";
+import { useFamilyStore } from "@/stores/family-store";
+import { normalizeFamilyRoute, pushToast, useUiStore } from "@/stores/ui-store";
+import { FamilyHeader } from "@/components/layout/FamilyHeader";
+import { FamilyTabHost } from "@/components/layout/FamilyTabHost";
 import { FloatingBottomNav } from "@/components/layout/FloatingBottomNav";
 import { PullToRefresh } from "@/components/layout/PullToRefresh";
 import { EmergencyTakeoverModal } from "@/components/emergency/EmergencyTakeoverModal";
-import { UserAvatar } from "@/components/ui/UserAvatar";
 
 const FAMILY_TABS = [
   { href: "/binh-an", label: "Bình An", icon: HeartHandshake, isCenterAction: false },
@@ -32,7 +33,13 @@ export function FamilyShell({
   const pathname = usePathname();
   const router = useRouter();
   const wsClientRef = useRef<FamilyWsClient | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollTopRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+
   const [manualRefreshing, setManualRefreshing] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const user = useFamilyStore((s) => s.user);
   const households = useFamilyStore((s) => s.households);
@@ -42,13 +49,46 @@ export function FamilyShell({
   const setWsState = useFamilyStore((s) => s.setWsState);
   const setOnline = useFamilyStore((s) => s.setOnline);
   const applyWsEvent = useFamilyStore((s) => s.applyWsEvent);
+  const resetFamily = useFamilyStore((s) => s.reset);
 
+  const storeRoute = useUiStore((s) => s.activeRoute);
+  const openSheetCount = useUiStore((s) => s.openSheetCount);
+  const setActiveRoute = useUiStore((s) => s.setActiveRoute);
+  const setNavCollapsed = useUiStore((s) => s.setNavCollapsed);
+
+  const currentRoute = storeRoute ?? normalizeFamilyRoute(pathname);
   const hasUser = user !== null;
   const hhKey = households.map((h) => h.id ?? 0).sort((a, b) => a - b).join(",");
+  const shouldScaleBack = isMobileViewport && openSheetCount > 0;
+
+  useEffect(() => {
+    setActiveRoute(normalizeFamilyRoute(pathname));
+  }, [pathname, setActiveRoute]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = normalizeFamilyRoute(window.location.pathname);
+      if (next) setActiveRoute(next);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      setActiveRoute(null);
+    };
+  }, [setActiveRoute]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      familyStore.getState().reset();
+      resetFamily();
       router.replace("/dang-nhap");
     });
     if (typeof navigator !== "undefined") {
@@ -66,8 +106,9 @@ export function FamilyShell({
       setUnauthorizedHandler(null);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [bootstrap, router, setOnline]);
+  }, [bootstrap, resetFamily, router, setOnline]);
 
   useEffect(() => {
     if (!hasUser) return;
@@ -76,7 +117,7 @@ export function FamilyShell({
       onMessage: (ev) => applyWsEvent(ev),
       onStateChange: (st) => setWsState(st),
       onAuthFailure: () => {
-        familyStore.getState().reset();
+        resetFamily();
         router.replace("/dang-nhap");
       },
     });
@@ -86,133 +127,94 @@ export function FamilyShell({
       if (wsClientRef.current === wsClient) wsClientRef.current = null;
       wsClient.stop();
     };
-  }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState, router]);
+  }, [hasUser, hhKey, wsBaseUrl, applyWsEvent, setWsState, resetFamily, router]);
+
+  useEffect(() => {
+    lastScrollTopRef.current = 0;
+    setIsScrolled(false);
+    setNavCollapsed(false);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [currentRoute, setNavCollapsed]);
+
+  const handleScroll = useCallback(() => {
+    if (!scrollRef.current || rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const el = scrollRef.current;
+      if (!el) return;
+      const st = el.scrollTop;
+      const delta = st - lastScrollTopRef.current;
+      setIsScrolled(st > 8);
+      if (st <= 20) {
+        setNavCollapsed(false);
+        lastScrollTopRef.current = st;
+        return;
+      }
+      if (delta > 10 && st > 44) {
+        setNavCollapsed(true);
+        lastScrollTopRef.current = st;
+      } else if (delta < -10) {
+        setNavCollapsed(false);
+        lastScrollTopRef.current = st;
+      }
+    });
+  }, [setNavCollapsed]);
 
   const handleRefreshAll = useCallback(async () => {
+    hapticFeedback.light();
     setManualRefreshing(true);
     try {
       wsClientRef.current?.reconnectNow();
       await bootstrap();
+      hapticFeedback.success();
+      pushToast("Đã cập nhật dữ liệu mới nhất", "success");
     } finally {
       setManualRefreshing(false);
     }
   }, [bootstrap]);
 
   return (
-    <div className="relative z-10 min-h-dvh flex flex-col bg-transparent text-ink">
-      <header className="sticky top-0 z-30 border-b border-border lumo-nav-glass">
-        <div className="lumo-brand-bar w-full" aria-hidden="true" />
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRefreshAll()}
-            disabled={manualRefreshing}
-            aria-label="Làm mới dữ liệu LUMO Gia Đình"
-            title="Nhấn để làm mới"
-            className="lumo-pressable flex items-center gap-2 shrink-0 disabled:opacity-75 text-left"
-          >
-            <Image
-              src="/brand/logo-luminostech.png"
-              alt="Logo Luminos Tech"
-              width={32}
-              height={32}
-              className={clsx("h-8 w-8 object-contain shrink-0 transition-transform", manualRefreshing && "animate-spin")}
-              priority
-            />
-            <span className="text-[15px] font-bold tracking-tight text-ink whitespace-nowrap">
-              LUMO<span className="hidden xl:inline"> Gia Đình</span>
-            </span>
-          </button>
+    <div className="fixed inset-0 overflow-hidden bg-bg text-ink">
+      <motion.div
+        animate={
+          shouldScaleBack
+            ? { scale: 0.965, borderRadius: 24, opacity: 0.9 }
+            : { scale: 1, borderRadius: 0, opacity: 1 }
+        }
+        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+        className="relative flex h-full w-full flex-col overflow-hidden bg-bg"
+      >
+        <FamilyHeader
+          tabs={FAMILY_TABS}
+          currentRoute={currentRoute}
+          isScrolled={isScrolled}
+          manualRefreshing={manualRefreshing}
+          onRefresh={() => void handleRefreshAll()}
+          households={households}
+          activeHouseholdId={activeHouseholdId}
+          onSelectHousehold={(id) => void setActiveHousehold(id)}
+          user={user}
+        />
 
-          <nav aria-label="Điều hướng gia đình" className="hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full bg-bg-muted/80 p-1 shrink-0">
-            {FAMILY_TABS.map((tab) => {
-              const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-              const Icon = tab.icon;
-              if (tab.isCenterAction) {
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    prefetch
-                    aria-label="Quét mã ghép nối thiết bị"
-                    className={clsx(
-                      "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 lg:px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-lumo-card",
-                      active
-                        ? "bg-warm-pop text-warm-pop-ink"
-                        : "bg-accent text-on-accent hover:bg-accent-hover"
-                    )}
-                  >
-                    <Icon aria-hidden="true" className="h-4 w-4 stroke-[2.5] shrink-0" />
-                    <span>{tab.label}</span>
-                  </Link>
-                );
-              }
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  prefetch
-                  className={clsx(
-                    "lumo-pressable min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-100",
-                    active
-                      ? "bg-hero-surface text-hero-text"
-                      : "text-ink-secondary hover:bg-surface/65 hover:text-ink"
-                  )}
-                >
-                  <Icon aria-hidden="true" className="hidden lg:inline h-4 w-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-            {households.length > 1 ? (
-              <div>
-                <label htmlFor="household-switcher" className="sr-only">Chọn ngôi nhà</label>
-                <select
-                  id="household-switcher"
-                  value={activeHouseholdId ?? ""}
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    if (Number.isFinite(id) && id > 0) void setActiveHousehold(id);
-                  }}
-                  className="min-h-[36px] rounded-btn border border-border bg-surface px-2 py-1 text-xs sm:text-[13px] font-semibold text-ink max-w-[112px] lg:max-w-[126px] xl:max-w-[144px]"
-                >
-                  {households.map((hh) => (
-                    <option key={hh.id ?? hh.name} value={hh.id ?? ""}>{hh.name}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            <Link
-              href="/tai-khoan"
-              prefetch
-              aria-label="Quản lý tài khoản cá nhân"
-              className={clsx(
-                "lumo-pressable min-h-[38px] inline-flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-2.5 md:pr-1 xl:pr-3 py-0.5 transition-colors",
-                pathname === "/tai-khoan"
-                  ? "bg-accent-soft text-accent-ink"
-                  : "bg-bg-muted text-ink hover:bg-accent-soft"
-              )}
-            >
-              <UserAvatar fullName={user?.full_name} size="sm" active={pathname === "/tai-khoan"} />
-              <span className="hidden sm:inline md:hidden xl:inline text-[13px] font-semibold max-w-[96px] truncate">
-                {user?.full_name?.trim().split(/\s+/).slice(-1)[0] || "Tài khoản"}
-              </span>
-            </Link>
-          </div>
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          className="relative flex-1 overflow-y-auto lumo-scroll-area"
+        >
+          <PullToRefresh scrollContainerRef={scrollRef} onRefresh={handleRefreshAll}>
+            <main className="mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12">
+              {currentRoute ? <FamilyTabHost route={currentRoute} /> : children}
+            </main>
+          </PullToRefresh>
         </div>
-      </header>
 
-      <PullToRefresh onRefresh={handleRefreshAll}>
-        <main className="flex-1 min-w-0 mx-auto w-full max-w-5xl px-4 pt-4 sm:pt-5 pb-28 md:pb-12 space-y-4">
-          {children}
-        </main>
-      </PullToRefresh>
+        <div
+          aria-hidden="true"
+          className="md:hidden pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 lumo-scroll-edge-bottom"
+        />
 
-      <FloatingBottomNav tabs={FAMILY_TABS} pathname={pathname} />
+        <FloatingBottomNav tabs={FAMILY_TABS} activeRoute={currentRoute} />
+      </motion.div>
 
       <EmergencyTakeoverModal />
     </div>

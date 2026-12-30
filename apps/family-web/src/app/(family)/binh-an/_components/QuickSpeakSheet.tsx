@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useId, useState } from "react";
-import clsx from "clsx";
-import { Mic, Send, Type, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Mic, Send, Type } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { QuickVoiceSummary, type AudioCodec, type VoiceRead } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { ModalPortal } from "@/components/ui/ModalPortal";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SettingsSheet } from "@/components/ui/SettingsSheet";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { QuickSpeakVoiceTab } from "@/app/(family)/binh-an/_components/QuickSpeakVoiceTab";
 
@@ -21,6 +23,11 @@ interface QuickSpeakSheetProps {
   onClose: () => void;
 }
 
+const SPEAK_MODES = [
+  { value: "tts", label: "Gõ chữ", icon: <Type aria-hidden="true" className="h-3.5 w-3.5" /> },
+  { value: "voice", label: "Ghi âm", icon: <Mic aria-hidden="true" className="h-3.5 w-3.5" /> },
+] as const;
+
 export function QuickSpeakSheet({
   open,
   householdId,
@@ -31,7 +38,6 @@ export function QuickSpeakSheet({
   onVoicesChanged,
   onClose,
 }: QuickSpeakSheetProps) {
-  const titleId = useId();
   const [tab, setTab] = useState<"tts" | "voice">("tts");
   const [text, setText] = useState("Ba mẹ ơi, nhớ uống nước ấm và nghỉ ngơi nhé!");
   const [submitting, setSubmitting] = useState(false);
@@ -45,12 +51,7 @@ export function QuickSpeakSheet({
     if (!open) return;
     setErrorMsg(null);
     setQuietConfirm(null);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   const sendPayload = async (
     mode: "tts" | "voice_slot",
@@ -72,6 +73,8 @@ export function QuickSpeakSheet({
       });
       setQuietConfirm(null);
       if (mode === "tts") setText("");
+      hapticFeedback.success();
+      pushToast("Đã gửi tới LUMO Hub", "success");
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUIET_HOURS_ACTIVE") {
@@ -85,149 +88,104 @@ export function QuickSpeakSheet({
   };
 
   return (
-    <ModalPortal lockScroll={open}>
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed inset-0 z-[60] lumo-backdrop p-3 sm:p-5 flex items-center justify-center overscroll-contain"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) onClose();
-            }}
-          >
+    <SettingsSheet open={open} title="Nói qua Hub" onClose={onClose}>
+      <div className="space-y-4">
+        <SegmentedControl
+          layoutId="quick-speak-tab"
+          ariaLabel="Cách nói qua Hub"
+          fullWidth
+          size="sm"
+          options={SPEAK_MODES}
+          value={tab}
+          onChange={(next) => {
+            setTab(next);
+            setErrorMsg(null);
+          }}
+        />
+
+        <AnimatePresence mode="wait" initial={false}>
+          {tab === "tts" ? (
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.97 }}
-              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="lumo-modal-surface w-full max-w-[460px] sm:max-w-[500px] max-h-[86dvh] flex flex-col overflow-hidden rounded-card"
+              key="speak-tts"
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 10 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="space-y-3"
             >
-              <div className="lumo-modal-header flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 shrink-0">
-                <h2 id={titleId} className="text-base font-bold text-ink truncate leading-snug">
-                  Nói qua Hub
-                </h2>
-                <button
-                  type="button"
-                  aria-label="Đóng"
-                  onClick={onClose}
-                  className="h-9 w-9 -mr-1 inline-flex items-center justify-center rounded-full text-ink-secondary hover:bg-bg-muted/80 hover:text-ink transition-colors shrink-0"
+              <textarea
+                id="quick-speak-text"
+                aria-label="Nội dung gửi qua LUMO Hub"
+                rows={3}
+                maxLength={300}
+                placeholder="Nhập lời nhắn..."
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink"
+              />
+              <div className="flex justify-end">
+                <TouchButton
+                  size="sm"
+                  loading={submitting}
+                  disabled={!text.trim()}
+                  onClick={() => void sendPayload("tts", false)}
                 >
-                  <X aria-hidden="true" className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
-                <div role="tablist" aria-label="Cách nói qua Hub" className="grid grid-cols-2 gap-1 rounded-full bg-bg-muted p-1">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "tts"}
-                    onClick={() => {
-                      setTab("tts");
-                      setErrorMsg(null);
-                    }}
-                    className={clsx(
-                      "min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors",
-                      tab === "tts" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
-                    )}
-                  >
-                    <Type aria-hidden="true" className="h-3.5 w-3.5" />
-                    <span>Gõ chữ</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "voice"}
-                    onClick={() => {
-                      setTab("voice");
-                      setErrorMsg(null);
-                    }}
-                    className={clsx(
-                      "min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors",
-                      tab === "voice" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary hover:text-ink"
-                    )}
-                  >
-                    <Mic aria-hidden="true" className="h-3.5 w-3.5" />
-                    <span>Ghi âm</span>
-                  </button>
-                </div>
-
-                {tab === "tts" ? (
-                  <div className="space-y-3">
-                    <textarea
-                      id="quick-speak-text"
-                      aria-label="Nội dung gửi qua LUMO Hub"
-                      rows={3}
-                      maxLength={300}
-                      placeholder="Nhập lời nhắn..."
-                      value={text}
-                      onChange={(e) => setText(e.target.value)}
-                      className="w-full rounded-subcard border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink"
-                    />
-                    <div className="flex justify-end">
-                      <TouchButton
-                        size="sm"
-                        loading={submitting}
-                        disabled={!text.trim()}
-                        onClick={() => void sendPayload("tts", false)}
-                      >
-                        <Send aria-hidden="true" className="h-4 w-4" />
-                        <span>Phát</span>
-                      </TouchButton>
-                    </div>
-                  </div>
-                ) : (
-                  <QuickSpeakVoiceTab
-                    householdId={householdId}
-                    hubId={hubId}
-                    codec={codec}
-                    voices={voices}
-                    quickVoices={quickVoices}
-                    busy={submitting}
-                    onBusyChange={setSubmitting}
-                    onError={(msg) => setErrorMsg(msg)}
-                    onVoicesChanged={onVoicesChanged}
-                    onSendVoiceId={(id) => sendPayload("voice_slot", false, id)}
-                  />
-                )}
-
-                {quietConfirm ? (
-                  <div className="rounded-subcard bg-warn-soft p-3.5 space-y-2.5">
-                    <p className="text-sm font-semibold text-ink">
-                      Đang trong Giờ yên tĩnh. Vẫn phát?
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <TouchButton
-                        variant="primary"
-                        size="sm"
-                        loading={submitting}
-                        onClick={() => void sendPayload(quietConfirm.mode, true, quietConfirm.voiceId)}
-                      >
-                        Phát
-                      </TouchButton>
-                      <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(null)}>
-                        Để sau
-                      </TouchButton>
-                    </div>
-                  </div>
-                ) : null}
-
-                {errorMsg ? (
-                  <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink">
-                    {errorMsg}
-                  </p>
-                ) : null}
+                  <Send aria-hidden="true" className="h-4 w-4" />
+                  <span>Phát</span>
+                </TouchButton>
               </div>
             </motion.div>
-          </motion.div>
+          ) : (
+            <motion.div
+              key="speak-voice"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <QuickSpeakVoiceTab
+                householdId={householdId}
+                hubId={hubId}
+                codec={codec}
+                voices={voices}
+                quickVoices={quickVoices}
+                busy={submitting}
+                onBusyChange={setSubmitting}
+                onError={(msg) => setErrorMsg(msg)}
+                onVoicesChanged={onVoicesChanged}
+                onSendVoiceId={(id) => sendPayload("voice_slot", false, id)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {quietConfirm ? (
+          <div className="rounded-subcard bg-warn-soft p-3.5 space-y-2.5">
+            <p className="text-sm font-semibold text-ink">
+              Đang trong Giờ yên tĩnh. Vẫn phát?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <TouchButton
+                variant="primary"
+                size="sm"
+                loading={submitting}
+                onClick={() => void sendPayload(quietConfirm.mode, true, quietConfirm.voiceId)}
+              >
+                Phát
+              </TouchButton>
+              <TouchButton size="sm" variant="secondary" onClick={() => setQuietConfirm(null)}>
+                Để sau
+              </TouchButton>
+            </div>
+          </div>
         ) : null}
-      </AnimatePresence>
-    </ModalPortal>
+
+        {errorMsg ? (
+          <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink">
+            {errorMsg}
+          </p>
+        ) : null}
+      </div>
+    </SettingsSheet>
   );
 }

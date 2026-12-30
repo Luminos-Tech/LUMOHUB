@@ -53,6 +53,7 @@ const config: Config = {
         "hero-danger": "var(--color-hero-danger)",
         "hero-track": "var(--color-hero-track)",
         "nav-dock": "var(--color-nav-dock)",
+        "nav-dock-border": "var(--color-nav-dock-border)",
         "nav-dock-active": "var(--color-nav-dock-active)",
         "nav-dock-fg": "var(--color-nav-dock-fg)",
         "nav-dock-muted": "var(--color-nav-dock-muted)",

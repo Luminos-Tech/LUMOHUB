@@ -12,8 +12,11 @@ import {
   type WearMode,
 } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
 import { NearFieldBandBanner } from "@/features/devices/NearFieldBandBanner";
 import { DeviceAvatarBadge } from "@/components/ui/DeviceAvatarBadge";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 interface BandSheetContentProps {
@@ -27,35 +30,6 @@ const WEAR_MODES: { value: WearMode; label: string }[] = [
   { value: "wrist_band", label: "Đeo tay" },
   { value: "chest_pendant", label: "Đeo cổ" },
 ];
-
-type SwitchOpt<T> = { value: T; label: string; disabled?: boolean };
-function PillSwitch<T extends string | number>(p: { options: SwitchOpt<T>[]; value: T; disabled?: boolean; label?: string; onSelect: (v: T) => void }) {
-  return (
-    <div
-      role="group"
-      aria-label={p.label}
-      className="p-0.5 rounded-full inline-grid grid-cols-2 gap-0.5 bg-bg-muted border border-border"
-    >
-      {p.options.map((opt) => {
-        const active = p.value === opt.value;
-        return (
-          <button
-            key={String(opt.value)}
-            type="button"
-            disabled={p.disabled || opt.disabled}
-            onClick={() => !active && p.onSelect(opt.value)}
-            className={clsx(
-              "lumo-pressable min-h-[32px] px-3.5 rounded-full text-xs font-semibold transition disabled:opacity-45 whitespace-nowrap",
-              active ? "bg-surface text-accent-ink shadow-sm" : "text-ink-secondary hover:text-ink"
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetContentProps) {
   const occupiedSlots = useMemo(() => bands.map((b) => b.slot_index), [bands]);
@@ -94,6 +68,8 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       setMacInput("");
       setShowPairForm(false);
       await onChanged();
+      hapticFeedback.success();
+      pushToast(`Đã ghép Band ${slotIndex}`, "success");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Không thể ghép LUMO Band.");
     } finally {
@@ -107,6 +83,8 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
     try {
       await apiClient.patchBand(bandId, patch);
       await onChanged();
+      hapticFeedback.success();
+      pushToast("Đã cập nhật LUMO Band", "success");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa cập nhật được LUMO Band.");
     } finally {
@@ -121,6 +99,8 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
       await apiClient.deleteBand(bandId);
       setConfirmRemoveId(null);
       await onChanged();
+      hapticFeedback.light();
+      pushToast("Đã gỡ LUMO Band", "info");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chỉ chủ hộ mới gỡ được Band.");
     } finally {
@@ -187,12 +167,14 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
               ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <PillSwitch
-                  label={`Kiểu đeo Band ${b.slot_index}`}
+                <SegmentedControl
+                  layoutId={`band-wear-${b.id}`}
+                  ariaLabel={`Kiểu đeo Band ${b.slot_index}`}
+                  size="sm"
                   options={WEAR_MODES}
                   value={b.wear_mode}
                   disabled={busy}
-                  onSelect={(wm) => void handlePatchBand(b.id, { wear_mode: wm })}
+                  onChange={(wm) => void handlePatchBand(b.id, { wear_mode: wm })}
                 />
 
                 {elders.length > 0 && elders.length <= 4 ? (
@@ -254,13 +236,22 @@ export function BandSheetContent({ hubId, bands, elders, onChanged }: BandSheetC
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              <PillSwitch
-                label="Chọn vị trí LUMO Band"
+              <SegmentedControl
+                layoutId="band-pair-slot"
+                ariaLabel="Chọn vị trí LUMO Band"
+                size="sm"
                 value={slotIndex}
-                onSelect={setSlotIndex}
+                onChange={setSlotIndex}
                 options={([1, 2] as const).map((slot) => ({ value: slot, label: `Band ${slot}`, disabled: occupiedSlots.includes(slot) }))}
               />
-              <PillSwitch label="Kiểu đeo mặc định" value={wearMode} onSelect={setWearMode} options={WEAR_MODES} />
+              <SegmentedControl
+                layoutId="band-pair-wear"
+                ariaLabel="Kiểu đeo mặc định"
+                size="sm"
+                value={wearMode}
+                onChange={setWearMode}
+                options={WEAR_MODES}
+              />
             </div>
             <div className="flex items-center gap-2">
               <input

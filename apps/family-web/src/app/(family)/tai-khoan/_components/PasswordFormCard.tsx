@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { KeyRound } from "lucide-react";
 import { PasswordChangeRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
+import { pushToast } from "@/stores/ui-store";
 import { TouchButton } from "@/components/ui/TouchButton";
 
 export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
@@ -36,6 +38,8 @@ export function PasswordFormCard({ embedded = false, onSaved }: { embedded?: boo
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      hapticFeedback.success();
+      pushToast("Đã đổi mật khẩu", "success");
       onSaved?.();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể đổi mật khẩu lúc này.");

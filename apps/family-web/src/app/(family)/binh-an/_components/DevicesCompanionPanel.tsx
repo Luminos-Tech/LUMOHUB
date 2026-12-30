@@ -3,7 +3,7 @@
 import { useNowTick } from "@/hooks/useNowTick";
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { FamilyLink } from "@/components/layout/FamilyLink";
 import {
   Battery,
   Cpu,
@@ -143,13 +143,13 @@ export function DevicesCompanionPanel({
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Link
+            <FamilyLink
               href="/quet-ma"
               className="lumo-pressable min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-btn bg-accent px-3 text-xs sm:text-sm font-semibold text-on-accent hover:bg-accent-hover whitespace-nowrap"
             >
               <QrCode aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Quét mã QR</span>
-            </Link>
+            </FamilyLink>
             <TouchButton variant="secondary" size="sm" className="min-h-[44px] whitespace-nowrap" onClick={onOpenHubSheet}>
               Nhập mã
             </TouchButton>

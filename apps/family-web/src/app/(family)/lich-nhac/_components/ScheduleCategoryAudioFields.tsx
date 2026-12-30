@@ -4,6 +4,12 @@ import React from "react";
 import clsx from "clsx";
 import { Mic, Tag, Volume2 } from "lucide-react";
 import type { ScheduleType, VoiceRead } from "@lumohub/family-shared";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+
+const AUDIO_SOURCES = [
+  { value: "tts", label: "Giọng LUMO" },
+  { value: "voice", label: "Ghi âm" },
+] as const;
 
 import {
   ScheduleVoicePicker,
@@ -90,28 +96,14 @@ export function ScheduleCategoryAudioFields({
           <Volume2 aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0 mt-2" />
         )}
         <div className="flex-1 min-w-0 space-y-2">
-          <div className="inline-flex rounded-full bg-bg-muted p-0.5 gap-0.5">
-            <button
-              type="button"
-              onClick={() => onChangeAudioSource("tts")}
-              className={clsx(
-                "min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors",
-                audioSource === "tts" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary"
-              )}
-            >
-              Giọng LUMO
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeAudioSource("voice")}
-              className={clsx(
-                "min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors",
-                audioSource === "voice" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary"
-              )}
-            >
-              Ghi âm
-            </button>
-          </div>
+          <SegmentedControl
+            layoutId="sch-audio-src"
+            ariaLabel="Nguồn phát âm thanh"
+            size="sm"
+            options={AUDIO_SOURCES}
+            value={audioSource}
+            onChange={onChangeAudioSource}
+          />
 
           {audioSource === "tts" ? (
             <textarea

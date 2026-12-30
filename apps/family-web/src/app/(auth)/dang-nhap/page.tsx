@@ -3,11 +3,19 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 import { LoginRequestSchema, RegisterRequestSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TouchButton } from "@/components/ui/TouchButton";
+
+const AUTH_MODES = [
+  { value: "login", label: "Đăng nhập" },
+  { value: "register", label: "Tạo tài khoản" },
+] as const;
 
 export default function DangNhapPage() {
   const router = useRouter();
@@ -37,6 +45,7 @@ export default function DangNhapPage() {
       setSubmitting(true);
       try {
         await apiClient.login(parsed.data);
+        hapticFeedback.success();
         router.replace("/binh-an");
       } catch (err) {
         setErrorMsg(err instanceof ApiError ? err.message : "Đăng nhập chưa thành công, vui lòng thử lại.");
@@ -60,6 +69,7 @@ export default function DangNhapPage() {
     setSubmitting(true);
     try {
       await apiClient.register(parsed.data);
+      hapticFeedback.success();
       router.replace("/binh-an");
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa thể tạo tài khoản, vui lòng thử lại.");
@@ -97,7 +107,12 @@ export default function DangNhapPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+          className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center"
+        >
           <section className="lg:col-span-6">
             <div className="overflow-hidden rounded-card border border-border bg-surface shadow-lumo-card">
               <Image
@@ -112,7 +127,7 @@ export default function DangNhapPage() {
             </div>
           </section>
 
-          <section className="lg:col-span-6 lumo-card w-full p-5 sm:p-7 space-y-5">
+          <section className="lg:col-span-6 lumo-group w-full p-5 sm:p-7 space-y-5">
             <div className="space-y-1">
               <h2 className="text-lg sm:text-xl font-bold text-ink">LUMO Gia Đình</h2>
               <p className="text-xs sm:text-sm text-ink-secondary">
@@ -120,40 +135,17 @@ export default function DangNhapPage() {
               </p>
             </div>
 
-            <div role="tablist" aria-label="Chọn hình thức truy cập" className="grid grid-cols-2 gap-1.5 rounded-subcard bg-bg-muted p-1">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "login"}
-                onClick={() => {
-                  setMode("login");
-                  setErrorMsg(null);
-                }}
-                className={
-                  mode === "login"
-                    ? "min-h-[44px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
-                    : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
-                }
-              >
-                Đăng nhập
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "register"}
-                onClick={() => {
-                  setMode("register");
-                  setErrorMsg(null);
-                }}
-                className={
-                  mode === "register"
-                    ? "min-h-[44px] rounded-btn bg-surface text-accent-ink font-semibold text-sm shadow-lumo-card"
-                    : "min-h-[44px] rounded-btn text-ink-secondary font-semibold text-sm hover:text-ink"
-                }
-              >
-                Tạo tài khoản
-              </button>
-            </div>
+            <SegmentedControl
+              layoutId="auth-mode-tab"
+              ariaLabel="Chọn hình thức truy cập"
+              fullWidth
+              options={AUTH_MODES}
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                setErrorMsg(null);
+              }}
+            />
 
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5" noValidate>
               {mode === "register" ? (
@@ -215,7 +207,7 @@ export default function DangNhapPage() {
               Phiên đăng nhập được giữ an toàn trên máy chủ, không lưu mã khóa vào trình duyệt.
             </p>
           </section>
-        </div>
+        </motion.div>
       </div>
     </main>
   );

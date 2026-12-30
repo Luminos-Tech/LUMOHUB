@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { ProfileUpdateSchema } from "@lumohub/family-shared";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { hapticFeedback } from "@/lib/haptics";
 import { useFamilyStore } from "@/stores/family-store";
+import { pushToast } from "@/stores/ui-store";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TouchButton } from "@/components/ui/TouchButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -38,6 +40,8 @@ export function ProfileFormCard({ embedded = false, onSaved }: { embedded?: bool
     try {
       const updated = await apiClient.updateProfile(parsed.data);
       setUser(updated);
+      hapticFeedback.success();
+      pushToast("Đã cập nhật hồ sơ", "success");
       onSaved?.();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ.");

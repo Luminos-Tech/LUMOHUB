@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Link from "next/link";
 import clsx from "clsx";
 import { Cake, CalendarClock, CheckCircle2, ChevronRight, CircleDashed, Clock } from "lucide-react";
 import {
@@ -15,6 +14,7 @@ import {
   type ScheduleRead,
 } from "@lumohub/family-shared";
 import { useNowTick } from "@/hooks/useNowTick";
+import { FamilyLink } from "@/components/layout/FamilyLink";
 import { IconActionButton } from "@/components/ui/SettingsList";
 
 interface TodayScheduleGlanceCardProps {
@@ -71,12 +71,12 @@ export function TodayScheduleGlanceCard({
       {items.length === 0 && birthdays.length === 0 ? (
         <div className="pt-1 flex items-center justify-between gap-3">
           <p className="text-xs sm:text-sm text-ink-secondary">Chưa có lịch nhắc hôm nay.</p>
-          <Link
+          <FamilyLink
             href="/lich-nhac"
             className="min-h-[36px] inline-flex items-center rounded-btn bg-accent-soft px-3 text-xs sm:text-sm font-semibold text-accent-ink shrink-0 whitespace-nowrap"
           >
             Thêm lịch
-          </Link>
+          </FamilyLink>
         </div>
       ) : (
         <ul className="divide-y divide-border">
@@ -84,7 +84,7 @@ export function TodayScheduleGlanceCard({
             const age = getTurningAge(el.birth_date, todayIso);
             return (
               <li key={`bday-${el.id}`} className="py-2.5 first:pt-0.5 last:pb-0.5">
-                <Link href="/lich-nhac" className="flex items-center justify-between gap-3 hover:opacity-85 transition-opacity">
+                <FamilyLink href="/lich-nhac" className="flex items-center justify-between gap-3 hover:opacity-85 transition-opacity">
                   <div className="min-w-0 flex items-center gap-2.5">
                     <Cake aria-hidden="true" className="h-4 w-4 text-warm-ink shrink-0" />
                     <span className="text-sm font-semibold text-ink truncate">
@@ -94,7 +94,7 @@ export function TodayScheduleGlanceCard({
                   <span className="rounded-full bg-warm-soft px-2 py-0.5 text-[11px] font-semibold text-warm-ink whitespace-nowrap shrink-0">
                     Hôm nay
                   </span>
-                </Link>
+                </FamilyLink>
               </li>
             );
           })}
@@ -104,7 +104,7 @@ export function TodayScheduleGlanceCard({
             const isNext = status === "upcoming" && item.id === nextId;
             return (
               <li key={item.id} className="py-2.5 first:pt-0.5 last:pb-0.5">
-                <Link
+                <FamilyLink
                   href="/lich-nhac"
                   className="flex items-start justify-between gap-3 hover:opacity-85 transition-opacity"
                 >
@@ -144,7 +144,7 @@ export function TodayScheduleGlanceCard({
                       {item.time_of_day}
                     </span>
                   </div>
-                </Link>
+                </FamilyLink>
               </li>
             );
           })}

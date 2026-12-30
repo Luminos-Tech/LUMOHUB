@@ -4,6 +4,9 @@ import React from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { ChevronRight } from "lucide-react";
+import { hapticFeedback } from "@/lib/haptics";
+import { normalizeFamilyRoute } from "@/stores/ui-store";
+import { FamilyLink } from "@/components/layout/FamilyLink";
 
 export function SettingsSection({
   title,
@@ -82,8 +85,11 @@ export function SettingsRow({
       <button
         type="button"
         disabled={disabled}
-        onClick={onClick}
-        className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-bg-muted/50 transition-colors disabled:opacity-55"
+        onClick={() => {
+          hapticFeedback.light();
+          onClick();
+        }}
+        className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-bg-muted/50 transition-colors disabled:opacity-55 active:opacity-80"
       >
         {content}
       </button>
@@ -117,6 +123,14 @@ export function IconActionButton({
     className
   );
   if (href) {
+    const familyRoute = normalizeFamilyRoute(href);
+    if (familyRoute) {
+      return (
+        <FamilyLink href={familyRoute} aria-label={label} title={label} className={cls}>
+          {children}
+        </FamilyLink>
+      );
+    }
     return (
       <Link href={href} aria-label={label} title={label} className={cls}>
         {children}

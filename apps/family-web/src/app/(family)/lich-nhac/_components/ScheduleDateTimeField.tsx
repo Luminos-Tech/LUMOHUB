@@ -4,6 +4,12 @@ import React from "react";
 import clsx from "clsx";
 import { CalendarDays, Clock } from "lucide-react";
 import { WEEKDAY_BITS, formatDaysMaskVi } from "@lumohub/family-shared";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+
+const DATE_MODES = [
+  { value: "date", label: "Một ngày" },
+  { value: "repeat", label: "Lặp theo tuần" },
+] as const;
 
 interface ScheduleDateTimeFieldProps {
   mode: "date" | "repeat";
@@ -31,28 +37,14 @@ export function ScheduleDateTimeField({
       <Clock aria-hidden="true" className="h-4 w-4 text-ink-muted shrink-0 mt-2.5" />
       <div className="flex-1 min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full bg-bg-muted p-0.5 gap-0.5">
-            <button
-              type="button"
-              onClick={() => onChangeMode("date")}
-              className={clsx(
-                "min-h-[30px] rounded-full px-3 text-xs font-semibold transition-colors",
-                mode === "date" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary"
-              )}
-            >
-              Một ngày
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeMode("repeat")}
-              className={clsx(
-                "min-h-[30px] rounded-full px-3 text-xs font-semibold transition-colors",
-                mode === "repeat" ? "bg-surface text-ink shadow-sm" : "text-ink-secondary"
-              )}
-            >
-              Lặp theo tuần
-            </button>
-          </div>
+          <SegmentedControl
+            layoutId="sch-date-mode"
+            ariaLabel="Kiểu lịch nhắc"
+            size="sm"
+            options={DATE_MODES}
+            value={mode}
+            onChange={onChangeMode}
+          />
 
           <input
             id="sch-time"
